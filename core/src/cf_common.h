@@ -5,6 +5,7 @@
 
 #include <RcppEigen.h>
 #include <Rcpp.h>
+#include "qnorm.h"
 
 #include <algorithm>
 #include <cmath>
@@ -214,7 +215,7 @@ inline std::vector<double> adjustZScoresWithPermutations(const std::vector<doubl
     size_t n = (max_vals.end() - std::lower_bound(max_vals.begin(), max_vals.end(), z - cf::EPS)); // #elements >= z
     z = std::max(1.0 - (n + 1.0) / (max_vals.size() + 1.0), 0.5);
   }
-  for (double &p : z_adj) p = R::qnorm(p, 0.0, 1.0, 1, 0);
+  for (double &p : z_adj) p = cacoa::qnorm(p);
   return z_adj;
 }
 
@@ -237,7 +238,7 @@ inline std::vector<double> adjustZScoresWithPermutations(const std::vector<doubl
   }
   {
     std::lock_guard<std::mutex> l(r_mut);
-    for (double &p : z_adj) p = R::qnorm(p, 0.0, 1.0, 1, 0);
+    for (double &p : z_adj) p = cacoa::qnorm(p);
   }
   for (size_t i = 0; i < z_adj.size(); ++i) z_adj[i] = std::copysign(z_adj[i], z_scores[i]);
   return z_adj;

@@ -12,85 +12,126 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
-// clusterFreeZScoreMat
-List clusterFreeZScoreMat(const SEXP count_mat, IntegerVector sample_per_cell, List nn_ids, const std::vector<bool>& is_ref, int min_n_samp_per_cond, int min_n_obs_per_samp, bool robust, bool norm_both, double min_z, bool verbose, int n_cores, bool adjust_pvalues, int n_permutations, bool smooth, double wins);
-RcppExport SEXP _cacoa_clusterFreeZScoreMat(SEXP count_matSEXP, SEXP sample_per_cellSEXP, SEXP nn_idsSEXP, SEXP is_refSEXP, SEXP min_n_samp_per_condSEXP, SEXP min_n_obs_per_sampSEXP, SEXP robustSEXP, SEXP norm_bothSEXP, SEXP min_zSEXP, SEXP verboseSEXP, SEXP n_coresSEXP, SEXP adjust_pvaluesSEXP, SEXP n_permutationsSEXP, SEXP smoothSEXP, SEXP winsSEXP) {
+// colwiseBinaryDistance
+NumericMatrix colwiseBinaryDistance(IntegerMatrix mat);
+RcppExport SEXP _cacoa_colwiseBinaryDistance(SEXP matSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const SEXP >::type count_mat(count_matSEXP);
-    Rcpp::traits::input_parameter< IntegerVector >::type sample_per_cell(sample_per_cellSEXP);
-    Rcpp::traits::input_parameter< List >::type nn_ids(nn_idsSEXP);
-    Rcpp::traits::input_parameter< const std::vector<bool>& >::type is_ref(is_refSEXP);
-    Rcpp::traits::input_parameter< int >::type min_n_samp_per_cond(min_n_samp_per_condSEXP);
-    Rcpp::traits::input_parameter< int >::type min_n_obs_per_samp(min_n_obs_per_sampSEXP);
-    Rcpp::traits::input_parameter< bool >::type robust(robustSEXP);
-    Rcpp::traits::input_parameter< bool >::type norm_both(norm_bothSEXP);
-    Rcpp::traits::input_parameter< double >::type min_z(min_zSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
-    Rcpp::traits::input_parameter< bool >::type adjust_pvalues(adjust_pvaluesSEXP);
-    Rcpp::traits::input_parameter< int >::type n_permutations(n_permutationsSEXP);
-    Rcpp::traits::input_parameter< bool >::type smooth(smoothSEXP);
-    Rcpp::traits::input_parameter< double >::type wins(winsSEXP);
-    rcpp_result_gen = Rcpp::wrap(clusterFreeZScoreMat(count_mat, sample_per_cell, nn_ids, is_ref, min_n_samp_per_cond, min_n_obs_per_samp, robust, norm_both, min_z, verbose, n_cores, adjust_pvalues, n_permutations, smooth, wins));
+    Rcpp::traits::input_parameter< IntegerMatrix >::type mat(matSEXP);
+    rcpp_result_gen = Rcpp::wrap(colwiseBinaryDistance(mat));
     return rcpp_result_gen;
 END_RCPP
 }
-// estimateCorrelationDistance
-double estimateCorrelationDistance(const Eigen::VectorXd& v1, const Eigen::VectorXd& v2, bool centered);
-RcppExport SEXP _cacoa_estimateCorrelationDistance(SEXP v1SEXP, SEXP v2SEXP, SEXP centeredSEXP) {
+// knn_neighbourhoods
+List knn_neighbourhoods(SEXP adj, int k, int n_cores);
+RcppExport SEXP _cacoa_knn_neighbourhoods(SEXP adjSEXP, SEXP kSEXP, SEXP n_coresSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::VectorXd& >::type v1(v1SEXP);
-    Rcpp::traits::input_parameter< const Eigen::VectorXd& >::type v2(v2SEXP);
-    Rcpp::traits::input_parameter< bool >::type centered(centeredSEXP);
-    rcpp_result_gen = Rcpp::wrap(estimateCorrelationDistance(v1, v2, centered));
+    Rcpp::traits::input_parameter< SEXP >::type adj(adjSEXP);
+    Rcpp::traits::input_parameter< int >::type k(kSEXP);
+    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(knn_neighbourhoods(adj, k, n_cores));
     return rcpp_result_gen;
 END_RCPP
 }
-// estimateClusterFreeExpressionShiftsInfo
-List estimateClusterFreeExpressionShiftsInfo(const Eigen::SparseMatrix<double>& cm, IntegerVector sample_per_cell, List nn_ids, int min_n_obs_per_samp, bool verbose, int n_cores, const std::string& dist, bool log_vecs);
-RcppExport SEXP _cacoa_estimateClusterFreeExpressionShiftsInfo(SEXP cmSEXP, SEXP sample_per_cellSEXP, SEXP nn_idsSEXP, SEXP min_n_obs_per_sampSEXP, SEXP verboseSEXP, SEXP n_coresSEXP, SEXP distSEXP, SEXP log_vecsSEXP) {
+// neighbourhood_counts
+NumericMatrix neighbourhood_counts(List nn_ids, IntegerVector sample_of_cell, int n_samples, bool one_based);
+RcppExport SEXP _cacoa_neighbourhood_counts(SEXP nn_idsSEXP, SEXP sample_of_cellSEXP, SEXP n_samplesSEXP, SEXP one_basedSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::SparseMatrix<double>& >::type cm(cmSEXP);
-    Rcpp::traits::input_parameter< IntegerVector >::type sample_per_cell(sample_per_cellSEXP);
     Rcpp::traits::input_parameter< List >::type nn_ids(nn_idsSEXP);
-    Rcpp::traits::input_parameter< int >::type min_n_obs_per_samp(min_n_obs_per_sampSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
-    Rcpp::traits::input_parameter< const std::string& >::type dist(distSEXP);
-    Rcpp::traits::input_parameter< bool >::type log_vecs(log_vecsSEXP);
-    rcpp_result_gen = Rcpp::wrap(estimateClusterFreeExpressionShiftsInfo(cm, sample_per_cell, nn_ids, min_n_obs_per_samp, verbose, n_cores, dist, log_vecs));
+    Rcpp::traits::input_parameter< IntegerVector >::type sample_of_cell(sample_of_cellSEXP);
+    Rcpp::traits::input_parameter< int >::type n_samples(n_samplesSEXP);
+    Rcpp::traits::input_parameter< bool >::type one_based(one_basedSEXP);
+    rcpp_result_gen = Rcpp::wrap(neighbourhood_counts(nn_ids, sample_of_cell, n_samples, one_based));
     return rcpp_result_gen;
 END_RCPP
 }
-// estimateClusterFreeExpressionShiftsC
-List estimateClusterFreeExpressionShiftsC(const Eigen::SparseMatrix<double>& cm, IntegerVector sample_per_cell, List nn_ids, const std::vector<bool>& is_ref, const int min_n_between, const int min_n_within, const int min_n_obs_per_samp, bool norm_all, bool verbose, int n_cores, const std::string& dist, bool log_vecs, int n_permutations, bool smooth, double wins, int seed);
-RcppExport SEXP _cacoa_estimateClusterFreeExpressionShiftsC(SEXP cmSEXP, SEXP sample_per_cellSEXP, SEXP nn_idsSEXP, SEXP is_refSEXP, SEXP min_n_betweenSEXP, SEXP min_n_withinSEXP, SEXP min_n_obs_per_sampSEXP, SEXP norm_allSEXP, SEXP verboseSEXP, SEXP n_coresSEXP, SEXP distSEXP, SEXP log_vecsSEXP, SEXP n_permutationsSEXP, SEXP smoothSEXP, SEXP winsSEXP, SEXP seedSEXP) {
+// chebyshev_smooth_cpp
+NumericMatrix chebyshev_smooth_cpp(SEXP lap, NumericMatrix X, double l_max, NumericVector coeffs, int n_steps, int n_cores);
+RcppExport SEXP _cacoa_chebyshev_smooth_cpp(SEXP lapSEXP, SEXP XSEXP, SEXP l_maxSEXP, SEXP coeffsSEXP, SEXP n_stepsSEXP, SEXP n_coresSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::SparseMatrix<double>& >::type cm(cmSEXP);
-    Rcpp::traits::input_parameter< IntegerVector >::type sample_per_cell(sample_per_cellSEXP);
-    Rcpp::traits::input_parameter< List >::type nn_ids(nn_idsSEXP);
-    Rcpp::traits::input_parameter< const std::vector<bool>& >::type is_ref(is_refSEXP);
-    Rcpp::traits::input_parameter< const int >::type min_n_between(min_n_betweenSEXP);
-    Rcpp::traits::input_parameter< const int >::type min_n_within(min_n_withinSEXP);
-    Rcpp::traits::input_parameter< const int >::type min_n_obs_per_samp(min_n_obs_per_sampSEXP);
-    Rcpp::traits::input_parameter< bool >::type norm_all(norm_allSEXP);
-    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type lap(lapSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type X(XSEXP);
+    Rcpp::traits::input_parameter< double >::type l_max(l_maxSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type coeffs(coeffsSEXP);
+    Rcpp::traits::input_parameter< int >::type n_steps(n_stepsSEXP);
     Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
-    Rcpp::traits::input_parameter< const std::string& >::type dist(distSEXP);
-    Rcpp::traits::input_parameter< bool >::type log_vecs(log_vecsSEXP);
-    Rcpp::traits::input_parameter< int >::type n_permutations(n_permutationsSEXP);
-    Rcpp::traits::input_parameter< bool >::type smooth(smoothSEXP);
-    Rcpp::traits::input_parameter< double >::type wins(winsSEXP);
-    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
-    rcpp_result_gen = Rcpp::wrap(estimateClusterFreeExpressionShiftsC(cm, sample_per_cell, nn_ids, is_ref, min_n_between, min_n_within, min_n_obs_per_samp, norm_all, verbose, n_cores, dist, log_vecs, n_permutations, smooth, wins, seed));
+    rcpp_result_gen = Rcpp::wrap(chebyshev_smooth_cpp(lap, X, l_max, coeffs, n_steps, n_cores));
+    return rcpp_result_gen;
+END_RCPP
+}
+// scan_call_counts_cpp
+IntegerVector scan_call_counts_cpp(const NumericMatrix& S, double alpha, int n_cores);
+RcppExport SEXP _cacoa_scan_call_counts_cpp(SEXP SSEXP, SEXP alphaSEXP, SEXP n_coresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const NumericMatrix& >::type S(SSEXP);
+    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
+    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(scan_call_counts_cpp(S, alpha, n_cores));
+    return rcpp_result_gen;
+END_RCPP
+}
+// pooled_scan_step_cpp
+List pooled_scan_step_cpp(const NumericVector& s_obs, const NumericMatrix& sp, int tail, int n_cores);
+RcppExport SEXP _cacoa_pooled_scan_step_cpp(SEXP s_obsSEXP, SEXP spSEXP, SEXP tailSEXP, SEXP n_coresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const NumericVector& >::type s_obs(s_obsSEXP);
+    Rcpp::traits::input_parameter< const NumericMatrix& >::type sp(spSEXP);
+    Rcpp::traits::input_parameter< int >::type tail(tailSEXP);
+    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(pooled_scan_step_cpp(s_obs, sp, tail, n_cores));
+    return rcpp_result_gen;
+END_RCPP
+}
+// scan_call_counts_raw_cpp
+IntegerVector scan_call_counts_raw_cpp(const NumericVector& s_obs, const NumericMatrix& sp, int tail, double alpha, int n_cores);
+RcppExport SEXP _cacoa_scan_call_counts_raw_cpp(SEXP s_obsSEXP, SEXP spSEXP, SEXP tailSEXP, SEXP alphaSEXP, SEXP n_coresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const NumericVector& >::type s_obs(s_obsSEXP);
+    Rcpp::traits::input_parameter< const NumericMatrix& >::type sp(spSEXP);
+    Rcpp::traits::input_parameter< int >::type tail(tailSEXP);
+    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
+    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(scan_call_counts_raw_cpp(s_obs, sp, tail, alpha, n_cores));
+    return rcpp_result_gen;
+END_RCPP
+}
+// pooled_min_counts_cpp
+List pooled_min_counts_cpp(const NumericVector& m_obs, const NumericVector& m_perm, int n_cores);
+RcppExport SEXP _cacoa_pooled_min_counts_cpp(SEXP m_obsSEXP, SEXP m_permSEXP, SEXP n_coresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const NumericVector& >::type m_obs(m_obsSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type m_perm(m_permSEXP);
+    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(pooled_min_counts_cpp(m_obs, m_perm, n_cores));
+    return rcpp_result_gen;
+END_RCPP
+}
+// scan_call_counts_std_cpp
+IntegerVector scan_call_counts_std_cpp(const NumericVector& s_obs, const NumericMatrix& sp, double alpha, int n_cores);
+RcppExport SEXP _cacoa_scan_call_counts_std_cpp(SEXP s_obsSEXP, SEXP spSEXP, SEXP alphaSEXP, SEXP n_coresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const NumericVector& >::type s_obs(s_obsSEXP);
+    Rcpp::traits::input_parameter< const NumericMatrix& >::type sp(spSEXP);
+    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
+    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(scan_call_counts_std_cpp(s_obs, sp, alpha, n_cores));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -107,137 +148,29 @@ BEGIN_RCPP
 END_RCPP
 }
 // clusterFreeGeneMat
-Rcpp::NumericMatrix clusterFreeGeneMat(const SEXP count_mat, Rcpp::IntegerVector sample_per_cell, Rcpp::List nn_ids, int min_n_obs_per_samp, int gi);
+NumericMatrix clusterFreeGeneMat(SEXP count_mat, IntegerVector sample_per_cell, List nn_ids, int min_n_obs_per_samp, int gi);
 RcppExport SEXP _cacoa_clusterFreeGeneMat(SEXP count_matSEXP, SEXP sample_per_cellSEXP, SEXP nn_idsSEXP, SEXP min_n_obs_per_sampSEXP, SEXP giSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const SEXP >::type count_mat(count_matSEXP);
-    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type sample_per_cell(sample_per_cellSEXP);
-    Rcpp::traits::input_parameter< Rcpp::List >::type nn_ids(nn_idsSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type count_mat(count_matSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type sample_per_cell(sample_per_cellSEXP);
+    Rcpp::traits::input_parameter< List >::type nn_ids(nn_idsSEXP);
     Rcpp::traits::input_parameter< int >::type min_n_obs_per_samp(min_n_obs_per_sampSEXP);
     Rcpp::traits::input_parameter< int >::type gi(giSEXP);
     rcpp_result_gen = Rcpp::wrap(clusterFreeGeneMat(count_mat, sample_per_cell, nn_ids, min_n_obs_per_samp, gi));
     return rcpp_result_gen;
 END_RCPP
 }
-// cluster_free_shift_batch
-Rcpp::List cluster_free_shift_batch(const arma::mat& Y, const arma::imat& pairs, int n_samples, const arma::mat& X, const arma::vec& cvec, const arma::ivec& level_code, int min_samp_per_level, const arma::ivec& stratum, const arma::uvec& inset, const arma::imat& P, bool freedman_lane, bool bias_correct, int n_cores, int robust, double robust_k, Rcpp::NumericVector z_grid, Rcpp::IntegerVector group, bool keep_perm, bool average, Rcpp::Nullable<Rcpp::List> avg_nn, bool vectorize, bool standardize);
-RcppExport SEXP _cacoa_cluster_free_shift_batch(SEXP YSEXP, SEXP pairsSEXP, SEXP n_samplesSEXP, SEXP XSEXP, SEXP cvecSEXP, SEXP level_codeSEXP, SEXP min_samp_per_levelSEXP, SEXP stratumSEXP, SEXP insetSEXP, SEXP PSEXP, SEXP freedman_laneSEXP, SEXP bias_correctSEXP, SEXP n_coresSEXP, SEXP robustSEXP, SEXP robust_kSEXP, SEXP z_gridSEXP, SEXP groupSEXP, SEXP keep_permSEXP, SEXP averageSEXP, SEXP avg_nnSEXP, SEXP vectorizeSEXP, SEXP standardizeSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const arma::mat& >::type Y(YSEXP);
-    Rcpp::traits::input_parameter< const arma::imat& >::type pairs(pairsSEXP);
-    Rcpp::traits::input_parameter< int >::type n_samples(n_samplesSEXP);
-    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
-    Rcpp::traits::input_parameter< const arma::vec& >::type cvec(cvecSEXP);
-    Rcpp::traits::input_parameter< const arma::ivec& >::type level_code(level_codeSEXP);
-    Rcpp::traits::input_parameter< int >::type min_samp_per_level(min_samp_per_levelSEXP);
-    Rcpp::traits::input_parameter< const arma::ivec& >::type stratum(stratumSEXP);
-    Rcpp::traits::input_parameter< const arma::uvec& >::type inset(insetSEXP);
-    Rcpp::traits::input_parameter< const arma::imat& >::type P(PSEXP);
-    Rcpp::traits::input_parameter< bool >::type freedman_lane(freedman_laneSEXP);
-    Rcpp::traits::input_parameter< bool >::type bias_correct(bias_correctSEXP);
-    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
-    Rcpp::traits::input_parameter< int >::type robust(robustSEXP);
-    Rcpp::traits::input_parameter< double >::type robust_k(robust_kSEXP);
-    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type z_grid(z_gridSEXP);
-    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type group(groupSEXP);
-    Rcpp::traits::input_parameter< bool >::type keep_perm(keep_permSEXP);
-    Rcpp::traits::input_parameter< bool >::type average(averageSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::List> >::type avg_nn(avg_nnSEXP);
-    Rcpp::traits::input_parameter< bool >::type vectorize(vectorizeSEXP);
-    Rcpp::traits::input_parameter< bool >::type standardize(standardizeSEXP);
-    rcpp_result_gen = Rcpp::wrap(cluster_free_shift_batch(Y, pairs, n_samples, X, cvec, level_code, min_samp_per_level, stratum, inset, P, freedman_lane, bias_correct, n_cores, robust, robust_k, z_grid, group, keep_perm, average, avg_nn, vectorize, standardize));
-    return rcpp_result_gen;
-END_RCPP
-}
-// cf_unit_profiles
-Rcpp::List cf_unit_profiles(const Eigen::SparseMatrix<double>& cm, Rcpp::IntegerVector sample_per_cell, Rcpp::List units, Rcpp::NumericVector lib, int n_samples, int min_n_obs_per_samp, const arma::imat& pairs, Rcpp::List opts);
-RcppExport SEXP _cacoa_cf_unit_profiles(SEXP cmSEXP, SEXP sample_per_cellSEXP, SEXP unitsSEXP, SEXP libSEXP, SEXP n_samplesSEXP, SEXP min_n_obs_per_sampSEXP, SEXP pairsSEXP, SEXP optsSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::SparseMatrix<double>& >::type cm(cmSEXP);
-    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type sample_per_cell(sample_per_cellSEXP);
-    Rcpp::traits::input_parameter< Rcpp::List >::type units(unitsSEXP);
-    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lib(libSEXP);
-    Rcpp::traits::input_parameter< int >::type n_samples(n_samplesSEXP);
-    Rcpp::traits::input_parameter< int >::type min_n_obs_per_samp(min_n_obs_per_sampSEXP);
-    Rcpp::traits::input_parameter< const arma::imat& >::type pairs(pairsSEXP);
-    Rcpp::traits::input_parameter< Rcpp::List >::type opts(optsSEXP);
-    rcpp_result_gen = Rcpp::wrap(cf_unit_profiles(cm, sample_per_cell, units, lib, n_samples, min_n_obs_per_samp, pairs, opts));
-    return rcpp_result_gen;
-END_RCPP
-}
-// cf_phi_moments
-Rcpp::List cf_phi_moments(const Eigen::SparseMatrix<double>& cm, Rcpp::IntegerVector sample_per_cell, Rcpp::List units, Rcpp::NumericVector lib, int n_samples, int min_n_obs_per_samp);
-RcppExport SEXP _cacoa_cf_phi_moments(SEXP cmSEXP, SEXP sample_per_cellSEXP, SEXP unitsSEXP, SEXP libSEXP, SEXP n_samplesSEXP, SEXP min_n_obs_per_sampSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::SparseMatrix<double>& >::type cm(cmSEXP);
-    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type sample_per_cell(sample_per_cellSEXP);
-    Rcpp::traits::input_parameter< Rcpp::List >::type units(unitsSEXP);
-    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lib(libSEXP);
-    Rcpp::traits::input_parameter< int >::type n_samples(n_samplesSEXP);
-    Rcpp::traits::input_parameter< int >::type min_n_obs_per_samp(min_n_obs_per_sampSEXP);
-    rcpp_result_gen = Rcpp::wrap(cf_phi_moments(cm, sample_per_cell, units, lib, n_samples, min_n_obs_per_samp));
-    return rcpp_result_gen;
-END_RCPP
-}
-// cluster_free_shift_stream
-Rcpp::List cluster_free_shift_stream(const Eigen::SparseMatrix<double>& cm, Rcpp::IntegerVector sample_per_cell, Rcpp::List nn_ids, bool nn_one_based, int min_n_obs_per_samp, std::string dist, bool log_vecs, const arma::imat& pairs, int n_samples, const arma::mat& X, const arma::vec& cvec, const arma::ivec& level_code, int min_samp_per_level, const arma::ivec& stratum, const arma::uvec& inset, const arma::imat& P, bool freedman_lane, bool bias_correct, int n_cores, int robust, double robust_k, Rcpp::NumericVector z_grid, Rcpp::IntegerVector group, bool keep_perm, bool average, Rcpp::Nullable<Rcpp::List> avg_nn, bool vectorize, bool standardize, Rcpp::Nullable<Rcpp::List> prof_opts, Rcpp::NumericVector lib, Rcpp::Nullable<Rcpp::List> gsd_opts, bool avg_count);
-RcppExport SEXP _cacoa_cluster_free_shift_stream(SEXP cmSEXP, SEXP sample_per_cellSEXP, SEXP nn_idsSEXP, SEXP nn_one_basedSEXP, SEXP min_n_obs_per_sampSEXP, SEXP distSEXP, SEXP log_vecsSEXP, SEXP pairsSEXP, SEXP n_samplesSEXP, SEXP XSEXP, SEXP cvecSEXP, SEXP level_codeSEXP, SEXP min_samp_per_levelSEXP, SEXP stratumSEXP, SEXP insetSEXP, SEXP PSEXP, SEXP freedman_laneSEXP, SEXP bias_correctSEXP, SEXP n_coresSEXP, SEXP robustSEXP, SEXP robust_kSEXP, SEXP z_gridSEXP, SEXP groupSEXP, SEXP keep_permSEXP, SEXP averageSEXP, SEXP avg_nnSEXP, SEXP vectorizeSEXP, SEXP standardizeSEXP, SEXP prof_optsSEXP, SEXP libSEXP, SEXP gsd_optsSEXP, SEXP avg_countSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::SparseMatrix<double>& >::type cm(cmSEXP);
-    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type sample_per_cell(sample_per_cellSEXP);
-    Rcpp::traits::input_parameter< Rcpp::List >::type nn_ids(nn_idsSEXP);
-    Rcpp::traits::input_parameter< bool >::type nn_one_based(nn_one_basedSEXP);
-    Rcpp::traits::input_parameter< int >::type min_n_obs_per_samp(min_n_obs_per_sampSEXP);
-    Rcpp::traits::input_parameter< std::string >::type dist(distSEXP);
-    Rcpp::traits::input_parameter< bool >::type log_vecs(log_vecsSEXP);
-    Rcpp::traits::input_parameter< const arma::imat& >::type pairs(pairsSEXP);
-    Rcpp::traits::input_parameter< int >::type n_samples(n_samplesSEXP);
-    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
-    Rcpp::traits::input_parameter< const arma::vec& >::type cvec(cvecSEXP);
-    Rcpp::traits::input_parameter< const arma::ivec& >::type level_code(level_codeSEXP);
-    Rcpp::traits::input_parameter< int >::type min_samp_per_level(min_samp_per_levelSEXP);
-    Rcpp::traits::input_parameter< const arma::ivec& >::type stratum(stratumSEXP);
-    Rcpp::traits::input_parameter< const arma::uvec& >::type inset(insetSEXP);
-    Rcpp::traits::input_parameter< const arma::imat& >::type P(PSEXP);
-    Rcpp::traits::input_parameter< bool >::type freedman_lane(freedman_laneSEXP);
-    Rcpp::traits::input_parameter< bool >::type bias_correct(bias_correctSEXP);
-    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
-    Rcpp::traits::input_parameter< int >::type robust(robustSEXP);
-    Rcpp::traits::input_parameter< double >::type robust_k(robust_kSEXP);
-    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type z_grid(z_gridSEXP);
-    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type group(groupSEXP);
-    Rcpp::traits::input_parameter< bool >::type keep_perm(keep_permSEXP);
-    Rcpp::traits::input_parameter< bool >::type average(averageSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::List> >::type avg_nn(avg_nnSEXP);
-    Rcpp::traits::input_parameter< bool >::type vectorize(vectorizeSEXP);
-    Rcpp::traits::input_parameter< bool >::type standardize(standardizeSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::List> >::type prof_opts(prof_optsSEXP);
-    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lib(libSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::List> >::type gsd_opts(gsd_optsSEXP);
-    Rcpp::traits::input_parameter< bool >::type avg_count(avg_countSEXP);
-    rcpp_result_gen = Rcpp::wrap(cluster_free_shift_stream(cm, sample_per_cell, nn_ids, nn_one_based, min_n_obs_per_samp, dist, log_vecs, pairs, n_samples, X, cvec, level_code, min_samp_per_level, stratum, inset, P, freedman_lane, bias_correct, n_cores, robust, robust_k, z_grid, group, keep_perm, average, avg_nn, vectorize, standardize, prof_opts, lib, gsd_opts, avg_count));
-    return rcpp_result_gen;
-END_RCPP
-}
 // estimateExpressionShiftsPairsLM
-arma::mat estimateExpressionShiftsPairsLM(const Eigen::SparseMatrix<double>& cm, Rcpp::IntegerVector sample_per_cell, Rcpp::List nn_ids, const arma::imat& pairs_mat, int min_n_obs_per_samp, std::string dist, bool log_vecs, bool nn_one_based, bool pairs_one_based);
+arma::mat estimateExpressionShiftsPairsLM(SEXP cm, IntegerVector sample_per_cell, List nn_ids, const arma::imat& pairs_mat, int min_n_obs_per_samp, std::string dist, bool log_vecs, bool nn_one_based, bool pairs_one_based);
 RcppExport SEXP _cacoa_estimateExpressionShiftsPairsLM(SEXP cmSEXP, SEXP sample_per_cellSEXP, SEXP nn_idsSEXP, SEXP pairs_matSEXP, SEXP min_n_obs_per_sampSEXP, SEXP distSEXP, SEXP log_vecsSEXP, SEXP nn_one_basedSEXP, SEXP pairs_one_basedSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::SparseMatrix<double>& >::type cm(cmSEXP);
-    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type sample_per_cell(sample_per_cellSEXP);
-    Rcpp::traits::input_parameter< Rcpp::List >::type nn_ids(nn_idsSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type cm(cmSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type sample_per_cell(sample_per_cellSEXP);
+    Rcpp::traits::input_parameter< List >::type nn_ids(nn_idsSEXP);
     Rcpp::traits::input_parameter< const arma::imat& >::type pairs_mat(pairs_matSEXP);
     Rcpp::traits::input_parameter< int >::type min_n_obs_per_samp(min_n_obs_per_sampSEXP);
     Rcpp::traits::input_parameter< std::string >::type dist(distSEXP);
@@ -249,121 +182,47 @@ BEGIN_RCPP
 END_RCPP
 }
 // applyMedianFilterES
-std::vector<double> applyMedianFilterES(const std::vector<double>& x, Rcpp::List nn_ids, Rcpp::Nullable<Rcpp::IntegerVector> non_zero_ids, bool one_based);
+std::vector<double> applyMedianFilterES(const std::vector<double>& x, List nn_ids, Nullable<IntegerVector> non_zero_ids, bool one_based);
 RcppExport SEXP _cacoa_applyMedianFilterES(SEXP xSEXP, SEXP nn_idsSEXP, SEXP non_zero_idsSEXP, SEXP one_basedSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const std::vector<double>& >::type x(xSEXP);
-    Rcpp::traits::input_parameter< Rcpp::List >::type nn_ids(nn_idsSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerVector> >::type non_zero_ids(non_zero_idsSEXP);
+    Rcpp::traits::input_parameter< List >::type nn_ids(nn_idsSEXP);
+    Rcpp::traits::input_parameter< Nullable<IntegerVector> >::type non_zero_ids(non_zero_idsSEXP);
     Rcpp::traits::input_parameter< bool >::type one_based(one_basedSEXP);
     rcpp_result_gen = Rcpp::wrap(applyMedianFilterES(x, nn_ids, non_zero_ids, one_based));
     return rcpp_result_gen;
 END_RCPP
 }
 // adjustedZScoresMaxStat
-std::vector<double> adjustedZScoresMaxStat(const std::vector<double>& z_obs, int alt, const Rcpp::NumericVector& max_vals_in, const Rcpp::NumericVector& min_vals_in, double wins, bool smooth, Rcpp::Nullable<Rcpp::List> nn_ids, Rcpp::Nullable<Rcpp::IntegerVector> non_zero_ids);
+std::vector<double> adjustedZScoresMaxStat(const std::vector<double>& z_obs, int alt, const NumericVector& max_vals_in, const NumericVector& min_vals_in, double wins, bool smooth, Nullable<List> nn_ids, Nullable<IntegerVector> non_zero_ids);
 RcppExport SEXP _cacoa_adjustedZScoresMaxStat(SEXP z_obsSEXP, SEXP altSEXP, SEXP max_vals_inSEXP, SEXP min_vals_inSEXP, SEXP winsSEXP, SEXP smoothSEXP, SEXP nn_idsSEXP, SEXP non_zero_idsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const std::vector<double>& >::type z_obs(z_obsSEXP);
     Rcpp::traits::input_parameter< int >::type alt(altSEXP);
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type max_vals_in(max_vals_inSEXP);
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type min_vals_in(min_vals_inSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type max_vals_in(max_vals_inSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type min_vals_in(min_vals_inSEXP);
     Rcpp::traits::input_parameter< double >::type wins(winsSEXP);
     Rcpp::traits::input_parameter< bool >::type smooth(smoothSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::List> >::type nn_ids(nn_idsSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerVector> >::type non_zero_ids(non_zero_idsSEXP);
+    Rcpp::traits::input_parameter< Nullable<List> >::type nn_ids(nn_idsSEXP);
+    Rcpp::traits::input_parameter< Nullable<IntegerVector> >::type non_zero_ids(non_zero_idsSEXP);
     rcpp_result_gen = Rcpp::wrap(adjustedZScoresMaxStat(z_obs, alt, max_vals_in, min_vals_in, wins, smooth, nn_ids, non_zero_ids));
     return rcpp_result_gen;
 END_RCPP
 }
-// chebyshev_smooth_cpp
-Eigen::MatrixXd chebyshev_smooth_cpp(const Eigen::MappedSparseMatrix<double>& lap, const Eigen::Map<Eigen::MatrixXd>& X, double l_max, const Eigen::Map<Eigen::VectorXd>& coeffs, int n_steps, int n_cores);
-RcppExport SEXP _cacoa_chebyshev_smooth_cpp(SEXP lapSEXP, SEXP XSEXP, SEXP l_maxSEXP, SEXP coeffsSEXP, SEXP n_stepsSEXP, SEXP n_coresSEXP) {
+// estimateCorrelationDistance
+double estimateCorrelationDistance(const Eigen::VectorXd& v1, const Eigen::VectorXd& v2, bool centered);
+RcppExport SEXP _cacoa_estimateCorrelationDistance(SEXP v1SEXP, SEXP v2SEXP, SEXP centeredSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::MappedSparseMatrix<double>& >::type lap(lapSEXP);
-    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
-    Rcpp::traits::input_parameter< double >::type l_max(l_maxSEXP);
-    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type coeffs(coeffsSEXP);
-    Rcpp::traits::input_parameter< int >::type n_steps(n_stepsSEXP);
-    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
-    rcpp_result_gen = Rcpp::wrap(chebyshev_smooth_cpp(lap, X, l_max, coeffs, n_steps, n_cores));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fit_and_randomize
-Rcpp::List fit_and_randomize(const arma::mat& X, const arma::mat& Y, const arma::vec& contrast, Rcpp::Nullable<Rcpp::NumericMatrix> Z, Rcpp::Nullable<Rcpp::List> perm_groups, int n_randomizations, std::string alternative, bool return_residuals, bool return_sampled_fits, bool return_sampled_stats, std::string robust, double huber_k, int huber_maxit, double huber_tol, std::string na_mode, double na_weight, std::string na_center, double illcond_rcond, double pinv_tol, int n_cores, Rcpp::Nullable<Rcpp::IntegerMatrix> perm_matrix, std::string statistic, bool pooled, Rcpp::NumericVector z_grid, bool use_abs, Rcpp::IntegerVector group, bool average, Rcpp::Nullable<Rcpp::List> nn_graph, bool closed_form, bool pooled_standardize, Rcpp::NumericVector prior_var, double prior_df, Rcpp::IntegerVector perm_units, Rcpp::IntegerVector perm_slots);
-RcppExport SEXP _cacoa_fit_and_randomize(SEXP XSEXP, SEXP YSEXP, SEXP contrastSEXP, SEXP ZSEXP, SEXP perm_groupsSEXP, SEXP n_randomizationsSEXP, SEXP alternativeSEXP, SEXP return_residualsSEXP, SEXP return_sampled_fitsSEXP, SEXP return_sampled_statsSEXP, SEXP robustSEXP, SEXP huber_kSEXP, SEXP huber_maxitSEXP, SEXP huber_tolSEXP, SEXP na_modeSEXP, SEXP na_weightSEXP, SEXP na_centerSEXP, SEXP illcond_rcondSEXP, SEXP pinv_tolSEXP, SEXP n_coresSEXP, SEXP perm_matrixSEXP, SEXP statisticSEXP, SEXP pooledSEXP, SEXP z_gridSEXP, SEXP use_absSEXP, SEXP groupSEXP, SEXP averageSEXP, SEXP nn_graphSEXP, SEXP closed_formSEXP, SEXP pooled_standardizeSEXP, SEXP prior_varSEXP, SEXP prior_dfSEXP, SEXP perm_unitsSEXP, SEXP perm_slotsSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
-    Rcpp::traits::input_parameter< const arma::mat& >::type Y(YSEXP);
-    Rcpp::traits::input_parameter< const arma::vec& >::type contrast(contrastSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type Z(ZSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::List> >::type perm_groups(perm_groupsSEXP);
-    Rcpp::traits::input_parameter< int >::type n_randomizations(n_randomizationsSEXP);
-    Rcpp::traits::input_parameter< std::string >::type alternative(alternativeSEXP);
-    Rcpp::traits::input_parameter< bool >::type return_residuals(return_residualsSEXP);
-    Rcpp::traits::input_parameter< bool >::type return_sampled_fits(return_sampled_fitsSEXP);
-    Rcpp::traits::input_parameter< bool >::type return_sampled_stats(return_sampled_statsSEXP);
-    Rcpp::traits::input_parameter< std::string >::type robust(robustSEXP);
-    Rcpp::traits::input_parameter< double >::type huber_k(huber_kSEXP);
-    Rcpp::traits::input_parameter< int >::type huber_maxit(huber_maxitSEXP);
-    Rcpp::traits::input_parameter< double >::type huber_tol(huber_tolSEXP);
-    Rcpp::traits::input_parameter< std::string >::type na_mode(na_modeSEXP);
-    Rcpp::traits::input_parameter< double >::type na_weight(na_weightSEXP);
-    Rcpp::traits::input_parameter< std::string >::type na_center(na_centerSEXP);
-    Rcpp::traits::input_parameter< double >::type illcond_rcond(illcond_rcondSEXP);
-    Rcpp::traits::input_parameter< double >::type pinv_tol(pinv_tolSEXP);
-    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerMatrix> >::type perm_matrix(perm_matrixSEXP);
-    Rcpp::traits::input_parameter< std::string >::type statistic(statisticSEXP);
-    Rcpp::traits::input_parameter< bool >::type pooled(pooledSEXP);
-    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type z_grid(z_gridSEXP);
-    Rcpp::traits::input_parameter< bool >::type use_abs(use_absSEXP);
-    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type group(groupSEXP);
-    Rcpp::traits::input_parameter< bool >::type average(averageSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::List> >::type nn_graph(nn_graphSEXP);
-    Rcpp::traits::input_parameter< bool >::type closed_form(closed_formSEXP);
-    Rcpp::traits::input_parameter< bool >::type pooled_standardize(pooled_standardizeSEXP);
-    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type prior_var(prior_varSEXP);
-    Rcpp::traits::input_parameter< double >::type prior_df(prior_dfSEXP);
-    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type perm_units(perm_unitsSEXP);
-    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type perm_slots(perm_slotsSEXP);
-    rcpp_result_gen = Rcpp::wrap(fit_and_randomize(X, Y, contrast, Z, perm_groups, n_randomizations, alternative, return_residuals, return_sampled_fits, return_sampled_stats, robust, huber_k, huber_maxit, huber_tol, na_mode, na_weight, na_center, illcond_rcond, pinv_tol, n_cores, perm_matrix, statistic, pooled, z_grid, use_abs, group, average, nn_graph, closed_form, pooled_standardize, prior_var, prior_df, perm_units, perm_slots));
-    return rcpp_result_gen;
-END_RCPP
-}
-// knn_neighbourhoods
-Rcpp::List knn_neighbourhoods(const Eigen::SparseMatrix<double>& adj, int k, int n_cores);
-RcppExport SEXP _cacoa_knn_neighbourhoods(SEXP adjSEXP, SEXP kSEXP, SEXP n_coresSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::SparseMatrix<double>& >::type adj(adjSEXP);
-    Rcpp::traits::input_parameter< int >::type k(kSEXP);
-    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
-    rcpp_result_gen = Rcpp::wrap(knn_neighbourhoods(adj, k, n_cores));
-    return rcpp_result_gen;
-END_RCPP
-}
-// neighbourhood_counts
-Rcpp::NumericMatrix neighbourhood_counts(Rcpp::List nn_ids, Rcpp::IntegerVector sample_of_cell, int n_samples, bool one_based);
-RcppExport SEXP _cacoa_neighbourhood_counts(SEXP nn_idsSEXP, SEXP sample_of_cellSEXP, SEXP n_samplesSEXP, SEXP one_basedSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< Rcpp::List >::type nn_ids(nn_idsSEXP);
-    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type sample_of_cell(sample_of_cellSEXP);
-    Rcpp::traits::input_parameter< int >::type n_samples(n_samplesSEXP);
-    Rcpp::traits::input_parameter< bool >::type one_based(one_basedSEXP);
-    rcpp_result_gen = Rcpp::wrap(neighbourhood_counts(nn_ids, sample_of_cell, n_samples, one_based));
+    Rcpp::traits::input_parameter< const Eigen::VectorXd& >::type v1(v1SEXP);
+    Rcpp::traits::input_parameter< const Eigen::VectorXd& >::type v2(v2SEXP);
+    Rcpp::traits::input_parameter< bool >::type centered(centeredSEXP);
+    rcpp_result_gen = Rcpp::wrap(estimateCorrelationDistance(v1, v2, centered));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -569,105 +428,175 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// scan_call_counts_cpp
-Rcpp::IntegerVector scan_call_counts_cpp(const Rcpp::NumericMatrix& S, double alpha, int n_cores);
-RcppExport SEXP _cacoa_scan_call_counts_cpp(SEXP SSEXP, SEXP alphaSEXP, SEXP n_coresSEXP) {
+// cluster_free_shift_batch
+Rcpp::List cluster_free_shift_batch(const arma::mat& Y, const arma::imat& pairs, int n_samples, const arma::mat& X, const arma::vec& cvec, const arma::ivec& level_code, int min_samp_per_level, const arma::ivec& stratum, const arma::uvec& inset, const arma::imat& P, bool freedman_lane, bool bias_correct, int n_cores, int robust, double robust_k, Rcpp::NumericVector z_grid, Rcpp::IntegerVector group, bool keep_perm, bool average, Rcpp::Nullable<Rcpp::List> avg_nn, bool vectorize, bool standardize);
+RcppExport SEXP _cacoa_cluster_free_shift_batch(SEXP YSEXP, SEXP pairsSEXP, SEXP n_samplesSEXP, SEXP XSEXP, SEXP cvecSEXP, SEXP level_codeSEXP, SEXP min_samp_per_levelSEXP, SEXP stratumSEXP, SEXP insetSEXP, SEXP PSEXP, SEXP freedman_laneSEXP, SEXP bias_correctSEXP, SEXP n_coresSEXP, SEXP robustSEXP, SEXP robust_kSEXP, SEXP z_gridSEXP, SEXP groupSEXP, SEXP keep_permSEXP, SEXP averageSEXP, SEXP avg_nnSEXP, SEXP vectorizeSEXP, SEXP standardizeSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type S(SSEXP);
-    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type Y(YSEXP);
+    Rcpp::traits::input_parameter< const arma::imat& >::type pairs(pairsSEXP);
+    Rcpp::traits::input_parameter< int >::type n_samples(n_samplesSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type cvec(cvecSEXP);
+    Rcpp::traits::input_parameter< const arma::ivec& >::type level_code(level_codeSEXP);
+    Rcpp::traits::input_parameter< int >::type min_samp_per_level(min_samp_per_levelSEXP);
+    Rcpp::traits::input_parameter< const arma::ivec& >::type stratum(stratumSEXP);
+    Rcpp::traits::input_parameter< const arma::uvec& >::type inset(insetSEXP);
+    Rcpp::traits::input_parameter< const arma::imat& >::type P(PSEXP);
+    Rcpp::traits::input_parameter< bool >::type freedman_lane(freedman_laneSEXP);
+    Rcpp::traits::input_parameter< bool >::type bias_correct(bias_correctSEXP);
     Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
-    rcpp_result_gen = Rcpp::wrap(scan_call_counts_cpp(S, alpha, n_cores));
+    Rcpp::traits::input_parameter< int >::type robust(robustSEXP);
+    Rcpp::traits::input_parameter< double >::type robust_k(robust_kSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type z_grid(z_gridSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type group(groupSEXP);
+    Rcpp::traits::input_parameter< bool >::type keep_perm(keep_permSEXP);
+    Rcpp::traits::input_parameter< bool >::type average(averageSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::List> >::type avg_nn(avg_nnSEXP);
+    Rcpp::traits::input_parameter< bool >::type vectorize(vectorizeSEXP);
+    Rcpp::traits::input_parameter< bool >::type standardize(standardizeSEXP);
+    rcpp_result_gen = Rcpp::wrap(cluster_free_shift_batch(Y, pairs, n_samples, X, cvec, level_code, min_samp_per_level, stratum, inset, P, freedman_lane, bias_correct, n_cores, robust, robust_k, z_grid, group, keep_perm, average, avg_nn, vectorize, standardize));
     return rcpp_result_gen;
 END_RCPP
 }
-// pooled_scan_step_cpp
-Rcpp::List pooled_scan_step_cpp(const Rcpp::NumericVector& s_obs, const Rcpp::NumericMatrix& sp, int tail, int n_cores);
-RcppExport SEXP _cacoa_pooled_scan_step_cpp(SEXP s_obsSEXP, SEXP spSEXP, SEXP tailSEXP, SEXP n_coresSEXP) {
+// cf_unit_profiles
+Rcpp::List cf_unit_profiles(const Eigen::SparseMatrix<double>& cm, Rcpp::IntegerVector sample_per_cell, Rcpp::List units, Rcpp::NumericVector lib, int n_samples, int min_n_obs_per_samp, const arma::imat& pairs, Rcpp::List opts);
+RcppExport SEXP _cacoa_cf_unit_profiles(SEXP cmSEXP, SEXP sample_per_cellSEXP, SEXP unitsSEXP, SEXP libSEXP, SEXP n_samplesSEXP, SEXP min_n_obs_per_sampSEXP, SEXP pairsSEXP, SEXP optsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type s_obs(s_obsSEXP);
-    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type sp(spSEXP);
-    Rcpp::traits::input_parameter< int >::type tail(tailSEXP);
-    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
-    rcpp_result_gen = Rcpp::wrap(pooled_scan_step_cpp(s_obs, sp, tail, n_cores));
+    Rcpp::traits::input_parameter< const Eigen::SparseMatrix<double>& >::type cm(cmSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type sample_per_cell(sample_per_cellSEXP);
+    Rcpp::traits::input_parameter< Rcpp::List >::type units(unitsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lib(libSEXP);
+    Rcpp::traits::input_parameter< int >::type n_samples(n_samplesSEXP);
+    Rcpp::traits::input_parameter< int >::type min_n_obs_per_samp(min_n_obs_per_sampSEXP);
+    Rcpp::traits::input_parameter< const arma::imat& >::type pairs(pairsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::List >::type opts(optsSEXP);
+    rcpp_result_gen = Rcpp::wrap(cf_unit_profiles(cm, sample_per_cell, units, lib, n_samples, min_n_obs_per_samp, pairs, opts));
     return rcpp_result_gen;
 END_RCPP
 }
-// scan_call_counts_raw_cpp
-Rcpp::IntegerVector scan_call_counts_raw_cpp(const Rcpp::NumericVector& s_obs, const Rcpp::NumericMatrix& sp, int tail, double alpha, int n_cores);
-RcppExport SEXP _cacoa_scan_call_counts_raw_cpp(SEXP s_obsSEXP, SEXP spSEXP, SEXP tailSEXP, SEXP alphaSEXP, SEXP n_coresSEXP) {
+// cf_phi_moments
+Rcpp::List cf_phi_moments(const Eigen::SparseMatrix<double>& cm, Rcpp::IntegerVector sample_per_cell, Rcpp::List units, Rcpp::NumericVector lib, int n_samples, int min_n_obs_per_samp);
+RcppExport SEXP _cacoa_cf_phi_moments(SEXP cmSEXP, SEXP sample_per_cellSEXP, SEXP unitsSEXP, SEXP libSEXP, SEXP n_samplesSEXP, SEXP min_n_obs_per_sampSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type s_obs(s_obsSEXP);
-    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type sp(spSEXP);
-    Rcpp::traits::input_parameter< int >::type tail(tailSEXP);
-    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
-    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
-    rcpp_result_gen = Rcpp::wrap(scan_call_counts_raw_cpp(s_obs, sp, tail, alpha, n_cores));
+    Rcpp::traits::input_parameter< const Eigen::SparseMatrix<double>& >::type cm(cmSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type sample_per_cell(sample_per_cellSEXP);
+    Rcpp::traits::input_parameter< Rcpp::List >::type units(unitsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lib(libSEXP);
+    Rcpp::traits::input_parameter< int >::type n_samples(n_samplesSEXP);
+    Rcpp::traits::input_parameter< int >::type min_n_obs_per_samp(min_n_obs_per_sampSEXP);
+    rcpp_result_gen = Rcpp::wrap(cf_phi_moments(cm, sample_per_cell, units, lib, n_samples, min_n_obs_per_samp));
     return rcpp_result_gen;
 END_RCPP
 }
-// pooled_min_counts_cpp
-Rcpp::List pooled_min_counts_cpp(const Rcpp::NumericVector& m_obs, const Rcpp::NumericVector& m_perm, int n_cores);
-RcppExport SEXP _cacoa_pooled_min_counts_cpp(SEXP m_obsSEXP, SEXP m_permSEXP, SEXP n_coresSEXP) {
+// cluster_free_shift_stream
+Rcpp::List cluster_free_shift_stream(const Eigen::SparseMatrix<double>& cm, Rcpp::IntegerVector sample_per_cell, Rcpp::List nn_ids, bool nn_one_based, int min_n_obs_per_samp, std::string dist, bool log_vecs, const arma::imat& pairs, int n_samples, const arma::mat& X, const arma::vec& cvec, const arma::ivec& level_code, int min_samp_per_level, const arma::ivec& stratum, const arma::uvec& inset, const arma::imat& P, bool freedman_lane, bool bias_correct, int n_cores, int robust, double robust_k, Rcpp::NumericVector z_grid, Rcpp::IntegerVector group, bool keep_perm, bool average, Rcpp::Nullable<Rcpp::List> avg_nn, bool vectorize, bool standardize, Rcpp::Nullable<Rcpp::List> prof_opts, Rcpp::NumericVector lib, Rcpp::Nullable<Rcpp::List> gsd_opts, bool avg_count);
+RcppExport SEXP _cacoa_cluster_free_shift_stream(SEXP cmSEXP, SEXP sample_per_cellSEXP, SEXP nn_idsSEXP, SEXP nn_one_basedSEXP, SEXP min_n_obs_per_sampSEXP, SEXP distSEXP, SEXP log_vecsSEXP, SEXP pairsSEXP, SEXP n_samplesSEXP, SEXP XSEXP, SEXP cvecSEXP, SEXP level_codeSEXP, SEXP min_samp_per_levelSEXP, SEXP stratumSEXP, SEXP insetSEXP, SEXP PSEXP, SEXP freedman_laneSEXP, SEXP bias_correctSEXP, SEXP n_coresSEXP, SEXP robustSEXP, SEXP robust_kSEXP, SEXP z_gridSEXP, SEXP groupSEXP, SEXP keep_permSEXP, SEXP averageSEXP, SEXP avg_nnSEXP, SEXP vectorizeSEXP, SEXP standardizeSEXP, SEXP prof_optsSEXP, SEXP libSEXP, SEXP gsd_optsSEXP, SEXP avg_countSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type m_obs(m_obsSEXP);
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type m_perm(m_permSEXP);
+    Rcpp::traits::input_parameter< const Eigen::SparseMatrix<double>& >::type cm(cmSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type sample_per_cell(sample_per_cellSEXP);
+    Rcpp::traits::input_parameter< Rcpp::List >::type nn_ids(nn_idsSEXP);
+    Rcpp::traits::input_parameter< bool >::type nn_one_based(nn_one_basedSEXP);
+    Rcpp::traits::input_parameter< int >::type min_n_obs_per_samp(min_n_obs_per_sampSEXP);
+    Rcpp::traits::input_parameter< std::string >::type dist(distSEXP);
+    Rcpp::traits::input_parameter< bool >::type log_vecs(log_vecsSEXP);
+    Rcpp::traits::input_parameter< const arma::imat& >::type pairs(pairsSEXP);
+    Rcpp::traits::input_parameter< int >::type n_samples(n_samplesSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type cvec(cvecSEXP);
+    Rcpp::traits::input_parameter< const arma::ivec& >::type level_code(level_codeSEXP);
+    Rcpp::traits::input_parameter< int >::type min_samp_per_level(min_samp_per_levelSEXP);
+    Rcpp::traits::input_parameter< const arma::ivec& >::type stratum(stratumSEXP);
+    Rcpp::traits::input_parameter< const arma::uvec& >::type inset(insetSEXP);
+    Rcpp::traits::input_parameter< const arma::imat& >::type P(PSEXP);
+    Rcpp::traits::input_parameter< bool >::type freedman_lane(freedman_laneSEXP);
+    Rcpp::traits::input_parameter< bool >::type bias_correct(bias_correctSEXP);
     Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
-    rcpp_result_gen = Rcpp::wrap(pooled_min_counts_cpp(m_obs, m_perm, n_cores));
+    Rcpp::traits::input_parameter< int >::type robust(robustSEXP);
+    Rcpp::traits::input_parameter< double >::type robust_k(robust_kSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type z_grid(z_gridSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type group(groupSEXP);
+    Rcpp::traits::input_parameter< bool >::type keep_perm(keep_permSEXP);
+    Rcpp::traits::input_parameter< bool >::type average(averageSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::List> >::type avg_nn(avg_nnSEXP);
+    Rcpp::traits::input_parameter< bool >::type vectorize(vectorizeSEXP);
+    Rcpp::traits::input_parameter< bool >::type standardize(standardizeSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::List> >::type prof_opts(prof_optsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lib(libSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::List> >::type gsd_opts(gsd_optsSEXP);
+    Rcpp::traits::input_parameter< bool >::type avg_count(avg_countSEXP);
+    rcpp_result_gen = Rcpp::wrap(cluster_free_shift_stream(cm, sample_per_cell, nn_ids, nn_one_based, min_n_obs_per_samp, dist, log_vecs, pairs, n_samples, X, cvec, level_code, min_samp_per_level, stratum, inset, P, freedman_lane, bias_correct, n_cores, robust, robust_k, z_grid, group, keep_perm, average, avg_nn, vectorize, standardize, prof_opts, lib, gsd_opts, avg_count));
     return rcpp_result_gen;
 END_RCPP
 }
-// scan_call_counts_std_cpp
-Rcpp::IntegerVector scan_call_counts_std_cpp(const Rcpp::NumericVector& s_obs, const Rcpp::NumericMatrix& sp, double alpha, int n_cores);
-RcppExport SEXP _cacoa_scan_call_counts_std_cpp(SEXP s_obsSEXP, SEXP spSEXP, SEXP alphaSEXP, SEXP n_coresSEXP) {
+// fit_and_randomize
+Rcpp::List fit_and_randomize(const arma::mat& X, const arma::mat& Y, const arma::vec& contrast, Rcpp::Nullable<Rcpp::NumericMatrix> Z, Rcpp::Nullable<Rcpp::List> perm_groups, int n_randomizations, std::string alternative, bool return_residuals, bool return_sampled_fits, bool return_sampled_stats, std::string robust, double huber_k, int huber_maxit, double huber_tol, std::string na_mode, double na_weight, std::string na_center, double illcond_rcond, double pinv_tol, int n_cores, Rcpp::Nullable<Rcpp::IntegerMatrix> perm_matrix, std::string statistic, bool pooled, Rcpp::NumericVector z_grid, bool use_abs, Rcpp::IntegerVector group, bool average, Rcpp::Nullable<Rcpp::List> nn_graph, bool closed_form, bool pooled_standardize, Rcpp::NumericVector prior_var, double prior_df, Rcpp::IntegerVector perm_units, Rcpp::IntegerVector perm_slots);
+RcppExport SEXP _cacoa_fit_and_randomize(SEXP XSEXP, SEXP YSEXP, SEXP contrastSEXP, SEXP ZSEXP, SEXP perm_groupsSEXP, SEXP n_randomizationsSEXP, SEXP alternativeSEXP, SEXP return_residualsSEXP, SEXP return_sampled_fitsSEXP, SEXP return_sampled_statsSEXP, SEXP robustSEXP, SEXP huber_kSEXP, SEXP huber_maxitSEXP, SEXP huber_tolSEXP, SEXP na_modeSEXP, SEXP na_weightSEXP, SEXP na_centerSEXP, SEXP illcond_rcondSEXP, SEXP pinv_tolSEXP, SEXP n_coresSEXP, SEXP perm_matrixSEXP, SEXP statisticSEXP, SEXP pooledSEXP, SEXP z_gridSEXP, SEXP use_absSEXP, SEXP groupSEXP, SEXP averageSEXP, SEXP nn_graphSEXP, SEXP closed_formSEXP, SEXP pooled_standardizeSEXP, SEXP prior_varSEXP, SEXP prior_dfSEXP, SEXP perm_unitsSEXP, SEXP perm_slotsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type s_obs(s_obsSEXP);
-    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type sp(spSEXP);
-    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type Y(YSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type contrast(contrastSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type Z(ZSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::List> >::type perm_groups(perm_groupsSEXP);
+    Rcpp::traits::input_parameter< int >::type n_randomizations(n_randomizationsSEXP);
+    Rcpp::traits::input_parameter< std::string >::type alternative(alternativeSEXP);
+    Rcpp::traits::input_parameter< bool >::type return_residuals(return_residualsSEXP);
+    Rcpp::traits::input_parameter< bool >::type return_sampled_fits(return_sampled_fitsSEXP);
+    Rcpp::traits::input_parameter< bool >::type return_sampled_stats(return_sampled_statsSEXP);
+    Rcpp::traits::input_parameter< std::string >::type robust(robustSEXP);
+    Rcpp::traits::input_parameter< double >::type huber_k(huber_kSEXP);
+    Rcpp::traits::input_parameter< int >::type huber_maxit(huber_maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type huber_tol(huber_tolSEXP);
+    Rcpp::traits::input_parameter< std::string >::type na_mode(na_modeSEXP);
+    Rcpp::traits::input_parameter< double >::type na_weight(na_weightSEXP);
+    Rcpp::traits::input_parameter< std::string >::type na_center(na_centerSEXP);
+    Rcpp::traits::input_parameter< double >::type illcond_rcond(illcond_rcondSEXP);
+    Rcpp::traits::input_parameter< double >::type pinv_tol(pinv_tolSEXP);
     Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
-    rcpp_result_gen = Rcpp::wrap(scan_call_counts_std_cpp(s_obs, sp, alpha, n_cores));
-    return rcpp_result_gen;
-END_RCPP
-}
-// colwiseBinaryDistance
-NumericMatrix colwiseBinaryDistance(IntegerMatrix mat);
-RcppExport SEXP _cacoa_colwiseBinaryDistance(SEXP matSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< IntegerMatrix >::type mat(matSEXP);
-    rcpp_result_gen = Rcpp::wrap(colwiseBinaryDistance(mat));
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerMatrix> >::type perm_matrix(perm_matrixSEXP);
+    Rcpp::traits::input_parameter< std::string >::type statistic(statisticSEXP);
+    Rcpp::traits::input_parameter< bool >::type pooled(pooledSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type z_grid(z_gridSEXP);
+    Rcpp::traits::input_parameter< bool >::type use_abs(use_absSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type group(groupSEXP);
+    Rcpp::traits::input_parameter< bool >::type average(averageSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::List> >::type nn_graph(nn_graphSEXP);
+    Rcpp::traits::input_parameter< bool >::type closed_form(closed_formSEXP);
+    Rcpp::traits::input_parameter< bool >::type pooled_standardize(pooled_standardizeSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type prior_var(prior_varSEXP);
+    Rcpp::traits::input_parameter< double >::type prior_df(prior_dfSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type perm_units(perm_unitsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type perm_slots(perm_slotsSEXP);
+    rcpp_result_gen = Rcpp::wrap(fit_and_randomize(X, Y, contrast, Z, perm_groups, n_randomizations, alternative, return_residuals, return_sampled_fits, return_sampled_stats, robust, huber_k, huber_maxit, huber_tol, na_mode, na_weight, na_center, illcond_rcond, pinv_tol, n_cores, perm_matrix, statistic, pooled, z_grid, use_abs, group, average, nn_graph, closed_form, pooled_standardize, prior_var, prior_df, perm_units, perm_slots));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_cacoa_clusterFreeZScoreMat", (DL_FUNC) &_cacoa_clusterFreeZScoreMat, 15},
-    {"_cacoa_estimateCorrelationDistance", (DL_FUNC) &_cacoa_estimateCorrelationDistance, 3},
-    {"_cacoa_estimateClusterFreeExpressionShiftsInfo", (DL_FUNC) &_cacoa_estimateClusterFreeExpressionShiftsInfo, 8},
-    {"_cacoa_estimateClusterFreeExpressionShiftsC", (DL_FUNC) &_cacoa_estimateClusterFreeExpressionShiftsC, 16},
+    {"_cacoa_colwiseBinaryDistance", (DL_FUNC) &_cacoa_colwiseBinaryDistance, 1},
+    {"_cacoa_knn_neighbourhoods", (DL_FUNC) &_cacoa_knn_neighbourhoods, 3},
+    {"_cacoa_neighbourhood_counts", (DL_FUNC) &_cacoa_neighbourhood_counts, 4},
+    {"_cacoa_chebyshev_smooth_cpp", (DL_FUNC) &_cacoa_chebyshev_smooth_cpp, 6},
+    {"_cacoa_scan_call_counts_cpp", (DL_FUNC) &_cacoa_scan_call_counts_cpp, 3},
+    {"_cacoa_pooled_scan_step_cpp", (DL_FUNC) &_cacoa_pooled_scan_step_cpp, 4},
+    {"_cacoa_scan_call_counts_raw_cpp", (DL_FUNC) &_cacoa_scan_call_counts_raw_cpp, 5},
+    {"_cacoa_pooled_min_counts_cpp", (DL_FUNC) &_cacoa_pooled_min_counts_cpp, 3},
+    {"_cacoa_scan_call_counts_std_cpp", (DL_FUNC) &_cacoa_scan_call_counts_std_cpp, 4},
     {"_cacoa_mapIds", (DL_FUNC) &_cacoa_mapIds, 2},
     {"_cacoa_clusterFreeGeneMat", (DL_FUNC) &_cacoa_clusterFreeGeneMat, 5},
-    {"_cacoa_cluster_free_shift_batch", (DL_FUNC) &_cacoa_cluster_free_shift_batch, 22},
-    {"_cacoa_cf_unit_profiles", (DL_FUNC) &_cacoa_cf_unit_profiles, 8},
-    {"_cacoa_cf_phi_moments", (DL_FUNC) &_cacoa_cf_phi_moments, 6},
-    {"_cacoa_cluster_free_shift_stream", (DL_FUNC) &_cacoa_cluster_free_shift_stream, 32},
     {"_cacoa_estimateExpressionShiftsPairsLM", (DL_FUNC) &_cacoa_estimateExpressionShiftsPairsLM, 9},
     {"_cacoa_applyMedianFilterES", (DL_FUNC) &_cacoa_applyMedianFilterES, 4},
     {"_cacoa_adjustedZScoresMaxStat", (DL_FUNC) &_cacoa_adjustedZScoresMaxStat, 8},
-    {"_cacoa_chebyshev_smooth_cpp", (DL_FUNC) &_cacoa_chebyshev_smooth_cpp, 6},
-    {"_cacoa_fit_and_randomize", (DL_FUNC) &_cacoa_fit_and_randomize, 34},
-    {"_cacoa_knn_neighbourhoods", (DL_FUNC) &_cacoa_knn_neighbourhoods, 3},
-    {"_cacoa_neighbourhood_counts", (DL_FUNC) &_cacoa_neighbourhood_counts, 4},
+    {"_cacoa_estimateCorrelationDistance", (DL_FUNC) &_cacoa_estimateCorrelationDistance, 3},
     {"_cacoa_permuted_contrast_F", (DL_FUNC) &_cacoa_permuted_contrast_F, 6},
     {"_cacoa_permuted_contrast_F_fl", (DL_FUNC) &_cacoa_permuted_contrast_F_fl, 9},
     {"_cacoa_permuted_contrast_stats", (DL_FUNC) &_cacoa_permuted_contrast_stats, 15},
@@ -677,12 +606,11 @@ static const R_CallMethodDef CallEntries[] = {
     {"_cacoa_permuted_contrast_stats_w", (DL_FUNC) &_cacoa_permuted_contrast_stats_w, 16},
     {"_cacoa_permuted_term_stats_w", (DL_FUNC) &_cacoa_permuted_term_stats_w, 13},
     {"_cacoa_weighted_contrast_fit", (DL_FUNC) &_cacoa_weighted_contrast_fit, 11},
-    {"_cacoa_scan_call_counts_cpp", (DL_FUNC) &_cacoa_scan_call_counts_cpp, 3},
-    {"_cacoa_pooled_scan_step_cpp", (DL_FUNC) &_cacoa_pooled_scan_step_cpp, 4},
-    {"_cacoa_scan_call_counts_raw_cpp", (DL_FUNC) &_cacoa_scan_call_counts_raw_cpp, 5},
-    {"_cacoa_pooled_min_counts_cpp", (DL_FUNC) &_cacoa_pooled_min_counts_cpp, 3},
-    {"_cacoa_scan_call_counts_std_cpp", (DL_FUNC) &_cacoa_scan_call_counts_std_cpp, 4},
-    {"_cacoa_colwiseBinaryDistance", (DL_FUNC) &_cacoa_colwiseBinaryDistance, 1},
+    {"_cacoa_cluster_free_shift_batch", (DL_FUNC) &_cacoa_cluster_free_shift_batch, 22},
+    {"_cacoa_cf_unit_profiles", (DL_FUNC) &_cacoa_cf_unit_profiles, 8},
+    {"_cacoa_cf_phi_moments", (DL_FUNC) &_cacoa_cf_phi_moments, 6},
+    {"_cacoa_cluster_free_shift_stream", (DL_FUNC) &_cacoa_cluster_free_shift_stream, 32},
+    {"_cacoa_fit_and_randomize", (DL_FUNC) &_cacoa_fit_and_randomize, 34},
     {NULL, NULL, 0}
 };
 

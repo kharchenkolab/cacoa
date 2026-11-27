@@ -16,7 +16,8 @@
 #ifndef CACOA_CF_ACCUM_H
 #define CACOA_CF_ACCUM_H
 
-#include <RcppArmadillo.h>
+#include "cacoa/arma.hpp"
+#include "cacoa/types.hpp"
 #include <mutex>
 #include <vector>
 #include <algorithm>
@@ -46,7 +47,7 @@ struct Accum {
     if (n_groups > 0) { gsum.zeros(B, n_groups); gcount.zeros(B, n_groups); gobs.zeros(n_groups); gn.zeros(n_groups); }
     if (keep_perm) { perm.set_size(B, m); perm.fill(arma::datum::nan); }
     if (average) {
-      if (!nn || nn->size() != m) Rcpp::stop("averaging needs one neighbour list per cell");
+      if (!nn || nn->size() != m) cacoa::fail("averaging needs one neighbour list per cell");
       avg.assign((size_t)m * B, 0.0f); avg_obs.assign(m, 0.0); seen.assign(m, 0);
     }
   }
@@ -113,25 +114,7 @@ struct Accum {
     std::vector<float>().swap(avg);
   }
 
-  Rcpp::List result() const {
-    return Rcpp::List::create(Rcpp::_["stat"] = stat, Rcpp::_["p"] = pval, Rcpp::_["z"] = z, Rcpp::_["n_perm"] = nperm,
-                              Rcpp::_["max"] = mx, Rcpp::_["min"] = mn, Rcpp::_["hist"] = hist, Rcpp::_["grid"] = grid,
-                              Rcpp::_["group_sum"] = gsum, Rcpp::_["group_count"] = gcount, Rcpp::_["group_obs"] = gobs, Rcpp::_["group_n"] = gn,
-                              Rcpp::_["perm"] = perm, Rcpp::_["averaged"] = average);
-  }
 };
-
-// 0-based neighbour lists (self included) from an R list of integer vectors
-inline std::vector<std::vector<int>> neighbour_lists(Rcpp::List nn_ids, bool one_based, int n_cells, bool add_self) {
-  std::vector<std::vector<int>> nn(nn_ids.size());
-  for (int k = 0; k < nn_ids.size(); ++k) {
-    Rcpp::IntegerVector ids = nn_ids[k]; nn[k].reserve(ids.size() + 1); bool has_self = false;
-    for (int t = 0; t < ids.size(); ++t) { if (Rcpp::IntegerVector::is_na(ids[t])) continue; int v = one_based ? ids[t] - 1 : ids[t];
-      if (v < 0 || v >= n_cells) Rcpp::stop("neighbour list %d has an index outside the cells", k + 1); if (v == k) has_self = true; nn[k].push_back(v); }
-    if (add_self && !has_self) nn[k].push_back(k);
-  }
-  return nn;
-}
 
 } // namespace cacoa_cf
 #endif

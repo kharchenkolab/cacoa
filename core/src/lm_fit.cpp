@@ -2,6 +2,7 @@
 
 #include "lm_common.h"
 #include "cf_accum.h"
+#include "cf_accum_rcpp.h"
 #include <memory>
 
 /*
@@ -536,7 +537,7 @@ Rcpp::List fit_and_randomize(const arma::mat& X, const arma::mat& Y, const arma:
   Rcpp::List out = Rcpp::List::create(_["coef"]=Coef, _["effect"]=Effect, _["se"]=Se, _["df"]=Df, _["stat"]=Stat, _["p_value"]=Pval, _["effect_perm_mean"]=EffMean, _["closed_form"]=fast);
   if (cfg.ret_res) out["residuals"] = Resid;
   if (cfg.ret_stats && n_randomizations > 0 && !pooled) { out["sampled_stats"] = SampledStats; if (use_t) out["sampled_effects"] = SampledEffects; }
-  if (acc) out["pooled"] = acc->result();
+  if (acc) out["pooled"] = cacoa_cf::accumResult(*acc);
   if (cfg.ret_fits) {
     Rcpp::List L(m); for(uword j=0; j<m; ++j) L[j]=Rcpp::wrap(SampledFits[j]);
     out["sampled_fits"] = L;

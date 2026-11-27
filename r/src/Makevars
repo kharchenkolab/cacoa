@@ -17,7 +17,7 @@ CORE_SOURCES = \
 CORE_OBJECTS = $(patsubst $(CORE_DIR)/%.cpp,%.o,$(CORE_SOURCES))
 OBJECTS = RcppExports.o bindings.o $(CORE_OBJECTS)
 
-PKG_CXXFLAGS = -I$(CORE_DIR) -fno-math-errno
+PKG_CXXFLAGS = -I$(CORE_DIR) -I../../core/include -fno-math-errno
 PKG_LIBS = $(LAPACK_LIBS) $(BLAS_LIBS) $(FLIBS)
 
 $(CORE_OBJECTS): %.o: $(CORE_DIR)/%.cpp

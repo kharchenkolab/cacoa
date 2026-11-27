@@ -1,7 +1,7 @@
 // Weighted Gower-model statistics shared by the permutation kernels (perm_stats.cpp) and the cluster-free kernel.
 #ifndef CACOA_GOWER_STATS_H
 #define CACOA_GOWER_STATS_H
-#include <RcppArmadillo.h>
+#include "cacoa/arma.hpp"
 namespace cacoa_gower {
 struct WHat { arma::mat XtWXi, A, H; arma::vec h; int rank; };
 inline WHat what_of(const arma::mat& X, const arma::vec& w) {

@@ -3,9 +3,11 @@
 test_that("compiled entry points are registered", {
   ns <- asNamespace("cacoa")
   for (f in c("fit_and_randomize", "estimateExpressionShiftsPairsLM", "clusterFreeGeneMat",
-              "mapIds", "applyMedianFilterES", "adjustedZScoresMaxStat", "estimateCorrelationDistance",
-              "clusterFreeZScoreMat", "estimateClusterFreeExpressionShiftsC")) {
+              "mapIds", "applyMedianFilterES", "adjustedZScoresMaxStat", "estimateCorrelationDistance")) {
     expect_true(exists(f, envir = ns, inherits = FALSE), info = f)
+  }
+  for (f in c("clusterFreeZScoreMat", "estimateClusterFreeExpressionShiftsC", "estimateClusterFreeExpressionShiftsInfo")) {
+    expect_false(exists(f, envir = ns, inherits = FALSE), info = f)                   # not called from R; removed in lm2
   }
   expect_false(exists("fit_with_focusing", envir = ns, inherits = FALSE))
   expect_false(exists("fl_fwl_cpp", envir = ns, inherits = FALSE))                      # folded into fit_and_randomize (Z argument)

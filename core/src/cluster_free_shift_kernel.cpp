@@ -11,6 +11,7 @@
 #include "cf_common.h"
 #include "gower_stats.h"
 #include "cf_accum.h"
+#include "cf_accum_rcpp.h"
 
 // Batched cluster-free expression-shift kernel (step 4 of the engine convergence).
 //
@@ -257,7 +258,7 @@ struct ShiftAccum {
     : acc(m, B, z_grid, false, 1, group_in, n_groups, keep_perm, average, nn, standardize), shift(m), nsamp(m, arma::fill::zeros) { shift.fill(arma::datum::nan); }
   void add(arma::uword k, const CellResult& r) { if (!r.ok) return; shift[k] = r.shift; nsamp[k] = r.n; acc.add(k, r.F, r.Fp); }
   Rcpp::List result(int n_cores) {
-    acc.finalize(n_cores); Rcpp::List out = acc.result(); out["shift"] = shift; out["n"] = nsamp; return out;
+    acc.finalize(n_cores); Rcpp::List out = cacoa_cf::accumResult(acc); out["shift"] = shift; out["n"] = nsamp; return out;
   }
 };
 

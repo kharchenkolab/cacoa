@@ -1,16 +1,243 @@
-// R side of the core's host hooks: interrupt checks and text output go through R.
+// The R side of the cacoa core: Rcpp wrappers that turn R objects into the core's views and the core's outputs into R objects,
+// plus the host hooks (interrupt checks, progress text). Entry points keep the names the R code calls.
+// [[Rcpp::depends(RcppArmadillo, RcppEigen)]]
+#include <RcppArmadillo.h>
 #include <Rcpp.h>
 #include <R_ext/Utils.h>
 
+#include <algorithm>
+#include <numeric>
+#include <vector>
+
+#include "cacoa/types.hpp"
+#include "cacoa/utils.hpp"
+#include "cacoa/neighbourhoods.hpp"
+#include "cacoa/smooth.hpp"
+#include "cacoa/pooled_stats.hpp"
+#include "cacoa/cluster_free.hpp"
+#include "cacoa/expression_shifts.hpp"
+#include "cacoa/perm_stats.hpp"
+#include <RcppEigen.h>
+#include "cf_common.h"
 #include "parallel.h"
 
+using namespace Rcpp;
+
 namespace {
+
+// ---- host hooks ----
 void checkInterruptFn(void *) { R_CheckUserInterrupt(); }
 // True when the user interrupted R; R_ToplevelExec keeps the longjmp of the interrupt away from the C++ frames.
 bool rInterrupted() { return R_ToplevelExec(checkInterruptFn, nullptr) == FALSE; }
 void rMessage(const char *text) { Rcpp::Rcout << text << std::flush; }
-
 struct HookInstaller {
   HookInstaller() { cacoa::setHostHooks(cacoa::HostHooks{&rInterrupted, &rMessage}); }
 } hook_installer;
+
+// ---- conversions ----
+// A dgCMatrix as a column-compressed view over its slots (no copy; valid while the R object is protected by the call).
+cacoa::CscView cscView(SEXP s) {
+  if (!Rf_inherits(s, "dgCMatrix")) stop("a dgCMatrix is required");
+  S4 m(s);
+  IntegerVector dim = m.slot("Dim"), p = m.slot("p"), i = m.slot("i");
+  NumericVector x = m.slot("x");
+  cacoa::CscView v; v.nrow = dim[0]; v.ncol = dim[1]; v.indptr = p.begin(); v.indices = i.begin(); v.values = x.begin();
+  return v;
+}
+cacoa::DenseView denseView(const NumericMatrix &m) { return cacoa::DenseView{m.nrow(), m.ncol(), m.begin()}; }
+
+// A list of integer vectors as index lists; indices are shifted to 0-based when one_based and checked against n (if n >= 0).
+cacoa::IndexLists indexLists(List lists, bool one_based, int n, const char *what) {
+  cacoa::IndexLists out; out.offsets.reserve(lists.size() + 1);
+  for (int k = 0; k < lists.size(); ++k) {
+    IntegerVector ids = lists[k];
+    for (int t = 0; t < ids.size(); ++t) {
+      if (IntegerVector::is_na(ids[t])) continue;
+      const int v = one_based ? ids[t] - 1 : ids[t];
+      if (n >= 0 && (v < 0 || v >= n)) stop("%s %d has an index outside the cells", what, k + 1);
+      out.indices.push_back(v);
+    }
+    out.offsets.push_back((int)out.indices.size());
+  }
+  return out;
+}
+List indexListsToR(const cacoa::IndexLists &lists) {
+  List res(lists.size());
+  for (int k = 0; k < lists.size(); ++k) res[k] = IntegerVector(lists.begin(k), lists.end(k));
+  return res;
+}
+// A 1-based factor (NA allowed) as 0-based codes with -1 for NA.
+std::vector<int> factorCodes(IntegerVector f) {
+  std::vector<int> out(f.size());
+  for (int i = 0; i < f.size(); ++i) out[i] = IntegerVector::is_na(f[i]) ? -1 : f[i] - 1;
+  return out;
+}
+
+} // namespace
+
+// ---- utils ----
+// [[Rcpp::export]]
+NumericMatrix colwiseBinaryDistance(IntegerMatrix mat) {
+  NumericMatrix res(mat.cols(), mat.cols());
+  cacoa::colwiseBinaryDistance(mat.begin(), mat.rows(), mat.cols(), NA_INTEGER, res.begin());
+  rownames(res) = colnames(res) = colnames(mat);
+  return res;
+}
+
+// ---- neighbourhoods ----
+// [[Rcpp::export]]
+List knn_neighbourhoods(SEXP adj, int k, int n_cores = 1) {
+  return indexListsToR(cacoa::knnNeighbourhoods(cscView(adj), k, n_cores));
+}
+
+// [[Rcpp::export]]
+NumericMatrix neighbourhood_counts(List nn_ids, IntegerVector sample_of_cell, int n_samples, bool one_based = false) {
+  const int n_cells = sample_of_cell.size();
+  const cacoa::IndexLists units = indexLists(nn_ids, one_based, -1, "neighbourhood");
+  const std::vector<int> soc = factorCodes(sample_of_cell);
+  NumericMatrix cnt(units.size(), n_samples);
+  cacoa::neighbourhoodCounts(units, soc.data(), n_cells, n_samples, cnt.begin());
+  return cnt;
+}
+
+// ---- smoothing ----
+// [[Rcpp::export]]
+NumericMatrix chebyshev_smooth_cpp(SEXP lap, NumericMatrix X, double l_max, NumericVector coeffs, int n_steps, int n_cores) {
+  NumericMatrix out(X.nrow(), X.ncol());
+  cacoa::chebyshevSmooth(cscView(lap), denseView(X), l_max, coeffs.begin(), coeffs.size(), n_steps, n_cores, out.begin());
+  return out;
+}
+
+// ---- pooled permutation summaries ----
+// [[Rcpp::export]]
+IntegerVector scan_call_counts_cpp(const NumericMatrix& S, double alpha, int n_cores) {
+  return wrap(cacoa::scanCallCounts(S.begin(), S.nrow(), S.ncol(), alpha, n_cores));
+}
+
+// [[Rcpp::export]]
+List pooled_scan_step_cpp(const NumericVector& s_obs, const NumericMatrix& sp, int tail, int n_cores) {
+  NumericMatrix pp(sp.nrow(), sp.ncol()); NumericVector p(s_obs.size()), ge(s_obs.size());
+  cacoa::pooledScanStep(s_obs.begin(), sp.begin(), sp.nrow(), sp.ncol(), tail, n_cores, pp.begin(), p.begin(), ge.begin());
+  return List::create(Named("p") = p, Named("pp") = pp, Named("ge") = ge);
+}
+
+// [[Rcpp::export]]
+IntegerVector scan_call_counts_raw_cpp(const NumericVector& s_obs, const NumericMatrix& sp, int tail, double alpha, int n_cores) {
+  return wrap(cacoa::scanCallCountsRaw(s_obs.begin(), sp.begin(), sp.nrow(), sp.ncol(), tail, alpha, n_cores));
+}
+
+// [[Rcpp::export]]
+List pooled_min_counts_cpp(const NumericVector& m_obs, const NumericVector& m_perm, int n_cores) {
+  NumericVector cnt(m_obs.size()), R(m_obs.size());
+  const double Nn = cacoa::pooledMinCounts(m_obs.begin(), m_obs.size(), m_perm.begin(), m_perm.size(), n_cores, cnt.begin(), R.begin());
+  return List::create(Named("cnt") = cnt, Named("R") = R, Named("Nn") = Nn);
+}
+
+// [[Rcpp::export]]
+IntegerVector scan_call_counts_std_cpp(const NumericVector& s_obs, const NumericMatrix& sp, double alpha, int n_cores) {
+  return wrap(cacoa::scanCallCountsStd(s_obs.begin(), sp.begin(), sp.nrow(), sp.ncol(), alpha, n_cores));
+}
+
+// ---- cluster-free DE helpers ----
+// [[Rcpp::export]]
+std::vector<std::vector<int>> mapIds(std::vector<std::vector<int>> ids_vec, std::vector<int> id_map) {
+  return cacoa::mapIds(ids_vec, id_map);
+}
+
+// [[Rcpp::export]]
+NumericMatrix clusterFreeGeneMat(SEXP count_mat, IntegerVector sample_per_cell, List nn_ids, int min_n_obs_per_samp, int gi) {
+  const cacoa::CscView cm = cscView(count_mat);
+  std::vector<int> samp(sample_per_cell.begin(), sample_per_cell.end());     // 0-based sample per cell
+  const cacoa::IndexLists nn = indexLists(nn_ids, false, -1, "nn_ids");
+  const int n_samples = samp.empty() ? 0 : *std::max_element(samp.begin(), samp.end()) + 1;
+  NumericMatrix Y(n_samples, cm.nrow);
+  cacoa::clusterFreeGeneMat(cm, samp, nn, min_n_obs_per_samp, gi, NA_REAL, Y.begin());
+  return Y;
+}
+
+// ---- expression shifts ----
+// [[Rcpp::export]]
+arma::mat estimateExpressionShiftsPairsLM(SEXP cm, IntegerVector sample_per_cell, List nn_ids, const arma::imat& pairs_mat,
+                                          int min_n_obs_per_samp = 1, std::string dist = "cor", bool log_vecs = true,
+                                          bool nn_one_based = false, bool pairs_one_based = true) {
+  std::vector<int> soc(sample_per_cell.size());
+  for (int i = 0; i < sample_per_cell.size(); ++i) {
+    if (IntegerVector::is_na(sample_per_cell[i])) stop("sample_per_cell contains NA at position %d", i + 1);
+    soc[i] = sample_per_cell[i] - 1;
+  }
+  const cacoa::IndexLists units = indexLists(nn_ids, nn_one_based, -1, "nn_ids");
+  arma::imat pairs = pairs_mat; if (pairs.n_rows > 0 && pairs_one_based) pairs -= 1;
+  return cacoa::expressionShiftsPairs(cscView(cm), soc, units, pairs, min_n_obs_per_samp, dist, log_vecs);
+}
+
+namespace {
+// neighbour lists for the median filter: 0-based, in range, never empty (a value without neighbours keeps itself)
+std::vector<std::vector<int>> filterLists(List nn_ids, size_t m, bool one_based) {
+  std::vector<std::vector<int>> nn(m);
+  for (size_t i = 0; i < m && i < (size_t)nn_ids.size(); ++i) {
+    IntegerVector v = nn_ids[i]; nn[i].reserve(v.size());
+    for (int a : v) { if (a == NA_INTEGER) continue; const int idx = one_based ? a - 1 : a; if (idx >= 0 && idx < (int)m) nn[i].push_back(idx); }
+  }
+  for (size_t i = 0; i < m; ++i) if (nn[i].empty()) nn[i].push_back((int)i);
+  return nn;
+}
+std::vector<size_t> filterPositions(Nullable<IntegerVector> ids, size_t m, bool one_based) {
+  std::vector<size_t> nz;
+  if (ids.isNotNull()) { IntegerVector iv(ids.get()); for (int a : iv) { if (a == NA_INTEGER) continue; const int idx = one_based ? a - 1 : a; if (idx >= 0 && idx < (int)m) nz.push_back((size_t)idx); } }
+  if (nz.empty()) { nz.resize(m); std::iota(nz.begin(), nz.end(), 0); }
+  return nz;
+}
+}
+
+// [[Rcpp::export]]
+std::vector<double> applyMedianFilterES(const std::vector<double>& x, List nn_ids, Nullable<IntegerVector> non_zero_ids = R_NilValue, bool one_based = false) {
+  const size_t m = x.size();
+  if ((size_t)nn_ids.size() != m) stop("nn_ids length (%d) must equal length(x) (%d).", (int)nn_ids.size(), (int)m);
+  return cacoa::medianFilter(x, filterLists(nn_ids, m, one_based), filterPositions(non_zero_ids, m, one_based));
+}
+
+// [[Rcpp::export]]
+std::vector<double> adjustedZScoresMaxStat(const std::vector<double>& z_obs, int alt, const NumericVector& max_vals_in, const NumericVector& min_vals_in,
+                                           double wins = 0.0, bool smooth = false, Nullable<List> nn_ids = R_NilValue, Nullable<IntegerVector> non_zero_ids = R_NilValue) {
+  const size_t m = z_obs.size();
+  std::vector<std::vector<int>> nn; std::vector<size_t> nz;
+  if (smooth) { nn = nn_ids.isNotNull() ? filterLists(List(nn_ids.get()), m, false) : filterLists(List(0), m, false); nz = filterPositions(non_zero_ids, m, false); }
+  return cacoa::adjustedZScoresMaxStat(z_obs, alt, std::vector<double>(max_vals_in.begin(), max_vals_in.end()),
+                                       std::vector<double>(min_vals_in.begin(), min_vals_in.end()), wins, smooth, nn, nz);
+}
+
+// [[Rcpp::export]]
+double estimateCorrelationDistance(const Eigen::VectorXd &v1, const Eigen::VectorXd &v2, bool centered) {
+  return correlationDistance(v1, v2, centered);
+}
+
+// ---- permutation statistics of the pairwise-effects engine ----
+// [[Rcpp::export]]
+arma::vec permuted_contrast_F(const arma::mat& G, const arma::vec& a, const arma::mat& H, double cXc, int q, const arma::imat& P) { return cacoa::permuted_contrast_F(G, a, H, cXc, q, P); }
+
+// [[Rcpp::export]]
+arma::vec permuted_contrast_F_fl(const arma::mat& K1, const arma::mat& K2, const arma::mat& K3, const arma::mat& K4, const arma::vec& a, const arma::mat& H, double cXc, int q, const arma::imat& P) { return cacoa::permuted_contrast_F_fl(K1, K2, K3, K4, a, H, cXc, q, P); }
+
+// [[Rcpp::export]]
+arma::mat permuted_contrast_stats(const arma::mat& G, const arma::mat& X, const arma::mat& Z, const arma::mat& A, const arma::mat& H, const arma::vec& a, const arma::vec& cvec, double cXc, int q, const arma::vec& znum, const arma::vec& zden, const arma::imat& P, const arma::uvec& z_fixed, bool bias_correct = true, bool need_var = true) { return cacoa::permuted_contrast_stats(G, X, Z, A, H, a, cvec, cXc, q, znum, zden, P, z_fixed, bias_correct, need_var); }
+
+// [[Rcpp::export]]
+arma::mat permuted_contrast_stats_fl(const arma::mat& K1, const arma::mat& K2, const arma::mat& K3, const arma::mat& K4, const arma::mat& X, const arma::mat& Z, const arma::mat& A, const arma::mat& H, const arma::vec& a, const arma::vec& cvec, double cXc, int q, const arma::vec& znum, const arma::vec& zden, const arma::imat& P, bool bias_correct = true, bool need_var = true) { return cacoa::permuted_contrast_stats_fl(K1, K2, K3, K4, X, Z, A, H, a, cvec, cXc, q, znum, zden, P, bias_correct, need_var); }
+
+// [[Rcpp::export]]
+arma::mat permuted_term_stats(const arma::mat& G, const arma::mat& Hf, const arma::mat& Hr, const arma::mat& Zf, const arma::mat& Zr, double df, double nu, int qZf, int qZr, const arma::imat& P, bool need_disp = true) { return cacoa::permuted_term_stats(G, Hf, Hr, Zf, Zr, df, nu, qZf, qZr, P, need_disp); }
+
+// [[Rcpp::export]]
+arma::mat permuted_term_stats_fl(const arma::mat& K1, const arma::mat& K2, const arma::mat& K3, const arma::mat& K4, const arma::mat& Hf, const arma::mat& Hr, const arma::mat& Zf, const arma::mat& Zr, double df, double nu, int qZf, int qZr, const arma::imat& P, bool need_disp = true) { return cacoa::permuted_term_stats_fl(K1, K2, K3, K4, Hf, Hr, Zf, Zr, df, nu, qZf, qZr, P, need_disp); }
+
+// [[Rcpp::export]]
+arma::mat permuted_contrast_stats_w(const arma::mat& G, const arma::mat& X, const arma::mat& Z, const arma::vec& w, const arma::vec& cvec, const arma::vec& znum, const arma::vec& zden, const arma::imat& P, bool freedman_lane, const arma::vec& w_fl, const arma::uvec& z_fixed, bool bias_correct = true, bool need_var = true, int robust = 0, double k = 1.345, int maxit = 5) { return cacoa::permuted_contrast_stats_w(G, X, Z, w, cvec, znum, zden, P, freedman_lane, w_fl, z_fixed, bias_correct, need_var, robust, k, maxit); }
+
+// [[Rcpp::export]]
+arma::mat permuted_term_stats_w(const arma::mat& G, const arma::mat& Xf, const arma::mat& Xr, const arma::mat& Zf, const arma::mat& Zr, const arma::vec& w, const arma::imat& P, bool freedman_lane, const arma::vec& w_fl, bool need_disp = true, int robust = 0, double k = 1.345, int maxit = 5) { return cacoa::permuted_term_stats_w(G, Xf, Xr, Zf, Zr, w, P, freedman_lane, w_fl, need_disp, robust, k, maxit); }
+
+// [[Rcpp::export]]
+Rcpp::List weighted_contrast_fit(const arma::mat& G, const arma::mat& X, const arma::mat& Z, const arma::vec& base, const arma::vec& cvec, const arma::vec& znum, const arma::vec& zden, bool bias_correct = true, int robust = 0, double k = 1.345, int maxit = 5) {
+  const cacoa::WeightedContrastFit f = cacoa::weighted_contrast_fit(G, X, Z, base, cvec, znum, zden, bias_correct, robust, k, maxit);
+  return Rcpp::List::create(Rcpp::_["stats"] = f.stats, Rcpp::_["w"] = f.w, Rcpp::_["score"] = f.score);
 }

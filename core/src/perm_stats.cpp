@@ -1,6 +1,9 @@
-// [[Rcpp::depends(RcppArmadillo)]]
-#include <RcppArmadillo.h>
+#include "cacoa/perm_stats.hpp"
+
+#include "cacoa/types.hpp"
 #include "gower_stats.h"
+
+namespace cacoa {
 
 // Per-permutation statistics of the pairwise-effects engine (Track D): the pivotal F of a single contrast
 // under a relabeling p of the samples, against a fixed Gower matrix G.
@@ -24,10 +27,9 @@ static inline arma::uvec perm_index(const arma::imat& P, arma::uword b) {
   return p;
 }
 
-// [[Rcpp::export]]
 arma::vec permuted_contrast_F(const arma::mat& G, const arma::vec& a, const arma::mat& H, double cXc, int q, const arma::imat& P) {
   const arma::uword n = G.n_rows, B = P.n_cols;
-  if (a.n_elem != n || H.n_rows != n || H.n_cols != n || P.n_rows != n) Rcpp::stop("dimension mismatch in permuted_contrast_F");
+  if (a.n_elem != n || H.n_rows != n || H.n_cols != n || P.n_rows != n) cacoa::fail("dimension mismatch in permuted_contrast_F");
   const double trG = arma::trace(G);
   const double df_res = static_cast<double>(n) - q;
   arma::vec out(B);
@@ -44,11 +46,10 @@ arma::vec permuted_contrast_F(const arma::mat& G, const arma::vec& a, const arma
 
 // Freedman-Lane variant: the Gower matrix is permuted (G* = K1 + K2[, p] + K3[p, ] + K4[p, p]) while the
 // design stays fixed.
-// [[Rcpp::export]]
 arma::vec permuted_contrast_F_fl(const arma::mat& K1, const arma::mat& K2, const arma::mat& K3, const arma::mat& K4,
                                  const arma::vec& a, const arma::mat& H, double cXc, int q, const arma::imat& P) {
   const arma::uword n = K1.n_rows, B = P.n_cols;
-  if (a.n_elem != n || H.n_rows != n || P.n_rows != n) Rcpp::stop("dimension mismatch in permuted_contrast_F_fl");
+  if (a.n_elem != n || H.n_rows != n || P.n_rows != n) cacoa::fail("dimension mismatch in permuted_contrast_F_fl");
   const double df_res = static_cast<double>(n) - q;
   arma::uvec all = arma::regspace<arma::uvec>(0, n - 1);
   arma::vec out(B);
@@ -100,13 +101,12 @@ static inline arma::rowvec contrast_stats_one(const arma::mat& Gs, const arma::m
   return out;
 }
 
-// [[Rcpp::export]]
 arma::mat permuted_contrast_stats(const arma::mat& G, const arma::mat& X, const arma::mat& Z, const arma::mat& A, const arma::mat& H,
                                   const arma::vec& a, const arma::vec& cvec, double cXc, int q, const arma::vec& znum, const arma::vec& zden,
-                                  const arma::imat& P, const arma::uvec& z_fixed, bool bias_correct = true, bool need_var = true) {
+                                  const arma::imat& P, const arma::uvec& z_fixed, bool bias_correct, bool need_var) {
   const arma::uword n = G.n_rows, B = P.n_cols;
-  if (X.n_rows != n || Z.n_rows != n || A.n_cols != n || H.n_rows != n || a.n_elem != n || P.n_rows != n) Rcpp::stop("dimension mismatch in permuted_contrast_stats");
-  if (z_fixed.n_elem && z_fixed.max() >= Z.n_cols) Rcpp::stop("z_fixed out of range in permuted_contrast_stats");
+  if (X.n_rows != n || Z.n_rows != n || A.n_cols != n || H.n_rows != n || a.n_elem != n || P.n_rows != n) cacoa::fail("dimension mismatch in permuted_contrast_stats");
+  if (z_fixed.n_elem && z_fixed.max() >= Z.n_cols) cacoa::fail("z_fixed out of range in permuted_contrast_stats");
   arma::mat out(B, 5);
   for (arma::uword b = 0; b < B; ++b) {
     arma::uvec p = perm_index(P, b);
@@ -115,13 +115,12 @@ arma::mat permuted_contrast_stats(const arma::mat& G, const arma::mat& X, const 
   return out;
 }
 
-// [[Rcpp::export]]
 arma::mat permuted_contrast_stats_fl(const arma::mat& K1, const arma::mat& K2, const arma::mat& K3, const arma::mat& K4,
                                      const arma::mat& X, const arma::mat& Z, const arma::mat& A, const arma::mat& H, const arma::vec& a,
                                      const arma::vec& cvec, double cXc, int q, const arma::vec& znum, const arma::vec& zden,
-                                     const arma::imat& P, bool bias_correct = true, bool need_var = true) {
+                                     const arma::imat& P, bool bias_correct, bool need_var) {
   const arma::uword n = K1.n_rows, B = P.n_cols;
-  if (X.n_rows != n || Z.n_rows != n || A.n_cols != n || H.n_rows != n || a.n_elem != n || P.n_rows != n) Rcpp::stop("dimension mismatch in permuted_contrast_stats_fl");
+  if (X.n_rows != n || Z.n_rows != n || A.n_cols != n || H.n_rows != n || a.n_elem != n || P.n_rows != n) cacoa::fail("dimension mismatch in permuted_contrast_stats_fl");
   arma::mat out(B, 5);
   for (arma::uword b = 0; b < B; ++b) {
     arma::uvec p = perm_index(P, b);
@@ -168,11 +167,10 @@ static inline arma::rowvec term_stats_one(const arma::mat& Gs, const arma::mat& 
   return out;
 }
 
-// [[Rcpp::export]]
 arma::mat permuted_term_stats(const arma::mat& G, const arma::mat& Hf, const arma::mat& Hr, const arma::mat& Zf, const arma::mat& Zr,
-                              double df, double nu, int qZf, int qZr, const arma::imat& P, bool need_disp = true) {
+                              double df, double nu, int qZf, int qZr, const arma::imat& P, bool need_disp) {
   const arma::uword n = G.n_rows, B = P.n_cols;
-  if (Hf.n_rows != n || Hr.n_rows != n || Zf.n_rows != n || Zr.n_rows != n || P.n_rows != n) Rcpp::stop("dimension mismatch in permuted_term_stats");
+  if (Hf.n_rows != n || Hr.n_rows != n || Zf.n_rows != n || Zr.n_rows != n || P.n_rows != n) cacoa::fail("dimension mismatch in permuted_term_stats");
   arma::mat out(B, 2);
   for (arma::uword b = 0; b < B; ++b) {
     arma::uvec p = perm_index(P, b);
@@ -181,12 +179,11 @@ arma::mat permuted_term_stats(const arma::mat& G, const arma::mat& Hf, const arm
   return out;
 }
 
-// [[Rcpp::export]]
 arma::mat permuted_term_stats_fl(const arma::mat& K1, const arma::mat& K2, const arma::mat& K3, const arma::mat& K4,
                                  const arma::mat& Hf, const arma::mat& Hr, const arma::mat& Zf, const arma::mat& Zr,
-                                 double df, double nu, int qZf, int qZr, const arma::imat& P, bool need_disp = true) {
+                                 double df, double nu, int qZf, int qZr, const arma::imat& P, bool need_disp) {
   const arma::uword n = K1.n_rows, B = P.n_cols;
-  if (Hf.n_rows != n || Hr.n_rows != n || Zf.n_rows != n || Zr.n_rows != n || P.n_rows != n) Rcpp::stop("dimension mismatch in permuted_term_stats_fl");
+  if (Hf.n_rows != n || Hr.n_rows != n || Zf.n_rows != n || Zr.n_rows != n || P.n_rows != n) cacoa::fail("dimension mismatch in permuted_term_stats_fl");
   arma::mat out(B, 2);
   for (arma::uword b = 0; b < B; ++b) {
     arma::uvec p = perm_index(P, b);
@@ -203,16 +200,14 @@ arma::mat permuted_term_stats_fl(const arma::mat& K1, const arma::mat& K2, const
 // weightedTermStats(), flGowerPartsW() in R/weighted_fit.R.
 // ---------------------------------------------------------------------------------------------------------
 
-#include "gower_stats.h"
 using namespace cacoa_gower;
 
-// [[Rcpp::export]]
 arma::mat permuted_contrast_stats_w(const arma::mat& G, const arma::mat& X, const arma::mat& Z, const arma::vec& w, const arma::vec& cvec,
                                     const arma::vec& znum, const arma::vec& zden, const arma::imat& P, bool freedman_lane, const arma::vec& w_fl,
-                                    const arma::uvec& z_fixed, bool bias_correct = true, bool need_var = true, int robust = 0, double k = 1.345, int maxit = 5) {
+                                    const arma::uvec& z_fixed, bool bias_correct, bool need_var, int robust, double k, int maxit) {
   const arma::uword n = G.n_rows, B = P.n_cols;
-  if (X.n_rows != n || Z.n_rows != n || w.n_elem != n || P.n_rows != n) Rcpp::stop("dimension mismatch in permuted_contrast_stats_w");
-  if (z_fixed.n_elem && z_fixed.max() >= Z.n_cols) Rcpp::stop("z_fixed out of range in permuted_contrast_stats_w");
+  if (X.n_rows != n || Z.n_rows != n || w.n_elem != n || P.n_rows != n) cacoa::fail("dimension mismatch in permuted_contrast_stats_w");
+  if (z_fixed.n_elem && z_fixed.max() >= Z.n_cols) cacoa::fail("z_fixed out of range in permuted_contrast_stats_w");
   arma::mat out(B, 5);
   if (freedman_lane) {
     arma::mat Q, Rq; arma::qr(Q, Rq, cvec); arma::mat Xr = X * Q.cols(1, Q.n_cols - 1);
@@ -232,11 +227,10 @@ arma::mat permuted_contrast_stats_w(const arma::mat& G, const arma::mat& X, cons
   return out;
 }
 
-// [[Rcpp::export]]
 arma::mat permuted_term_stats_w(const arma::mat& G, const arma::mat& Xf, const arma::mat& Xr, const arma::mat& Zf, const arma::mat& Zr, const arma::vec& w,
-                                const arma::imat& P, bool freedman_lane, const arma::vec& w_fl, bool need_disp = true, int robust = 0, double k = 1.345, int maxit = 5) {
+                                const arma::imat& P, bool freedman_lane, const arma::vec& w_fl, bool need_disp, int robust, double k, int maxit) {
   const arma::uword n = G.n_rows, B = P.n_cols;
-  if (Xf.n_rows != n || Xr.n_rows != n || Zf.n_rows != n || Zr.n_rows != n || w.n_elem != n || P.n_rows != n) Rcpp::stop("dimension mismatch in permuted_term_stats_w");
+  if (Xf.n_rows != n || Xr.n_rows != n || Zf.n_rows != n || Zr.n_rows != n || w.n_elem != n || P.n_rows != n) cacoa::fail("dimension mismatch in permuted_term_stats_w");
   arma::mat out(B, 2);
   if (freedman_lane) {
     WHat hr = what_of(Xr, w_fl); arma::mat Rr = -hr.H; Rr.diag() += 1.0;
@@ -256,10 +250,11 @@ arma::mat permuted_term_stats_w(const arma::mat& G, const arma::mat& Xf, const a
 }
 
 // observed weighted fit for one configuration (used by R for the observed statistics and the final weights)
-// [[Rcpp::export]]
-Rcpp::List weighted_contrast_fit(const arma::mat& G, const arma::mat& X, const arma::mat& Z, const arma::vec& base, const arma::vec& cvec,
-                                 const arma::vec& znum, const arma::vec& zden, bool bias_correct = true, int robust = 0, double k = 1.345, int maxit = 5) {
+WeightedContrastFit weighted_contrast_fit(const arma::mat& G, const arma::mat& X, const arma::mat& Z, const arma::vec& base, const arma::vec& cvec,
+                                 const arma::vec& znum, const arma::vec& zden, bool bias_correct, int robust, double k, int maxit) {
   WFitState st; arma::vec w = iterate_weights(G, X, base, robust, k, maxit, 1.0 - 1e-8, st);
   arma::rowvec s = contrast_stats_w(G, X, Z, base, cvec, znum, zden, bias_correct, true, robust, k, maxit);
-  return Rcpp::List::create(Rcpp::_["stats"] = s, Rcpp::_["w"] = w, Rcpp::_["score"] = st.score);
+  return WeightedContrastFit{s, w, st.score};
 }
+
+} // namespace cacoa

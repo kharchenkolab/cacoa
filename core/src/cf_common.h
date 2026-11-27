@@ -1,10 +1,11 @@
-// Shared helpers for the cluster-free code (cluster_free.cpp, expression_shifts.cpp).
+// Shared helpers for the cluster-free code (cluster_free.cpp, expression_shifts.cpp, cluster_free_shift_kernel.cpp).
 // Header-only (inline) so that both translation units can use one definition.
 #ifndef CACOA_CF_COMMON_H
 #define CACOA_CF_COMMON_H
 
-#include <RcppEigen.h>
-#include <Rcpp.h>
+#include <Eigen/Dense>
+#include <Eigen/Sparse>
+#include "cacoa/types.hpp"
 #include "qnorm.h"
 
 #include <algorithm>
@@ -20,9 +21,7 @@ namespace cf {
 const double EPS = std::numeric_limits<double>::epsilon();
 }
 
-inline void assert_r(bool cond, const std::string &msg) {
-  if (!cond) Rcpp::stop("%s", msg.c_str());
-}
+inline void assert_r(bool cond, const std::string &msg) { cacoa::require(cond, msg); }
 
 inline std::vector<unsigned> count_values(const std::vector<int> &values,
                                           const std::vector<int> &sub_ids,
@@ -30,7 +29,7 @@ inline std::vector<unsigned> count_values(const std::vector<int> &values,
   if (n_vals == 0) {
     for (int i : sub_ids) {
       int v = values.at(i);
-      if (v < 0) Rcpp::stop("sample_per_cell must contain only positive factors");
+      if (v < 0) cacoa::fail("sample_per_cell must contain only positive factors");
       n_vals = std::max(n_vals, v + 1);
     }
   }
@@ -62,7 +61,8 @@ inline double var(const std::vector<double> &vals, double mean) {
   return res / std::max<size_t>(1, vals.size() - 1);
 }
 
-inline Eigen::MatrixXd collapseMatrixNorm(const Eigen::SparseMatrix<double> &mtx,
+template <class SpMat>
+inline Eigen::MatrixXd collapseMatrixNorm(const SpMat &mtx,
                                           const std::vector<int> &factor,
                                           const std::vector<int> &nn_ids,
                                           const std::vector<unsigned> &n_obs_per_samp,
@@ -75,8 +75,8 @@ inline Eigen::MatrixXd collapseMatrixNorm(const Eigen::SparseMatrix<double> &mtx
   for (int id : nn_ids) {
     int fac = factor[id];
     if (fac >= (int)n_obs_per_samp.size() || fac < 0)
-      Rcpp::stop("Wrong factor: %d, id: %d", fac, id);
-    for (Eigen::SparseMatrix<double, Eigen::ColMajor>::InnerIterator gene_it(mtx, id); gene_it; ++gene_it) {
+      cacoa::fail("Wrong factor: " + std::to_string(fac) + ", id: " + std::to_string(id));
+    for (typename SpMat::InnerIterator gene_it(mtx, id); gene_it; ++gene_it) {
       res(gene_it.row(), fac) += gene_it.value() / double(n_obs_per_samp.at(fac));
     }
   }
@@ -135,13 +135,34 @@ inline std::pair<double, double> range(const std::vector<double> &vec, double wi
 
 // ---- distances between sample vectors ----
 
-// defined (and exported to R) in cluster_free.cpp
-double estimateCorrelationDistance(const Eigen::VectorXd &v1, const Eigen::VectorXd &v2, bool centered = true);
+inline double correlationDistance(const Eigen::VectorXd &v1, const Eigen::VectorXd &v2, bool centered = true) {
+    if (v1.size() != v2.size())
+        cacoa::fail("Vectors must have the same length");
+
+    double m1 = 0, m2 = 0;
+    if (centered) { // correlation instead of cosine distance
+        m1 = v1.mean();
+        m2 = v2.mean();
+    }
+
+    double vp = 0, v1s = 0, v2s = 0;
+    for (size_t i = 0; i < v1.size(); ++i) {
+        if (std::isnan(v1[i]) || std::isnan(v2[i]))
+            return NAN;
+
+        double e1 = (v1[i] - m1), e2 = (v2[i] - m2);
+        vp += e1 * e2;
+        v1s += e1 * e1;
+        v2s += e2 * e2;
+    }
+
+    return 1 - vp / std::max(std::sqrt(v1s) * std::sqrt(v2s), 1e-10);
+}
 
 inline double cf_average(double val1, double val2) { return (val1 + val2) / 2.0; }
 
 inline double estimateKLDivergence(const Eigen::VectorXd &v1, const Eigen::VectorXd &v2) {
-  if (v1.size() != v2.size()) Rcpp::stop("Vectors must have the same length");
+  if (v1.size() != v2.size()) cacoa::fail("Vectors must have the same length");
   double res = 0.0;
   for (Eigen::Index i = 0; i < v1.size(); ++i) {
     const double d1 = v1[i], d2 = v2[i];
@@ -152,7 +173,7 @@ inline double estimateKLDivergence(const Eigen::VectorXd &v1, const Eigen::Vecto
 }
 
 inline double estimateJSDivergence(const Eigen::VectorXd &v1, const Eigen::VectorXd &v2) {
-  if (v1.size() != v2.size()) Rcpp::stop("Vectors must have the same length");
+  if (v1.size() != v2.size()) cacoa::fail("Vectors must have the same length");
   Eigen::VectorXd avg = Eigen::VectorXd::Zero(v1.size());
   std::transform(v1.data(), v1.data() + v1.size(), v2.data(), avg.data(), cf_average);
   const double d1 = estimateKLDivergence(v1, avg);
@@ -161,10 +182,10 @@ inline double estimateJSDivergence(const Eigen::VectorXd &v1, const Eigen::Vecto
 }
 
 inline double estimateVectorDistance(const Eigen::VectorXd &v1, const Eigen::VectorXd &v2, const std::string &dist) {
-  if (dist == "cosine") return estimateCorrelationDistance(v1, v2, false);
+  if (dist == "cosine") return correlationDistance(v1, v2, false);
   if (dist == "js")     return estimateJSDivergence(v1, v2);
-  if (dist == "cor")    return estimateCorrelationDistance(v1, v2, true);
-  Rcpp::stop("Unknown dist: %s", dist.c_str());
+  if (dist == "cor")    return correlationDistance(v1, v2, true);
+  cacoa::fail("Unknown dist: " + dist);
 }
 
 struct CFShiftResult {
@@ -174,7 +195,8 @@ struct CFShiftResult {
 };
 
 // sample_per_cell must contain ids from 0..n_samples-1
-inline CFShiftResult estimateCellExpressionShift(const Eigen::SparseMatrix<double> &cm,
+template <class SpMat>
+inline CFShiftResult estimateCellExpressionShift(const SpMat &cm,
                                                  const std::vector<int> &sample_per_cell,
                                                  const std::vector<int> &nn_ids,
                                                  size_t min_n_obs_per_samp,

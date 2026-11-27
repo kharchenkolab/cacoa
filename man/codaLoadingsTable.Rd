@@ -14,7 +14,8 @@ codaLoadingsTable(
 \arguments{
 \item{res}{result of \code{lmCoda()} (as stored by \code{cao$estimateCellLoadings()})}
 
-\item{center}{\code{"none"} (default; relative to the geometric mean) or \code{"reference"}}
+\item{center}{\code{"none"} (default; relative to the geometric mean) or \code{"reference"} (relative to the reference cell types; those
+p-values are not adjusted for the data-driven choice of the reference, see \code{\link[=plotCodaLoadings]{plotCodaLoadings()}})}
 
 \item{level}{confidence level (default 0.95)}
 

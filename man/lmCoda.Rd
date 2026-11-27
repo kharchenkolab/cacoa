@@ -76,7 +76,8 @@ centering loadings (\code{ref.method = "pvalue"}).}
 A list containing ILR coordinates and basis, fitted model/permutation output, and
 coefficient- and contrast-level results including global variance-explained statistics,
 clr-space cell-type loadings, empirical p-values/FDR (relative to the geometric mean of all cell types, \code{pval} /
-\code{padj}, and relative to the reference cell types, \code{pval.ref} / \code{padj.ref}), and (if available) predicted endpoint
+\code{padj}, and relative to the reference cell types, \code{pval.ref} / \code{padj.ref}; the latter are not adjusted for the data-driven
+choice of the reference, see \code{\link[=plotCodaLoadings]{plotCodaLoadings()}}), and (if available) predicted endpoint
 compositions for the specified contrast; \code{reference} (the reference cell types, \code{\link[=referenceBlock]{referenceBlock()}}) and \code{tree}
 (the contrast tree, \code{\link[=contrastTree]{contrastTree()}}).
 }

@@ -1899,7 +1899,10 @@ Estimate differential gene expression per cell type between conditions
 term \code{(1 | g)} of the model is fitted by "limma-voom" as a random intercept per level of \code{g} (one within-level correlation
 shared by all genes, \code{limma::duplicateCorrelation()}; generalized least squares), which also allows a tested variable that takes
 one value per level (e.g. a condition per donor). The other tests fit it as a fixed term, with a warning. The estimated
-correlation per cell type is stored in the attribute \code{block.correlation} of the result}
+correlation per cell type is stored in the attribute \code{block.correlation} of the result. When the tested variable varies within
+the levels of \code{g} (e.g. a processing cohort) and \code{g} has an association of at least 0.3 with it (\code{\link[=covariateAssociation]{covariateAssociation()}}),
+limma-voom warns and suggests \code{g} as a fixed covariate: in null data with 4 such cohorts the random intercept called false genes
+in 9-31 \% of the analyses, the fixed covariate at the nominal rate (balanced pairs are not affected)}
 
 \item{\code{resampling.method}}{character which resampling method should be used "loo" for leave-one-out or "bootstrap", (default=NULL, i.e. no resampling)}
 
@@ -3533,7 +3536,8 @@ Plot cell-type–level effects from lmCoda (contrast or coefficient)
 \item{\code{use.contrast.title}}{logical Use contrast label as plot title (default=FALSE)}
 
 \item{\code{significance}}{the test behind the stars: \code{"clr"} (default: the primary test, relative to the geometric mean of all cell
-types, reference-free) or \code{"reference"} (relative to the reference cell types, conditional on that choice)}
+types, reference-free) or \code{"reference"} (relative to the reference cell types; those p-values are not adjusted for the
+data-driven choice of the reference, see \code{\link[=plotCodaLoadings]{plotCodaLoadings()}})}
 
 \item{\code{...}}{passed to plotCodaCellTypes() (\code{show.ci}: error bars of the predicted proportions, default TRUE)}
 }
@@ -3579,8 +3583,8 @@ Plot the compositional loadings of the contrast per cell type (see \code{\link[=
 \item{\code{show.null}}{show the 95 \% permutation range of each loading as a grey band (default TRUE)}
 
 \item{\code{significance}}{the test behind the filled points and p-values: \code{"clr"} (default: the primary test, relative to the
-geometric mean of all cell types, reference-free) or \code{"reference"} (relative to the reference cell types, conditional on
-that data-chosen set); see \code{\link[=plotCodaLoadings]{plotCodaLoadings()}}}
+geometric mean of all cell types, reference-free) or \code{"reference"} (relative to the reference cell types; those p-values
+are not adjusted for the data-driven choice of the reference, see \code{\link[=plotCodaLoadings]{plotCodaLoadings()}})}
 
 \item{\code{center}}{\code{"reference"} (default): loadings centred on the reference cell types; \code{"none"}: as they are (zero = the
 geometric mean of all cell types); \code{"both"}: the two side by side (cowplot)}

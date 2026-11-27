@@ -76,7 +76,7 @@ plan exchanges whole levels and responses are missing for some samples}
 \item{moderate.perm}{moderated statistic inside the permutation test: \code{"none"} (default), \code{"fixed"} (residual variances
 shrunk towards the median label-free variance with \code{moderate.d0} prior degrees of freedom), \code{"squeeze"} (prior fitted by
 limma's \code{fitFDist} on the label-free variances) or \code{"trend"} (the same, prior variance a trend on the response mean);
-label-free = after removing only the nuisance design, so the test stays exact (closed-form path only)}
+label-free = after removing only the nuisance design, so the test stays exact (also with robust fits and missing values)}
 
 \item{moderate.d0}{prior degrees of freedom of \code{"fixed"} (default 3)}
 

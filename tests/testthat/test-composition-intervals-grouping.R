@@ -223,6 +223,39 @@ test_that("limma-voom fits a grouping term as a random intercept (duplicateCorre
   expect_true(all(is.finite(attr(de4, "block.correlation"))))
 })
 
+test_that("limma-voom warns about a random intercept associated with the tested variable (crossed designs only)", {
+  mk <- function(group, g, formula = ~ group + (1 | g)) {
+    meta <- data.frame(group = factor(group, levels = c("A", "B")), g = g, row.names = paste0("s", seq_along(group)))
+    suppressMessages(suppressWarnings(cacoa:::buildCacoaModel(meta, formula = formula, test = "group")))
+  }
+  # 4 cohorts of 6, arm tied to the cohort: warning, with the level count and the fixed-covariate formula
+  grp <- c(rep(c("A", "A", "A", "A", "A", "B"), 2), rep(c("A", "B", "B", "B", "B", "B"), 2)); coh <- rep(paste0("c", 1:4), each = 6)
+  w <- cacoa:::randomInterceptWarning(mk(grp, coh))
+  expect_type(w, "character"); expect_match(w, "is associated with the tested variable 'group'"); expect_match(w, "only 4 levels")
+  expect_match(w, "group \\+ g", perl = TRUE)
+  # 12 associated cohorts of 2 (5 with A only, 2 mixed, 5 with B only): warning, without the remark on few levels
+  coh12 <- rep(paste0("c", 1:12), each = 2); grp12 <- c(rep("A", 10), "A", "B", "A", "B", rep("B", 10))
+  w12 <- cacoa:::randomInterceptWarning(mk(grp12, coh12))
+  expect_type(w12, "character"); expect_false(grepl("only", w12))
+  # 4 cohorts without association (3 A, 3 B in each): no warning, although the cohorts are few
+  expect_null(cacoa:::randomInterceptWarning(mk(rep(c("A", "B"), 12), coh)))
+  # balanced pairs (6 patients, one sample per arm): no warning
+  expect_null(cacoa:::randomInterceptWarning(mk(rep(c("A", "B"), 6), rep(paste0("p", 1:6), each = 2))))
+  # several samples per donor, the arm constant within donors (the case the random intercept is meant for): no warning
+  expect_null(cacoa:::randomInterceptWarning(mk(rep(c("A", "B"), each = 12), rep(paste0("d", 1:8), each = 3))))
+
+  # through the Cacoa object: estimateDEPerCellType(test = "limma-voom") warns; the fixed term does not need the warning
+  skip_if_not_installed("limma"); skip_if_not_installed("edgeR")
+  cao <- makeToyCacoa(n.per.group = c(A = 12, B = 12), cells.per.sample = 30, n.genes = 40, n.cell.types = 2, shift = 0, seed = 5)
+  m <- cao$sample.meta; m$cohort <- NA_character_
+  ia <- which(m$group == "A"); ib <- which(m$group == "B")
+  m$cohort[ia] <- c(rep("c1", 5), rep("c2", 5), "c3", "c4"); m$cohort[ib] <- c("c1", "c2", rep("c3", 5), rep("c4", 5)); cao$sample.meta <- m
+  cao$setModel(~ group + (1 | cohort), test = "group", verbose = FALSE)
+  expect_warning(cao$estimateDEPerCellType(test = "limma-voom", min.cell.count = 1, verbose = FALSE, name = "de.ri"), "Consider 'cohort' as a fixed covariate")
+  cao$setModel(~ group + cohort, test = "group", verbose = FALSE)
+  expect_no_warning(cao$estimateDEPerCellType(test = "limma-voom", min.cell.count = 1, verbose = FALSE, name = "de.fixed"))
+})
+
 test_that("the composition test uses 9,999 relabelings by default (more than the other tests), an explicit number as given", {
   cao <- makeToyCacoa(n.per.group = c(A = 8, B = 8), cells.per.sample = 40, n.cell.types = 4, shift = 1, seed = 7)
   res <- suppressMessages(cao$estimateCellLoadings(verbose = FALSE))

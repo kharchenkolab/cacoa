@@ -72,7 +72,8 @@ NULL
 #' @return A list containing ILR coordinates and basis, fitted model/permutation output, and
 #'   coefficient- and contrast-level results including global variance-explained statistics,
 #'   clr-space cell-type loadings, empirical p-values/FDR (relative to the geometric mean of all cell types, `pval` /
-#'   `padj`, and relative to the reference cell types, `pval.ref` / `padj.ref`), and (if available) predicted endpoint
+#'   `padj`, and relative to the reference cell types, `pval.ref` / `padj.ref`; the latter are not adjusted for the data-driven
+#'   choice of the reference, see [plotCodaLoadings()]), and (if available) predicted endpoint
 #'   compositions for the specified contrast; `reference` (the reference cell types, [referenceBlock()]) and `tree`
 #'   (the contrast tree, [contrastTree()]).
 #' @keywords internal
@@ -631,7 +632,9 @@ runCoda <- function(cnts, groups, n.seed=239, n.boot=1000, ref.cell.type=NULL, n
 #' @param legend.position legend position (default "bottom"; "none" hides it)
 #' @param significance the test behind the filled points, the p-values and the band: `"clr"` (default: the primary per-cell-type
 #'   test, each cell type relative to the geometric mean of all cell types, which does not depend on the reference) or
-#'   `"reference"` (relative to the reference cell types; conditional on that data-chosen set)
+#'   `"reference"` (relative to the reference cell types). The reference-relative p-values are not adjusted for the choice of
+#'   that set, which is made from the same data: in data without any change, cell types outside it fall below p = 0.05 in about
+#'   13 % of cases (5 % expected). Use them to describe the centred display, not to call changes.
 #' @param center `"reference"` (default): the loadings centred on the reference cell types (zero = no change relative to them; the
 #'   geometric mean of all cell types is marked by a dashed line), or `"none"`: the loadings as they are (zero = the geometric
 #'   mean; the reference block's mean is marked). The band is the null of the test behind the points placed on the same axis
@@ -738,7 +741,8 @@ plotCodaLoadings <- function(res, ref.level = "reference", target.level = "targe
 #' size (not their significance, which simulations show to be insensitive) depends on the treatment of small counts.
 #'
 #' @param res result of `lmCoda()` (as stored by `cao$estimateCellLoadings()`)
-#' @param center `"none"` (default; relative to the geometric mean) or `"reference"`
+#' @param center `"none"` (default; relative to the geometric mean) or `"reference"` (relative to the reference cell types; those
+#'   p-values are not adjusted for the data-driven choice of the reference, see [plotCodaLoadings()])
 #' @param level confidence level (default 0.95)
 #' @param min.effect optional fold change (> 1), e.g. 1.5
 #' @return data.frame ordered by the p-value

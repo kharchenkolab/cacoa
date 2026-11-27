@@ -44,7 +44,9 @@ plotCodaLoadings(
 
 \item{significance}{the test behind the filled points, the p-values and the band: \code{"clr"} (default: the primary per-cell-type
 test, each cell type relative to the geometric mean of all cell types, which does not depend on the reference) or
-\code{"reference"} (relative to the reference cell types; conditional on that data-chosen set)}
+\code{"reference"} (relative to the reference cell types). The reference-relative p-values are not adjusted for the choice of
+that set, which is made from the same data: in data without any change, cell types outside it fall below p = 0.05 in about
+13 \% of cases (5 \% expected). Use them to describe the centred display, not to call changes.}
 
 \item{center}{\code{"reference"} (default): the loadings centred on the reference cell types (zero = no change relative to them; the
 geometric mean of all cell types is marked by a dashed line), or \code{"none"}: the loadings as they are (zero = the geometric

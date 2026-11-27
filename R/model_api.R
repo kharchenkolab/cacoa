@@ -656,6 +656,26 @@ groupingIssues <- function(random.info, tests) {
 # Formula for analyses that cannot use a grouping term (differential expression with model-based p-values): the grouping variables become
 # fixed terms with one parameter per level; covariates that are constant within the levels of a grouping variable are absorbed by it
 # and dropped. NULL when the model has no grouping term.
+# limma-voom with a grouping term (1 | g) as a random intercept: a warning when g is associated with the tested variable while the
+# tested variable varies within the levels of g (a crossed design, e.g. a processing cohort), the regime in which the random
+# intercept called false genes in null data (benchmarks/revision/limma_voom: 4 cohorts, association of the arm with the cohort
+# 0.5 / 0.8 (Cramer's V): 9 % / 31 % of null analyses with false calls; the cohort as a fixed covariate was calibrated). Few levels
+# alone did not over-call (4 cohorts without association: 5.7 %) and are only reported with the association; balanced pairs
+# (association 0) and a tested variable constant within the levels (several samples per donor) give no warning. Returns the
+# message or NULL.
+randomInterceptWarning <- function(model, max.levels = 10, assoc.flag = 0.3) {
+  ri <- model$random.info; if (is.null(ri) || nrow(ri) != 1 || is.na(ri$tested) || ri$structure == "between") return(NULL)
+  meta <- model$meta; g <- ri$group; v <- ri$tested
+  a <- covariateAssociation(meta[[v]], meta[[g]]); few <- is.finite(ri$n.levels) && ri$n.levels < max.levels; assoc <- is.finite(a) && a >= assoc.flag
+  if (!assoc) return(NULL)
+  why <- c(sprintf("is associated with the tested variable '%s' (%.2f)", v, a), if (few) sprintf("has only %d levels", ri$n.levels))
+  sprintf(paste0("limma-voom: '(1 | %s)' %s. In this setting the random intercept can call false genes: one within-level correlation is shared by ",
+                 "all genes (limma::duplicateCorrelation), so genes strongly affected by '%s' keep part of its effect, and with few or associated ",
+                 "levels the estimate of '%s' draws on differences between them (null data with 4 cohorts associated with the tested variable: ",
+                 "9-31 %% of analyses with false calls). Consider '%s' as a fixed covariate, e.g. formula %s, or test = 'DESeq2'."),
+          g, paste(why, collapse = " and "), g, v, g, paste(deparse(groupingAsFixedFormula(model)$formula), collapse = ""))
+}
+
 groupingAsFixedFormula <- function(model) {
   g <- model$random.vars; if (!length(g)) return(NULL)
   meta <- model$meta; tested <- unique(stats::na.omit(vapply(model$tests, function(t) t$variable %||% NA_character_, character(1))))

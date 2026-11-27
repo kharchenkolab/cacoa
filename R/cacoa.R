@@ -1182,7 +1182,10 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   term `(1 | g)` of the model is fitted by "limma-voom" as a random intercept per level of `g` (one within-level correlation
     #'   shared by all genes, `limma::duplicateCorrelation()`; generalized least squares), which also allows a tested variable that takes
     #'   one value per level (e.g. a condition per donor). The other tests fit it as a fixed term, with a warning. The estimated
-    #'   correlation per cell type is stored in the attribute `block.correlation` of the result
+    #'   correlation per cell type is stored in the attribute `block.correlation` of the result. When the tested variable varies within
+    #'   the levels of `g` (e.g. a processing cohort) and `g` has an association of at least 0.3 with it ([covariateAssociation()]),
+    #'   limma-voom warns and suggests `g` as a fixed covariate: in null data with 4 such cohorts the random intercept called false genes
+    #'   in 9-31 % of the analyses, the fixed covariate at the nominal rate (balanced pairs are not affected)
     #' @param resampling.method character which resampling method should be used "loo" for leave-one-out or "bootstrap", (default=NULL, i.e. no resampling)
     #' @param n.resamplings numeric Number of resamplings to perform (default=30)
     #' @param seed.resampling numeric Seed to use for resamplings, input to set.seed() (default=239)
@@ -1218,6 +1221,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       if (random.intercept && verbose)
         message(sprintf("limma-voom: '(1 | %s)' is fitted as a random intercept per level of '%s' (one within-level correlation shared by all genes, limma::duplicateCorrelation; generalized least squares)",
                         sample.model$random.vars, sample.model$random.vars))
+      if (random.intercept && !is.null(msg <- randomInterceptWarning(sample.model))) warning(msg, call. = FALSE)
       if (length(sample.model$random.vars) && !random.intercept) {   # fitted as a fixed term
         gf <- groupingAsFixedFormula(sample.model)
         warning(sprintf("estimateDEPerCellType(): '%s' takes its p-values from a fixed-effect model and cannot use a grouping term; %s %s fitted as %s with one parameter per level (model %s).%s%s",
@@ -2895,7 +2899,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param palette named vector of colors for cell types (default: self$cell.groups.palette)
     #' @param use.contrast.title logical Use contrast label as plot title (default=FALSE)
     #' @param significance the test behind the stars: `"clr"` (default: the primary test, relative to the geometric mean of all cell
-    #'   types, reference-free) or `"reference"` (relative to the reference cell types, conditional on that choice)
+    #'   types, reference-free) or `"reference"` (relative to the reference cell types; those p-values are not adjusted for the
+    #'   data-driven choice of the reference, see [plotCodaLoadings()])
     #' @param ... passed to plotCodaCellTypes() (`show.ci`: error bars of the predicted proportions, default TRUE)
     #' @return A ggplot2 object
     plotCodaCellTypes = function(name = "coda", coef = "contrast", style = c("bar", "violin"),
@@ -2939,8 +2944,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param show.pvals print the adjusted p-values next to the points (default TRUE)
     #' @param show.null show the 95 % permutation range of each loading as a grey band (default TRUE)
     #' @param significance the test behind the filled points and p-values: `"clr"` (default: the primary test, relative to the
-    #'   geometric mean of all cell types, reference-free) or `"reference"` (relative to the reference cell types, conditional on
-    #'   that data-chosen set); see [plotCodaLoadings()]
+    #'   geometric mean of all cell types, reference-free) or `"reference"` (relative to the reference cell types; those p-values
+    #'   are not adjusted for the data-driven choice of the reference, see [plotCodaLoadings()])
     #' @param title plot title (one panel; with `center = "both"` each panel is titled by its centering)
     #' @param center `"reference"` (default): loadings centred on the reference cell types; `"none"`: as they are (zero = the
     #'   geometric mean of all cell types); `"both"`: the two side by side (cowplot)

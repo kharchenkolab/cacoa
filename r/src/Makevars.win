@@ -15,7 +15,7 @@ CORE_SOURCES = \
 	$(CORE_DIR)/pooled_stats.cpp \
 	$(CORE_DIR)/utils.cpp
 CORE_OBJECTS = $(patsubst $(CORE_DIR)/%.cpp,%.o,$(CORE_SOURCES))
-OBJECTS = RcppExports.o $(CORE_OBJECTS)
+OBJECTS = RcppExports.o bindings.o $(CORE_OBJECTS)
 
 PKG_CXXFLAGS = -I$(CORE_DIR) -fno-math-errno
 PKG_LIBS = $(LAPACK_LIBS) $(BLAS_LIBS) $(FLIBS)

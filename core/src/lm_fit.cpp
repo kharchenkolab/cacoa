@@ -21,7 +21,7 @@
  *  - Test statistic: "t" (contrast estimate divided by its standard error from the fit's own residual variance;
  *    pivotal, the default) or "coef" (the raw contrast estimate). The raw estimate and its standard error are
  *    returned in either case as the effect size.
- *  - Flattened parallelism: (column, pattern) jobs on the sccore thread pool; results do not depend on n_cores.
+ *  - Flattened parallelism: (column, pattern) jobs on the core thread pool; results do not depend on n_cores.
  */
 
 /*** ===================================================================== ***/

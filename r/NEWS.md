@@ -20,6 +20,10 @@
   curves smoothed by the core's exact local quadratic fit (`localQuadraticFit()`, checked against `loess(surface = "direct")`)
   instead of `stats::loess` with its interpolated surface (up to 2 % apart); the default `"loess"` keeps every result. They also
   take `draws = "core"`.
+- `python/`: `cacoa.graph` (kNN units, heat kernel, kernel strength of a scale, diffusion neighborhoods) and `cacoa.shiftmap`
+  (the cluster-free map: the gsd statistic per neighborhood, pooled p-values and permutation FDR, the scale scan with the test of
+  the chosen scale) with `cacoa.tl.shift_map(adata, formula, test)`; on R's neighborhoods the scan reproduces R's
+  `scanShiftScales()` exactly (core draws and smoother).
 - `python/`: `cacoa.noise` (the sampling-noise model: Poisson table, binned curves, the core's smoother) and `cacoa.gsd` (the
   per-cell-type gsd test through the core's stream kernel, with magnitudes, jackknife errors, per-gene z-scores, null bands);
   with `draws = "core"` and `noise.smoother = "core"` R gives the same results (tested on the sim fixture).

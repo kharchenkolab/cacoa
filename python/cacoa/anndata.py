@@ -103,3 +103,23 @@ def expression_shifts(adata, formula: str, test: str, sample_key: str = "sample"
     lib = np.asarray(counts.sum(axis=0)).ravel()
     return gsd_shifts_per_cell_type(counts[gi], pb.genes, _obs_column(adata, sample_key).to_numpy(), _obs_column(adata, group_key).to_numpy(), design, meta, lib,
                                     min_cells_per_sample=min_cells_per_sample, neighbourhood_gene_frac=type_gene_frac, n_permutations=n_permutations, seed=seed, **options)
+
+
+def shift_map(adata, formula: str, test: str, sample_key: str = "sample", group_key: str | None = "cell_type", graph_key: str = "connectivities",
+              sample_meta: pd.DataFrame | None = None, min_gene_frac: float = 0.01, scale="auto", n_permutations: int = 499, seed: int = 1, layer: str | None = None,
+              use_raw: bool = False, n_cores: int = 1, **options):
+    """The cluster-free expression-shift map on an AnnData object: the gsd statistic on diffusion neighborhoods of the cell graph
+    `adata.obsp[graph_key]` (symmetric), genes detected in at least `min_gene_frac` of the cells, the scale chosen among the
+    candidates (see cacoa.shiftmap.shift_map). Returns a ShiftMap whose `cells` table is indexed by the cell names."""
+    from .model import build_design
+    from .shiftmap import shift_map as _shift_map
+    meta = sample_table(adata, sample_key) if sample_meta is None else sample_meta
+    counts = raw_counts(adata, layer=layer, use_raw=use_raw)
+    det = np.asarray((counts > 0).mean(axis=1)).ravel(); o = np.argsort(-det, kind="stable"); gi = o[det[o] >= min_gene_frac]
+    genes = [adata.var_names[i] for i in gi]
+    spc = _obs_column(adata, sample_key).to_numpy()
+    design = build_design(meta.loc[[s for s in meta.index if s in set(spc)]], formula, test)
+    A = adata.obsp[graph_key]
+    groups = _obs_column(adata, group_key).to_numpy() if group_key is not None and group_key in adata.obs.columns else None
+    return _shift_map(counts[gi], genes, spc, design, meta, A, cell_names=np.asarray(adata.obs_names), groups=groups, scale=scale, n_permutations=n_permutations, seed=seed,
+                      n_cores=n_cores, **options)

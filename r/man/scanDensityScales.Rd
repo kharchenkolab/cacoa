@@ -20,6 +20,7 @@ scanDensityScales(
   groups = NULL,
   n.cores = 1,
   verbose = FALSE,
+  draws = c("core", "r"),
   ...
 )
 }

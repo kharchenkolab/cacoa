@@ -14,7 +14,8 @@ diffusionNeighbourhoodLists(
   min.size = 10L,
   min.reach = 1/3,
   m = 50,
-  n.cores = 1
+  n.cores = 1,
+  draws = c("core", "r")
 )
 }
 \arguments{
@@ -37,6 +38,9 @@ diffusionNeighbourhoodLists(
 \item{m}{Chebyshev order (default 50)}
 
 \item{n.cores}{cores}
+
+\item{draws}{\code{"core"} (default): the centre order and the kernel probes from the core's generator, the same as the Python
+interface draws; \code{"r"}: R's \code{sample()} (the behavior before 2026-11-28)}
 }
 \value{
 list: \code{units} (per centre, 0-based indices of its cells in the graph's order, the centre included; named

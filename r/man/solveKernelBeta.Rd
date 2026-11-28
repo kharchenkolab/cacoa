@@ -14,7 +14,8 @@ solveKernelBeta(
   m = 50,
   n.cores = 1,
   verbose = FALSE,
-  start = 30
+  start = 30,
+  draws = c("core", "r")
 )
 }
 \arguments{
@@ -35,6 +36,8 @@ solveKernelBeta(
 \item{n.cores}{cores for the smoothing}
 
 \item{start}{first strength evaluated; the target is bracketed from there in steps of 4x (default 30)}
+
+\item{draws}{see \code{\link[=diffusionNeighbourhoodLists]{diffusionNeighbourhoodLists()}}}
 }
 \value{
 list with \code{beta}, \code{size}, \code{self} and \code{off.size} (per cell at that beta, \code{\link[=kernelEffectiveSize]{kernelEffectiveSize()}}) and the search \code{trace}

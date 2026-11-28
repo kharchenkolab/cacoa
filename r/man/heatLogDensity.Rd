@@ -13,7 +13,8 @@ heatLogDensity(
   n.cores = 1,
   self = NULL,
   off.size = NULL,
-  n.vec = 16
+  n.vec = 16,
+  draws = c("core", "r")
 )
 }
 \arguments{

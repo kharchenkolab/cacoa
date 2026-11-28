@@ -4,7 +4,15 @@
 \alias{kernelEffectiveSize}
 \title{Effective neighbourhood size of the heat kernel}
 \usage{
-kernelEffectiveSize(graph, beta, n.vec = 24, m = 50, n.cores = 1, seed = 7)
+kernelEffectiveSize(
+  graph,
+  beta,
+  n.vec = 24,
+  m = 50,
+  n.cores = 1,
+  seed = 7,
+  draws = c("core", "r")
+)
 }
 \arguments{
 \item{graph}{igraph cell graph}

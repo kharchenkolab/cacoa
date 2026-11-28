@@ -209,7 +209,8 @@ levels of a fitted factor (\code{residuals.within = FALSE} in \code{\link[=permu
 \item{noise.smoother}{smoother of the noise curves (see \code{\link[=fitShiftNoiseCurves]{fitShiftNoiseCurves()}}): \code{"core"} (default), the core's exact
 local quadratic fit, shared with the Python interface}
 
-\item{draws}{generator of the relabelings (see \code{\link[=permutationPlan]{permutationPlan()}}): \code{"core"} (default) or \code{"r"}}
+\item{draws}{generator of the relabelings (see \code{\link[=permutationPlan]{permutationPlan()}}) and of the label-free choices (the centre order, the unit subset
+of the noise fit): \code{"core"} (default) or \code{"r"}}
 }
 \value{
 list: \code{stat} (the neighbourhood statistic per cell: the shift F, or the gsd combination), \code{p.value} (exact permutation p), \code{p.pooled} (pooled-null p, no floor), \code{p.param} (NA for gsd),

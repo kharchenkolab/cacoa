@@ -19,3 +19,6 @@ misc/
 
 # the copy of the core that tools/sync_core.sh puts into the R package for a self-contained tarball
 r/src/core/
+
+# Python build directories
+python/build/

@@ -548,7 +548,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       formulas <- if (identical(covariate.sets, "auto")) NULL else covariate.sets
       if (analysis == "composition") {
         res <- self$test.results[[coda.name]]
-        if (is.null(res)) stop("run estimateCellLoadings() first")
+        if (is.null(res)) stop("run estimateComposition() first")
         if (identical(res$kind, "term") || is.null(res$contrast)) stop("the compositional sensitivity is defined for contrast tests")
         st <- res$settings %||% list()
         if (verbose) message(sprintf("checkSensitivity(): composition loadings refitted under alternative covariate sets%s", if (jackknife) " and with each sample left out" else ""))
@@ -562,7 +562,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         return(invisible(out))
       }
       res <- self$test.results[[shifts.name]]
-      if (is.null(res)) stop("run estimateExpressionShiftMagnitudes() first")
+      if (is.null(res)) stop("run estimateExpressionShifts() first")
       model <- res$model
       D.list <- res$distances
       infl <- if (!is.null(res$influence[[1]])) list(influence = res$influence[[1]], wide = res$wide[[1]]) else NULL
@@ -627,12 +627,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   suggested model.
     #' @param mode `"both"` (default), `"partial"` or `"marginal"`
     #' @param adjust.for optional formula of covariates always adjusted for
-    #' @param dist as in `estimateExpressionShiftMagnitudes()`
-    #' @param n.pcs as in `estimateExpressionShiftMagnitudes()`
-    #' @param cell.groups as in `estimateExpressionShiftMagnitudes()`
-    #' @param min.cells.per.sample as in `estimateExpressionShiftMagnitudes()`
-    #' @param min.gene.frac as in `estimateExpressionShiftMagnitudes()`
-    #' @param genes as in `estimateExpressionShiftMagnitudes()`
+    #' @param dist as in `estimateExpressionShifts()`
+    #' @param n.pcs as in `estimateExpressionShifts()`
+    #' @param cell.groups as in `estimateExpressionShifts()`
+    #' @param min.cells.per.sample as in `estimateExpressionShifts()`
+    #' @param min.gene.frac as in `estimateExpressionShifts()`
+    #' @param genes as in `estimateExpressionShifts()`
     #' @param min.samples.per.type cell types with fewer samples are skipped (default 6)
     #' @param p.values `"permutation"` (default) or `"analytic"` (instant preview, approximate)
     #' @param n.permutations number of permutations (default: the object option `n.permutations`, 999)
@@ -703,7 +703,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @return object of class `cacoaCovariateScreen`
     #' @examples
     #' \dontrun{
-    #' cao$estimateDiffCellDensity(return.residuals = TRUE); cao$screenResiduals("cell.density")
+    #' cao$estimateDensityMap(return.residuals = TRUE); cao$screenResiduals("cell.density")
     #' cao$plotCovariateScreen(name = "cell.density.residual.screen")
     #' }
     screenResiduals = function(name = "cell.density", covariates = NULL, n.permutations = NULL, seed = NULL, n.cores = NULL, verbose = NULL,
@@ -746,8 +746,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param covariates 2-4 covariates
     #' @param space `"expression.shifts"` (default) or `"composition"`
     #' @param cell.types optional subset
-    #' @param dist as in `estimateExpressionShiftMagnitudes()`
-    #' @param n.pcs as in `estimateExpressionShiftMagnitudes()`
+    #' @param dist as in `estimateExpressionShifts()`
+    #' @param n.pcs as in `estimateExpressionShifts()`
     #' @param return.table return the partition table instead of the plot
     #' @return ggplot2 object (or a matrix: cell types x components)
     plotVariancePartition = function(covariates, space = c("expression.shifts", "composition"), cell.types = NULL, dist = NULL, n.pcs = NULL,
@@ -772,12 +772,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param label.samples label the samples in the distance panel (default FALSE)
     #' @param name results slot (default "expression.shifts")
     #' @return cowplot grid of ggplot2 panels
-    plotShiftDetail = function(cell.type, test = NULL, name = "expression.shifts", label.samples = FALSE) {
-      res <- private$getResults(name, "estimateExpressionShiftMagnitudes()")
+    plotExpressionShiftDetail = function(cell.type, test = NULL, name = "expression.shifts", label.samples = FALSE) {
+      res <- private$getResults(name, "estimateExpressionShifts()")
       if (is.null(test)) test <- 1
       tn <- if (is.numeric(test)) names(res$wide)[test] else test
       eff <- if (tn %in% names(res$fits)) res$fits[[tn]][[cell.type]] else NULL
-      if (is.null(eff) && identical(res$settings$statistic, "gsd")) stop("plotShiftDetail() shows the distance test: rerun with statistic = 'distance' (gsd results: per-gene changes in $genes)")
+      if (is.null(eff) && identical(res$settings$statistic, "gsd")) stop("plotExpressionShiftDetail() shows the distance test: rerun with statistic = 'distance' (gsd results: per-gene changes in $genes)")
       if (is.null(eff) || !isTRUE(eff$ok)) stop("no fit for cell type '", cell.type, "' in test '", tn, "'")
       groups <- self$getSampleGroups(tn, model = res$model)
       w <- res$wide[[tn]]; w <- if (!is.null(w)) w[match(cell.type, w$celltype), , drop = FALSE] else NULL
@@ -797,7 +797,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' by relabeling the samples. The magnitude of the shift is reported separately: `estimate` is the bias-corrected mean
     #' squared change in log10 expression over the type's genes (independent of the numbers of cells), `estimate.norm`
     #' the same change relative to the donor-level variance; per-gene changes and z-scores are in `genes`. Whole-factor
-    #' (term) tests use the distance test below; `plotShiftDetail()` and `checkSensitivity()` need the distance test.
+    #' (term) tests use the distance test below; `plotExpressionShiftDetail()` and `checkSensitivity()` need the distance test.
     #'
     #' With `statistic = "distance"`, pseudobulk profiles per sample are compared through sample-sample distances
     #' (gene-centred cosine by default). An individual-level model (location: the design formula; dispersion:
@@ -855,8 +855,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @examples
     #' \dontrun{
     #' cao$setModel(~ condition + batch, test = "condition")
-    #' cao$estimateExpressionShiftMagnitudes()
-    #' cao$plotExpressionShiftMagnitudes()
+    #' cao$estimateExpressionShifts()
+    #' cao$plotExpressionShifts()
     #' }
     #' @param robust `"none"` (default, option `robust`), `"huber"` or `"winsor"`: down-weight samples whose residual distance is
     #'   outlying, re-estimated under every relabeling
@@ -869,7 +869,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param neighbourhood.gene.frac earlier name of `type.gene.frac`
     #' @param winsor.k gsd with `robust = "winsor"`: winsorization threshold in robust sd units (default 3)
     #' @param gsd.d0 gsd: prior degrees of freedom of the moderated per-gene variance (default 3); see [gsdShiftsPerCellType()]
-    estimateExpressionShiftMagnitudes = function(test = NULL, formula = NULL, contrast = NULL, dispersion.formula = NULL,
+    estimateExpressionShifts = function(test = NULL, formula = NULL, contrast = NULL, dispersion.formula = NULL,
                                                  statistic = c("gsd", "distance"),
                                                  dist = NULL, permutation = NULL, n.permutations = NULL, block.vars = NULL,
                                                  cell.groups = self$cell.groups, sample.per.cell = self$sample.per.cell, n.pcs = NULL,
@@ -896,7 +896,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
       model <- private$resolveModel(formula = formula, test = test, contrast = contrast, dispersion.formula = dispersion.formula,
                                     block.vars = block.vars, permutation = permutation, verbose = verbose,
-                                    what = "estimateExpressionShiftMagnitudes()")
+                                    what = "estimateExpressionShifts()")
       block.vars <- block.vars %||% model$block.vars
 
       pb <- private$getPseudobulk(cell.groups = cell.groups, sample.per.cell = sample.per.cell, min.cells.per.sample = min.cells.per.sample,
@@ -992,8 +992,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @return ggplot2 object
     plotExpressionShiftGenes = function(name = "expression.shifts", test = NULL, cell.types = NULL, n.genes = 8, gene.fdr = 0.1, alpha = NULL) {
       alpha <- private$opt("alpha", alpha)
-      res <- private$getResults(name, "estimateExpressionShiftMagnitudes()")
-      if (!length(res$genes)) stop("no per-gene results: run estimateExpressionShiftMagnitudes() with statistic = 'gsd'")
+      res <- private$getResults(name, "estimateExpressionShifts()")
+      if (!length(res$genes)) stop("no per-gene results: run estimateExpressionShifts() with statistic = 'gsd'")
       tid <- if (is.null(test)) res$results$test.id[1] else matchModelTest(res$model, test)[1]
       tl <- res$results$test[match(tid, res$results$test.id)]
       if (is.na(tl) || is.null(res$genes[[tl]])) stop("no per-gene results for this test")
@@ -1010,7 +1010,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' For a contrast test: one row per cell type, ordered by the size of the effect. The point is the normalized effect of
     #' the distance model (`effect = "shift"`: the squared distance between the condition means relative to the summed
     #' within-group dispersions; `effect = "var"`: the dispersion change log2(s.alt / s.ref)), in the cell-type colour, filled
-    #' when significant. With `statistic = "gsd"` (the default of [Cacoa] `estimateExpressionShiftMagnitudes()`) the
+    #' when significant. With `statistic = "gsd"` (the default of [Cacoa] `estimateExpressionShifts()`) the
     #' significance of the shift is the gsd test's; the dispersion change is tested by the distance model. The grey band is the
     #' 95 % range of the effect over the test's relabelings (the size noise alone gives); the optional bar is the jackknife 95 %
     #' interval (how firmly the samples determine the size, not a test).
@@ -1031,13 +1031,13 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param cell.types optional subset of cell types
     #' @param ... ignored (accepted for backward compatibility: `effects`, `normalized`, `type`, `order.by`, ...)
     #' @return ggplot2 object
-    plotExpressionShiftMagnitudes = function(name = "expression.shifts", test = NULL, effect = c("shift", "var"), show.null = TRUE, show.ci = TRUE,
+    plotExpressionShifts = function(name = "expression.shifts", test = NULL, effect = c("shift", "var"), show.null = TRUE, show.ci = TRUE,
                                              show.pvalues = c("adjusted", "raw", "none"), show.genes = FALSE, gene.fdr = 0.1,
                                              significance = c("padj", "p.fwer", "p"), alpha = NULL, order = c("magnitude", "significance"),
                                              show.provenance = NULL, legend.position = "bottom", cell.types = NULL, ...) {
       effect <- match.arg(effect); significance <- match.arg(significance); show.pvalues <- match.arg(show.pvalues); order <- match.arg(order)
       alpha <- private$opt("alpha", alpha); show.provenance <- private$opt("plot.provenance", show.provenance)
-      res <- private$getResults(name, "estimateExpressionShiftMagnitudes()")
+      res <- private$getResults(name, "estimateExpressionShifts()")
       if (is.null(res$results) || !nrow(res$results)) stop("no cell type could be tested (see cao$test.results[['", name, "']]$skipped)")
       tid <- if (is.null(test)) res$results$test.id[1] else matchModelTest(res$model, test)[1]
       if (is.na(tid) || !(tid %in% res$results$test.id)) stop("test not found; available: ", paste(unique(res$results$test), collapse = ", "))
@@ -1050,7 +1050,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         paste(c(prov, sprintf("%s; distance: %s%s", if (gsd && effect == "shift") "shift tested by gsd" else "tested by the distance model", res$settings$dist,
                               if (length(rob)) paste0("; ", paste(rob, collapse = "; ")) else "")), collapse = "\n")
       } else NULL
-      if (!any(df$effect %in% c("shift", "var"))) stop("no shift / var effects in these results (whole-factor results of an older version?): rerun estimateExpressionShiftMagnitudes()")
+      if (!any(df$effect %in% c("shift", "var"))) stop("no shift / var effects in these results (whole-factor results of an older version?): rerun estimateExpressionShifts()")
       w <- res$wide[[tl]]
       counts <- NULL
       if (show.genes && length(res$genes[[tl]])) counts <- vapply(res$genes[[tl]], function(g) sum(stats::p.adjust(2 * stats::pnorm(-abs(g$z)), "BH") < gene.fdr), numeric(1))
@@ -1074,11 +1074,11 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
                                    color.by = NULL, layout = c("auto", "heatmap", "dots")) {
       layout <- match.arg(layout)
       effect <- match.arg(effect)
-      res <- private$getResults(name, "estimateExpressionShiftMagnitudes()")
+      res <- private$getResults(name, "estimateExpressionShifts()")
       if (is.null(test)) test <- which(vapply(res$model$tests, function(t) t$kind == "contrast", logical(1)))[1]
       if (is.numeric(test)) test <- names(res$influence)[test]
       infl <- res$influence[[test]]
-      if (is.null(infl)) stop("no influence results for test '", test, "' (run estimateExpressionShiftMagnitudes(influence = TRUE))")
+      if (is.null(infl)) stop("no influence results for test '", test, "' (run estimateExpressionShifts(influence = TRUE))")
       m <- infl[[effect]]
       if (is.null(m)) stop("no '", effect, "' influence for test '", test, "' (gsd results have the shift only)")
       if (!is.null(cell.types)) m <- m[, intersect(cell.types, colnames(m)), drop = FALSE]
@@ -1115,13 +1115,13 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       sub <- function(m) if (is.null(cell.types) || is.null(m)) m else m[, intersect(cell.types, colnames(m)), drop = FALSE]
       rm <- im <- NULL; r.title <- r.leg <- r.sub <- NULL
       if (analysis == "composition") {
-        res <- private$getResults(name, "estimateCellLoadings()"); if (identical(res$kind, "term")) stop("the whole-factor composition test has no per-cell-type fit")
+        res <- private$getResults(name, "estimateComposition()"); if (identical(res$kind, "term")) stop("the whole-factor composition test has no per-cell-type fit")
         d <- codaSampleDiagnostics(res); sm <- rownames(res$cnts); cts <- unique(d$celltype)
         mk <- function(col) matrix(d[[col]], length(sm), length(cts), dimnames = list(sm, cts))
         rm <- mk("residual"); im <- mk("influence"); groups <- self$getSampleGroups(model = res$model)
         r.title <- "Composition: residual of the log ratio"; r.leg <- "studentized residual"; resid.thresh <- resid.thresh %||% 3; i.title <- "Composition: influence on the loading"
       } else if (analysis == "expression.shifts") {
-        res <- private$getResults(name, "estimateExpressionShiftMagnitudes()"); test <- which(vapply(res$model$tests, function(t) t$kind == "contrast", logical(1)))[1]
+        res <- private$getResults(name, "estimateExpressionShifts()"); test <- which(vapply(res$model$tests, function(t) t$kind == "contrast", logical(1)))[1]
         rm <- shiftSampleResiduals(res$distances, res$model, dist = res$settings$dist %||% "cor", test = test)
         infl <- res$influence[[test]]; w <- res$wide[[test]]
         if (!is.null(infl$shift)) { se <- setNames(w$se.shift %||% w$se.jk %||% rep(NA_real_, nrow(w)), w$celltype)
@@ -1130,9 +1130,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         rm <- rm[, colSums(is.finite(rm)) > 0, drop = FALSE]; groups <- self$getSampleGroups(test, model = res$model)
         r.title <- "Expression: distance from the fitted position"; r.leg <- "log2 distance relative to a typical sample"; resid.thresh <- resid.thresh %||% 1; i.title <- "Expression: influence on the shift"
       } else {
-        res <- private$getResults(name, "estimateDiffCellDensity()"); dr <- NULL
+        res <- private$getResults(name, "estimateDensityMap()"); dr <- NULL
         for (tp in names(res$diff)) if (!is.null(res$diff[[tp]]$residuals)) { dr <- res$diff[[tp]]$residuals.pearson %||% res$diff[[tp]]$residuals; break }
-        if (is.null(dr)) stop("the density residuals are not stored; run estimateDiffCellDensity(..., return.residuals = TRUE)")
+        if (is.null(dr)) stop("the density residuals are not stored; run estimateDensityMap(..., return.residuals = TRUE)")
         cg <- self$cell.groups[colnames(dr)]; rm <- t(apply(dr, 1, function(v) tapply(v, cg, mean, na.rm = TRUE))); groups <- self$getSampleGroups()
         r.title <- "Cell density: mean residual of the cell type's cells"; r.leg <- "mean standardized residual"; resid.thresh <- resid.thresh %||% 1; i.title <- NULL
       }
@@ -1258,9 +1258,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       all.samples <- intersect(rownames(sample.model$F), names(raw.mats))
       if (length(all.samples) == 0L) stop("No overlap between model samples and raw.mats")
 
-      expr.fracs <- self$getJointCountMatrix() %>% getExpressionFractionPerGroup(cell.groups)
+      expr.fracs <- self$getCountMatrix() %>% getExpressionFractionPerGroup(cell.groups)
       
-      gene.filter <- getPerCellTypeGeneFilter(t(self$getJointCountMatrix(raw=TRUE)), cell.groups, threshold=min.cell.frac)
+      gene.filter <- getPerCellTypeGeneFilter(t(self$getCountMatrix(raw=TRUE)), cell.groups, threshold=min.cell.frac)
       gene.filter.df <- do.call(cbind, gene.filter) 
       if (is.null(rownames(gene.filter.df))) { rownames(gene.filter.df) <- names(gene.filter[[1]])}
       gene.filter <- as.data.frame(gene.filter.df)
@@ -1534,10 +1534,10 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @examples
     #' \dontrun{
     #' cao$estimateDEPerCellType()
-    #' cao$plotNumberOfDEGenes()
+    #' cao$plotDECounts()
     #' }
     #' @param name results slot name
-    plotNumberOfDEGenes=function(name='de', p.adjust=TRUE, pvalue.cutoff=0.05, show.resampling.results=TRUE,
+    plotDECounts=function(name='de', p.adjust=TRUE, pvalue.cutoff=0.05, show.resampling.results=TRUE,
                                  show.jitter=FALSE, jitter.alpha=0.05, type='bar', notch=TRUE, ...) {
       de.raw <- private$getResults(name, 'estimateDEPerCellType()')
 
@@ -1664,10 +1664,10 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @examples
     #' \dontrun{
     #' cao$estimateDEPerCellType()
-    #' cao$saveDeAsJson()
+    #' cao$saveDEAsJson()
     #' }
     #' @param sample.groups named vector of group per sample (default: derived from the stored model)
-    saveDeAsJson=function(saveprefix=NULL, dir.name="JSON", de.raw=NULL, sample.groups=self$sample.groups, de.name='de',
+    saveDEAsJson=function(saveprefix=NULL, dir.name="JSON", de.raw=NULL, sample.groups=self$sample.groups, de.name='de',
                           ref.level=self$ref.level, gene.metadata=NULL, verbose=self$verbose) {
       if (is.null(de.raw)) {
         de.raw <- private$getResults(de.name, "estimateDEPerCellType")
@@ -1683,7 +1683,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
       if (is.null(saveprefix)) saveprefix <- ""
 
-      sccore::saveDeAsJson(de.raw=de.raw, saveprefix=saveprefix, dir.name=dir.name, gene.metadata=gene.metadata,
+      sccore::saveDEAsJson(de.raw=de.raw, saveprefix=saveprefix, dir.name=dir.name, gene.metadata=gene.metadata,
                    sample.groups=sample.groups, verbose=verbose)
     },
 
@@ -1754,12 +1754,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' \dontrun{
     #' cao$estimateDEPerCellType()
     #' library(org.Hs.eg.db)
-    #' cao$estimateOntology(type = "GSEA", org.db = org.Hs.eg.db)
+    #' cao$estimateEnrichment(type = "GSEA", org.db = org.Hs.eg.db)
     #' }
     #' @param p.adjust.method p-value adjustment method (default='BH')
     #' @param verbose print progress messages (default: stored option)
     #' @param n.cores number of cores (default: stored option)
-    estimateOntology=function(type=c("GO", "DO", "GSEA"), name=NULL, de.name='de', org.db, n.top.genes=500, p.adj=1,
+    estimateEnrichment=function(type=c("GO", "DO", "GSEA"), name=NULL, de.name='de', org.db, n.top.genes=500, p.adj=1,
                               p.adjust.method="BH", readable=TRUE, min.gs.size=10, max.gs.size=500,
                               keep.gene.sets=FALSE, ignore.cache=NULL, de.raw=NULL, verbose=self$verbose,
                               n.cores=self$n.cores, ...) {
@@ -1796,12 +1796,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @examples
     #' \dontrun{
     #' cao$estimateDEPerCellType()
-    #' cao$estimateOntology(name = "GSEA")
-    #' cao$estimateOntologyFamilies(name = "GSEA")
+    #' cao$estimateEnrichment(name = "GSEA")
+    #' cao$estimateEnrichmentFamilies(name = "GSEA")
     #' }
-    estimateOntologyFamilies=function(name="GO", p.adj=0.05) {
+    estimateEnrichmentFamilies=function(name="GO", p.adj=0.05) {
       checkPackageInstalled("GOfuncR", bioc=TRUE)
-      ont.res <- private$getResults(name, 'estimateOntology()')
+      ont.res <- private$getResults(name, 'estimateEnrichment()')
 
       if (ont.res$type == "GO") {
         ont.list <- lapply(ont.res$res, lapply, lapply, function(x) {
@@ -1814,7 +1814,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
           if (nrow(tmp) > 0) return(tmp)
         }) %>% lapply(plyr::compact)
       }
-      self$test.results[[name]]$families <- estimateOntologyFamilies(ont.list=ont.list, type=ont.res$type)
+      self$test.results[[name]]$families <- estimateEnrichmentFamilies(ont.list=ont.list, type=ont.res$type)
       return(invisible(self$test.results[[name]]))
     },
 
@@ -1827,13 +1827,13 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @examples
     #' \dontrun{
     #' cao$estimateDEPerCellType()
-    #' cao$estimateOntology(name = "GSEA")
-    #' cao$estimateOntologyFamilies(name = "GSEA")
-    #' cao$getFamiliesPerGO(name = "GSEA", go.term = "antigen presentation") # Either go.term og go.id has to be specified
+    #' cao$estimateEnrichment(name = "GSEA")
+    #' cao$estimateEnrichmentFamilies(name = "GSEA")
+    #' cao$getEnrichmentFamilies(name = "GSEA", go.term = "antigen presentation") # Either go.term og go.id has to be specified
     #' }
-    getFamiliesPerGO=function(name="GO", go.term=NULL, go.id=NULL, common=FALSE) {
+    getEnrichmentFamilies=function(name="GO", go.term=NULL, go.id=NULL, common=FALSE) {
 
-      ont.res <- private$getResults(name, 'estimateOntology()')
+      ont.res <- private$getResults(name, 'estimateEnrichment()')
 
       if (is.null(go.term) && is.null(go.id)) stop("Please specify either 'go.term' or 'go.id'.")
       if (!is.null(go.term) && !is.null(go.id))
@@ -1892,14 +1892,14 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @examples
     #' \dontrun{
     #' cao$estimateDEPerCellType()
-    #' cao$estimateOntology(name = "GSEA")
-    #' cao$plotNumOntologyTermsPerType()
+    #' cao$estimateEnrichment(name = "GSEA")
+    #' cao$plotEnrichmentCounts()
     #' }
-    plotNumOntologyTermsPerType=function(name="GO", genes="up", p.adj=0.05, q.value=0.2, min.genes=1, families=FALSE) {
-      type <- private$getResults(name, 'estimateOntology()')$type
+    plotEnrichmentCounts=function(name="GO", genes="up", p.adj=0.05, q.value=0.2, min.genes=1, families=FALSE) {
+      type <- private$getResults(name, 'estimateEnrichment()')$type
 
       if (families) {
-        tmp <- private$getResults(name, 'estimateOntology()')$families
+        tmp <- private$getResults(name, 'estimateEnrichment()')$families
 
         if (type == "GO") {
           p.df <- tmp %>%
@@ -2043,17 +2043,17 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @examples
     #' \dontrun{
     #' cao$estimateDEPerCellType()
-    #' cao$estimateOntology(name = "GSEA")
-    #' cao$plotOntology(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
+    #' cao$estimateEnrichment(name = "GSEA")
+    #' cao$plotEnrichment(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
     #' }
-    plotOntology = function(cell.type, name="GO", plot="dot", genes=c("up", "down", "all"),
+    plotEnrichment = function(cell.type, name="GO", plot="dot", genes=c("up", "down", "all"),
                             subtype=c("BP", "CC", "MF"), n=20, p.adj=0.05, min.genes=1, ...) {
       # Checks
       checkPackageInstalled("enrichplot", bioc=TRUE)
       subtype <- match.arg(subtype)
       genes <- match.arg(genes)
 
-      ont.res <- private$getResults(name, 'estimateOntology()')
+      ont.res <- private$getResults(name, 'estimateEnrichment()')
       type <- ont.res$type
       ont.res <- ont.res$res
       if ((type == "GSEA") && (plot == "bar")) stop("No 'enrichplot' method exists for making barplots of GSEA results.")
@@ -2146,15 +2146,15 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @examples
     #' \dontrun{
     #' cao$estimateDEPerCellType()
-    #' cao$estimateOntology(name = "GSEA")
-    #' cao$plotOntologyHeatmap()
+    #' cao$estimateEnrichment(name = "GSEA")
+    #' cao$plotEnrichmentHeatmap()
     #'
-    #' cao$estimateOntologyFamilies(name = "GSEA")
-    #' cao$plotOntologyHeatmap(name = "GSEA", only.family.children = TRUE)
+    #' cao$estimateEnrichmentFamilies(name = "GSEA")
+    #' cao$plotEnrichmentHeatmap(name = "GSEA", only.family.children = TRUE)
     #' }
     #' @param name results slot name
     #' @param p.adj adjusted p-value cutoff
-    plotOntologyHeatmap=function(name="GO", genes="up", subtype="BP", p.adj=0.05, q.value=0.2, min.genes=1, top.n=Inf,
+    plotEnrichmentHeatmap=function(name="GO", genes="up", subtype="BP", p.adj=0.05, q.value=0.2, min.genes=1, top.n=Inf,
                                  legend.position="left", selection="all", cluster=TRUE, cell.subgroups=NULL,
                                  row.order=TRUE, col.order=TRUE, max.log.p=10, only.family.children=FALSE,
                                  description.regex=NULL, description.exclude.regex=NULL, clust.naming="medoid",
@@ -2224,10 +2224,10 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @examples
     #' \dontrun{
     #' cao$estimateDEPerCellType()
-    #' cao$estimateOntology(name = "GSEA")
+    #' cao$estimateEnrichment(name = "GSEA")
     #' cao$plotOntologyHeatmapCollapsed(name = "GSEA")
     #'
-    #' cao$estimateOntologyFamilies(name = "GSEA")
+    #' cao$estimateEnrichmentFamilies(name = "GSEA")
     #' cao$plotOntologyHeatmapCollapsed(name = "GSEA", only.family.children = TRUE)
     #' }
     #' @param p.adjust.method p-value adjustment method (default='BH')
@@ -2320,16 +2320,16 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @examples
     #' \dontrun{
     #' cao$estimateDEPerCellType()
-    #' cao$estimateOntology()
-    #' cao$plotOntologySimilarities()
+    #' cao$estimateEnrichment()
+    #' cao$plotEnrichmentSimilarity()
     #' }
-    plotOntologySimilarities=function(name="GO", subtype=c("BP","MF","CC"), genes="up", p.adj=0.05, only.family.children=FALSE, q.value=0.2, min.genes=1) {
+    plotEnrichmentSimilarity=function(name="GO", subtype=c("BP","MF","CC"), genes="up", p.adj=0.05, only.family.children=FALSE, q.value=0.2, min.genes=1) {
       subtype <- match.arg(subtype)
 
       if (only.family.children) {
-        fams <- private$getResults(name, 'estimateOntology()')$families
+        fams <- private$getResults(name, 'estimateEnrichment()')$families
         if (is.null(fams))
-          stop("No ontology family results found, please run 'estimateOntologyFamilies' first, or set only.family.children=FALSE")
+          stop("No ontology family results found, please run 'estimateEnrichmentFamilies' first, or set only.family.children=FALSE")
       }
 
       ont.res <- private$getOntologyPvalueResults(
@@ -2340,13 +2340,13 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         stop("No ontologies found for name=", name, ", subtype=", subtype, " and genes=", genes,". You could also consider relaxing p.adj.")
       }
 
-      type <- private$getResults(name, 'estimateOntology()')$type
+      type <- private$getResults(name, 'estimateEnrichment()')$type
 
       if ((ont.res$Group %>% unique() %>% length()) == 1)
         stop("Only one group present, correlation cannot be performed.")
 
       if (only.family.children) {
-        ont.res %<>% getOntologyFamilyChildren(fams=fams, subtype=subtype, genes=genes, type=private$getResults(name, 'estimateOntology()')$type)
+        ont.res %<>% getOntologyFamilyChildren(fams=fams, subtype=subtype, genes=genes, type=private$getResults(name, 'estimateEnrichment()')$type)
         if (nrow(ont.res) == 0) {
           stop("No ontology family children found.")
         }
@@ -2405,16 +2405,16 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param legend.position numeric Position of legend (default: topright)
     #' @param verbose boolean Print messages (default=self$verbose)
     #' @param n.cores integer Number of cores to use for parallelization (default=self$n.cores)
-    #' @param ... additional parameters passed to plotOntologyFamily
+    #' @param ... additional parameters passed to plotEnrichmentFamily
     #' @return Rgraphviz object
     #' @examples
     #' \dontrun{
     #' cao$estimateDEPerCellType()
-    #' cao$estimateOntology(name = "GSEA")
-    #' cao$estimateOntologyFamilies(name = "GSEA")
-    #' cao$plotOntologyFamily(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
+    #' cao$estimateEnrichment(name = "GSEA")
+    #' cao$estimateEnrichmentFamilies(name = "GSEA")
+    #' cao$plotEnrichmentFamily(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
     #' }
-    plotOntologyFamily=function(name="GO", cell.type, family=NULL, genes="up", subtype="BP",
+    plotEnrichmentFamily=function(name="GO", cell.type, family=NULL, genes="up", subtype="BP",
                                 plot.type=c("complete","dense","minimal"), show.ids=FALSE, string.length=14, legend.label.size=1,
                                 legend.position="topright", verbose=self$verbose, n.cores=self$n.cores, ...) {
       #Checks
@@ -2422,10 +2422,10 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
       plot.type <- match.arg(plot.type)
 
-      ont.res <- private$getResults(name, 'estimateOntology()')
+      ont.res <- private$getResults(name, 'estimateEnrichment()')
       ont.fam.res <- ont.res$families
       if (is.null(ont.fam.res))
-        stop("No results found for '", name, "'. Please run 'estimateOntologyFamilies' first.")
+        stop("No results found for '", name, "'. Please run 'estimateEnrichmentFamilies' first.")
 
       ont.fam.res %<>% .[[cell.type]]
       if (is.null(ont.fam.res)) stop("No results found for cell.type '", cell.type, "'.")
@@ -2453,7 +2453,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       if (!all(fam.names %in% names(ont.fam.res$families))) stop("Not all families are found in 'ont.fam.res'.")
       families <- lapply(fam.names, function(n) ont.fam.res$families[[n]]) %>% unlist() %>% unique()
 
-      plotOntologyFamily(fam=families, data=ont.fam.res$data, plot.type=plot.type, show.ids=show.ids,
+      plotEnrichmentFamily(fam=families, data=ont.fam.res$data, plot.type=plot.type, show.ids=show.ids,
                          string.length=string.length, legend.label.size=legend.label.size,
                          legend.position=legend.position, verbose=verbose, n.cores=n.cores, ...)
     },
@@ -2468,13 +2468,13 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @examples
     #' \dontrun{
     #' cao$estimateDEPerCellType()
-    #' cao$estimateOntology(name = "GSEA")
-    #' cao$saveOntologyAsTable(name = "GSEA", file = "Ontologies.tsv")
+    #' cao$estimateEnrichment(name = "GSEA")
+    #' cao$saveEnrichmentTable(name = "GSEA", file = "Ontologies.tsv")
     #' }
     #' @param name results slot name
     #' @param p.adj adjusted p-value cutoff
-    saveOntologyAsTable=function(file, name="GO", subtype=NULL, genes=NULL, p.adj=0.05, sep="\t", ...) {
-      ont.res <- private$getResults(name, 'estimateOntology()')
+    saveEnrichmentTable=function(file, name="GO", subtype=NULL, genes=NULL, p.adj=0.05, sep="\t", ...) {
+      ont.res <- private$getResults(name, 'estimateEnrichment()')
 
       list.levels <- getOntologyListLevels(ont.res$type)
       res <- rblapply(ont.res$res, list.levels, function(r) r@result) %>%
@@ -2498,17 +2498,17 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @examples
     #' \dontrun{
     #' cao$estimateDEPerCellType()
-    #' cao$estimateOntology(name = "GSEA")
-    #' cao$estimateOntologyFamilies(name = "GSEA")
-    #' cao$saveFamiliesAsTable(name = "GSEA", file = "Families.tsv")
+    #' cao$estimateEnrichment(name = "GSEA")
+    #' cao$estimateEnrichmentFamilies(name = "GSEA")
+    #' cao$saveEnrichmentFamiliesTable(name = "GSEA", file = "Families.tsv")
     #' }
     #' @param name results slot name
-    saveFamiliesAsTable=function(file, name="GO", subtype=NULL, genes=NULL, p.adj=0.05, sep="\t", ...) {
+    saveEnrichmentFamiliesTable=function(file, name="GO", subtype=NULL, genes=NULL, p.adj=0.05, sep="\t", ...) {
       # Extract results
-      ont.res <- private$getResults(name, 'estimateOntology()')
+      ont.res <- private$getResults(name, 'estimateEnrichment()')
       ont.fam.res <- ont.res$families
       if (is.null(ont.fam.res))
-        stop("No results found for '", name, "'. Please run 'estimateOntologyFamilies' first.")
+        stop("No results found for '", name, "'. Please run 'estimateEnrichmentFamilies' first.")
 
       list.levels <- getOntologyListLevels(ont.res$type)
       res <- rblapply(ont.fam.res, list.levels, function(x) {
@@ -2547,7 +2547,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param proportions boolean Plot proportions or absolute numbers (default=TRUE)
     #' @param ... additional plot parameters, forwarded to \link{plotCountBoxplotsPerType}
     #' @return A ggplot2 object
-    plotCellGroupSizes=function(cell.groups=self$cell.groups, condition=NULL, show.significance=FALSE, filter.empty.cell.types=TRUE,
+    plotCellTypeAbundance=function(cell.groups=self$cell.groups, condition=NULL, show.significance=FALSE, filter.empty.cell.types=TRUE,
                                 proportions=TRUE, palette=self$sample.groups.palette, ...) {
       df.melt <- private$extractCodaData(cell.groups=cell.groups, ret.groups=FALSE)
       
@@ -2593,9 +2593,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @return ggplot2 object
     #' @examples
     #' \dontrun{
-    #' cao$plotCellGroupAbundanceVariation()
+    #' cao$plotCellTypeAbundanceVariation()
     #' }
-    plotCellGroupAbundanceVariation=function(cell.groups=self$cell.groups, type='mad', rotate.xticks=TRUE, min.rel.abundance=0.05) {
+    plotCellTypeAbundanceVariation=function(cell.groups=self$cell.groups, type='mad', rotate.xticks=TRUE, min.rel.abundance=0.05) {
       n.cells.per.samp <- table(self$sample.per.cell)
       vars.per.group <- cell.groups %>%
         {split(names(.), .)} %>% sapply(function(ids) {
@@ -2632,11 +2632,11 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @return A ggplot2 object
     #' @examples
     #' \dontrun{
-    #' cao$estimateCellLoadings()
-    #' cao$plotCodaSpace()
+    #' cao$estimateComposition()
+    #' cao$plotCompositionSpace()
     #' }
     #' @param cell.groups named factor of cell type per cell (default: stored)
-    plotCodaSpace=function(space='CDA', cell.groups=self$cell.groups, font.size=3,
+    plotCompositionSpace=function(space='CDA', cell.groups=self$cell.groups, font.size=3,
                             cells.to.remain=NULL, cells.to.remove=NULL,
                             samples.to.remove=NULL, palette=self$sample.groups.palette) {
       tmp <- private$extractCodaData(cells.to.remove=cells.to.remove, cells.to.remain=cells.to.remain, samples.to.remove=samples.to.remove, cell.groups=cell.groups)
@@ -2661,39 +2661,39 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       return(gg + gg.labs + self$plot.theme)
     },
 
-    #' @description Plot the contrast tree of the compositional result (see [contrastTree()] and [plotContrastTree()]): the
+    #' @description Plot the contrast tree of the compositional result (see [contrastTree()] and [plotCompositionTree()]): the
     #'   sequential binary partition of the cell types that explains the compositional shift of the contrast with the fewest
     #'   balances, each node labeled with the log2 ratio of its two sides between the contrast's endpoints, the significance
     #'   code of its permutation p-value and the share of the shift it explains; the samples' own ratios at the significant
     #'   nodes; the reference-centered loadings under the leaves.
-    #' @param name name of the `estimateCellLoadings()` result (default: `"coda"`)
+    #' @param name name of the `estimateComposition()` result (default: `"coda"`)
     #' @param alpha significance level on the adjusted node p-values (default: option `alpha`)
     #' @param split how the tree is built: `"effect"` (default) or `"evidence"`, see [contrastTree()]
     #' @param show.samples show the samples' balances at the significant nodes (default TRUE)
     #' @param leaf.values tiles under the leaves: `"reference-centered"` (default), `"clr"` or `"none"`
     #' @param palette colors of the two sides of the contrast (default: `sample.groups.palette`)
-    #' @param ... passed to [plotContrastTree()] (`show.text`, `min.share`, `font.size`, `label.angle`, `legend.position`)
+    #' @param ... passed to [plotCompositionTree()] (`show.text`, `min.share`, `font.size`, `label.angle`, `legend.position`)
     #' @return ggplot2 object
     #' @examples
     #' \dontrun{
-    #' cao$estimateCellLoadings()
-    #' cao$plotContrastTree()
+    #' cao$estimateComposition()
+    #' cao$plotCompositionTree()
     #' }
-    plotContrastTree=function(name='coda', alpha=NULL, split=c("effect", "evidence"), show.samples=TRUE, leaf.values=c("reference-centered", "clr", "none"),
+    plotCompositionTree=function(name='coda', alpha=NULL, split=c("effect", "evidence"), show.samples=TRUE, leaf.values=c("reference-centered", "clr", "none"),
                               palette=self$sample.groups.palette, ...) {
       split <- match.arg(split); leaf.values <- match.arg(leaf.values); alpha <- private$opt("alpha", alpha)
-      res <- private$getResults(name, 'estimateCellLoadings()')
+      res <- private$getResults(name, 'estimateComposition()')
       if (identical(res$kind, "term")) stop("the whole-factor composition test has no contrast; the contrast tree needs a contrast result")
       tree <- if (split == "effect" && !is.null(res$tree)) res$tree else contrastTree(res, split = split, alpha = alpha)
-      plotContrastTree(res, tree = tree, alpha = alpha, show.samples = show.samples, leaf.values = leaf.values, palette = palette, plot.theme = self$plot.theme, ...)
+      plotCompositionTree(res, tree = tree, alpha = alpha, show.samples = show.samples, leaf.values = leaf.values, palette = palette, plot.theme = self$plot.theme, ...)
     },
 
-    #' @description The contrast tree (the former name of `plotContrastTree()`)
-    #' @param name name of the `estimateCellLoadings()` result (default: `"coda"`)
-    #' @param ... passed to `plotContrastTree()`
+    #' @description The contrast tree (the former name of `plotCompositionTree()`)
+    #' @param name name of the `estimateComposition()` result (default: `"coda"`)
+    #' @param ... passed to `plotCompositionTree()`
     #' @return ggplot2 object
     plotCodaContrastTree=function(name = "coda", ...) {
-      self$plotContrastTree(name = name, ...)
+      self$plotCompositionTree(name = name, ...)
     },
 
 
@@ -2706,7 +2706,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @return A ggplot2 object
     #' @examples
     #' \dontrun{
-    #' cao$estimateCellLoadings()
+    #' cao$estimateComposition()
     #' cao$plotCompositionSimilarity()
     #' }
     plotCompositionSimilarity=function(cell.groups=self$cell.groups, cells.to.remain=NULL, cells.to.remove=NULL,
@@ -2732,14 +2732,14 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @return resulting cell loadings
     #' @examples
     #' \dontrun{
-    #' cao$estimateCellLoadings()
+    #' cao$estimateComposition()
     #' }
     #' @param n.permutations number of relabelings (default: 9,999, or the object option `n.permutations` if that is larger). The
     #'   composition test needs more relabelings than the other tests: each cell type is tested separately and the p-values are
     #'   corrected over the cell types, and with 999 relabelings and 30 cell types a single call already needs the smallest
     #'   attainable p-value. In a benchmark on real cohorts with planted changes, 9,999 relabelings raised the recall of the
     #'   per-type test to that of the parametric tests at an unchanged false-call rate; a fit takes well under a second
-    #' @param formula optional location formula for a temporary model (see `estimateExpressionShiftMagnitudes()`)
+    #' @param formula optional location formula for a temporary model (see `estimateExpressionShifts()`)
     #' @param contrast optional contrast for a temporary model (expert synonym of `test`)
     #' @param test optional test for a temporary model (see `Cacoa$new()`)
     #' @param perm.method relabeling scheme: `"auto"` (default: the scheme of the model's test, as for the other analyses: the tested
@@ -2764,7 +2764,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param ref.max.size maximum number of reference cell types (default 3)
     #' @param block.vars metadata columns defining permutation strata (default: stored)
     #' @param ... further arguments passed to the underlying function
-    estimateCellLoadings=function(n.permutations=NULL, name='coda', n.seed=239,
+    estimateComposition=function(n.permutations=NULL, name='coda', n.seed=239,
                                   cells.to.remove=NULL, cells.to.remain=NULL, 
                                   filter.empty.cell.types=TRUE, n.cores=self$n.cores, verbose=self$verbose, method="lda",
                                   formula=NULL, contrast=NULL, test=NULL, perm.method="auto", random.baseline=FALSE, statistic=c("t", "coef"), zero.pseudocount=0.5,
@@ -2794,19 +2794,19 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
       # Build model
       sample.model <- private$resolveModel(formula = formula, test = test, contrast = contrast, block.vars = block.vars, verbose = verbose,
-                                           what = "estimateCellLoadings()")
+                                           what = "estimateComposition()")
       # the samples of the model (those dropped for missing covariate values have no row in the design)
       used <- rownames(sample.model$meta); miss <- setdiff(used, rownames(cnts))
-      if (length(miss)) stop("estimateCellLoadings(): no cells for the model's sample(s) ", paste(miss, collapse = ", "), call. = FALSE)
+      if (length(miss)) stop("estimateComposition(): no cells for the model's sample(s) ", paste(miss, collapse = ", "), call. = FALSE)
       cnts.all <- cnts   # every sample's counts: alternative models (checkSensitivity()) may use samples this model drops
       cnts <- cnts[used, , drop = FALSE]; if (filter.empty.cell.types) cnts <- cnts[, colSums(cnts, na.rm = TRUE) > 0, drop = FALSE]
       # relabeling scheme of the model's test, as for the other analyses
       if (identical(perm.method, "auto")) perm.method <- sample.model$tests[[sample.model$primary %||% 1L]]$permutation$scheme %||% "block"
       perm.method <- match.arg(perm.method, c("freedman-lane", "block"))
       if (length(sample.model$tests) > 1)   # the composition is one fit per test: the first test of the model is used
-        message(sprintf("estimateCellLoadings(): the model has %d tests; the composition is estimated for the first ('%s'). Name another with test = (and a result name).",
+        message(sprintf("estimateComposition(): the model has %d tests; the composition is estimated for the first ('%s'). Name another with test = (and a result name).",
                         length(sample.model$tests), sample.model$tests[[1]]$label))
-      if (!isTRUE(random.baseline) && !is.null(msg <- groupingBetweenMessage(sample.model, "estimateCellLoadings()"))) stop(msg, call. = FALSE)
+      if (!isTRUE(random.baseline) && !is.null(msg <- groupingBetweenMessage(sample.model, "estimateComposition()"))) stop(msg, call. = FALSE)
       if (identical(sample.model$contrast_spec$type, "term")) {
         # whole-factor test on the ILR coordinates (Euclidean): location / dispersion through the distance engine
         if (verbose) message("Whole-factor test on composition: location and dispersion of the ILR coordinates")
@@ -2851,21 +2851,21 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param fdr.threshold numeric FDR threshold for marking significance (default=0.05)
     #' @param drop.intercept logical Drop "(Intercept)" from coefficient list (default=TRUE)
     #' @param use.contrast.title logical Use contrast label as plot title (default=FALSE)
-    #' @param ... passed to plotCodaGlobal()
+    #' @param ... passed to plotCompositionGlobal()
     #' @return A ggplot2 object
-    plotCodaGlobal = function(name = "coda", style = c("bar", "violin"), fdr.threshold = 0.05,
+    plotCompositionGlobal = function(name = "coda", style = c("bar", "violin"), fdr.threshold = 0.05,
                               drop.intercept = TRUE, use.contrast.title = FALSE, ...) {
       style <- match.arg(style)
 
-      x <- private$getResults(name, "estimateCellLoadings()")
+      x <- private$getResults(name, "estimateComposition()")
 
       # Basic structure check
       if (is.null(x$contrast)) {
         stop("Result '", name, "' does not look like an lmCoda output. ",
-             "Run estimateCellLoadings() first.")
+             "Run estimateComposition() first.")
       }
 
-      p <- plotCodaGlobal(x, style = style, fdr.threshold = fdr.threshold, drop.intercept = drop.intercept,
+      p <- plotCompositionGlobal(x, style = style, fdr.threshold = fdr.threshold, drop.intercept = drop.intercept,
                           use.contrast.title = use.contrast.title, ...)
       return(p)
     },
@@ -2874,18 +2874,18 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param name character Results slot name (default='coda')
     #' @param coef.names character vector of coefficient names to include (default=NULL = all)
     #' @param fdr.threshold numeric FDR threshold for marking significance (default=0.05)
-    #' @param ... passed to plotCodaHeatmap()
+    #' @param ... passed to plotCompositionHeatmap()
     #' @return A ggplot2 object
-    plotCodaHeatmap = function(name = "coda", coef.names = NULL, fdr.threshold = 0.05, ...) {
+    plotCompositionHeatmap = function(name = "coda", coef.names = NULL, fdr.threshold = 0.05, ...) {
 
-      x <- private$getResults(name, "estimateCellLoadings()")
+      x <- private$getResults(name, "estimateComposition()")
 
       if (is.null(x$contrast)) {
          stop("Result '", name, "' does not look like an lmCoda output. ",
-              "Run estimateCellLoadings() first.")
+              "Run estimateComposition() first.")
       }
 
-      plotCodaHeatmap(x, coef.names = coef.names, fdr.threshold = fdr.threshold, ...)
+      plotCompositionHeatmap(x, coef.names = coef.names, fdr.threshold = fdr.threshold, ...)
     },
 
     #' @description Plot cell-type–level effects from lmCoda (contrast or coefficient)
@@ -2913,11 +2913,11 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       style <- match.arg(style)
       labelCellTypes <- match.arg(labelCellTypes)
 
-      x <- private$getResults(name, "estimateCellLoadings()")
+      x <- private$getResults(name, "estimateComposition()")
 
       if (is.null(x$contrast) || is.null(x$psi)) {
         stop("Result '", name, "' does not look like an lmCoda output. ",
-            "Run estimateCellLoadings() first.")
+            "Run estimateComposition() first.")
       }
 
       # Ensure palette is either NULL or named with celltypes
@@ -2939,7 +2939,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @description Plot the compositional loadings of the contrast per cell type (see [plotCodaLoadings()])
     #' @param alpha significance threshold on the adjusted per-cell-type p-values (default: option `alpha`)
     #' @param palette named colours per cell type (default: `cell.groups.palette`)
-    #' @param name name of the `estimateCellLoadings()` result (default: `"coda"`)
+    #' @param name name of the `estimateComposition()` result (default: `"coda"`)
     #' @param ordering `"loading"` (default) or `"pvalue"`
     #' @param show.pvals print the adjusted p-values next to the points (default TRUE)
     #' @param show.null show the 95 % permutation range of each loading as a grey band (default TRUE)
@@ -2953,14 +2953,14 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @return ggplot2 object (`center = "both"`: a cowplot grid)
     #' @examples
     #' \dontrun{
-    #' cao$estimateCellLoadings()
-    #' cao$plotCellLoadings()
-    #' cao$plotCellLoadings(center = "both")
+    #' cao$estimateComposition()
+    #' cao$plotComposition()
+    #' cao$plotComposition(center = "both")
     #' }
-    plotCellLoadings=function(alpha=NULL, palette=self$cell.groups.palette, name='coda', ordering=c('loading', 'pvalue'),
+    plotComposition=function(alpha=NULL, palette=self$cell.groups.palette, name='coda', ordering=c('loading', 'pvalue'),
                               show.pvals=TRUE, show.null=TRUE, significance=c("clr", "reference"), center=c("reference", "none", "both"), title=NULL, ...) {
       ordering <- match.arg(ordering); significance <- match.arg(significance); center <- match.arg(center); alpha <- private$opt("alpha", alpha)
-      res <- private$getResults(name, 'estimateCellLoadings()')
+      res <- private$getResults(name, 'estimateComposition()')
       if (identical(res$kind, "term")) {
         stop("the whole-factor composition test has no per-cell-type loadings; see cao$test.results[['", name, "']]$results ",
              "(location / dispersion R2 and p-values)")
@@ -2974,19 +2974,19 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description The samples behind the composition result: per cell type the samples' proportions by level of the tested variable,
-    #'   the fitted proportions with their intervals, and the samples that carry the result named (see [plotCodaSamples()])
+    #'   the fitted proportions with their intervals, and the samples that carry the result named (see [plotCompositionSamples()])
     #' @param name result name (default 'coda')
     #' @param cell.types cell types to show (default: the `n.top` with the smallest p-values)
     #' @param n.top number of cell types shown by default
     #' @param pair.by optional column of the sample metadata joining samples of the same unit (e.g. patient)
     #' @param palette colours of the levels of the tested variable
-    #' @param ... passed to [plotCodaSamples()] (`influence.se`, `resid.thresh`, `label.samples`, `ncol`)
+    #' @param ... passed to [plotCompositionSamples()] (`influence.se`, `resid.thresh`, `label.samples`, `ncol`)
     #' @return A ggplot2 object
-    plotCodaSamples = function(name = "coda", cell.types = NULL, n.top = 12, pair.by = NULL, palette = self$sample.groups.palette, ...) {
-      res <- private$getResults(name, "estimateCellLoadings()")
+    plotCompositionSamples = function(name = "coda", cell.types = NULL, n.top = 12, pair.by = NULL, palette = self$sample.groups.palette, ...) {
+      res <- private$getResults(name, "estimateComposition()")
       if (identical(res$kind, "term")) stop("the whole-factor composition test has no per-cell-type fit to show")
       if (!is.null(pair.by) && !pair.by %in% names(res$model$meta) && pair.by %in% names(self$sample.meta)) res$model$meta[[pair.by]] <- self$sample.meta[rownames(res$model$meta), pair.by]
-      plotCodaSamples(res, cell.types = cell.types, n.top = n.top, pair.by = pair.by, palette = palette, plot.theme = self$plot.theme, ...)
+      plotCompositionSamples(res, cell.types = cell.types, n.top = n.top, pair.by = pair.by, palette = palette, plot.theme = self$plot.theme, ...)
     },
 
     ### Cluster-free cell density
@@ -2999,9 +2999,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @return invisibly, the list of [neighbourhoodDiagnostics()]
     #' @examples
     #' \dontrun{
-    #' cao$checkNeighbourhoods()
+    #' cao$checkNeighborhoods()
     #' }
-    checkNeighbourhoods = function(k = NULL, min.cells = 3, verbose = self$verbose) {
+    checkNeighborhoods = function(k = NULL, min.cells = 3, verbose = self$verbose) {
       k <- k %||% defaultNeighbourhoodSize(length(self$sample.per.cell), length(unique(self$sample.per.cell)))
       d <- neighbourhoodDiagnostics(private$knnUnits(k, self$n.cores), self$sample.per.cell, self$cell.groups, min.cells = min.cells, k = k)
       if (verbose) message(d$text)
@@ -3032,7 +3032,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param smoothing graph method only: `"knn"` (default): per-sample counts in each cell's kNN neighbourhood of
     #'   `k` cells (the unit with the best power at matched error in the benchmark, `misc/benchmark/README.md`);
     #'   `"heat"`: the heat-kernel smooth, width set by `beta` or by `target.size`; `"neighbourhood"`: counts within
-    #'   `n.hops` graph hops. The count units are tested on the log scale by default (`estimateDiffCellDensity(transform)`)
+    #'   `n.hops` graph hops. The count units are tested on the log scale by default (`estimateDensityMap(transform)`)
     #' @param k neighbourhood size for `smoothing = "knn"` (default: the larger of 100 and 10 cells per sample, capped
     #'   at 1 % of the cells; [defaultNeighbourhoodSize()])
     #' @param target.size heat kernel: median effective neighbourhood size in cells, from which `beta` is solved
@@ -3263,7 +3263,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @examples
     #' \dontrun{
     #' cao$estimateCellDensity()
-    #' cao$estimateDiffCellDensity()
+    #' cao$estimateDensityMap()
     #' }
     #' @param test optional test for a temporary model (see `Cacoa$new()`)
     #' @param block.vars metadata columns defining permutation strata (default: stored)
@@ -3346,7 +3346,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   (each cell's scale of the smallest p)
     #' @param kernel.alpha pseudo-count of a heat-kernel density on the log scale, as a fraction of the mean density
     #'   (default 0.3; the diffusion neighborhoods, and `smoothing = "heat"` with `transform = "log"`)
-    estimateDiffCellDensity=function(type='permutation', auto.scale.test=TRUE, adjust=NULL, name='cell.density', sample.metadata=self$sample.meta, 
+    estimateDensityMap=function(type='permutation', auto.scale.test=TRUE, adjust=NULL, name='cell.density', sample.metadata=self$sample.meta, 
                                      formula=NULL, contrast=NULL, test=NULL, block.vars=NULL, perm.method="auto", statistic=c("t", "coef"),
                                      robust.method="none", na.mode="drop", alternative="two-sided", return.residuals=FALSE, return.sampled.stats=FALSE,
                                      n.permutations=NULL, smooth=TRUE, adjust.method=c("perm-fdr", "bh", "spatial-fdr", "neighbourhood", "max-t"),
@@ -3387,15 +3387,15 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       }
 
       sample.model <- if (!is.null(formula) || !is.null(contrast) || !is.null(test)) {
-        private$resolveModel(formula = formula, test = test, contrast = contrast, block.vars = block.vars, verbose = verbose, what = "estimateDiffCellDensity()")
+        private$resolveModel(formula = formula, test = test, contrast = contrast, block.vars = block.vars, verbose = verbose, what = "estimateDensityMap()")
       } else if (!is.null(self$model)) {   # the current model, as in every other analysis (the density estimate keeps the model it was made under)
-        cur <- private$resolveModel(verbose = verbose, what = "estimateDiffCellDensity()"); old <- dens.res$model
+        cur <- private$resolveModel(verbose = verbose, what = "estimateDensityMap()"); old <- dens.res$model
         sig <- function(m) paste(paste(deparse(m$formula.full %||% m$formula), collapse = ""), paste(vapply(m$tests, `[[`, character(1), "label"), collapse = ";"), paste(m$block.vars, collapse = ","))
         if (verbose && !is.null(old) && !identical(sig(cur), sig(old)))
           message("The model has changed since estimateCellDensity() (", paste(deparse(old$formula.full %||% old$formula), collapse = ""), "): the test uses the current model, ",
                   paste(deparse(cur$formula.full %||% cur$formula), collapse = ""), ". Re-run estimateCellDensity() to refresh the condition summaries of the density estimate.")
         cur
-      } else dens.res$model %||% private$resolveModel(verbose = verbose, what = "estimateDiffCellDensity()")
+      } else dens.res$model %||% private$resolveModel(verbose = verbose, what = "estimateDensityMap()")
       # relabeling scheme of the model's test: within the levels of discrete covariates / grouping variables when all adjusting covariates are discrete
       if (identical(perm.method, "auto")) perm.method <- sample.model$tests[[sample.model$primary %||% 1L]]$permutation$scheme %||% "freedman-lane"
       perm.method <- match.arg(perm.method, c("freedman-lane", "block"))
@@ -3522,7 +3522,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       if (verbose && adjust) {
         n.adj <- sum(res$p.adj < 0.1, na.rm = TRUE)   # the two-sided adjusted z of q = 0.1 is 1.64; count the q-values directly
         message(sprintf("%d of %d cells at FDR 10 %%%s", n.adj, sum(is.finite(res$p.adj)),
-                        if (n.adj == 0) " (none: more permutations, or plotDiffCellDensity(adjust = FALSE) for the raw scores)" else ""))
+                        if (n.adj == 0) " (none: more permutations, or plotDensityMap(adjust = FALSE) for the raw scores)" else ""))
       }
 
       self$test.results[[name]]$diff[[type]] <- res
@@ -3559,10 +3559,10 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @examples
     #' \dontrun{
     #' cao$estimateCellDensity()
-    #' cao$estimateDiffCellDensity()
-    #' cao$plotDiffCellDensity()
+    #' cao$estimateDensityMap()
+    #' cao$plotDensityMap()
     #' }
-    plotDiffCellDensity=function(name='cell.density', size=0.2, palette=NULL,
+    plotDensityMap=function(name='cell.density', size=0.2, palette=NULL,
                                  adjust=NULL, what=c("z", "effect"), contours=NULL, contour.color='black', contour.conf='10%',
                                  plot.na=FALSE, color.range="99.5%", max.z=8, mid.color='gray95',
                                  scale.z.palette=NULL, min.z=qnorm(0.9), outline=FALSE, outline.alpha=0.05, outline.level=0.5, outline.color="black", outline.linewidth=0.25, ...) {
@@ -3576,8 +3576,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       scores <- dens.res$diff[[1]]
       if (is.null(scores)) {                                             
              warning("Can't find differential density results for name '", name,
-                 "'. Running estimateDiffCellDensity() with default parameters.")
-         self$estimateDiffCellDensity(name = name, adjust = adjust)       
+                 "'. Running estimateDensityMap() with default parameters.")
+         self$estimateDensityMap(name = name, adjust = adjust)       
          dens.res <- self$test.results[[name]]
          scores  <- dens.res$diff[[1]]                                    
       }
@@ -3599,7 +3599,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       } else if (adjust) {
         if (is.null(res$adj)) {
           warning("Adjusted scores are not estimated. Using the unadjusted scores. ",
-                  "Please, run estimateDiffCellDensity with adjust=TRUE")
+                  "Please, run estimateDensityMap with adjust=TRUE")
           scores <- unadj
         } else {
           scores <- res$adj
@@ -3663,7 +3663,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param jitter.size point size
     #' @param jitter.alpha point transparency
     #' @param residual.type 'pearson' or 'raw' residuals
-    plotDiffCellDensityResiduals = function(name = "cell.density", type = "permutation", size = 0.2, palette = brewerPalette("GnBu"),
+    plotDensityMapResiduals = function(name = "cell.density", type = "permutation", size = 0.2, palette = brewerPalette("GnBu"),
                                             alpha = 0.2, sample.metadata = self$sample.meta, cov.plot.keys = NULL, 
                                             metric = c("mean_abs", "sd"), build.panel = TRUE, jitter.size = 1, jitter.alpha = 0.8,
                                             cont.palette  = rev(RColorBrewer::brewer.pal(11, "Spectral")), residual.type = c("pearson","raw"),
@@ -3677,12 +3677,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       diff.res <- dens.res$diff[[type]]
       if (is.null(diff.res)) {
           stop("Can't find differential density results for name '", name,
-              "' and type '", type, "'. Run estimateDiffCellDensity(..., type='", type,
+              "' and type '", type, "'. Run estimateDensityMap(..., type='", type,
               "', return.residuals=TRUE).")
       }
 
       if (is.null(diff.res$residuals)) {
-          stop("Residuals are not stored. Re-run estimateDiffCellDensity(..., return.residuals=TRUE).")
+          stop("Residuals are not stored. Re-run estimateDensityMap(..., return.residuals=TRUE).")
       }
 
       res <- if (residual.type == "pearson") {
@@ -3790,7 +3790,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       return(out)
     },
 
-    #' @description Plot inter-sample expression distance. The inputs to this function are the results from cao$estimateExpressionShiftMagnitudes()
+    #' @description Plot inter-sample expression distance. The inputs to this function are the results from cao$estimateExpressionShifts()
     #' @param name character Test results to plot (default="expression.shifts")
     #' @param joint boolean Whether to show joint boxplot with the expression distance weighed by the sizes of cell types (default: TRUE), or show distances for each individual cell type
     #' @param condition character Metadata column to group samples by (default: inferred from contrast)
@@ -3799,11 +3799,11 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param show.significance boolean Whether to show statistical significance between sample groups. wilcox.test was used; (`*` < 0.05; `**` < 0.01; `***` < 0.001)
     #' @param ... other plot parameters, forwarded to \link{plotCountBoxplotsPerType}
     #' @return A ggplot2 object
-    plotExpressionDistance = function(name='expression.shifts', joint=FALSE, condition=NULL,
+    plotExpressionShiftDistances = function(name='expression.shifts', joint=FALSE, condition=NULL,
                                       values=c("unadjusted", "adjusted"), palette=NULL,
                                       show.significance=FALSE, ...) {
       values <- match.arg(values)
-      clust.info <- private$getResults(name, 'estimateExpressionShiftMagnitudes()')
+      clust.info <- private$getResults(name, 'estimateExpressionShifts()')
       
       # grouping variable: the primary test's variable
       if (is.null(condition)) condition <- private$testVariable()
@@ -3883,7 +3883,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' all cell types combined: the average of the per-type distances, each type weighted by its cells, `joint.weighting =
     #' "cells"`, or equally, `"equal"`); `"pseudobulk"` (one pseudobulk of all cells per sample, so differences in
     #' composition enter the distance); `"composition"` (Euclidean distance of the ILR coordinates of the cell-type
-    #' counts). Expression distances are taken from the stored results of `estimateExpressionShiftMagnitudes()` when there
+    #' counts). Expression distances are taken from the stored results of `estimateExpressionShifts()` when there
     #' are any (`name`), so that they are the distances behind the shift estimates; otherwise they are computed with the
     #' same defaults. Nothing requires a model, except `values = "adjusted"`.
     #' @param space `"expression"` (default), `"pseudobulk"` or `"composition"` (`"expression.shifts"` and `"coda"` are
@@ -3895,7 +3895,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param cell.type cell type for `space = "expression"` (default NULL: all cell types combined)
     #' @param joint.weighting `"cells"` (default) or `"equal"`: weights of the cell types in the combined expression distance
     #' @param dist distance of the expression profiles (`"cor"`, `"l1"`, `"l2"`; default: the object option)
-    #' @param name results of `estimateExpressionShiftMagnitudes()` to take the expression distances from (default
+    #' @param name results of `estimateExpressionShifts()` to take the expression distances from (default
     #'   "expression.shifts" when present)
     #' @param verbose print messages (default: the object option)
     #' @param sample.subset optional subset of samples
@@ -3915,7 +3915,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       if (length(extra)) stop("Unexpected arguments: ", paste(extra, collapse = ", "))
       if (!is.null(cell.type) && space != "expression") stop("cell.type applies to space = 'expression' only")
       res <- if (space == "expression") self$test.results[[name %||% "expression.shifts"]] else NULL
-      if (!is.null(name) && is.null(res) && space == "expression") stop("no results named '", name, "': run estimateExpressionShiftMagnitudes() first")
+      if (!is.null(name) && is.null(res) && space == "expression") stop("no results named '", name, "': run estimateExpressionShifts() first")
       if (!is.null(res) && is.null(res$distances)) res <- NULL
       p.dists <- NULL
       if (values == "adjusted" && !is.null(res)) {   # the fit's own adjusted distances
@@ -3967,7 +3967,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param method `"MDS"` (default), `"tSNE"`, `"UMAP"` or `"heatmap"`
     #' @param values `"unadjusted"` (default), `"adjusted"` (covariates removed), `"residual"` (the whole fixed part of the model removed, tested variable included) or `"both"` (unadjusted and adjusted side by side)
     #' @param dist distance of the expression profiles (default: the object option)
-    #' @param name results of `estimateExpressionShiftMagnitudes()` to take the expression distances from
+    #' @param name results of `estimateExpressionShifts()` to take the expression distances from
     #' @param cell.type cell type (`space = "expression"`; default NULL: all cell types combined)
     #' @param joint.weighting `"cells"` (default) or `"equal"` (see `getSampleDistanceMatrix()`)
     #' @param sample.meta sample metadata (default: the object's)
@@ -4154,7 +4154,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cao$estimateClusterFreeDE()
     #' }
     #' @param sample.per.cell named factor of sample per cell (default: stored)
-    #' @param formula optional location formula for a temporary model (see `estimateExpressionShiftMagnitudes()`)
+    #' @param formula optional location formula for a temporary model (see `estimateExpressionShifts()`)
     #' @param test optional test for a temporary model (see `Cacoa$new()`); the test must be a contrast (two groups or a numeric step)
     #' @param contrast optional contrast for a temporary model (expert synonym of `test`)
     #' @param perm.method relabeling scheme: `"auto"` (default: the scheme of the model's test, as for the other analyses), `"block"` or
@@ -4228,9 +4228,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @examples
     #' \dontrun{
     #' cao$estimateClusterFreeDE()
-    #' cao$getMostChangedGenes(n = 10) # n can be any number of genes to extract
+    #' cao$getTopGenes(n = 10) # n can be any number of genes to extract
     #' }
-    getMostChangedGenes=function(n, method=c("z", "z.adj", "lfc"), min.z=0.5, min.lfc=1, max.score=20,
+    getTopGenes=function(n, method=c("z", "z.adj", "lfc"), min.z=0.5, min.lfc=1, max.score=20,
                                  cell.subset=NULL, excluded.genes=NULL, included.genes=NULL, name="cluster.free.de") {
       method <- match.arg(method)
       de.info <- private$getResults(name, "estimateClusterFreeDE")
@@ -4257,7 +4257,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @description Cluster-free expression shifts: for every cell, the contrast's shift between samples' mean
     #'   expression over the cell's neighbourhood, with permutation z-scores adjusted across cells
     #'
-    #' Uses the stored model (or a temporary one) and the same engine as `estimateExpressionShiftMagnitudes()`:
+    #' Uses the stored model (or a temporary one) and the same engine as `estimateExpressionShifts()`:
     #' one set of sample permutations shared by all cells, the max-statistic adjustment of the z-scores, and
     #' median smoothing over the graph.
     #' @param statistic `"gsd"` (default: per-gene test combined over the unit's genes, see [clusterFreeExpressionShifts()]) or
@@ -4276,10 +4276,10 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   neighbours (default 2; `Inf` tests every cell's neighbourhood), see
     #'   [clusterFreeExpressionShifts()]
     #' @param name results slot (default "cluster.free.expr.shifts")
-    #' @param test optional temporary model (see `estimateExpressionShiftMagnitudes()`)
-    #' @param formula optional temporary model (see `estimateExpressionShiftMagnitudes()`)
-    #' @param contrast optional temporary model (see `estimateExpressionShiftMagnitudes()`)
-    #' @param block.vars optional temporary model (see `estimateExpressionShiftMagnitudes()`)
+    #' @param test optional temporary model (see `estimateExpressionShifts()`)
+    #' @param formula optional temporary model (see `estimateExpressionShifts()`)
+    #' @param contrast optional temporary model (see `estimateExpressionShifts()`)
+    #' @param block.vars optional temporary model (see `estimateExpressionShifts()`)
     #' @param min.n.obs.per.samp minimum cells of a sample in a neighbourhood (default 3)
     #' @param min.samp.per.level minimum samples per compared level in a neighbourhood (default 2)
     #' @param permutation defaults from options (permutations capped at 499)
@@ -4317,7 +4317,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   permutation false discovery rate of that statistic; no Bonferroni factor). `statistic = "gsd"` only. A scale below the floor of
     #'   [defaultNeighbourhoodSize()] cells is raised to it (enough cells per sample). The result records `scale`, `scale.mode`
     #'   (`"single"`, `"scan"`, `"auto"`) and `scales` (per scale: strength, median size, centres, and per cell the pooled
-    #'   p, the shift, the single-scale q, the best scale); as for the density map, `estimateDiffCellDensity()`
+    #'   p, the shift, the single-scale q, the best scale); as for the density map, `estimateDensityMap()`
     #' @param auto.scales the scales `scale = "auto"` chooses from (default 1, 3 and 5 % of the cells, as for the density map: at 10 % the
     #'   scale-sized neighbourhoods of this map take in the halo around a changed population and call it; ignored otherwise)
     #' @param auto.scale.test `TRUE` (default): when `scale = "auto"` chooses among several scales, the calls of the chosen scale are kept only as far as the choice itself stands up to relabeling (`autoScaleTest()`)
@@ -4339,7 +4339,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   floor, calibrated with enough permutations), `"z"` (normal tail of the permutation-standardized z: no floor,
     #'   anti-conservative) or `"parametric"` (the F of the neighbourhood shift; not calibrated)
     #' @param robust `"none"` (default, option `robust`), `"huber"` or `"winsor"`: robust per-cell shift test
-    estimateClusterFreeExpressionShifts=function(statistic=c("gsd", "distance"), auto.scale.test=TRUE, gsd.symmetric=TRUE, residual.scale=NULL, n.top.genes=NULL, gene.selection="expression", name="cluster.free.expr.shifts",
+    estimateShiftMap=function(statistic=c("gsd", "distance"), auto.scale.test=TRUE, gsd.symmetric=TRUE, residual.scale=NULL, n.top.genes=NULL, gene.selection="expression", name="cluster.free.expr.shifts",
                                                  test=NULL, formula=NULL, contrast=NULL, block.vars=NULL,
                                                  min.n.obs.per.samp=3, min.samp.per.level=2, permutation=NULL, n.permutations=NULL, seed=NULL,
                                                  min.gene.frac=0.01, neighbourhood.gene.frac=0.05, centres.per.cell=2, gsd.d0=3,
@@ -4361,7 +4361,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       n.permutations <- n.permutations %||% private$opt("n.permutations")
       seed <- if (missing(seed)) private$opt("seed") else seed
       model <- private$resolveModel(formula = formula, test = test, contrast = contrast, block.vars = block.vars, verbose = verbose,
-                                    what = "estimateClusterFreeExpressionShifts()")
+                                    what = "estimateShiftMap()")
       # both statistics: every gene detected in >= min.gene.frac of the cells (optionally the top n.top.genes); per neighbourhood,
       # those detected in >= neighbourhood.gene.frac of its cells (the rule of the per-cell-type analyses)
       if (is.null(genes)) genes <- if (is.null(n.top.genes)) private$getTopGenes(Inf, gene.selection="expression", min.expr.frac=max(min.gene.frac, min.expr.frac))
@@ -4421,7 +4421,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   cluster-free expression shifts, BH-adjusted across groups, next to the median effect and the fraction of
     #'   cells significant after the per-cell adjustment. The combination holds under the dependence between
     #'   neighbouring cells and needs no per-cell adjustment, so it gives a group verdict where the per-cell map is empty.
-    #' @param name results slot: `"cell.density"` (after `estimateDiffCellDensity()`) or `"cluster.free.expr.shifts"`
+    #' @param name results slot: `"cell.density"` (after `estimateDensityMap()`) or `"cluster.free.expr.shifts"`
     #' @param cell.groups cell groups (default: stored annotation)
     #' @param alpha significance level (default 0.05)
     #' @param min.cells groups with fewer tested cells are not combined (default 10)
@@ -4431,20 +4431,20 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @return data.frame (see [summarizeCellScoresByGroup()]), also stored in `cao$test.results[[name]]$group.summary`
     #' @examples
     #' \dontrun{
-    #' cao$estimateDiffCellDensity(); cao$estimateClusterFreeSummary("cell.density")
-    #' cao$estimateClusterFreeExpressionShifts(); cao$estimateClusterFreeSummary("cluster.free.expr.shifts")
+    #' cao$estimateDensityMap(); cao$estimateMapSummary("cell.density")
+    #' cao$estimateShiftMap(); cao$estimateMapSummary("cluster.free.expr.shifts")
     #' }
-    estimateClusterFreeSummary = function(name=c("cell.density", "cluster.free.expr.shifts"), cell.groups=self$cell.groups, alpha=0.05, min.cells=10, type=NULL,
+    estimateMapSummary = function(name=c("cell.density", "cluster.free.expr.shifts"), cell.groups=self$cell.groups, alpha=0.05, min.cells=10, type=NULL,
                                           method=c("permutation", "cauchy")) {
       name <- match.arg(name); method <- match.arg(method)
       if (is.null(cell.groups)) stop("cell.groups are needed")
       if (name == "cell.density") {
-        dens.res <- private$getResults(name, 'estimateDiffCellDensity')
+        dens.res <- private$getResults(name, 'estimateDensityMap')
         r <- if (is.null(type)) dens.res$diff[[1]] else dens.res$diff[[type]]
-        if (is.null(r) || (is.null(r$p.perm) && is.null(r$p.pooled) && is.null(r$p.param))) stop("run estimateDiffCellDensity(type = 'permutation') first")
+        if (is.null(r) || (is.null(r$p.perm) && is.null(r$p.pooled) && is.null(r$p.param))) stop("run estimateDensityMap(type = 'permutation') first")
         p <- r$p.perm %||% r$p.pooled %||% r$p.param; eff <- r$effect; z <- r$pooled %||% r$raw; padj <- r$p.adj; gt <- r$group.test   # diffusion maps store the pooled permutation p only
       } else {
-        r <- private$getResults(name, 'estimateClusterFreeExpressionShifts')
+        r <- private$getResults(name, 'estimateShiftMap')
         p <- r$p.value; eff <- r$shifts; z <- r$z.pooled; padj <- r$p.adj; gt <- r$group.test
       }
       groups <- as.factor(cell.groups[intersect(names(cell.groups), names(p))])
@@ -4456,19 +4456,19 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       return(invisible(res))
     },
 
-    #' @description Plot the group-level summary of a cluster-free test (see `estimateClusterFreeSummary()`): bars of
+    #' @description Plot the group-level summary of a cluster-free test (see `estimateMapSummary()`): bars of
     #'   -log10 of the group p-value per cell group, signed by the direction of the median effect for the
     #'   density, filled by significance after BH across groups, labelled with the fraction of cells significant in the
     #'   per-cell map
-    #' @param name results slot (see `estimateClusterFreeSummary()`)
+    #' @param name results slot (see `estimateMapSummary()`)
     #' @param alpha significance level for the fill (default 0.05)
     #' @param show.frac label the bars with the fraction of significant cells (default TRUE)
     #' @param palette two colours: not significant, significant (default grey and blue)
     #' @return ggplot2 object
-    plotClusterFreeSummary = function(name=c("cell.density", "cluster.free.expr.shifts"), alpha=0.05, show.frac=TRUE, palette=c("grey70", "#2a78d6")) {
+    plotMapSummary = function(name=c("cell.density", "cluster.free.expr.shifts"), alpha=0.05, show.frac=TRUE, palette=c("grey70", "#2a78d6")) {
       name <- match.arg(name)
       res <- self$test.results[[name]]$group.summary
-      if (is.null(res)) res <- self$estimateClusterFreeSummary(name, alpha = alpha)
+      if (is.null(res)) res <- self$estimateMapSummary(name, alpha = alpha)
       df <- res[is.finite(res$p), ]
       if (!nrow(df)) stop("no group with enough tested cells")
       sgn <- if (name == "cell.density") ifelse(df$direction == "down", -1, 1) else rep(1, nrow(df))
@@ -4699,8 +4699,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param build.panel boolean Plot in a grid (default=TRUE)
     #' @param ncol numeric Number of columns for build.panel (default=3)
     #' @param plots character string (default="z.adj")
-    #' @param ... additional parameters passed to plotGeneExpressionComparison()
-    #' @return plotGeneExpressionComparison
+    #' @param ... additional parameters passed to plotGeneShifts()
+    #' @return plotGeneShifts
     #' @examples
     #' \dontrun{
     #' cao$estimateClusterFreeDE()
@@ -4722,7 +4722,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       scores %<>% head(max.genes)
 
       if (build.panel && max.genes == 2) ncol <- 2
-      return(self$plotGeneExpressionComparison(scores=scores, plots=plots, ncol=ncol, ...))
+      return(self$plotGeneShifts(scores=scores, plots=plots, ncol=ncol, ...))
     },
 
     #' @description Plot the cluster-free expression shifts: the shift magnitude next to the signed z-scores
@@ -4747,8 +4747,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @examples
     #' \dontrun{
     #' cao$estimateClusterFreeDE()
-    #' cao$estimateClusterFreeExpressionShifts()
-    #' cao$plotClusterFreeExpressionShifts()
+    #' cao$estimateShiftMap()
+    #' cao$plotShiftMap()
     #' }
     #' @param adjusted `"both"` (default): the unadjusted (pooled-null) and the adjusted z-scores side by side; `TRUE`:
     #'   the adjusted z-scores only; `FALSE`: the unadjusted only
@@ -4759,12 +4759,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   on every panel (default FALSE; see [significanceContours()])
     #' @param outline.alpha,outline.level,outline.color,outline.linewidth settings of the outline
     #' @return a panel (`build.panel = TRUE`) or a list of ggplot objects: the shift, then the z-score panel(s)
-    plotClusterFreeExpressionShifts = function(cell.groups=self$cell.groups, smooth=TRUE, plot.na=FALSE, adjusted="both",
+    plotShiftMap = function(cell.groups=self$cell.groups, smooth=TRUE, plot.na=FALSE, adjusted="both",
                                                name="cluster.free.expr.shifts", scale.z.palette=TRUE, min.z=qnorm(0.9),
                                                color.range=c("0", "97.5%"), z.range="99.5%", max.z=8, z.floor=stats::qnorm(0.99), alpha=0.2, font.size=c(3, 5), adj.list=NULL,
                                                pal.seq=brewerPalette("YlOrRd",rev=FALSE), pal.div=brewerPalette("RdBu",rev=TRUE),
                                                build.panel=TRUE, ncol=NULL, outline=FALSE, outline.alpha=0.05, outline.level=0.5, outline.color="black", outline.linewidth=0.25, ...) {
-      res <- private$getResults(name, "estimateClusterFreeExpressionShifts")
+      res <- private$getResults(name, "estimateShiftMap")
       private$checkCellEmbedding()
       z.unadj <- res$z.pooled %||% res$z.score   # `z.score` in results of earlier versions
       if (identical(adjusted, "both") && is.null(res$z.adj)) {
@@ -4832,17 +4832,17 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param excluded.genes (default=NULL)
     #' @param build.panel boolean Plot in grid (default=TRUE)
     #' @param ncol numeric Number of columns for build.panel (default=1)
-    #' @param ... additional parameters input to self$plotGeneExpressionComparison()
-    #' @return plot of the most changed genes via plotGeneExpressionComparison()
+    #' @param ... additional parameters input to self$plotGeneShifts()
+    #' @return plot of the most changed genes via plotGeneShifts()
     #' @examples
     #' \dontrun{
     #' cao$estimateClusterFreeDE()
-    #' cao$plotMostChangedGenes(n.top.genes = 10) # n.top.genes is any number of genes to plot
+    #' cao$plotTopGenes(n.top.genes = 10) # n.top.genes is any number of genes to plot
     #' }
-    plotMostChangedGenes = function(n.top.genes, method="z", min.z=0.5, min.lfc=1, max.score=20, cell.subset=NULL, excluded.genes=NULL, build.panel=TRUE, ncol = 1, ...) {
-      scores <- self$getMostChangedGenes(n.top.genes, method=method, min.z=min.z, min.lfc=min.lfc, max.score=max.score,
+    plotTopGenes = function(n.top.genes, method="z", min.z=0.5, min.lfc=1, max.score=20, cell.subset=NULL, excluded.genes=NULL, build.panel=TRUE, ncol = 1, ...) {
+      scores <- self$getTopGenes(n.top.genes, method=method, min.z=min.z, min.lfc=min.lfc, max.score=max.score,
                                          cell.subset=cell.subset, excluded.genes=excluded.genes)
-      self$plotGeneExpressionComparison(scores=scores, cell.subset=cell.subset, build.panel=build.panel, ncol=ncol, ...)
+      self$plotGeneShifts(scores=scores, cell.subset=cell.subset, build.panel=build.panel, ncol=ncol, ...)
     },
 
     #' @description Plot gene expression comparison
@@ -4874,10 +4874,10 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @examples
     #' \dontrun{
     #' cao$estimateClusterFreeDE()
-    #' cao$plotGeneExpressionComparison()
+    #' cao$plotGeneShifts()
     #' }
     #' @param name results slot name
-    plotGeneExpressionComparison=function(genes=NULL, scores=NULL, max.expr="97.5%", plots=c("z.adj", "z", "expression"),
+    plotGeneShifts=function(genes=NULL, scores=NULL, max.expr="97.5%", plots=c("z.adj", "z", "expression"),
                                           min.z=qnorm(0.9), max.z=4, max.z.adj=NULL, max.lfc=3, smoothed=FALSE,
                                           gene.palette=dark.red.palette, z.palette=NULL, z.adj.palette=z.palette,
                                           lfc.palette=NULL, scale.z.palette=TRUE, plot.na=-1, adj.list=NULL,
@@ -4984,9 +4984,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @return joint count matrix
     #' @examples
     #' \dontrun{
-    #' cao$getJointCountMatrix()
+    #' cao$getCountMatrix()
     #' }
-    getJointCountMatrix=function(force=FALSE, raw=TRUE) {
+    getCountMatrix=function(force=FALSE, raw=TRUE) {
       cache.name <- if (raw) "joint.count.matrix" else "joint.count.matrix.norm"
       if (force || is.null(self$cache[[cache.name]])) {
         self$cache[[cache.name]] <- extractJointCountMatrix(self$data.object, raw=raw)
@@ -5025,7 +5025,157 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         plapply(function(n) get_GO_data(org.db, n, "ENTREZID") %>%
                   as.list() %>% as.environment(), n.cores=1, progress=verbose)
       return(self$cache$go.environment)
-    }
+    },
+
+    ## ---- former method names (naming review of 2026-11-27): aliases of the renamed methods ----
+
+    #' @description The former name of `$getCountMatrix()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$getCountMatrix()`
+    getJointCountMatrix = function(...) self$getCountMatrix(...),
+
+    #' @description The former name of `$estimateComposition()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$estimateComposition()`
+    estimateCellLoadings = function(...) self$estimateComposition(...),
+
+    #' @description The former name of `$plotComposition()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotComposition()`
+    plotCellLoadings = function(...) self$plotComposition(...),
+
+    #' @description The former name of `$plotCompositionGlobal()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotCompositionGlobal()`
+    plotCodaGlobal = function(...) self$plotCompositionGlobal(...),
+
+    #' @description The former name of `$plotCompositionHeatmap()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotCompositionHeatmap()`
+    plotCodaHeatmap = function(...) self$plotCompositionHeatmap(...),
+
+    #' @description The former name of `$plotCompositionSamples()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotCompositionSamples()`
+    plotCodaSamples = function(...) self$plotCompositionSamples(...),
+
+    #' @description The former name of `$plotCompositionSpace()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotCompositionSpace()`
+    plotCodaSpace = function(...) self$plotCompositionSpace(...),
+
+    #' @description The former name of `$plotCompositionTree()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotCompositionTree()`
+    plotContrastTree = function(...) self$plotCompositionTree(...),
+
+    #' @description The former name of `$plotCellTypeAbundance()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotCellTypeAbundance()`
+    plotCellGroupSizes = function(...) self$plotCellTypeAbundance(...),
+
+    #' @description The former name of `$plotCellTypeAbundanceVariation()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotCellTypeAbundanceVariation()`
+    plotCellGroupAbundanceVariation = function(...) self$plotCellTypeAbundanceVariation(...),
+
+    #' @description The former name of `$estimateExpressionShifts()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$estimateExpressionShifts()`
+    estimateExpressionShiftMagnitudes = function(...) self$estimateExpressionShifts(...),
+
+    #' @description The former name of `$plotExpressionShifts()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotExpressionShifts()`
+    plotExpressionShiftMagnitudes = function(...) self$plotExpressionShifts(...),
+
+    #' @description The former name of `$plotExpressionShiftDetail()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotExpressionShiftDetail()`
+    plotShiftDetail = function(...) self$plotExpressionShiftDetail(...),
+
+    #' @description The former name of `$plotExpressionShiftDistances()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotExpressionShiftDistances()`
+    plotExpressionDistance = function(...) self$plotExpressionShiftDistances(...),
+
+    #' @description The former name of `$estimateDensityMap()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$estimateDensityMap()`
+    estimateDiffCellDensity = function(...) self$estimateDensityMap(...),
+
+    #' @description The former name of `$plotDensityMap()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotDensityMap()`
+    plotDiffCellDensity = function(...) self$plotDensityMap(...),
+
+    #' @description The former name of `$plotDensityMapResiduals()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotDensityMapResiduals()`
+    plotDiffCellDensityResiduals = function(...) self$plotDensityMapResiduals(...),
+
+    #' @description The former name of `$checkNeighborhoods()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$checkNeighborhoods()`
+    checkNeighbourhoods = function(...) self$checkNeighborhoods(...),
+
+    #' @description The former name of `$estimateShiftMap()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$estimateShiftMap()`
+    estimateClusterFreeExpressionShifts = function(...) self$estimateShiftMap(...),
+
+    #' @description The former name of `$plotShiftMap()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotShiftMap()`
+    plotClusterFreeExpressionShifts = function(...) self$plotShiftMap(...),
+
+    #' @description The former name of `$estimateMapSummary()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$estimateMapSummary()`
+    estimateClusterFreeSummary = function(...) self$estimateMapSummary(...),
+
+    #' @description The former name of `$plotMapSummary()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotMapSummary()`
+    plotClusterFreeSummary = function(...) self$plotMapSummary(...),
+
+    #' @description The former name of `$getTopGenes()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$getTopGenes()`
+    getMostChangedGenes = function(...) self$getTopGenes(...),
+
+    #' @description The former name of `$plotTopGenes()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotTopGenes()`
+    plotMostChangedGenes = function(...) self$plotTopGenes(...),
+
+    #' @description The former name of `$plotGeneShifts()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotGeneShifts()`
+    plotGeneExpressionComparison = function(...) self$plotGeneShifts(...),
+
+    #' @description The former name of `$plotDECounts()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotDECounts()`
+    plotNumberOfDEGenes = function(...) self$plotDECounts(...),
+
+    #' @description The former name of `$saveDEAsJson()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$saveDEAsJson()`
+    saveDeAsJson = function(...) self$saveDEAsJson(...),
+
+    #' @description The former name of `$estimateEnrichment()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$estimateEnrichment()`
+    estimateOntology = function(...) self$estimateEnrichment(...),
+
+    #' @description The former name of `$estimateEnrichmentFamilies()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$estimateEnrichmentFamilies()`
+    estimateOntologyFamilies = function(...) self$estimateEnrichmentFamilies(...),
+
+    #' @description The former name of `$getEnrichmentFamilies()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$getEnrichmentFamilies()`
+    getFamiliesPerGO = function(...) self$getEnrichmentFamilies(...),
+
+    #' @description The former name of `$plotEnrichmentCounts()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotEnrichmentCounts()`
+    plotNumOntologyTermsPerType = function(...) self$plotEnrichmentCounts(...),
+
+    #' @description The former name of `$plotEnrichment()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotEnrichment()`
+    plotOntology = function(...) self$plotEnrichment(...),
+
+    #' @description The former name of `$plotEnrichmentHeatmap()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotEnrichmentHeatmap()`
+    plotOntologyHeatmap = function(...) self$plotEnrichmentHeatmap(...),
+
+    #' @description The former name of `$plotEnrichmentSimilarity()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotEnrichmentSimilarity()`
+    plotOntologySimilarities = function(...) self$plotEnrichmentSimilarity(...),
+
+    #' @description The former name of `$plotEnrichmentFamily()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$plotEnrichmentFamily()`
+    plotOntologyFamily = function(...) self$plotEnrichmentFamily(...),
+
+    #' @description The former name of `$saveEnrichmentTable()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$saveEnrichmentTable()`
+    saveOntologyAsTable = function(...) self$saveEnrichmentTable(...),
+
+    #' @description The former name of `$saveEnrichmentFamiliesTable()`, kept for compatibility: calls it with the same arguments
+    #' @param ... arguments of `$saveEnrichmentFamiliesTable()`
+    saveFamiliesAsTable = function(...) self$saveEnrichmentFamiliesTable(...)
   ),
 
   private = list(
@@ -5186,7 +5336,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
                             permutation = NULL, verbose = TRUE, what = "this call") {
       if (is.null(formula) && is.null(test) && is.null(contrast) && is.null(dispersion.formula) && is.null(block.vars)) {
         if (is.null(self$model)) stop("no model is set: call cao$setModel(test = \"<variable>\") or pass `test` / `formula` to ", what)
-        if (!grepl("^estimateCellLoadings", what) && !is.null(msg <- groupingBetweenMessage(self$model, what))) stop(msg, call. = FALSE)
+        if (!grepl("^estimateComposition", what) && !is.null(msg <- groupingBetweenMessage(self$model, what))) stop(msg, call. = FALSE)
         return(self$model)
       }
       m <- self$model
@@ -5205,7 +5355,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       if (verbose) message("Using a temporary model for ", what, ": ", paste(deparse(tmp$formula), collapse = ""), ", test ",
                            paste(vapply(tmp$tests, `[[`, character(1), "label"), collapse = "; "),
                            ". The stored model is unchanged (cao$setModel() changes it).")
-      if (!grepl("^estimateCellLoadings", what) && !is.null(msg <- groupingBetweenMessage(tmp, what))) stop(msg, call. = FALSE)
+      if (!grepl("^estimateComposition", what) && !is.null(msg <- groupingBetweenMessage(tmp, what))) stop(msg, call. = FALSE)
       tmp
     },
 
@@ -5312,7 +5462,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
       if (min.expr.frac > 0) {
         if (is.null(cm.joint)) {
-          cm.joint <- self$getJointCountMatrix()
+          cm.joint <- self$getCountMatrix()
         }
 
         cm.joint@x <- 1 * (cm.joint@x > 0)
@@ -5323,7 +5473,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         genes <- extractOdGenes(self$data.object)
       } else { # expression
         if (is.null(cm.joint)) {
-          cm.joint <- self$getJointCountMatrix()
+          cm.joint <- self$getCountMatrix()
         }
 
         cm.joint@x <- 1 * (cm.joint@x > 0)
@@ -5343,7 +5493,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     getOntologyPvalueResults=function(name, genes=c('up', 'down', 'all'), readjust.p=FALSE, p.adjust.method='BH',
                                       p.adj=0.05, q.value=0.2, min.genes=1, subtype=NULL, cell.subgroups=NULL) {
       genes <- match.arg(genes)
-      ont.res <- private$getResults(name, 'estimateOntology()')
+      ont.res <- private$getResults(name, 'estimateEnrichment()')
       type <- ont.res$type
       ont.res %<>% .$res
 
@@ -5395,12 +5545,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       # Checks
       selection <- match.arg(selection)
       if (!is.null(cell.subgroups) && (length(cell.subgroups) == 1))
-        stop("'cell.subgroups' must contain at least two groups. Please use plotOntology instead.")
+        stop("'cell.subgroups' must contain at least two groups. Please use plotEnrichment instead.")
 
       if (only.family.children) {
-        fams <- private$getResults(name, 'estimateOntology()')$families
+        fams <- private$getResults(name, 'estimateEnrichment()')$families
         if (is.null(fams))
-          stop("No ontology family results found, please run 'estimateOntologyFamilies' first, or set only.family.children=FALSE")
+          stop("No ontology family results found, please run 'estimateEnrichmentFamilies' first, or set only.family.children=FALSE")
       }
 
       # Extract results
@@ -5551,7 +5701,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       private$knn.cache[[key]]
     },
     getClusterFreeDEInput = function(genes, raw=FALSE, min.edge.weight=0.0, k=NULL) {
-      cm <- self$getJointCountMatrix(raw=raw)
+      cm <- self$getCountMatrix(raw=raw)
       genes <- intersect(genes, colnames(cm))
       is.ref <- if (!is.null(self$sample.groups)) (as.character(self$sample.groups[levels(self$sample.per.cell)]) == self$ref.level) else rep(NA, nlevels(self$sample.per.cell))
 

@@ -120,7 +120,10 @@ lmCoda <- function(cnts, model, perm.method = c("block", "freedman-lane"), rando
   ##    their standard errors and studentized statistics on every randomized data set; a robust fit weights each cell type's log
   ##    ratio on its own, and nothing depends on the choice of the ILR basis.
   Yc <- B.ilr %*% t(psi); dimnames(Yc) <- list(rownames(B.ilr), cell.types)
-  fit <- performLMPermutations(model, Yc, perm.method = perm.method, return.sampled.stats = TRUE, return.sampled.fits = FALSE, ...)
+  # the plain fit stays single-threaded: with several threads its permuted statistics differ at the rounding level, which moves exact
+  # ties in the enumerated relabelings of the reference block; the thread count serves the random-intercept fit only
+  dots.fit <- list(...); dots.fit$n.cores <- NULL
+  fit <- do.call(performLMPermutations, c(list(model, Yc, perm.method = perm.method, return.sampled.stats = TRUE, return.sampled.fits = FALSE), dots.fit))
   # coefficients in F space (level means of the tested factor in ILR coordinates) for predictions and adjusted ILR
   coef.mat <- qr.coef(qr(design), B.ilr); coef.mat[is.na(coef.mat)] <- 0
   dimnames(coef.mat) <- list(colnames(design), colnames(B.ilr))

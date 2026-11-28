@@ -100,3 +100,22 @@ test_that("the core draws relabelings within the plan's cells and enumerates the
   E <- cacoa:::enumerate_permutations_core(in.set, stratum, label, none, none, none); expect_equal(ncol(E), 6L)
   expect_true(any(apply(E, 2, function(p) all(p == 1:6))))
 })
+
+test_that("the core engine draws relabelings of the plan: within its cells, whole levels as wholes, the same enumeration as R's", {
+  set.seed(4); n <- 12
+  meta <- data.frame(row.names = paste0("s", 1:n), cond = rep(c("A", "B"), each = 6), donor = rep(paste0("d", 1:6), 2), x = rnorm(n))
+  m <- buildCacoaModel(meta, formula = ~ cond + (1 | donor), test = "cond")
+  pl <- permutationPlan(m$tests[[1]]$design, meta, scheme = "auto", block.vars = "donor", n.permutations = 50, draws = "core")
+  P <- drawPermutations(pl, 50, seed = 7); expect_equal(dim(P), c(n, 50L)); expect_identical(P, drawPermutations(pl, 50, seed = 7))
+  cells <- split(which(pl$in.set), droplevels(pl$strata[pl$in.set]))
+  for (b in 1:50) for (idx in cells) expect_true(setequal(P[idx, b], idx))
+  pr <- withSeed(1, drawPermutations(pl, 50, engine = "r")); for (idx in cells) expect_true(setequal(pr[idx, 1], idx))
+  # an exhaustive plan: the same set of distinct relabelings from both engines
+  meta2 <- data.frame(row.names = paste0("s", 1:6), cond = c("A", "A", "B", "B", "A", "B"))
+  m2 <- buildCacoaModel(meta2, formula = ~ cond, test = "cond"); d2 <- m2$tests[[1]]$design
+  pe <- permutationPlan(d2, meta2, scheme = "block", n.permutations = 999, draws = "core"); expect_true(pe$exhaustive)
+  E <- drawPermutations(pe); R <- drawPermutations(pe, engine = "r")
+  key <- function(M) sort(apply(M, 2, function(p) paste(meta2$cond[p], collapse = "")))
+  expect_equal(ncol(E), ncol(R)); expect_equal(key(E), key(R))
+  mp <- modelPermutations(m2$tests[[1]]$design, scheme = "block", n.permutations = 999, seed = 1, draws = "core"); expect_equal(ncol(mp$P), ncol(E))
+})

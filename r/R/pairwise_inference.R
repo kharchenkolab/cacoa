@@ -167,6 +167,9 @@ wholeUnitCells <- function(design, meta, samples, info, block.vars, strata) {
 #' @param n.permutations requested number of permutations; when fewer distinct relabelings exist they are
 #'   enumerated exhaustively
 #' @param max.enumerate largest number of relabelings that is enumerated
+#' @param draws `"r"` (default): the relabelings are drawn with `sample.int()`; `"core"`: by the core's portable generator, which the
+#'   Python interface shares, so that both languages draw the same relabelings from the same seed. The choice is kept in the plan
+#'   and read by [drawPermutations()]
 #' @return list with `scheme`, `in.set` (logical over `samples`), `strata` (factor), `labels`, `unit` and `slot` (whole levels: per
 #'   sample the index of its level, 0 when it is exchanged on its own, and the cell by which samples of two levels are matched), `info`,
 #'   `n.distinct` (may be `Inf`-like large; see `log.n.distinct`), `exhaustive`, `p.floor`, `label.swap`, `notes`. `label.swap`: the
@@ -177,8 +180,8 @@ wholeUnitCells <- function(design, meta, samples, info, block.vars, strata) {
 permutationPlan <- function(design, meta, samples = rownames(design$F),
                             scheme = c("auto", "block", "freedman-lane"),
                             block.vars = NULL, n.permutations = 999, max.enumerate = 20000,
-                            residuals.within = TRUE, whole.levels = TRUE) {
-  scheme <- match.arg(scheme)
+                            residuals.within = TRUE, whole.levels = TRUE, draws = c("r", "core")) {
+  scheme <- match.arg(scheme); draws <- match.arg(draws)
   info <- contrastSampleInfo(design, meta, samples)
   dv <- designVariables(design, meta[samples, , drop = FALSE])
   nuisance.numeric <- setdiff(dv$numeric, info$tested.vars)
@@ -233,7 +236,16 @@ permutationPlan <- function(design, meta, samples = rownames(design$F),
                               (1 + label.swap) / n.distinct, if (label.swap) " (the relabelings come in pairs that exchange the two labels, which give the same two-sided statistic)" else ""))
   list(scheme = scheme, in.set = in.set, strata = strata, labels = labels, unit = unit, slot = slot, ukey = ukey, info = info, samples = samples,
        crosses.levels = crosses.levels, n.distinct = n.distinct, log.n.distinct = log.nd, exhaustive = exhaustive, p.floor = p.floor, label.swap = label.swap,
-       n.permutations = if (exhaustive) round(n.distinct) else n.permutations, notes = notes)
+       n.permutations = if (exhaustive) round(n.distinct) else n.permutations, notes = notes, draws = draws)
+}
+
+# the plan as the integer codes the core's draws take (0-based cells and labels; unit and slot as in the plan; a label code per unit)
+planCodes <- function(plan) {
+  n <- length(plan$in.set); unit <- plan$unit %||% integer(n); slot <- plan$slot %||% integer(n)
+  lab <- as.integer(factor(plan$labels)) - 1L
+  ukey <- integer(max(unit, 0L))
+  if (any(unit > 0)) { kc <- as.integer(factor(plan$ukey)) - 1L; for (u in unique(unit[unit > 0])) ukey[u] <- kc[which(unit == u)[1]] }
+  list(in.set = as.integer(plan$in.set), stratum = as.integer(droplevels(factor(plan$strata))) - 1L, label = lab, unit = as.integer(unit), slot = as.integer(slot), ukey = ukey)
 }
 
 # ---- generating permutations ---------------------------------------------------------------------
@@ -268,15 +280,16 @@ distinctLabelPermutations <- function(labels) {
 #' DE share the shift tests' permutations.
 #'
 #' @param model a `cacoaModel` or a `buildDesignMatrices()` design with `F` and `meta`
+#' @param draws see [permutationPlan()]
 #' @param scheme,n.permutations,block.vars see [permutationPlan()]; `block.vars` defaults to the model's
 #' @param seed seed for the draws (`NULL`: current RNG state)
 #' @param samples sample set (default: rows of the design)
 #' @return list: `plan`, `P` (n x B integer matrix), `cells` (list of integer vectors, row indices), `unit` and `slot` (whole levels of
 #'   a grouping variable, see [permutationPlan()]), `samples`
 #' @export
-modelPermutations <- function(model, scheme = "auto", n.permutations = 999, block.vars = NULL, seed = NULL, samples = rownames(model$F)) {
+modelPermutations <- function(model, scheme = "auto", n.permutations = 999, block.vars = NULL, seed = NULL, samples = rownames(model$F), draws = c("r", "core")) {
   if (is.null(model$meta)) stop("the model carries no sample metadata; cannot build a permutation plan")
-  plan <- permutationPlan(model, model$meta, samples, scheme = scheme, block.vars = block.vars %||% model$block.vars, n.permutations = n.permutations)
+  plan <- permutationPlan(model, model$meta, samples, scheme = scheme, block.vars = block.vars %||% model$block.vars, n.permutations = n.permutations, draws = match.arg(draws))
   P <- if (is.null(seed)) drawPermutations(plan) else withSeed(seed, drawPermutations(plan))
   storage.mode(P) <- "integer"
   # all distinct relabelings enumerated (the observed labeling among them): p-values are then counted over the set itself, without
@@ -291,10 +304,19 @@ modelPermutations <- function(model, scheme = "auto", n.permutations = 999, bloc
 #'
 #' @param plan output of [permutationPlan()]
 #' @param B number of permutations (ignored when the plan is exhaustive)
+#' @param engine `"r"` (R's `sample.int`, the default of the plan) or `"core"` (the core's portable generator, shared with the
+#'   Python interface: the same `seed` gives the same relabelings there)
+#' @param seed seed of the core's generator (`engine = "core"`); taken from R's stream when `NULL`
 #' @return integer matrix (n x B); column b is `p` such that sample i takes the labels of sample `p[i]`
 #'   (i.e. the permuted design is `X[p, ]`); identity for samples outside the permuted set
 #' @export
-drawPermutations <- function(plan, B = plan$n.permutations) {
+drawPermutations <- function(plan, B = plan$n.permutations, engine = plan$draws %||% "r", seed = NULL) {
+  if (identical(engine, "core")) {   # the core's portable generator: the same seed gives the same relabelings in R and Python
+    cd <- planCodes(plan)
+    if (plan$exhaustive) return(enumerate_permutations_core(cd$in.set, cd$stratum, cd$label, cd$unit, cd$slot, cd$ukey))
+    if (is.null(seed)) seed <- sample.int(.Machine$integer.max, 1L)   # from R's stream, so that set.seed() still fixes the draws
+    return(draw_permutations_core(cd$in.set, cd$stratum, cd$label, cd$unit, cd$slot, cd$ukey, as.integer(B), as.numeric(seed)))
+  }
   n <- length(plan$in.set); cells <- split(which(plan$in.set), droplevels(plan$strata[plan$in.set]))
   cells <- cells[lengths(cells) >= 2]
   # cells of whole levels: the members of every level in matching order (by slot, then by position); a permutation of the levels moves

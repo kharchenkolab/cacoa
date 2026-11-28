@@ -123,3 +123,18 @@ def shift_map(adata, formula: str, test: str, sample_key: str = "sample", group_
     groups = _obs_column(adata, group_key).to_numpy() if group_key is not None and group_key in adata.obs.columns else None
     return _shift_map(counts[gi], genes, spc, design, meta, A, cell_names=np.asarray(adata.obs_names), groups=groups, scale=scale, n_permutations=n_permutations, seed=seed,
                       n_cores=n_cores, **options)
+
+
+def density_map(adata, formula: str, test: str, sample_key: str = "sample", group_key: str | None = "cell_type", graph_key: str = "connectivities",
+                sample_meta: pd.DataFrame | None = None, scale="auto", n_permutations: int = 999, seed: int = 1, n_cores: int = 1, **options):
+    """The cell-density map on an AnnData object: per sample the heat-kernel density of its cells on `adata.obsp[graph_key]`, the
+    per-cell test of `formula` / `test` on the log densities under the model's relabelings, on diffusion neighborhoods at the
+    chosen scale (see cacoa.density.density_map). Returns a DensityMap whose `cells` table is indexed by the cell names."""
+    from .density import density_map as _density_map
+    from .model import build_design
+    meta = sample_table(adata, sample_key) if sample_meta is None else sample_meta
+    spc = _obs_column(adata, sample_key).to_numpy()
+    design = build_design(meta.loc[[s for s in meta.index if s in set(spc)]], formula, test)
+    groups = _obs_column(adata, group_key).to_numpy() if group_key is not None and group_key in adata.obs.columns else None
+    return _density_map(adata.obsp[graph_key], spc, design, meta, cell_names=np.asarray(adata.obs_names), groups=groups, scale=scale, n_permutations=n_permutations, seed=seed,
+                        n_cores=n_cores, **options)

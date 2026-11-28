@@ -30,3 +30,6 @@ __pycache__/
 # testthat artifacts
 r/tests/testthat/_problems/
 r/tests/testthat/testthat-problems.rds
+
+# the density diagnostic's large intermediate dump
+python/tests/data/sim_density/scan_inter.json

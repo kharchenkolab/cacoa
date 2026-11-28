@@ -33,6 +33,10 @@
   curves smoothed by the core's exact local quadratic fit (`localQuadraticFit()`, checked against `loess(surface = "direct")`)
   instead of `stats::loess` with its interpolated surface (up to 2 % apart); the default `"loess"` keeps every result. They also
   take `draws = "core"`.
+- `python/`: `cacoa.density` (the density map: heat-kernel log densities with the own-cell correction, the per-cell test through
+  the core's fitter with the moderated "trend" statistic, the scale scan) with `cacoa.tl.density_map(adata, formula, test)`;
+  the core gains `lowess()` (Cleveland's lowess as `stats::lowess()`, checked against R) for the prior's trend, and the Python
+  fitter binding every option of the core's fitter (the pooled accumulator, the prior, the whole-level units).
 - `python/`: `cacoa.graph` (kNN units, heat kernel, kernel strength of a scale, diffusion neighborhoods) and `cacoa.shiftmap`
   (the cluster-free map: the gsd statistic per neighborhood, pooled p-values and permutation FDR, the scale scan with the test of
   the chosen scale) with `cacoa.tl.shift_map(adata, formula, test)`; on R's neighborhoods the scan reproduces R's

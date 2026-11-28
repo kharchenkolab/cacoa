@@ -13,6 +13,7 @@
 #include "cacoa/arma.hpp"
 #include "cacoa/lm_fit.hpp"
 #include "cacoa/local_fit.hpp"
+#include "cacoa/lowess.hpp"
 #include "cacoa/pseudobulk.hpp"
 #include "cacoa/random_intercept.hpp"
 #include "cacoa/types.hpp"
@@ -135,12 +136,23 @@ NB_MODULE(_core, m) {
   }, "data"_a, "indices"_a, "indptr"_a, "nrow"_a, "ncol"_a, "cells_are_rows"_a, "sample_of_cell"_a, "type_of_cell"_a, "n_samples"_a, "n_types"_a,
   "Pseudobulk sums over a CSC count matrix: per (type, sample, gene) counts, detection counts, library sizes, cell counts (0-based codes; -1 skips).");
 
-  m.def("fit_and_randomize", [](const FMat& X, const FMat& Y, const Vec& contrast, nb::object Z, nb::object perm_matrix, int n_randomizations,
-                                const std::string& alternative, bool return_residuals, bool return_sampled_stats, const std::string& robust,
-                                const std::string& na_mode, const std::string& statistic, int n_cores, bool closed_form) {
+  m.def("fit_and_randomize", [](const FMat& X, const FMat& Y, const Vec& contrast, nb::object Z, nb::object perm_matrix, int n_randomizations, const std::string& alternative,
+                                bool return_residuals, bool return_sampled_stats, const std::string& robust, const std::string& na_mode, const std::string& statistic, int n_cores, bool closed_form,
+                                bool pooled, nb::object z_grid, bool use_abs, nb::object group, bool average, nb::object nn_graph, bool pooled_standardize, nb::object prior_var, double prior_df,
+                                nb::object perm_units, nb::object perm_slots, nb::object perm_groups, double huber_k, int huber_maxit, double huber_tol, double na_weight, const std::string& na_center,
+                                double illcond_rcond, double pinv_tol) {
     cacoa::FitOptions o;
     o.n_randomizations = n_randomizations; o.alternative = alternative; o.return_residuals = return_residuals; o.return_sampled_stats = return_sampled_stats;
     o.robust = robust; o.na_mode = na_mode; o.statistic = statistic; o.n_cores = n_cores; o.closed_form = closed_form;
+    o.pooled = pooled; o.use_abs = use_abs; o.average = average; o.pooled_standardize = pooled_standardize; o.prior_df = prior_df;
+    o.huber_k = huber_k; o.huber_maxit = huber_maxit; o.huber_tol = huber_tol; o.na_weight = na_weight; o.na_center = na_center; o.illcond_rcond = illcond_rcond; o.pinv_tol = pinv_tol;
+    if (!z_grid.is_none()) { Vec g = nb::cast<Vec>(z_grid); o.z_grid = arma::vec(g.data(), g.shape(0)); }
+    if (!group.is_none()) { IVec g = nb::cast<IVec>(group); o.group = arma::ivec(g.data(), g.shape(0)); }
+    if (!prior_var.is_none()) { Vec g = nb::cast<Vec>(prior_var); o.prior_var = arma::vec(g.data(), g.shape(0)); }
+    if (!perm_units.is_none()) o.perm_units = ivec(nb::cast<IVec>(perm_units));
+    if (!perm_slots.is_none()) o.perm_slots = ivec(nb::cast<IVec>(perm_slots));
+    std::vector<std::vector<int>> nn; if (!nn_graph.is_none()) nn = intLists(nb::cast<nb::list>(nn_graph));
+    std::vector<arma::uvec> groups; if (!perm_groups.is_none()) for (auto& v : intLists(nb::cast<nb::list>(perm_groups))) { arma::uvec u(v.size()); for (size_t k = 0; k < v.size(); ++k) u[k] = (arma::uword)v[k]; groups.push_back(u); }
     const arma::mat Xm = matView(X), Ym = matView(Y); const arma::vec c = vecView(contrast);
     arma::mat Zm; bool has_Z = false;
     if (!Z.is_none()) { FMat z = nb::cast<FMat>(Z); Zm = matView(z); has_Z = Zm.n_cols > 0; }
@@ -150,17 +162,21 @@ NB_MODULE(_core, m) {
       for (size_t b = 0; b < pm.shape(1); ++b) for (size_t i = 0; i < pm.shape(0); ++i) { const int v = pm(i, b); if (v < 0 || (size_t)v >= pm.shape(0)) throw std::invalid_argument("perm_matrix has an index outside the rows"); P(i, b) = (arma::uword)v; }
     }
     cacoa::FitResult r;
-    { nb::gil_scoped_release release; r = cacoa::fitAndRandomize(Xm, Ym, c, has_Z ? &Zm : nullptr, nullptr, has_P ? &P : nullptr, nullptr, o); }
+    { nb::gil_scoped_release release; r = cacoa::fitAndRandomize(Xm, Ym, c, has_Z ? &Zm : nullptr, groups.empty() ? nullptr : &groups, has_P ? &P : nullptr, nn.empty() ? nullptr : &nn, o); }
     nb::dict out;
     out["coef"] = toNumpy(r.coef); out["effect"] = toNumpy(r.effect); out["se"] = toNumpy(r.se); out["df"] = toNumpy(r.df); out["stat"] = toNumpy(r.stat);
     out["p_value"] = toNumpy(r.p_value); out["effect_perm_mean"] = toNumpy(r.effect_perm_mean); out["closed_form"] = r.closed_form;
     if (r.has_residuals) out["residuals"] = toNumpy(r.residuals);
     if (r.has_sampled_stats) out["sampled_stats"] = toNumpy(r.sampled_stats);
     if (r.has_sampled_effects) out["sampled_effects"] = toNumpy(r.sampled_effects);
+    if (r.has_pooled) out["pooled"] = pooledDict(r.pooled);
     return out;
   }, "X"_a, "Y"_a, "contrast"_a, "Z"_a = nb::none(), "perm_matrix"_a = nb::none(), "n_randomizations"_a = 0, "alternative"_a = "two-sided",
   "return_residuals"_a = true, "return_sampled_stats"_a = false, "robust"_a = "none", "na_mode"_a = "drop", "statistic"_a = "t", "n_cores"_a = 1, "closed_form"_a = true,
-  "Per-column linear-model fit of Y on X with a contrast, tested against the relabelings in perm_matrix (0-based row permutations as columns).");
+  "pooled"_a = false, "z_grid"_a = nb::none(), "use_abs"_a = true, "group"_a = nb::none(), "average"_a = false, "nn_graph"_a = nb::none(), "pooled_standardize"_a = false,
+  "prior_var"_a = nb::none(), "prior_df"_a = 0.0, "perm_units"_a = nb::none(), "perm_slots"_a = nb::none(), "perm_groups"_a = nb::none(), "huber_k"_a = 1.345, "huber_maxit"_a = 8,
+  "huber_tol"_a = 1e-6, "na_weight"_a = 1e-4, "na_center"_a = "mean", "illcond_rcond"_a = 1e-12, "pinv_tol"_a = 0.0,
+  "Per-column linear-model fit of Y on X with a contrast, tested against the relabelings in perm_matrix (0-based row permutations as columns); with pooled, the accumulator's histograms, standardized statistics, group sums and neighbour averaging.");
 
   m.def("random_intercept_contrast", [](const FMat& Y, const FMat& F, const Vec& cvec, const IVec& group, const IMat& P, const Vec& grid, int n_cores) {
     const arma::mat Ym = matView(Y), Fm = matView(F); const arma::vec c = vecView(cvec), g = vecView(grid);
@@ -251,6 +267,9 @@ NB_MODULE(_core, m) {
     "data"_a, "indices"_a, "indptr"_a, "n_genes"_a, "n_cells"_a, "sample_of_cell"_a, "nn"_a, "min_n_obs_per_samp"_a, "dist"_a, "log_vecs"_a, "pairs"_a, "n_samples"_a, "X"_a, "cvec"_a,
     "level_code"_a, "min_samp_per_level"_a, "stratum"_a, "inset"_a, "P"_a, "options"_a = nb::dict(), "avg_nn"_a = nb::none(), "prof_opts"_a = nb::none(), "lib"_a = Vec(), "gsd_opts"_a = nb::none(), "avg_count"_a = false);
 
+  m.def("lowess", [](const Vec& x, const Vec& y, double f, int iter, double delta) {
+    std::vector<double> r; { nb::gil_scoped_release rel; r = cacoa::lowess(std::vector<double>(x.data(), x.data() + x.shape(0)), std::vector<double>(y.data(), y.data() + y.shape(0)), f, iter, delta); }
+    return toNumpy(r); }, "x"_a, "y"_a, "f"_a = 2.0 / 3.0, "iter"_a = 3, "delta"_a = -1.0, "Cleveland's lowess as R's stats::lowess(), fitted values in the order of x (delta < 0: 0.01 * range).");
   // ---- noise curves: the exact local quadratic smoother, the profile moments and the unit profiles (R: fitShiftNoiseCurves()) ----
   m.def("local_quadratic_fit", [](const Vec& x, const Vec& y, const Vec& w, double span, const Vec& xout) {
     std::vector<double> r; { nb::gil_scoped_release rel; r = cacoa::localQuadraticFit(std::vector<double>(x.data(), x.data() + x.shape(0)), std::vector<double>(y.data(), y.data() + y.shape(0)),

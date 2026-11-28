@@ -53,7 +53,7 @@ set(CORE ${CMAKE_CURRENT_SOURCE_DIR}/../core)
 nanobind_add_module(_core NB_STATIC
   src/bindings.cpp
   ${CORE}/src/cluster_free.cpp ${CORE}/src/cluster_free_shift_kernel.cpp ${CORE}/src/expression_shifts.cpp ${CORE}/src/heat_smooth.cpp
-  ${CORE}/src/lm_fit.cpp ${CORE}/src/local_fit.cpp ${CORE}/src/neighbourhoods.cpp ${CORE}/src/parallel.cpp ${CORE}/src/perm_stats.cpp ${CORE}/src/permutations.cpp ${CORE}/src/pooled_stats.cpp
+  ${CORE}/src/lm_fit.cpp ${CORE}/src/local_fit.cpp ${CORE}/src/lowess.cpp ${CORE}/src/neighbourhoods.cpp ${CORE}/src/parallel.cpp ${CORE}/src/perm_stats.cpp ${CORE}/src/permutations.cpp ${CORE}/src/pooled_stats.cpp
   ${CORE}/src/pseudobulk.cpp ${CORE}/src/random_intercept.cpp ${CORE}/src/utils.cpp)
 target_include_directories(_core PRIVATE ${CORE}/include ${CORE}/src ${CACOA_ARMA_INC} ${CACOA_EIGEN_INC})
 target_compile_options(_core PRIVATE -fno-math-errno)

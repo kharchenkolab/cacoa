@@ -71,11 +71,18 @@ extractCellGraph.Seurat <- function(object) {
 
 
 # One layer of the assay of a Seurat object. SeuratObject >= 5 names the argument `layer`; earlier versions name it `slot`, ignore
-# `layer` with a warning and return the normalized data, so the argument is chosen by the installed version. For the counts, values
-# that are not whole numbers are reported: the tests that read counts (expression shifts, differential expression) model count noise.
+# `layer` with a warning and return the normalized data, so the argument is chosen by the installed version. An Assay5 whose layer is
+# split by sample (`counts.s1`, `counts.s2`, ...; `split()` in Seurat 5) is joined first. For the counts, values that are not whole
+# numbers are reported: the tests that read counts (expression shifts, differential expression) model count noise.
 seuratAssayData <- function(object, layer, assay=object@misc$assay.name, check.counts=(layer == 'counts')) {
-  dat <- if (utils::packageVersion("SeuratObject") >= "5.0.0") Seurat::GetAssayData(object, layer=layer, assay=assay)
-         else Seurat::GetAssayData(object, slot=layer, assay=assay)
+  if (utils::packageVersion("SeuratObject") >= "5.0.0") {
+    ao <- object[[assay]]
+    if (inherits(ao, "Assay5")) {
+      lay <- SeuratObject::Layers(ao, search = layer)
+      if (length(lay) > 1) { ao <- SeuratObject::JoinLayers(ao, layers = layer); lay <- layer }
+      dat <- if (length(lay) == 1) SeuratObject::LayerData(ao, layer = lay) else matrix(0, 0, 0)
+    } else dat <- Seurat::GetAssayData(object, layer=layer, assay=assay)
+  } else dat <- Seurat::GetAssayData(object, slot=layer, assay=assay)
   if (check.counts && any(dim(dat) == 0)) stop("The '", layer, "' layer of assay '", assay, "' is empty; cacoa needs the raw counts")
   if (check.counts && methods::is(dat, "dgCMatrix") && length(dat@x)) {
     x <- dat@x[seq_len(min(length(dat@x), 1e5))]
@@ -111,7 +118,9 @@ extractRawCountMatrices.Seurat <- function(object, transposed=TRUE) {
 
 #' @rdname extractRawCountMatrices
 extractRawCountMatrices.dgCMatrix <- function(object, transposed=TRUE) {
+  if (isFALSE(attr(object, 'raw'))) stop("the matrix holds normalized values; the raw counts are needed")
   sample.per.cell <- attr(object, 'sample.per.cell')
+  if (is.null(sample.per.cell)) stop("the matrix carries no sample per cell (the attribute is lost when the matrix is subset); build the Cacoa object from the matrix again")
   cms <- sample.per.cell %>% {split(names(.), .)} %>%
     lapply(function(cids) object[cids,])
   if (!transposed) {
@@ -209,16 +218,15 @@ extractOdGenes.Conos <- function(object, n.genes=NULL) {
 
 #' @rdname extractOdGenes
 extractOdGenes.Seurat <- function(object, n.genes=NULL) {
-  if (is.null(object@assays[[object@misc$assay.name]]@meta.features$vst.variance.standardized)){
+  # the variable-feature statistics of the assay, for v3 assays (`@meta.features`) and Assay5 (`@meta.data`) alike
+  hv <- tryCatch(SeuratObject::HVFInfo(object, method = "vst", assay = object@misc$assay.name), error = function(e) NULL)
+  if (is.null(hv) || !("variance.standardized" %in% names(hv)) || !nrow(hv)) {
     stop("The data object doesn't have gene variance info.",
          "Please, run FindVariableFeatures(assay='",
          object@misc$assay.name,
          "', selection.method='vst') first")
   }
-  genes <- object@assays[[object@misc$assay.name]]@meta.features %>%
-    {rownames(.)[order(.$vst.variance.standardized, decreasing=TRUE)]} %>%
-    head(n.genes %||% length(.))
-
+  genes <- rownames(hv)[order(hv$variance.standardized, decreasing=TRUE)] %>% head(n.genes %||% length(.))
   return(genes)
 }
 
@@ -246,7 +254,7 @@ extractSamplePerCell.Seurat <- function(object) {
 
 extractSampleGroups <- function(object, ref.level, target.level) {
   samp.names <- unique(extractSamplePerCell(object))
-  if(!any(grep(ref.level, con.names))) {
+  if(!any(grepl(ref.level, samp.names))) {
     stop("'ref.level' not in the data object sample names.")
   }
   sg <- grepl(ref.level, samp.names) %>% ifelse(ref.level, target.level) %>%

@@ -14,7 +14,7 @@ if (getRversion() >= "2.15.1"){
   utils::globalVariables(c("%||%", ".", "CellFrac", "Cluster", "Condition", "Description", "ENTREZID",
   "Freq", "G1", "G2", "Gene", "Group", "ID", "LI", "N", "NCells",
   "S1", "S2", "SYMBOL", "Sample", "Sign", "Stability", "Type", "UI",
-  "Var1", "Z", "child_distance", "child_go_id", "cmp", "color", "con.names", "condition", "cont",
+  "Var1", "Z", "child_distance", "child_go_id", "cmp", "color", "condition", "cont",
   "distance", "estimate", "eval.points", "fill", "from", "geneID", "group", "ind",
   "log2FoldChange", "med", "membership", "n.cells", "node", "padj", "parent_distance",
   "pvalue", "qvalue", "se", "size", "to", "value", "values", "variable", "x", "xend", "y", "yend", "z"))
@@ -162,12 +162,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cell.groups <- my.named.annotation.factor
     #' cao <- Cacoa$new(data.object = con, sample.metadata = sample.metadata, sample.id=sample.id, formula = formula, contrast = contrast, cell.groups = cell.groups)
     #' }
-    #' @param data.layer Seurat data layer to use for normalized expression (default='scale.data'; 'data' is usually better)
+    #' @param data.layer Seurat data layer to use for normalized expression (default `'data'`; `'scale.data'` usually holds the variable genes only)
     initialize=function(
       data.object, sample.metadata=NULL, sample.ids=NULL, formula=NULL, test=NULL, contrast=NULL, dispersion.formula=NULL,
       numeric.ref = "auto", block.vars=NULL, cell.groups=NULL, sample.per.cell=NULL, sample.groups.palette=NULL,
       cell.groups.palette=NULL, embedding=NULL, n.cores=1, verbose=TRUE,
-      graph.name=NULL, assay.name="RNA", data.layer='scale.data',
+      graph.name=NULL, assay.name="RNA", data.layer='data',
       plot.theme=ggplot2::theme_bw(), plot.params=NULL,
       sample.groups=NULL, ref.level=NULL, target.level=NULL
     ) {
@@ -5088,6 +5088,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         cm <- sccore::extendMatrix(Matrix::t(cnt[intersect(genes, rownames(cnt)), cells, drop = FALSE]), genes)[, genes, drop = FALSE]
         cm <- methods::as(Matrix::t(cm), "CsparseMatrix")
       } else if (inherits(self$data.object, "dgCMatrix")) {   # one subset of the joint matrix, cells ordered by sample as the split would order them
+        if (isFALSE(attr(self$data.object, "raw"))) stop("the matrix holds normalized values; the expression analyses need the raw counts")
         obj <- self$data.object; spc <- attr(obj, "sample.per.cell"); spc <- spc[rownames(obj)]
         keep <- !is.na(spc) & as.character(spc) %in% rownames(self$sample.meta)
         f <- factor(as.character(spc[keep]), levels = intersect(levels(as.factor(spc)), rownames(self$sample.meta)))
@@ -5112,6 +5113,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       if (!is.null(hit) && identical(hit$key, key)) return(hit$value)
       if (verbose) message("Building pseudobulk profiles per cell type...")
       if (inherits(self$data.object, "dgCMatrix")) {   # one pass over the joint cells x genes matrix instead of a split per sample
+        if (isFALSE(attr(self$data.object, "raw"))) stop("the matrix holds normalized values; the expression analyses need the raw counts")
         spc0 <- attr(self$data.object, "sample.per.cell"); samples <- intersect(levels(as.factor(spc0)), rownames(self$sample.meta))
         pb <- pseudobulkFromCounts(self$data.object, cells.are.rows = TRUE, cell.groups = cell.groups, sample.per.cell = sample.per.cell, samples = samples,
                                    min.cells.per.sample = min.cells.per.sample, min.gene.frac = min.gene.frac, genes = genes)

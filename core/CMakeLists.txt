@@ -46,6 +46,7 @@ add_library(cacoa_core
   src/neighbourhoods.cpp
   src/parallel.cpp
   src/perm_stats.cpp
+  src/permutations.cpp
   src/pooled_stats.cpp
   src/pseudobulk.cpp
   src/random_intercept.cpp
@@ -67,6 +68,7 @@ add_executable(cacoa_core_tests
   tests/test_shift_kernel.cpp
   tests/test_random_intercept.cpp
   tests/test_pseudobulk.cpp
+  tests/test_permutations.cpp
 )
 target_include_directories(cacoa_core_tests PRIVATE src)
 target_compile_definitions(cacoa_core_tests PRIVATE CACOA_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")

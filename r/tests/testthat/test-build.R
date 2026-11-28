@@ -89,3 +89,14 @@ test_that("transposeCountsSubset equals the transpose, subset and extension of t
   expect_identical(a$lib, Matrix::rowSums(cm)[sel.cells])
   expect_error(cacoa:::transposeCountsSubset(cm, c(sel.cells, "nope"), sel.genes))
 })
+
+
+test_that("the core draws relabelings within the plan's cells and enumerates the distinct ones", {
+  in.set <- c(1L, 1L, 1L, 1L, 1L, 0L); stratum <- c(0L, 0L, 0L, 1L, 1L, 0L); label <- c(0L, 1L, 1L, 0L, 1L, 0L); none <- integer(0)
+  P <- cacoa:::draw_permutations_core(in.set, stratum, label, none, none, none, 30L, 7)
+  expect_equal(dim(P), c(6L, 30L)); expect_true(all(P[6, ] == 6L))
+  expect_true(all(apply(P[1:3, ], 2, function(p) setequal(p, 1:3)))); expect_true(all(apply(P[4:5, ], 2, function(p) setequal(p, 4:5))))
+  expect_identical(P, cacoa:::draw_permutations_core(in.set, stratum, label, none, none, none, 30L, 7))
+  E <- cacoa:::enumerate_permutations_core(in.set, stratum, label, none, none, none); expect_equal(ncol(E), 6L)
+  expect_true(any(apply(E, 2, function(p) all(p == 1:6))))
+})

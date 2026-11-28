@@ -113,3 +113,15 @@ def test_shift_kernel_batch_runs_deterministically():
     r1 = cacoa._core.cluster_free_shift_batch(Y, pairs, n, X, c, level, 2, stratum, inset, P, {"freedman_lane": False, "n_cores": 1})
     r4 = cacoa._core.cluster_free_shift_batch(Y, pairs, n, X, c, level, 2, stratum, inset, P, {"freedman_lane": False, "n_cores": 4})
     assert np.all((r1["p"] > 0) & (r1["p"] <= 1)) and np.all(r1["n_perm"] == B) and np.array_equal(r1["stat"], r4["stat"]) and np.array_equal(r1["p"], r4["p"])
+
+
+def test_core_permutations():
+    in_set = np.array([1, 1, 1, 1, 1, 0], dtype=np.int32); stratum = np.array([0, 0, 0, 1, 1, 0], dtype=np.int32); label = np.array([0, 1, 1, 0, 1, 0], dtype=np.int32)
+    P = cacoa._core.draw_permutations(in_set, stratum, label, B=30, seed=7)
+    assert P.shape == (6, 30) and np.all(P[5] == 5)
+    for b in range(30):
+        assert set(P[:3, b]) == {0, 1, 2} and set(P[3:5, b]) == {3, 4}
+    assert np.array_equal(P, cacoa._core.draw_permutations(in_set, stratum, label, B=30, seed=7))
+    E = cacoa._core.enumerate_permutations(in_set, stratum, label)
+    assert E.shape == (6, 6)   # 3 arrangements of (0,1,1) x 2 of (0,1)
+    assert abs(cacoa._core.log_distinct_permutations(in_set, stratum, label) - np.log(6)) < 1e-12

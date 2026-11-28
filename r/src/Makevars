@@ -17,6 +17,7 @@ CORE_SOURCES = \
 	$(CORE_DIR)/neighbourhoods.cpp \
 	$(CORE_DIR)/parallel.cpp \
 	$(CORE_DIR)/perm_stats.cpp \
+	$(CORE_DIR)/permutations.cpp \
 	$(CORE_DIR)/pooled_stats.cpp \
 	$(CORE_DIR)/pseudobulk.cpp \
 	$(CORE_DIR)/random_intercept.cpp \

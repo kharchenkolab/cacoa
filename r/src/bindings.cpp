@@ -21,6 +21,7 @@
 #include "cacoa/shift_kernel.hpp"
 #include "cacoa/random_intercept.hpp"
 #include "cacoa/pseudobulk.hpp"
+#include "cacoa/permutations.hpp"
 #include "cf_accum_rcpp.h"
 #include <RcppEigen.h>
 #include "cf_common.h"
@@ -448,4 +449,24 @@ Rcpp::List sparse_transpose_subset(SEXP cm, IntegerVector cells, IntegerVector g
   const cacoa::SparseTransposed t = cacoa::transposeSubset(cscView(cm), ci, gi);
   return List::create(_["p"] = IntegerVector(t.indptr.begin(), t.indptr.end()), _["i"] = IntegerVector(t.indices.begin(), t.indices.end()),
                       _["x"] = NumericVector(t.values.begin(), t.values.end()), _["nrow"] = t.nrow, _["ncol"] = t.ncol, _["lib"] = NumericVector(t.lib.begin(), t.lib.end()));
+}
+
+// ---- relabelings from a plan's integer codes, drawn by the core's portable generator (not yet used by the analyses: see D2) ----
+namespace {
+cacoa::PlanCodes planCodes(IntegerVector in_set, IntegerVector stratum, IntegerVector label, IntegerVector unit, IntegerVector slot, IntegerVector unit_key) {
+  cacoa::PlanCodes p; p.in_set.assign(in_set.begin(), in_set.end()); p.stratum.assign(stratum.begin(), stratum.end()); p.label.assign(label.begin(), label.end());
+  p.unit.assign(unit.begin(), unit.end()); p.slot.assign(slot.begin(), slot.end()); p.unit_key.assign(unit_key.begin(), unit_key.end()); return p;
+}
+}
+// [[Rcpp::export]]
+Rcpp::IntegerMatrix draw_permutations_core(IntegerVector in_set, IntegerVector stratum, IntegerVector label, IntegerVector unit, IntegerVector slot, IntegerVector unit_key, int B, double seed) {
+  const arma::umat P = cacoa::drawPermutations(planCodes(in_set, stratum, label, unit, slot, unit_key), B, (uint64_t)seed);
+  Rcpp::IntegerMatrix out(P.n_rows, P.n_cols); for (arma::uword b = 0; b < P.n_cols; ++b) for (arma::uword i = 0; i < P.n_rows; ++i) out(i, b) = (int)P(i, b) + 1;   // 1-based, as drawPermutations()
+  return out;
+}
+// [[Rcpp::export]]
+Rcpp::IntegerMatrix enumerate_permutations_core(IntegerVector in_set, IntegerVector stratum, IntegerVector label, IntegerVector unit, IntegerVector slot, IntegerVector unit_key) {
+  const arma::umat P = cacoa::enumeratePermutations(planCodes(in_set, stratum, label, unit, slot, unit_key));
+  Rcpp::IntegerMatrix out(P.n_rows, P.n_cols); for (arma::uword b = 0; b < P.n_cols; ++b) for (arma::uword i = 0; i < P.n_rows; ++i) out(i, b) = (int)P(i, b) + 1;
+  return out;
 }

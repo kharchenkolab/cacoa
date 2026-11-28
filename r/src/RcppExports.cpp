@@ -626,6 +626,40 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// draw_permutations_core
+Rcpp::IntegerMatrix draw_permutations_core(IntegerVector in_set, IntegerVector stratum, IntegerVector label, IntegerVector unit, IntegerVector slot, IntegerVector unit_key, int B, double seed);
+RcppExport SEXP _cacoa_draw_permutations_core(SEXP in_setSEXP, SEXP stratumSEXP, SEXP labelSEXP, SEXP unitSEXP, SEXP slotSEXP, SEXP unit_keySEXP, SEXP BSEXP, SEXP seedSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerVector >::type in_set(in_setSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type stratum(stratumSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type label(labelSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type unit(unitSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type slot(slotSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type unit_key(unit_keySEXP);
+    Rcpp::traits::input_parameter< int >::type B(BSEXP);
+    Rcpp::traits::input_parameter< double >::type seed(seedSEXP);
+    rcpp_result_gen = Rcpp::wrap(draw_permutations_core(in_set, stratum, label, unit, slot, unit_key, B, seed));
+    return rcpp_result_gen;
+END_RCPP
+}
+// enumerate_permutations_core
+Rcpp::IntegerMatrix enumerate_permutations_core(IntegerVector in_set, IntegerVector stratum, IntegerVector label, IntegerVector unit, IntegerVector slot, IntegerVector unit_key);
+RcppExport SEXP _cacoa_enumerate_permutations_core(SEXP in_setSEXP, SEXP stratumSEXP, SEXP labelSEXP, SEXP unitSEXP, SEXP slotSEXP, SEXP unit_keySEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerVector >::type in_set(in_setSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type stratum(stratumSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type label(labelSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type unit(unitSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type slot(slotSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type unit_key(unit_keySEXP);
+    rcpp_result_gen = Rcpp::wrap(enumerate_permutations_core(in_set, stratum, label, unit, slot, unit_key));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_cacoa_colwiseBinaryDistance", (DL_FUNC) &_cacoa_colwiseBinaryDistance, 1},
@@ -660,6 +694,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_cacoa_random_intercept_contrast", (DL_FUNC) &_cacoa_random_intercept_contrast, 7},
     {"_cacoa_pseudobulk_sums", (DL_FUNC) &_cacoa_pseudobulk_sums, 6},
     {"_cacoa_sparse_transpose_subset", (DL_FUNC) &_cacoa_sparse_transpose_subset, 3},
+    {"_cacoa_draw_permutations_core", (DL_FUNC) &_cacoa_draw_permutations_core, 8},
+    {"_cacoa_enumerate_permutations_core", (DL_FUNC) &_cacoa_enumerate_permutations_core, 6},
     {NULL, NULL, 0}
 };
 

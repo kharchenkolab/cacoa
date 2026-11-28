@@ -41,18 +41,12 @@ def clr_coordinates(counts: pd.DataFrame, zero_pseudocount: float = 0.5, scale_p
     return pd.DataFrame(lg - lg.mean(axis=1, keepdims=True), index=counts.index, columns=counts.columns)
 
 
-def draw_permutations(n: int, n_randomizations: int, strata=None, seed: int | None = None) -> np.ndarray:
-    """n x B matrix of 0-based permutations of the samples, within the levels of `strata` when given."""
-    rng = np.random.default_rng(seed)
-    P = np.empty((n, n_randomizations), dtype=np.int32)
-    cells = [np.arange(n)] if strata is None else [np.flatnonzero(np.asarray(strata) == s) for s in pd.unique(np.asarray(strata))]
-    for b in range(n_randomizations):
-        p = np.arange(n)
-        for idx in cells:
-            if len(idx) > 1:
-                p[idx] = idx[rng.permutation(len(idx))]
-        P[:, b] = p
-    return P
+def draw_permutations(n: int, n_randomizations: int, strata=None, seed: int | None = None, labels=None) -> np.ndarray:
+    """n x B matrix of 0-based permutations of the samples, within the levels of `strata` when given, drawn by the core's
+    portable generator (the same seed gives the same draws in R once R takes its draws from the core)."""
+    stratum = np.zeros(n, dtype=np.int32) if strata is None else pd.factorize(np.asarray(strata))[0].astype(np.int32)
+    label = np.arange(n, dtype=np.int32) if labels is None else pd.factorize(np.asarray(labels))[0].astype(np.int32)
+    return np.asfortranarray(_core.draw_permutations(np.ones(n, dtype=np.int32), stratum, label, None, None, None, int(n_randomizations), 1 if seed is None else int(seed)))
 
 
 def bh_adjust(p: np.ndarray) -> np.ndarray:

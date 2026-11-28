@@ -129,3 +129,11 @@ sparse_transpose_subset <- function(cm, cells, genes) {
     .Call(`_cacoa_sparse_transpose_subset`, cm, cells, genes)
 }
 
+draw_permutations_core <- function(in_set, stratum, label, unit, slot, unit_key, B, seed) {
+    .Call(`_cacoa_draw_permutations_core`, in_set, stratum, label, unit, slot, unit_key, B, seed)
+}
+
+enumerate_permutations_core <- function(in_set, stratum, label, unit, slot, unit_key) {
+    .Call(`_cacoa_enumerate_permutations_core`, in_set, stratum, label, unit, slot, unit_key)
+}
+

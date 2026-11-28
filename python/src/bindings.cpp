@@ -16,6 +16,7 @@
 #include "cacoa/random_intercept.hpp"
 #include "cacoa/types.hpp"
 #include "cacoa/perm_stats.hpp"
+#include "cacoa/permutations.hpp"
 #include "cacoa/pooled_stats.hpp"
 #include "cacoa/neighbourhoods.hpp"
 #include "cacoa/smooth.hpp"
@@ -248,4 +249,23 @@ NB_MODULE(_core, m) {
     nb::dict d = pooledDict(r.pooled); d["shift"] = toNumpy(r.shift); d["n"] = toNumpy(r.n); return d; },
     "data"_a, "indices"_a, "indptr"_a, "n_genes"_a, "n_cells"_a, "sample_of_cell"_a, "nn"_a, "min_n_obs_per_samp"_a, "dist"_a, "log_vecs"_a, "pairs"_a, "n_samples"_a, "X"_a, "cvec"_a,
     "level_code"_a, "min_samp_per_level"_a, "stratum"_a, "inset"_a, "P"_a, "options"_a = nb::dict(), "avg_nn"_a = nb::none(), "prof_opts"_a = nb::none(), "lib"_a = Vec(), "gsd_opts"_a = nb::none(), "avg_count"_a = false);
+
+  // ---- relabelings from plan codes (0-based output; the plan is decided by the host) ----
+  m.def("draw_permutations", [](const IVec& in_set, const IVec& stratum, const IVec& label, nb::object unit, nb::object slot, nb::object unit_key, int B, uint64_t seed) {
+    cacoa::PlanCodes plan; plan.in_set = ivec(in_set); plan.stratum = ivec(stratum); plan.label = ivec(label);
+    if (!unit.is_none()) plan.unit = ivec(nb::cast<IVec>(unit)); if (!slot.is_none()) plan.slot = ivec(nb::cast<IVec>(slot)); if (!unit_key.is_none()) plan.unit_key = ivec(nb::cast<IVec>(unit_key));
+    arma::umat P; { nb::gil_scoped_release rel; P = cacoa::drawPermutations(plan, B, seed); }
+    return toNumpy(arma::conv_to<arma::imat>::from(P)); },
+    "in_set"_a, "stratum"_a, "label"_a, "unit"_a = nb::none(), "slot"_a = nb::none(), "unit_key"_a = nb::none(), "B"_a = 999, "seed"_a = 1,
+    "B random relabelings of a plan (columns: sample i takes the labels of sample p[i]); the same seed gives the same draws in R and Python.");
+  m.def("enumerate_permutations", [](const IVec& in_set, const IVec& stratum, const IVec& label, nb::object unit, nb::object slot, nb::object unit_key) {
+    cacoa::PlanCodes plan; plan.in_set = ivec(in_set); plan.stratum = ivec(stratum); plan.label = ivec(label);
+    if (!unit.is_none()) plan.unit = ivec(nb::cast<IVec>(unit)); if (!slot.is_none()) plan.slot = ivec(nb::cast<IVec>(slot)); if (!unit_key.is_none()) plan.unit_key = ivec(nb::cast<IVec>(unit_key));
+    arma::umat P; { nb::gil_scoped_release rel; P = cacoa::enumeratePermutations(plan); }
+    return toNumpy(arma::conv_to<arma::imat>::from(P)); },
+    "in_set"_a, "stratum"_a, "label"_a, "unit"_a = nb::none(), "slot"_a = nb::none(), "unit_key"_a = nb::none());
+  m.def("log_distinct_permutations", [](const IVec& in_set, const IVec& stratum, const IVec& label, nb::object unit, nb::object slot, nb::object unit_key) {
+    cacoa::PlanCodes plan; plan.in_set = ivec(in_set); plan.stratum = ivec(stratum); plan.label = ivec(label);
+    if (!unit.is_none()) plan.unit = ivec(nb::cast<IVec>(unit)); if (!slot.is_none()) plan.slot = ivec(nb::cast<IVec>(slot)); if (!unit_key.is_none()) plan.unit_key = ivec(nb::cast<IVec>(unit_key));
+    return cacoa::logDistinctPermutations(plan); }, "in_set"_a, "stratum"_a, "label"_a, "unit"_a = nb::none(), "slot"_a = nb::none(), "unit_key"_a = nb::none());
 }

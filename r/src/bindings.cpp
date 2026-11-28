@@ -18,6 +18,7 @@
 #include "cacoa/expression_shifts.hpp"
 #include "cacoa/perm_stats.hpp"
 #include "cacoa/lm_fit.hpp"
+#include "cacoa/shift_kernel.hpp"
 #include "cf_accum_rcpp.h"
 #include <RcppEigen.h>
 #include "cf_common.h"
@@ -303,4 +304,114 @@ Rcpp::List fit_and_randomize(const arma::mat& X, const arma::mat& Y, const arma:
   if (r.has_pooled) out["pooled"] = cacoa_cf::accumResult(r.pooled);
   if (r.has_sampled_fits) { Rcpp::List L(r.sampled_fits.size()); for (size_t j = 0; j < r.sampled_fits.size(); ++j) L[j] = Rcpp::wrap(r.sampled_fits[j]); out["sampled_fits"] = L; }
   return out;
+}
+
+// ---- the cluster-free shift kernel ----
+namespace {
+cacoa_prof::ProfOpts parseProfOpts(const Rcpp::List& opt) {
+  cacoa_prof::ProfOpts o;
+  o.scale = Rcpp::as<double>(opt["scale"]); o.dist = Rcpp::as<int>(opt["dist"]); o.noise = Rcpp::as<bool>(opt["noise"]);
+  o.tau = Rcpp::as<bool>(opt["tau"]); o.correct = Rcpp::as<bool>(opt["correct"]);
+  if (opt.containsElementNamed("disatt_floor")) o.disatt_floor = Rcpp::as<double>(opt["disatt_floor"]);
+  if (opt.containsElementNamed("unit_detection")) o.unit_detection = Rcpp::as<double>(opt["unit_detection"]);
+  if (o.noise) {   // the noise model: curves and the Poisson table
+    o.mu_grid = Rcpp::as<std::vector<double>>(opt["mu_grid"]); o.phi = Rcpp::as<std::vector<double>>(opt["phi"]); o.tau2 = Rcpp::as<std::vector<double>>(opt["tau2"]);
+    o.lam_grid = Rcpp::as<std::vector<double>>(opt["lam_grid"]); o.s_grid = Rcpp::as<std::vector<double>>(opt["s_grid"]); o.V1 = Rcpp::as<arma::mat>(opt["V1"]);
+  }
+  return o;
+}
+cacoa_gsd::GsdOpts parseGsdOpts(const Rcpp::List& opt) {
+  cacoa_gsd::GsdOpts o;
+  if (opt.containsElementNamed("mode")) o.mode = Rcpp::as<int>(opt["mode"]);
+  if (opt.containsElementNamed("gamma")) o.gamma = Rcpp::as<double>(opt["gamma"]);
+  if (opt.containsElementNamed("d0")) o.d0 = Rcpp::as<double>(opt["d0"]);
+  if (opt.containsElementNamed("winsor_k")) o.winsor_k = Rcpp::as<double>(opt["winsor_k"]);
+  if (opt.containsElementNamed("force_lm")) o.force_lm = Rcpp::as<int>(opt["force_lm"]);
+  if (opt.containsElementNamed("fl_norm")) o.fl_norm = Rcpp::as<int>(opt["fl_norm"]);
+  if (opt.containsElementNamed("symmetric")) o.sym = Rcpp::as<int>(opt["symmetric"]) != 0;
+  return o;
+}
+// 1-based factor with the range check of the kernels
+std::vector<int> sampleCodes(IntegerVector sample_per_cell, int n_samples) {
+  std::vector<int> soc(sample_per_cell.size());
+  for (int i = 0; i < sample_per_cell.size(); ++i) { const int v = sample_per_cell[i]; if (IntegerVector::is_na(v) || v < 1 || v > n_samples) stop("sample_per_cell must be a 1-based factor"); soc[i] = v - 1; }
+  return soc;
+}
+cacoa::ShiftOptions shiftOptions(bool freedman_lane, bool bias_correct, int n_cores, int robust, double robust_k, NumericVector z_grid, IntegerVector group,
+                                 bool keep_perm, bool average, const std::vector<std::vector<int>>* avg_nn, bool vectorize, bool standardize) {
+  cacoa::ShiftOptions o; o.freedman_lane = freedman_lane; o.bias_correct = bias_correct; o.n_cores = n_cores; o.robust = robust; o.robust_k = robust_k;
+  o.z_grid = arma::vec(z_grid.begin(), z_grid.size()); o.group = arma::ivec(group.begin(), group.size()); o.keep_perm = keep_perm; o.average = average;
+  o.avg_nn = avg_nn; o.vectorize = vectorize; o.standardize = standardize; return o;
+}
+Rcpp::List shiftResult(const cacoa::ShiftResult& r) { Rcpp::List out = cacoa_cf::accumResult(r.pooled); out["shift"] = r.shift; out["n"] = r.n; return out; }
+}
+
+// [[Rcpp::export]]
+Rcpp::List cluster_free_shift_batch(const arma::mat& Y, const arma::imat& pairs, int n_samples, const arma::mat& X, const arma::vec& cvec,
+                                    const arma::ivec& level_code, int min_samp_per_level, const arma::ivec& stratum, const arma::uvec& inset,
+                                    const arma::imat& P, bool freedman_lane, bool bias_correct, int n_cores, int robust = 0, double robust_k = 1.345,
+                                    Rcpp::NumericVector z_grid = Rcpp::NumericVector::create(), Rcpp::IntegerVector group = Rcpp::IntegerVector::create(), bool keep_perm = false,
+                                    bool average = false, Rcpp::Nullable<Rcpp::List> avg_nn = R_NilValue, bool vectorize = true, bool standardize = true) {
+  std::vector<std::vector<int>> nn_avg; if (average) { if (avg_nn.isNull()) stop("average needs avg_nn"); nn_avg = cacoa_cf::neighbour_lists(Rcpp::List(avg_nn), false, (int)Y.n_cols, true); }
+  const cacoa::ShiftOptions o = shiftOptions(freedman_lane, bias_correct, n_cores, robust, robust_k, z_grid, group, keep_perm, average, average ? &nn_avg : nullptr, vectorize, standardize);
+  return shiftResult(cacoa::clusterFreeShiftBatch(Y, pairs, n_samples, X, cvec, level_code, min_samp_per_level, stratum, inset, P, o));
+}
+
+// [[Rcpp::export]]
+Rcpp::List cf_unit_profiles(SEXP cm, Rcpp::IntegerVector sample_per_cell, Rcpp::List units, Rcpp::NumericVector lib,
+                            int n_samples, int min_n_obs_per_samp, const arma::imat& pairs, Rcpp::List opts) {
+  const cacoa::CscView v = cscView(cm);
+  if (v.ncol != sample_per_cell.size() || v.ncol != lib.size()) stop("cm, sample_per_cell and lib must cover the same cells");
+  const std::vector<int> soc = sampleCodes(sample_per_cell, n_samples);
+  const cacoa::IndexLists ul = indexLists(units, false, -1, "unit");
+  const std::vector<double> lb(lib.begin(), lib.end());
+  const std::vector<cacoa::UnitProfileResult> res = cacoa::cfUnitProfiles(v, soc, ul, lb, n_samples, min_n_obs_per_samp, pairs, parseProfOpts(opts));
+  Rcpp::List out(res.size());
+  for (size_t k = 0; k < res.size(); ++k) {
+    const cacoa_prof::Unit& u = res[k].unit;
+    out[k] = Rcpp::List::create(Rcpp::Named("genes") = u.genes, Rcpp::Named("present") = u.present, Rcpp::Named("x") = u.x, Rcpp::Named("v") = u.v,
+                                Rcpp::Named("w") = u.w, Rcpp::Named("mu") = u.mu, Rcpp::Named("c") = u.c, Rcpp::Named("nobs") = u.nobs, Rcpp::Named("y") = res[k].y,
+                                Rcpp::Named("tau2") = u.t2);
+  }
+  return out;
+}
+
+// [[Rcpp::export]]
+Rcpp::List cf_phi_moments(SEXP cm, Rcpp::IntegerVector sample_per_cell, Rcpp::List units, Rcpp::NumericVector lib, int n_samples, int min_n_obs_per_samp) {
+  const cacoa::CscView v = cscView(cm);
+  if (v.ncol != sample_per_cell.size() || v.ncol != lib.size()) stop("cm, sample_per_cell and lib must cover the same cells");
+  const std::vector<int> soc = sampleCodes(sample_per_cell, n_samples);
+  const cacoa::IndexLists ul = indexLists(units, false, -1, "unit");
+  const std::vector<double> lb(lib.begin(), lib.end());
+  const cacoa::PhiMoments r = cacoa::cfPhiMoments(v, soc, ul, lb, n_samples, min_n_obs_per_samp);
+  return Rcpp::List::create(Rcpp::Named("mu") = r.mu, Rcpp::Named("v") = r.v, Rcpp::Named("n_units") = r.n_units);
+}
+
+// [[Rcpp::export]]
+Rcpp::List cluster_free_shift_stream(SEXP cm, Rcpp::IntegerVector sample_per_cell, Rcpp::List nn_ids, bool nn_one_based,
+                                     int min_n_obs_per_samp, std::string dist, bool log_vecs,
+                                     const arma::imat& pairs, int n_samples, const arma::mat& X, const arma::vec& cvec,
+                                     const arma::ivec& level_code, int min_samp_per_level, const arma::ivec& stratum, const arma::uvec& inset,
+                                     const arma::imat& P, bool freedman_lane, bool bias_correct, int n_cores, int robust = 0, double robust_k = 1.345,
+                                     Rcpp::NumericVector z_grid = Rcpp::NumericVector::create(), Rcpp::IntegerVector group = Rcpp::IntegerVector::create(), bool keep_perm = false,
+                                     bool average = false, Rcpp::Nullable<Rcpp::List> avg_nn = R_NilValue, bool vectorize = true, bool standardize = true,
+                                     Rcpp::Nullable<Rcpp::List> prof_opts = R_NilValue, Rcpp::NumericVector lib = Rcpp::NumericVector::create(),
+                                     Rcpp::Nullable<Rcpp::List> gsd_opts = R_NilValue, bool avg_count = false) {
+  const cacoa::CscView v = cscView(cm);
+  if (v.ncol != sample_per_cell.size()) stop("cm must have one column per cell");
+  const std::vector<int> soc = sampleCodes(sample_per_cell, n_samples);
+  const int m_cells = nn_ids.size();
+  std::vector<std::vector<int>> nn(m_cells);
+  for (int k = 0; k < m_cells; ++k) {
+    IntegerVector ids = nn_ids[k]; nn[k].reserve(ids.size());
+    for (int t = 0; t < ids.size(); ++t) { if (IntegerVector::is_na(ids[t])) continue; const int w = nn_one_based ? ids[t] - 1 : ids[t];
+      if (w < 0 || w >= v.ncol) stop("nn_ids[[%d]] has an index outside the cells", k + 1); nn[k].push_back(w); }
+  }
+  std::vector<std::vector<int>> nn_avg; if (average) { if (avg_nn.isNull()) stop("average needs avg_nn"); nn_avg = cacoa_cf::neighbour_lists(Rcpp::List(avg_nn), false, m_cells, true); }
+  const cacoa::ShiftOptions o = shiftOptions(freedman_lane, bias_correct, n_cores, robust, robust_k, z_grid, group, keep_perm, average, average ? &nn_avg : nullptr, vectorize, standardize);
+  cacoa_prof::ProfOpts po; const bool normalized = prof_opts.isNotNull(); if (normalized) po = parseProfOpts(Rcpp::List(prof_opts));
+  cacoa_gsd::GsdOpts go; const bool gsd = gsd_opts.isNotNull(); if (gsd) go = parseGsdOpts(Rcpp::List(gsd_opts));
+  const std::vector<double> lb(lib.begin(), lib.end());
+  return shiftResult(cacoa::clusterFreeShiftStream(v, soc, nn, min_n_obs_per_samp, dist, log_vecs, pairs, n_samples, X, cvec, level_code, min_samp_per_level,
+                                                   stratum, inset, P, o, normalized ? &po : nullptr, lb, gsd ? &go : nullptr, avg_count));
 }

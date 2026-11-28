@@ -24,7 +24,8 @@ testPairwiseEffects(
   robust = c("none", "huber", "winsor"),
   na.mode = c("drop", "impute_weak"),
   robust.k = 1.345,
-  cell.number.adjust = TRUE
+  cell.number.adjust = TRUE,
+  residual.scale = NULL
 )
 }
 \arguments{
@@ -37,8 +38,7 @@ testPairwiseEffects(
 \item{dispersion.formula, dist, bias.correct, influence, min.samp.per.level}{passed to \code{\link[=pairwiseEffectsFromDesign]{pairwiseEffectsFromDesign()}}}
 
 \item{permutation}{\code{"auto"}, \code{"block"} or \code{"freedman-lane"} (see \code{\link[=permutationPlan]{permutationPlan()}}). Under \code{"freedman-lane"} (exchange of residuals) the shift F of
-every relabeled data set is put on the scale of the observed one (\code{options(cacoa.residual.scale = "average")} restores the single
-average factor)}
+every relabeled data set is put on the scale of the observed one (\code{residual.scale = "average"} restores the single average factor)}
 
 \item{n.permutations}{number of permutations}
 
@@ -59,6 +59,9 @@ average factor)}
 \item{cell.number.adjust}{per-sample 1 / n.cells term in the dispersion design, \code{var} at equal cell numbers (default TRUE; needs the
 \code{n.cells} attribute of the distance matrices)
 (\code{"drop"}, \code{"impute_weak"}) and robust tuning constant; recorded in \code{call.info}}
+
+\item{residual.scale}{scale of the relabeled shift F under the exchange of residuals: \code{NULL} (default) is \code{"independent"}, or \code{"average"}
+when the residuals leave the levels of a fitted factor; also \code{"relabeling"}}
 }
 \value{
 list: \code{results} (data.frame, one row per cell type), \code{global} (max-statistic p per effect),

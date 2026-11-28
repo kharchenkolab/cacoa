@@ -4,7 +4,7 @@
 \alias{pooledScanStep}
 \title{Pooled permutation p-values of one scale}
 \usage{
-pooledScanStep(s.obs, sp, tail = abs, n.cores = 1)
+pooledScanStep(s.obs, sp, tail = abs, n.cores = 1, compiled = TRUE)
 }
 \arguments{
 \item{s.obs}{observed per-cell statistics}
@@ -13,7 +13,9 @@ pooledScanStep(s.obs, sp, tail = abs, n.cores = 1)
 
 \item{tail}{function mapping the statistic to its extreme tail (\code{abs} for two-sided, \code{identity} for greater)}
 
-\item{n.cores}{threads of the compiled path (option \code{cacoa.cpp.pooled}, default TRUE; the R path gives the same result)}
+\item{n.cores}{threads of the compiled path}
+
+\item{compiled}{\code{TRUE} (default): the compiled path; \code{FALSE}: the R path, which gives the same result}
 }
 \value{
 list with \code{p} (per cell), \code{pp} (relabelings x cells) and \code{q}

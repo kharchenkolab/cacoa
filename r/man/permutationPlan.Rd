@@ -12,7 +12,7 @@ permutationPlan(
   block.vars = NULL,
   n.permutations = 999,
   max.enumerate = 20000,
-  residuals.within = getOption("cacoa.residuals.within", TRUE),
+  residuals.within = TRUE,
   whole.levels = TRUE
 )
 }
@@ -43,8 +43,7 @@ enumerated exhaustively}
 
 \item{residuals.within}{\code{TRUE} (default): under \code{"freedman-lane"} the residuals are exchanged within the levels of the discrete
 covariates of the model and of \code{block.vars}. \code{FALSE}: within the levels of \code{block.vars} only, i.e. among all samples when there
-are none (the behavior before 2026-11; of use when the levels are so small that too few relabelings exist). The default can be
-set for a session with \code{options(cacoa.residuals.within = FALSE)}}
+are none (the behavior before 2026-11; of use when the levels are so small that too few relabelings exist)}
 
 \item{whole.levels}{\code{TRUE} (default): under \code{"block"} with one grouping variable, its levels that hold one value of the tested
 variable (a condition per donor, several samples per donor) are exchanged as wholes among the levels with the same make-up

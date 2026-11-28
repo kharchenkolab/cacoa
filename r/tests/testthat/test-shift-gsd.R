@@ -55,10 +55,10 @@ refGsd <- function(r, X, cvec, P, fl, strata, mode = "moderated", gamma = 0, d0 
   f[!adm] <- NA; f
 }
 checkAgainstReference <- function(ty, model, scheme = "auto", n.units = 12, B = 29, ...) {
-  a <- list(...); cao <- ty$cao; fl.scale <- a$fl.scale %||% "independent"; sym <- a$sym %||% TRUE; op <- options(cacoa.residual.scale = fl.scale, cacoa.gsd.symmetric = sym); on.exit(options(op))
+  a <- list(...); cao <- ty$cao; fl.scale <- a$fl.scale %||% "independent"; sym <- a$sym %||% TRUE
   run <- function() clusterFreeExpressionShifts(ty$cm, cao$sample.per.cell, ty$units[seq_len(n.units)], model, model$meta, lib = ty$lib, noise.curves = ty$cv,
                                                 n.permutations = B, seed = 7, permutation = scheme, adjust = FALSE, smooth = FALSE, post = "none", return.perm = TRUE,
-                                                gsd.variance = a$variance %||% "moderated", gsd.gamma = a$gamma %||% 0, robust = if ((a$winsor.k %||% 0) > 0) "winsor" else "none", winsor.k = a$winsor.k %||% 3)
+                                                gsd.variance = a$variance %||% "moderated", gsd.gamma = a$gamma %||% 0, robust = if ((a$winsor.k %||% 0) > 0) "winsor" else "none", winsor.k = a$winsor.k %||% 3, residual.scale = fl.scale, gsd.symmetric = sym)
   k <- run()
   samples <- levels(droplevels(factor(cao$sample.per.cell))); n <- length(samples); des <- model; des$F <- model$F[samples, , drop = FALSE]
   gplan <- permutationPlan(des, model$meta[samples, , drop = FALSE], samples, scheme = scheme, block.vars = model$block.vars, n.permutations = B, max.enumerate = 0)
@@ -132,9 +132,8 @@ test_that("gsd under residual exchange: the scale of the relabeled statistics (i
   expect_true(permutationPlan(des, meta, smp, scheme = "freedman-lane", residuals.within = FALSE)$crosses.levels)
   expect_true(permutationPlan(m.adj, meta, smp, scheme = "freedman-lane", residuals.within = FALSE)$crosses.levels)    # group is fitted, age tested
   expect_false(permutationPlan(buildCacoaModel(meta, formula = ~ group + age, test = "group"), meta, smp, scheme = "freedman-lane", residuals.within = FALSE)$crosses.levels)   # no fitted factor
-  op <- options(cacoa.residual.scale = "other"); on.exit(options(op))
-  expect_error(gsdResidualScale(TRUE), "cacoa.residual.scale")
-  expect_error(clusterFreeExpressionShifts(ty$cm, ty$cao$sample.per.cell, ty$units[1:3], m.adj, meta, lib = ty$lib, noise.curves = ty$cv, n.permutations = 9), "cacoa.residual.scale")
+  expect_error(gsdResidualScale(TRUE, "other"), "residual.scale")
+  expect_error(clusterFreeExpressionShifts(ty$cm, ty$cao$sample.per.cell, ty$units[1:3], m.adj, meta, lib = ty$lib, noise.curves = ty$cv, n.permutations = 9, residual.scale = "other"), "residual.scale")
 })
 
 test_that("tested centres: each cell's statistic is the mean over the tested neighbourhoods containing it", {

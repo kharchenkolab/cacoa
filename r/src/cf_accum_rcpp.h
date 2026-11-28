@@ -1,5 +1,5 @@
-// Transitional (phase 1): the Rcpp side of the accumulator, used by the entry points that still live in the core files
-// (cluster_free_shift_kernel.cpp, lm_fit.cpp). Moves into r/src/bindings.cpp when those are converted.
+// The Rcpp side of the pooled accumulator: its plain result as an R list, and R neighbour lists as 0-based vectors.
+
 #ifndef CACOA_CF_ACCUM_RCPP_H
 #define CACOA_CF_ACCUM_RCPP_H
 

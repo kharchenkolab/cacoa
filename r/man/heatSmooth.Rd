@@ -13,7 +13,8 @@ heatSmooth(
   m = 50,
   n.cores = 1,
   step.max = 120,
-  symmetric = NULL
+  symmetric = NULL,
+  compiled = TRUE
 )
 }
 \arguments{
@@ -34,6 +35,8 @@ heatSmooth(
 \item{step.max}{largest strength applied in one step (default 120)}
 
 \item{symmetric}{whether the Laplacian is symmetric (default: from the graph, or checked)}
+
+\item{compiled}{\code{TRUE} (default): the compiled recurrence on threads; \code{FALSE}: the R recurrence, which gives the same result}
 }
 \value{
 smoothed matrix (rows in the order of the Laplacian)

@@ -4,7 +4,7 @@
 \alias{pooledMinPFDR}
 \title{Pooled permutation FDR of a per-cell statistic against its values under relabeling}
 \usage{
-pooledMinPFDR(m.obs, m.perm, B, n.cores = 1)
+pooledMinPFDR(m.obs, m.perm, B, n.cores = 1, compiled = TRUE)
 }
 \arguments{
 \item{m.obs}{observed per-cell values}
@@ -13,7 +13,9 @@ pooledMinPFDR(m.obs, m.perm, B, n.cores = 1)
 
 \item{B}{number of relabelings}
 
-\item{n.cores}{threads of the compiled path (option \code{cacoa.cpp.pooled}, default TRUE; the R path gives the same result)}
+\item{n.cores}{threads of the compiled path}
+
+\item{compiled}{\code{TRUE} (default): the compiled path; \code{FALSE}: the R path, which gives the same result}
 }
 \value{
 list with \code{q} and \code{p} (the pooled permutation p of the value)

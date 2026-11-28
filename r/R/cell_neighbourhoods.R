@@ -93,8 +93,9 @@ graphNeighbourLists0 <- function(graph, cells) {
 #' @param step.max largest strength applied in one step (default 120)
 #' @param symmetric whether the Laplacian is symmetric (default: from the graph, or checked)
 #' @return smoothed matrix (rows in the order of the Laplacian)
+#' @param compiled `TRUE` (default): the compiled recurrence on threads; `FALSE`: the R recurrence, which gives the same result
 #' @keywords internal
-heatSmooth <- function(signal, beta, graph = NULL, lap = NULL, l.max = NULL, m = 50, n.cores = 1, step.max = 120, symmetric = NULL) {
+heatSmooth <- function(signal, beta, graph = NULL, lap = NULL, l.max = NULL, m = 50, n.cores = 1, step.max = 120, symmetric = NULL, compiled = TRUE) {
   if (is.null(lap)) { gl <- cachedLaplacian(graph); lap <- gl$lap; if (is.null(l.max)) l.max <- gl$l.max; if (is.null(symmetric)) symmetric <- gl$symmetric }
   if (is.null(l.max)) { checkPackageInstalled("irlba", cran = TRUE); l.max <- irlba::partial_eigen(lap, n = 1)$values }
   vec <- is.null(dim(signal)); X <- if (vec) matrix(signal, ncol = 1, dimnames = list(names(signal), NULL)) else as.matrix(signal)
@@ -102,7 +103,7 @@ heatSmooth <- function(signal, beta, graph = NULL, lap = NULL, l.max = NULL, m =
   n.steps <- max(1L, as.integer(ceiling(beta / step.max))); b1 <- beta / n.steps
   co <- chebyshevCoefficients(function(x) exp(-b1 * x / l.max), l.max, m)
   # compiled path: the recurrence in C++ on threads (rows of the symmetric Laplacian split over n.cores), no forked copies
-  if (isTRUE(getOption("cacoa.cpp.smooth", TRUE)) && (if (!is.null(symmetric)) symmetric else if (!is.null(graph)) !igraph::is_directed(graph) else Matrix::isSymmetric(lap))) {
+  if (isTRUE(compiled) && (if (!is.null(symmetric)) symmetric else if (!is.null(graph)) !igraph::is_directed(graph) else Matrix::isSymmetric(lap))) {
     lapc <- methods::as(methods::as(methods::as(lap, "CsparseMatrix"), "generalMatrix"), "dMatrix")
     storage.mode(X) <- "double"
     Y <- chebyshev_smooth_cpp(lapc, X, l.max, as.numeric(co), n.steps, as.integer(max(1L, n.cores)))

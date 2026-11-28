@@ -159,8 +159,7 @@ wholeUnitCells <- function(design, meta, samples, info, block.vars, strata) {
 #' @param block.vars additional metadata columns defining strata
 #' @param residuals.within `TRUE` (default): under `"freedman-lane"` the residuals are exchanged within the levels of the discrete
 #'   covariates of the model and of `block.vars`. `FALSE`: within the levels of `block.vars` only, i.e. among all samples when there
-#'   are none (the behavior before 2026-11; of use when the levels are so small that too few relabelings exist). The default can be
-#'   set for a session with `options(cacoa.residuals.within = FALSE)`
+#'   are none (the behavior before 2026-11; of use when the levels are so small that too few relabelings exist)
 #' @param whole.levels `TRUE` (default): under `"block"` with one grouping variable, its levels that hold one value of the tested
 #'   variable (a condition per donor, several samples per donor) are exchanged as wholes among the levels with the same make-up
 #'   (the same number of samples in every cell of the other discrete covariates): the label, with every covariate, moves with the
@@ -178,7 +177,7 @@ wholeUnitCells <- function(design, meta, samples, info, block.vars, strata) {
 permutationPlan <- function(design, meta, samples = rownames(design$F),
                             scheme = c("auto", "block", "freedman-lane"),
                             block.vars = NULL, n.permutations = 999, max.enumerate = 20000,
-                            residuals.within = getOption("cacoa.residuals.within", TRUE), whole.levels = TRUE) {
+                            residuals.within = TRUE, whole.levels = TRUE) {
   scheme <- match.arg(scheme)
   info <- contrastSampleInfo(design, meta, samples)
   dv <- designVariables(design, meta[samples, , drop = FALSE])
@@ -438,12 +437,12 @@ flGowerPermute <- function(parts, p) parts$K1 + parts$K2[, p] + parts$K3[p, ] + 
 #   "independent" (default): the same, and the residuals of the relabeled fit are made independent of the relabeled contrast estimate
 #                  (the two are correlated, which makes the relabeled statistics smaller and lighter-tailed than the observed ones);
 #   "observed":    gsd only: as "relabeling", scaled to the observed arrangement (the distance model takes "relabeling").
-# options(cacoa.residual.scale = ...) sets it for a session. When the residuals leave the levels of a fitted factor (the former exchange
-# among all samples, options(cacoa.residuals.within = FALSE)) the default is "average": the exact scales are not valid there (gsd: 9-18 % of
+# The argument residual.scale sets it. When the residuals leave the levels of a fitted factor (the former exchange
+# among all samples, residuals.within = FALSE) the default is "average": the exact scales are not valid there (gsd: 9-18 % of
 # tests at p <= 0.05 without an effect, paired data).
-residualScale <- function(crosses.levels = FALSE) {
-  v <- getOption("cacoa.residual.scale", if (isTRUE(crosses.levels)) "average" else "independent")
-  if (length(v) != 1 || !(v %in% c("average", "relabeling", "observed", "independent"))) stop("option cacoa.residual.scale must be 'independent', 'relabeling', 'observed' or 'average'")
+residualScale <- function(crosses.levels = FALSE, residual.scale = NULL) {
+  v <- residual.scale %||% (if (isTRUE(crosses.levels)) "average" else "independent")
+  if (length(v) != 1 || !(v %in% c("average", "relabeling", "observed", "independent"))) stop("residual.scale must be 'independent', 'relabeling', 'observed' or 'average'")
   v
 }
 
@@ -492,7 +491,7 @@ dispersionRandomizable <- function(X, cvec, plan) {
 
 # Permutation statistics for one cell type. `P` is the matrix of permutations of this cell type's samples
 # (columns), already induced. Returns observed and permuted (F, shift, var, total).
-permutationStatsForCellType <- function(eff, plan, P, bias.correct = TRUE) {
+permutationStatsForCellType <- function(eff, plan, P, bias.correct = TRUE, residual.scale = NULL) {
   G <- eff$G; X <- eff$X; Z <- eff$Z; cvec <- eff$contrast; z.end <- eff$z.end
   need.var <- all(is.finite(unlist(z.end)))
   pre <- inferencePrecompute(G, X, Z, cvec)
@@ -516,7 +515,7 @@ permutationStatsForCellType <- function(eff, plan, P, bias.correct = TRUE) {
     Xr <- X %*% contrastNullBasis(cvec); parts <- flGowerParts(G, Xr, flKappa(pre$a, Xr, P))
     perm[, ] <- permuted_contrast_stats_fl(parts$K1, parts$K2, parts$K3, parts$K4, X, Z, pre$A, pre$H, pre$a, cvec, pre$cXc, pre$q, znum, zden, P, bias.correct, need.var)
     # the shift F on the scale of the observed one for every relabeling (the kernel's F is right on average only; see flShiftF())
-    sc <- residualScale(plan$crosses.levels); if (sc != "average") perm[, "F"] <- flShiftF(G, X, cvec, Xr, P, if (sc == "independent") "independent" else "relabeling")
+    sc <- residualScale(plan$crosses.levels, residual.scale); if (sc != "average") perm[, "F"] <- flShiftF(G, X, cvec, Xr, P, if (sc == "independent") "independent" else "relabeling")
   }
   list(obs = obs, perm = perm)
 }
@@ -557,8 +556,9 @@ permutationPValue <- function(obs, perm, alternative = c("greater", "two.sided")
 #' @param meta sample metadata (rows named by sample)
 #' @param dispersion.formula,dist,bias.correct,influence,min.samp.per.level passed to [pairwiseEffectsFromDesign()]
 #' @param permutation `"auto"`, `"block"` or `"freedman-lane"` (see [permutationPlan()]). Under `"freedman-lane"` (exchange of residuals) the shift F of
-#'   every relabeled data set is put on the scale of the observed one (`options(cacoa.residual.scale = "average")` restores the single
-#'   average factor)
+#'   every relabeled data set is put on the scale of the observed one (`residual.scale = "average"` restores the single average factor)
+#' @param residual.scale scale of the relabeled shift F under the exchange of residuals: `NULL` (default) is `"independent"`, or `"average"`
+#'   when the residuals leave the levels of a fitted factor; also `"relabeling"`
 #' @param n.permutations number of permutations
 #' @param block.vars metadata columns defining additional permutation strata
 #' @param seed integer seed (default: drawn from R's RNG, so `set.seed()` applies)
@@ -578,7 +578,8 @@ testPairwiseEffects <- function(D.list, design, meta, dispersion.formula = NULL,
                                 permutation = c("auto", "block", "freedman-lane"), n.permutations = 999,
                                 block.vars = NULL, bias.correct = TRUE, influence = FALSE, min.samp.per.level = 3,
                                 seed = NULL, alpha = 0.05, n.cores = 1, return.perm.stats = FALSE, verbose = FALSE,
-                                robust = c("none", "huber", "winsor"), na.mode = c("drop", "impute_weak"), robust.k = 1.345, cell.number.adjust = TRUE) {
+                                robust = c("none", "huber", "winsor"), na.mode = c("drop", "impute_weak"), robust.k = 1.345, cell.number.adjust = TRUE,
+                                residual.scale = NULL) {
   dist <- match.arg(dist); permutation <- match.arg(permutation); robust <- match.arg(robust); na.mode <- match.arg(na.mode)
   block.vars <- block.vars %||% design$block.vars   # the model's permutation strata unless overridden
   if (is.null(names(D.list))) names(D.list) <- paste0("CT", seq_along(D.list))
@@ -608,9 +609,9 @@ testPairwiseEffects <- function(D.list, design, meta, dispersion.formula = NULL,
     sub <- match(eff$samples, all.samples)
     P.ind <- apply(P.global, 2, inducePermutation, sub = sub, sub.plan = plan, plan = gplan)
     if (!is.matrix(P.ind)) P.ind <- matrix(P.ind, ncol = ncol(P.global))          # a single permutation        # coupled permutations
-    st.c <- permutationStatsForCellType(eff, plan, P.ind, bias.correct)
+    st.c <- permutationStatsForCellType(eff, plan, P.ind, bias.correct, residual.scale)
     # p-values: exhaustive enumeration when small, otherwise the coupled draws
-    st.p <- if (plan$exhaustive) permutationStatsForCellType(eff, plan, drawPermutations(plan), bias.correct) else st.c
+    st.p <- if (plan$exhaustive) permutationStatsForCellType(eff, plan, drawPermutations(plan), bias.correct, residual.scale) else st.c
     # relabelings for the noise band: the half least associated with the tested contrast (|cor| of the permuted and the original
     # per-sample contrast weights), so that relabelings close to the true labels (or to their mirror) do not carry the effect into it
     Pp <- if (plan$exhaustive) drawPermutations(plan) else P.ind

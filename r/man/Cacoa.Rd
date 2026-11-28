@@ -9,7 +9,7 @@ The class encompasses etc etc
 \examples{
 
 ## ------------------------------------------------
-## Method `Cacoa$new`
+## Method `Cacoa$new()`
 ## ------------------------------------------------
 
 # Is it highly recommended that sample.metadata and cell.groups are assigned in the initialization call.
@@ -28,7 +28,7 @@ cao <- Cacoa$new(data.object = con, sample.metadata = sample.metadata, sample.id
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$setOptions`
+## Method `Cacoa$setOptions()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -36,7 +36,7 @@ cao$setOptions(n.permutations = 1999, seed = 7, n.cores = 8)
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$setModel`
+## Method `Cacoa$setModel()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -45,7 +45,7 @@ cao$setModel(test = "condition: disease vs control", block.vars = "batch")
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$checkDesign`
+## Method `Cacoa$checkDesign()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -54,7 +54,7 @@ cao$plotDesign("associations")
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$screenCovariates`
+## Method `Cacoa$screenCovariates()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -62,7 +62,7 @@ cao$screenCovariates(); cao$plotCovariateScreen(); cao$plotCovariateSummary()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$screenResiduals`
+## Method `Cacoa$screenResiduals()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -71,7 +71,7 @@ cao$plotCovariateScreen(name = "cell.density.residual.screen")
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$estimateExpressionShiftMagnitudes`
+## Method `Cacoa$estimateExpressionShiftMagnitudes()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -81,7 +81,7 @@ cao$plotExpressionShiftMagnitudes()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$estimatePerCellTypeDE`
+## Method `Cacoa$estimatePerCellTypeDE()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -89,7 +89,7 @@ cao$estimatePerCellTypeDE() # Deprecated
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$estimateDEPerCellType`
+## Method `Cacoa$estimateDEPerCellType()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -97,7 +97,7 @@ cao$estimateDEPerCellType()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$estimateDEStabilityPerCellType`
+## Method `Cacoa$estimateDEStabilityPerCellType()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -106,7 +106,7 @@ cao$estimateDEStabilityPerCellType()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$estimateDEStabilityPerGene`
+## Method `Cacoa$estimateDEStabilityPerGene()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -115,7 +115,7 @@ cao$estimateDEStabilityPerGene()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotDEStabilityPerCellType`
+## Method `Cacoa$plotDEStabilityPerCellType()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -125,7 +125,7 @@ cao$plotDEStabilityPerCellType)
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotDEStabilityPerGene`
+## Method `Cacoa$plotDEStabilityPerGene()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -135,7 +135,7 @@ cao$plotDEStabilityPerGene()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotNumberOfDEGenes`
+## Method `Cacoa$plotNumberOfDEGenes()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -144,7 +144,7 @@ cao$plotNumberOfDEGenes()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotVolcano`
+## Method `Cacoa$plotVolcano()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -153,7 +153,7 @@ cao$plotVolcano()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$saveDeAsJson`
+## Method `Cacoa$saveDeAsJson()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -162,7 +162,7 @@ cao$saveDeAsJson()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotEmbedding`
+## Method `Cacoa$plotEmbedding()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -170,7 +170,7 @@ cao$plotEmbedding()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$estimateOntology`
+## Method `Cacoa$estimateOntology()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -180,7 +180,7 @@ cao$estimateOntology(type = "GSEA", org.db = org.Hs.eg.db)
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$estimateOntologyFamilies`
+## Method `Cacoa$estimateOntologyFamilies()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -190,7 +190,7 @@ cao$estimateOntologyFamilies(name = "GSEA")
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$getFamiliesPerGO`
+## Method `Cacoa$getFamiliesPerGO()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -201,7 +201,7 @@ cao$getFamiliesPerGO(name = "GSEA", go.term = "antigen presentation") # Either g
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotNumOntologyTermsPerType`
+## Method `Cacoa$plotNumOntologyTermsPerType()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -211,7 +211,7 @@ cao$plotNumOntologyTermsPerType()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotOntology`
+## Method `Cacoa$plotOntology()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -221,7 +221,7 @@ cao$plotOntology(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell t
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotOntologyHeatmap`
+## Method `Cacoa$plotOntologyHeatmap()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -234,7 +234,7 @@ cao$plotOntologyHeatmap(name = "GSEA", only.family.children = TRUE)
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotOntologyHeatmapCollapsed`
+## Method `Cacoa$plotOntologyHeatmapCollapsed()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -247,7 +247,7 @@ cao$plotOntologyHeatmapCollapsed(name = "GSEA", only.family.children = TRUE)
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotOntologySimilarities`
+## Method `Cacoa$plotOntologySimilarities()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -257,7 +257,7 @@ cao$plotOntologySimilarities()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotOntologyFamily`
+## Method `Cacoa$plotOntologyFamily()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -268,7 +268,7 @@ cao$plotOntologyFamily(name = "GSEA", cell.type = "Neurons") # "cell.type" is a 
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$saveOntologyAsTable`
+## Method `Cacoa$saveOntologyAsTable()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -278,7 +278,7 @@ cao$saveOntologyAsTable(name = "GSEA", file = "Ontologies.tsv")
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$saveFamiliesAsTable`
+## Method `Cacoa$saveFamiliesAsTable()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -289,7 +289,7 @@ cao$saveFamiliesAsTable(name = "GSEA", file = "Families.tsv")
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotCellGroupAbundanceVariation`
+## Method `Cacoa$plotCellGroupAbundanceVariation()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -297,7 +297,7 @@ cao$plotCellGroupAbundanceVariation()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotCodaSpace`
+## Method `Cacoa$plotCodaSpace()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -306,7 +306,7 @@ cao$plotCodaSpace()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotContrastTree`
+## Method `Cacoa$plotContrastTree()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -315,7 +315,7 @@ cao$plotContrastTree()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotCompositionSimilarity`
+## Method `Cacoa$plotCompositionSimilarity()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -324,7 +324,7 @@ cao$plotCompositionSimilarity()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$estimateCellLoadings`
+## Method `Cacoa$estimateCellLoadings()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -332,7 +332,7 @@ cao$estimateCellLoadings()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotCellLoadings`
+## Method `Cacoa$plotCellLoadings()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -342,7 +342,7 @@ cao$plotCellLoadings(center = "both")
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$checkNeighbourhoods`
+## Method `Cacoa$checkNeighbourhoods()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -350,7 +350,7 @@ cao$checkNeighbourhoods()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$estimateCellDensity`
+## Method `Cacoa$estimateCellDensity()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -358,7 +358,7 @@ cao$estimateCellDensity()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotCellDensity`
+## Method `Cacoa$plotCellDensity()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -367,7 +367,7 @@ cao$plotCellDensity()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotCellDensityVariation`
+## Method `Cacoa$plotCellDensityVariation()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -376,7 +376,7 @@ cao$plotCellDensityVariation()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$estimateDiffCellDensity`
+## Method `Cacoa$estimateDiffCellDensity()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -385,7 +385,7 @@ cao$estimateDiffCellDensity()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotDiffCellDensity`
+## Method `Cacoa$plotDiffCellDensity()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -395,7 +395,7 @@ cao$plotDiffCellDensity()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$getSampleDistanceMatrix`
+## Method `Cacoa$getSampleDistanceMatrix()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -403,7 +403,7 @@ cao$getSampleDistanceMatrix(space = "composition")
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotSampleDistances`
+## Method `Cacoa$plotSampleDistances()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -412,7 +412,7 @@ cao$plotSampleDistances(space = "composition", color.by = "condition")
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$estimateClusterFreeDE`
+## Method `Cacoa$estimateClusterFreeDE()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -420,7 +420,7 @@ cao$estimateClusterFreeDE()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$getMostChangedGenes`
+## Method `Cacoa$getMostChangedGenes()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -429,7 +429,7 @@ cao$getMostChangedGenes(n = 10) # n can be any number of genes to extract
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$estimateClusterFreeSummary`
+## Method `Cacoa$estimateClusterFreeSummary()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -438,7 +438,7 @@ cao$estimateClusterFreeExpressionShifts(); cao$estimateClusterFreeSummary("clust
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$smoothClusterFreeZScores`
+## Method `Cacoa$smoothClusterFreeZScores()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -447,7 +447,7 @@ cao$smoothClusterFreeZScores()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$estimateGenePrograms`
+## Method `Cacoa$estimateGenePrograms()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -456,7 +456,7 @@ cao$estimateGenePrograms()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotGeneProgramScores`
+## Method `Cacoa$plotGeneProgramScores()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -466,7 +466,7 @@ cao$plotGeneProgramScores()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotGeneProgramGenes`
+## Method `Cacoa$plotGeneProgramGenes()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -476,7 +476,7 @@ cao$plotGeneProgramGenes(program.id = 1) # program.id is any gene program ID in 
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotClusterFreeExpressionShifts`
+## Method `Cacoa$plotClusterFreeExpressionShifts()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -486,7 +486,7 @@ cao$plotClusterFreeExpressionShifts()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotMostChangedGenes`
+## Method `Cacoa$plotMostChangedGenes()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -495,7 +495,7 @@ cao$plotMostChangedGenes(n.top.genes = 10) # n.top.genes is any number of genes 
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotGeneExpressionComparison`
+## Method `Cacoa$plotGeneExpressionComparison()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -504,7 +504,7 @@ cao$plotGeneExpressionComparison()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$getConditionPerCell`
+## Method `Cacoa$getConditionPerCell()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -512,7 +512,7 @@ cao$getConditionPerCell()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$getJointCountMatrix`
+## Method `Cacoa$getJointCountMatrix()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -520,7 +520,7 @@ cao$getJointCountMatrix()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$getGOEnvironment`
+## Method `Cacoa$getGOEnvironment()`
 ## ------------------------------------------------
 
 \dontrun{
@@ -528,157 +528,158 @@ cao$getGOEnvironment(org.db = org.Hs.eg.db::org.Hs.eg.db)
 }
 }
 \section{Public fields}{
-\if{html}{\out{<div class="r6-fields">}}
-\describe{
-\item{\code{n.cores}}{Number of cores (default=1)}
+  \if{html}{\out{<div class="r6-fields">}}
+  \describe{
+    \item{\code{n.cores}}{Number of cores (default=1)}
 
-\item{\code{verbose}}{boolean Whether to provide verbose output with diagnostic messages (default=FALSE)}
+    \item{\code{verbose}}{boolean Whether to provide verbose output with diagnostic messages (default=FALSE)}
 
-\item{\code{test.results}}{list Results of the estimations, ready to use (default=list())}
+    \item{\code{test.results}}{list Results of the estimations, ready to use (default=list())}
 
-\item{\code{cache}}{list Intermediate results of the estimations, which can be used during some other computations (default=list())}
+    \item{\code{cache}}{list Intermediate results of the estimations, which can be used during some other computations (default=list())}
 
-\item{\code{data.object}}{list The main object storing data (Conos or Seurat) (default=list())}
+    \item{\code{data.object}}{list The main object storing data (Conos or Seurat) (default=list())}
 
-\item{\code{sample.meta}}{Data frame with annotation of covariates per sample (default=NULL)}
+    \item{\code{sample.meta}}{Data frame with annotation of covariates per sample (default=NULL)}
 
-\item{\code{full.meta}}{Full sample metadata (default=NULL)}
+    \item{\code{full.meta}}{Full sample metadata (default=NULL)}
 
-\item{\code{excluded.samples}}{samples left out of all analyses by \code{excludeSamples()} (default=NULL: none)}
+    \item{\code{excluded.samples}}{samples left out of all analyses by \code{excludeSamples()} (default=NULL: none)}
 
-\item{\code{cell.groups}}{Named factor with cell names with cluster per cell (default=NULL)}
+    \item{\code{cell.groups}}{Named factor with cell names with cluster per cell (default=NULL)}
 
-\item{\code{embedding}}{2D embedding to visualize the cells in (default=NULL)}
+    \item{\code{embedding}}{2D embedding to visualize the cells in (default=NULL)}
 
-\item{\code{sample.per.cell}}{Named factor with cell names (default=NULL)}
+    \item{\code{sample.per.cell}}{Named factor with cell names (default=NULL)}
 
-\item{\code{model.matrices}}{Design model matrices for the analysis (default=NULL)}
+    \item{\code{model.matrices}}{Design model matrices for the analysis (default=NULL)}
 
-\item{\code{ref.level}}{Reference level for sample.group vector (default=NULL)}
+    \item{\code{ref.level}}{Reference level for sample.group vector (default=NULL)}
 
-\item{\code{target.level}}{Target/disease level for sample.group vector}
+    \item{\code{target.level}}{Target/disease level for sample.group vector}
 
-\item{\code{sample.ids}}{Character vector of sample identifiers (row names of \code{sample.meta})}
+    \item{\code{sample.ids}}{Character vector of sample identifiers (row names of \code{sample.meta})}
 
-\item{\code{block.vars}}{Character of column name containing variable name to restrict permutations to}
+    \item{\code{block.vars}}{Character of column name containing variable name to restrict permutations to}
 
-\item{\code{numeric.ref}}{Reference points for numeric covariates in contrasts: "auto" or a named list}
+    \item{\code{numeric.ref}}{Reference points for numeric covariates in contrasts: "auto" or a named list}
 
-\item{\code{perm.method}}{Legacy field (unused): permutation method of the previous implementation}
+    \item{\code{perm.method}}{Legacy field (unused): permutation method of the previous implementation}
 
-\item{\code{model}}{The stored model (class \code{cacoaModel}, see \code{setModel()}): formula, tests, designs, issues (default=NULL)}
+    \item{\code{model}}{The stored model (class \code{cacoaModel}, see \code{setModel()}): formula, tests, designs, issues (default=NULL)}
 
-\item{\code{options}}{Analysis options shared by all methods (see \code{setOptions()})}
+    \item{\code{options}}{Analysis options shared by all methods (see \code{setOptions()})}
 
-\item{\code{sample.groups}}{Named factor of the primary test's groups per sample (reference, target); derived from the model}
+    \item{\code{sample.groups}}{Named factor of the primary test's groups per sample (reference, target); derived from the model}
 
-\item{\code{sample.groups.palette}}{Color palette for the sample.groups (default=NULL)}
+    \item{\code{sample.groups.palette}}{Color palette for the sample.groups (default=NULL)}
 
-\item{\code{cell.groups.palette}}{Color palette for the cell.groups (default=NULL)}
+    \item{\code{cell.groups.palette}}{Color palette for the cell.groups (default=NULL)}
 
-\item{\code{plot.theme}}{ggplot2 theme for all plots (default=NULL)}
+    \item{\code{plot.theme}}{ggplot2 theme for all plots (default=NULL)}
 
-\item{\code{plot.params}}{list with parameters, forwarded to all \code{plotEmbedding} calls (default=NULL)}
-}
-\if{html}{\out{</div>}}
+    \item{\code{plot.params}}{list with parameters, forwarded to all \code{plotEmbedding} calls (default=NULL)}
+  }
+  \if{html}{\out{</div>}}
 }
 \section{Methods}{
 \subsection{Public methods}{
-\itemize{
-\item \href{#method-Cacoa-new}{\code{Cacoa$new()}}
-\item \href{#method-Cacoa-setOptions}{\code{Cacoa$setOptions()}}
-\item \href{#method-Cacoa-getOptions}{\code{Cacoa$getOptions()}}
-\item \href{#method-Cacoa-setModel}{\code{Cacoa$setModel()}}
-\item \href{#method-Cacoa-getModel}{\code{Cacoa$getModel()}}
-\item \href{#method-Cacoa-checkDesign}{\code{Cacoa$checkDesign()}}
-\item \href{#method-Cacoa-plotDesign}{\code{Cacoa$plotDesign()}}
-\item \href{#method-Cacoa-describeMetadata}{\code{Cacoa$describeMetadata()}}
-\item \href{#method-Cacoa-excludeSamples}{\code{Cacoa$excludeSamples()}}
-\item \href{#method-Cacoa-getSampleGroups}{\code{Cacoa$getSampleGroups()}}
-\item \href{#method-Cacoa-checkSensitivity}{\code{Cacoa$checkSensitivity()}}
-\item \href{#method-Cacoa-plotSensitivity}{\code{Cacoa$plotSensitivity()}}
-\item \href{#method-Cacoa-screenCovariates}{\code{Cacoa$screenCovariates()}}
-\item \href{#method-Cacoa-screenResiduals}{\code{Cacoa$screenResiduals()}}
-\item \href{#method-Cacoa-plotCovariateScreen}{\code{Cacoa$plotCovariateScreen()}}
-\item \href{#method-Cacoa-plotCovariateSummary}{\code{Cacoa$plotCovariateSummary()}}
-\item \href{#method-Cacoa-plotVariancePartition}{\code{Cacoa$plotVariancePartition()}}
-\item \href{#method-Cacoa-plotShiftDetail}{\code{Cacoa$plotShiftDetail()}}
-\item \href{#method-Cacoa-estimateExpressionShiftMagnitudes}{\code{Cacoa$estimateExpressionShiftMagnitudes()}}
-\item \href{#method-Cacoa-plotExpressionShiftGenes}{\code{Cacoa$plotExpressionShiftGenes()}}
-\item \href{#method-Cacoa-plotExpressionShiftMagnitudes}{\code{Cacoa$plotExpressionShiftMagnitudes()}}
-\item \href{#method-Cacoa-plotSampleInfluence}{\code{Cacoa$plotSampleInfluence()}}
-\item \href{#method-Cacoa-plotFitDiagnostics}{\code{Cacoa$plotFitDiagnostics()}}
-\item \href{#method-Cacoa-plotExpressionShiftResiduals}{\code{Cacoa$plotExpressionShiftResiduals()}}
-\item \href{#method-Cacoa-estimatePerCellTypeDE}{\code{Cacoa$estimatePerCellTypeDE()}}
-\item \href{#method-Cacoa-estimateDEPerCellType}{\code{Cacoa$estimateDEPerCellType()}}
-\item \href{#method-Cacoa-estimateDEStabilityPerCellType}{\code{Cacoa$estimateDEStabilityPerCellType()}}
-\item \href{#method-Cacoa-estimateDEStabilityPerGene}{\code{Cacoa$estimateDEStabilityPerGene()}}
-\item \href{#method-Cacoa-plotDEStabilityPerCellType}{\code{Cacoa$plotDEStabilityPerCellType()}}
-\item \href{#method-Cacoa-plotDEStabilityPerGene}{\code{Cacoa$plotDEStabilityPerGene()}}
-\item \href{#method-Cacoa-plotNumberOfDEGenes}{\code{Cacoa$plotNumberOfDEGenes()}}
-\item \href{#method-Cacoa-plotVolcano}{\code{Cacoa$plotVolcano()}}
-\item \href{#method-Cacoa-saveDeAsJson}{\code{Cacoa$saveDeAsJson()}}
-\item \href{#method-Cacoa-plotEmbedding}{\code{Cacoa$plotEmbedding()}}
-\item \href{#method-Cacoa-estimateOntology}{\code{Cacoa$estimateOntology()}}
-\item \href{#method-Cacoa-estimateOntologyFamilies}{\code{Cacoa$estimateOntologyFamilies()}}
-\item \href{#method-Cacoa-getFamiliesPerGO}{\code{Cacoa$getFamiliesPerGO()}}
-\item \href{#method-Cacoa-plotNumOntologyTermsPerType}{\code{Cacoa$plotNumOntologyTermsPerType()}}
-\item \href{#method-Cacoa-plotOntology}{\code{Cacoa$plotOntology()}}
-\item \href{#method-Cacoa-plotOntologyHeatmap}{\code{Cacoa$plotOntologyHeatmap()}}
-\item \href{#method-Cacoa-plotOntologyHeatmapCollapsed}{\code{Cacoa$plotOntologyHeatmapCollapsed()}}
-\item \href{#method-Cacoa-plotOntologySimilarities}{\code{Cacoa$plotOntologySimilarities()}}
-\item \href{#method-Cacoa-plotOntologyFamily}{\code{Cacoa$plotOntologyFamily()}}
-\item \href{#method-Cacoa-saveOntologyAsTable}{\code{Cacoa$saveOntologyAsTable()}}
-\item \href{#method-Cacoa-saveFamiliesAsTable}{\code{Cacoa$saveFamiliesAsTable()}}
-\item \href{#method-Cacoa-plotCellGroupSizes}{\code{Cacoa$plotCellGroupSizes()}}
-\item \href{#method-Cacoa-plotCellGroupAbundanceVariation}{\code{Cacoa$plotCellGroupAbundanceVariation()}}
-\item \href{#method-Cacoa-plotCodaSpace}{\code{Cacoa$plotCodaSpace()}}
-\item \href{#method-Cacoa-plotContrastTree}{\code{Cacoa$plotContrastTree()}}
-\item \href{#method-Cacoa-plotCodaContrastTree}{\code{Cacoa$plotCodaContrastTree()}}
-\item \href{#method-Cacoa-plotCompositionSimilarity}{\code{Cacoa$plotCompositionSimilarity()}}
-\item \href{#method-Cacoa-estimateCellLoadings}{\code{Cacoa$estimateCellLoadings()}}
-\item \href{#method-Cacoa-plotCodaGlobal}{\code{Cacoa$plotCodaGlobal()}}
-\item \href{#method-Cacoa-plotCodaHeatmap}{\code{Cacoa$plotCodaHeatmap()}}
-\item \href{#method-Cacoa-plotCodaCellTypes}{\code{Cacoa$plotCodaCellTypes()}}
-\item \href{#method-Cacoa-plotCellLoadings}{\code{Cacoa$plotCellLoadings()}}
-\item \href{#method-Cacoa-plotCodaSamples}{\code{Cacoa$plotCodaSamples()}}
-\item \href{#method-Cacoa-checkNeighbourhoods}{\code{Cacoa$checkNeighbourhoods()}}
-\item \href{#method-Cacoa-estimateCellDensity}{\code{Cacoa$estimateCellDensity()}}
-\item \href{#method-Cacoa-plotCellDensity}{\code{Cacoa$plotCellDensity()}}
-\item \href{#method-Cacoa-plotCellDensityVariation}{\code{Cacoa$plotCellDensityVariation()}}
-\item \href{#method-Cacoa-estimateDiffCellDensity}{\code{Cacoa$estimateDiffCellDensity()}}
-\item \href{#method-Cacoa-plotDiffCellDensity}{\code{Cacoa$plotDiffCellDensity()}}
-\item \href{#method-Cacoa-plotDiffCellDensityResiduals}{\code{Cacoa$plotDiffCellDensityResiduals()}}
-\item \href{#method-Cacoa-plotExpressionDistance}{\code{Cacoa$plotExpressionDistance()}}
-\item \href{#method-Cacoa-getSampleDistanceMatrix}{\code{Cacoa$getSampleDistanceMatrix()}}
-\item \href{#method-Cacoa-plotSampleDistances}{\code{Cacoa$plotSampleDistances()}}
-\item \href{#method-Cacoa-estimateMetadataSeparation}{\code{Cacoa$estimateMetadataSeparation()}}
-\item \href{#method-Cacoa-plotMetadataSeparation}{\code{Cacoa$plotMetadataSeparation()}}
-\item \href{#method-Cacoa-estimateClusterFreeDE}{\code{Cacoa$estimateClusterFreeDE()}}
-\item \href{#method-Cacoa-getMostChangedGenes}{\code{Cacoa$getMostChangedGenes()}}
-\item \href{#method-Cacoa-estimateClusterFreeExpressionShifts}{\code{Cacoa$estimateClusterFreeExpressionShifts()}}
-\item \href{#method-Cacoa-estimateClusterFreeSummary}{\code{Cacoa$estimateClusterFreeSummary()}}
-\item \href{#method-Cacoa-plotClusterFreeSummary}{\code{Cacoa$plotClusterFreeSummary()}}
-\item \href{#method-Cacoa-smoothClusterFreeZScores}{\code{Cacoa$smoothClusterFreeZScores()}}
-\item \href{#method-Cacoa-estimateGenePrograms}{\code{Cacoa$estimateGenePrograms()}}
-\item \href{#method-Cacoa-plotGeneProgramScores}{\code{Cacoa$plotGeneProgramScores()}}
-\item \href{#method-Cacoa-plotGeneProgramGenes}{\code{Cacoa$plotGeneProgramGenes()}}
-\item \href{#method-Cacoa-plotClusterFreeExpressionShifts}{\code{Cacoa$plotClusterFreeExpressionShifts()}}
-\item \href{#method-Cacoa-plotMostChangedGenes}{\code{Cacoa$plotMostChangedGenes()}}
-\item \href{#method-Cacoa-plotGeneExpressionComparison}{\code{Cacoa$plotGeneExpressionComparison()}}
-\item \href{#method-Cacoa-getConditionPerCell}{\code{Cacoa$getConditionPerCell()}}
-\item \href{#method-Cacoa-getJointCountMatrix}{\code{Cacoa$getJointCountMatrix()}}
-\item \href{#method-Cacoa-getGOEnvironment}{\code{Cacoa$getGOEnvironment()}}
-\item \href{#method-Cacoa-clone}{\code{Cacoa$clone()}}
-}
+  \itemize{
+    \item \href{#method-Cacoa-initialize}{\code{Cacoa$new()}}
+    \item \href{#method-Cacoa-setOptions}{\code{Cacoa$setOptions()}}
+    \item \href{#method-Cacoa-getOptions}{\code{Cacoa$getOptions()}}
+    \item \href{#method-Cacoa-setModel}{\code{Cacoa$setModel()}}
+    \item \href{#method-Cacoa-getModel}{\code{Cacoa$getModel()}}
+    \item \href{#method-Cacoa-checkDesign}{\code{Cacoa$checkDesign()}}
+    \item \href{#method-Cacoa-plotDesign}{\code{Cacoa$plotDesign()}}
+    \item \href{#method-Cacoa-describeMetadata}{\code{Cacoa$describeMetadata()}}
+    \item \href{#method-Cacoa-excludeSamples}{\code{Cacoa$excludeSamples()}}
+    \item \href{#method-Cacoa-getSampleGroups}{\code{Cacoa$getSampleGroups()}}
+    \item \href{#method-Cacoa-checkSensitivity}{\code{Cacoa$checkSensitivity()}}
+    \item \href{#method-Cacoa-plotSensitivity}{\code{Cacoa$plotSensitivity()}}
+    \item \href{#method-Cacoa-screenCovariates}{\code{Cacoa$screenCovariates()}}
+    \item \href{#method-Cacoa-screenResiduals}{\code{Cacoa$screenResiduals()}}
+    \item \href{#method-Cacoa-plotCovariateScreen}{\code{Cacoa$plotCovariateScreen()}}
+    \item \href{#method-Cacoa-plotCovariateSummary}{\code{Cacoa$plotCovariateSummary()}}
+    \item \href{#method-Cacoa-plotVariancePartition}{\code{Cacoa$plotVariancePartition()}}
+    \item \href{#method-Cacoa-plotShiftDetail}{\code{Cacoa$plotShiftDetail()}}
+    \item \href{#method-Cacoa-estimateExpressionShiftMagnitudes}{\code{Cacoa$estimateExpressionShiftMagnitudes()}}
+    \item \href{#method-Cacoa-plotExpressionShiftGenes}{\code{Cacoa$plotExpressionShiftGenes()}}
+    \item \href{#method-Cacoa-plotExpressionShiftMagnitudes}{\code{Cacoa$plotExpressionShiftMagnitudes()}}
+    \item \href{#method-Cacoa-plotSampleInfluence}{\code{Cacoa$plotSampleInfluence()}}
+    \item \href{#method-Cacoa-plotFitDiagnostics}{\code{Cacoa$plotFitDiagnostics()}}
+    \item \href{#method-Cacoa-plotExpressionShiftResiduals}{\code{Cacoa$plotExpressionShiftResiduals()}}
+    \item \href{#method-Cacoa-estimatePerCellTypeDE}{\code{Cacoa$estimatePerCellTypeDE()}}
+    \item \href{#method-Cacoa-estimateDEPerCellType}{\code{Cacoa$estimateDEPerCellType()}}
+    \item \href{#method-Cacoa-estimateDEStabilityPerCellType}{\code{Cacoa$estimateDEStabilityPerCellType()}}
+    \item \href{#method-Cacoa-estimateDEStabilityPerGene}{\code{Cacoa$estimateDEStabilityPerGene()}}
+    \item \href{#method-Cacoa-plotDEStabilityPerCellType}{\code{Cacoa$plotDEStabilityPerCellType()}}
+    \item \href{#method-Cacoa-plotDEStabilityPerGene}{\code{Cacoa$plotDEStabilityPerGene()}}
+    \item \href{#method-Cacoa-plotNumberOfDEGenes}{\code{Cacoa$plotNumberOfDEGenes()}}
+    \item \href{#method-Cacoa-plotVolcano}{\code{Cacoa$plotVolcano()}}
+    \item \href{#method-Cacoa-saveDeAsJson}{\code{Cacoa$saveDeAsJson()}}
+    \item \href{#method-Cacoa-plotEmbedding}{\code{Cacoa$plotEmbedding()}}
+    \item \href{#method-Cacoa-estimateOntology}{\code{Cacoa$estimateOntology()}}
+    \item \href{#method-Cacoa-estimateOntologyFamilies}{\code{Cacoa$estimateOntologyFamilies()}}
+    \item \href{#method-Cacoa-getFamiliesPerGO}{\code{Cacoa$getFamiliesPerGO()}}
+    \item \href{#method-Cacoa-plotNumOntologyTermsPerType}{\code{Cacoa$plotNumOntologyTermsPerType()}}
+    \item \href{#method-Cacoa-plotOntology}{\code{Cacoa$plotOntology()}}
+    \item \href{#method-Cacoa-plotOntologyHeatmap}{\code{Cacoa$plotOntologyHeatmap()}}
+    \item \href{#method-Cacoa-plotOntologyHeatmapCollapsed}{\code{Cacoa$plotOntologyHeatmapCollapsed()}}
+    \item \href{#method-Cacoa-plotOntologySimilarities}{\code{Cacoa$plotOntologySimilarities()}}
+    \item \href{#method-Cacoa-plotOntologyFamily}{\code{Cacoa$plotOntologyFamily()}}
+    \item \href{#method-Cacoa-saveOntologyAsTable}{\code{Cacoa$saveOntologyAsTable()}}
+    \item \href{#method-Cacoa-saveFamiliesAsTable}{\code{Cacoa$saveFamiliesAsTable()}}
+    \item \href{#method-Cacoa-plotCellGroupSizes}{\code{Cacoa$plotCellGroupSizes()}}
+    \item \href{#method-Cacoa-plotCellGroupAbundanceVariation}{\code{Cacoa$plotCellGroupAbundanceVariation()}}
+    \item \href{#method-Cacoa-plotCodaSpace}{\code{Cacoa$plotCodaSpace()}}
+    \item \href{#method-Cacoa-plotContrastTree}{\code{Cacoa$plotContrastTree()}}
+    \item \href{#method-Cacoa-plotCodaContrastTree}{\code{Cacoa$plotCodaContrastTree()}}
+    \item \href{#method-Cacoa-plotCompositionSimilarity}{\code{Cacoa$plotCompositionSimilarity()}}
+    \item \href{#method-Cacoa-estimateCellLoadings}{\code{Cacoa$estimateCellLoadings()}}
+    \item \href{#method-Cacoa-plotCodaGlobal}{\code{Cacoa$plotCodaGlobal()}}
+    \item \href{#method-Cacoa-plotCodaHeatmap}{\code{Cacoa$plotCodaHeatmap()}}
+    \item \href{#method-Cacoa-plotCodaCellTypes}{\code{Cacoa$plotCodaCellTypes()}}
+    \item \href{#method-Cacoa-plotCellLoadings}{\code{Cacoa$plotCellLoadings()}}
+    \item \href{#method-Cacoa-plotCodaSamples}{\code{Cacoa$plotCodaSamples()}}
+    \item \href{#method-Cacoa-checkNeighbourhoods}{\code{Cacoa$checkNeighbourhoods()}}
+    \item \href{#method-Cacoa-estimateCellDensity}{\code{Cacoa$estimateCellDensity()}}
+    \item \href{#method-Cacoa-plotCellDensity}{\code{Cacoa$plotCellDensity()}}
+    \item \href{#method-Cacoa-plotCellDensityVariation}{\code{Cacoa$plotCellDensityVariation()}}
+    \item \href{#method-Cacoa-estimateDiffCellDensity}{\code{Cacoa$estimateDiffCellDensity()}}
+    \item \href{#method-Cacoa-plotDiffCellDensity}{\code{Cacoa$plotDiffCellDensity()}}
+    \item \href{#method-Cacoa-plotDiffCellDensityResiduals}{\code{Cacoa$plotDiffCellDensityResiduals()}}
+    \item \href{#method-Cacoa-plotExpressionDistance}{\code{Cacoa$plotExpressionDistance()}}
+    \item \href{#method-Cacoa-getSampleDistanceMatrix}{\code{Cacoa$getSampleDistanceMatrix()}}
+    \item \href{#method-Cacoa-plotSampleDistances}{\code{Cacoa$plotSampleDistances()}}
+    \item \href{#method-Cacoa-estimateMetadataSeparation}{\code{Cacoa$estimateMetadataSeparation()}}
+    \item \href{#method-Cacoa-plotMetadataSeparation}{\code{Cacoa$plotMetadataSeparation()}}
+    \item \href{#method-Cacoa-estimateClusterFreeDE}{\code{Cacoa$estimateClusterFreeDE()}}
+    \item \href{#method-Cacoa-getMostChangedGenes}{\code{Cacoa$getMostChangedGenes()}}
+    \item \href{#method-Cacoa-estimateClusterFreeExpressionShifts}{\code{Cacoa$estimateClusterFreeExpressionShifts()}}
+    \item \href{#method-Cacoa-estimateClusterFreeSummary}{\code{Cacoa$estimateClusterFreeSummary()}}
+    \item \href{#method-Cacoa-plotClusterFreeSummary}{\code{Cacoa$plotClusterFreeSummary()}}
+    \item \href{#method-Cacoa-smoothClusterFreeZScores}{\code{Cacoa$smoothClusterFreeZScores()}}
+    \item \href{#method-Cacoa-estimateGenePrograms}{\code{Cacoa$estimateGenePrograms()}}
+    \item \href{#method-Cacoa-plotGeneProgramScores}{\code{Cacoa$plotGeneProgramScores()}}
+    \item \href{#method-Cacoa-plotGeneProgramGenes}{\code{Cacoa$plotGeneProgramGenes()}}
+    \item \href{#method-Cacoa-plotClusterFreeExpressionShifts}{\code{Cacoa$plotClusterFreeExpressionShifts()}}
+    \item \href{#method-Cacoa-plotMostChangedGenes}{\code{Cacoa$plotMostChangedGenes()}}
+    \item \href{#method-Cacoa-plotGeneExpressionComparison}{\code{Cacoa$plotGeneExpressionComparison()}}
+    \item \href{#method-Cacoa-getConditionPerCell}{\code{Cacoa$getConditionPerCell()}}
+    \item \href{#method-Cacoa-getJointCountMatrix}{\code{Cacoa$getJointCountMatrix()}}
+    \item \href{#method-Cacoa-getGOEnvironment}{\code{Cacoa$getGOEnvironment()}}
+    \item \href{#method-Cacoa-clone}{\code{Cacoa$clone()}}
+  }
 }
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-new"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-new}{}}}
-\subsection{Method \code{new()}}{
-Initialize Cacoa class
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$new(
+\if{html}{\out{<a id="method-Cacoa-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-initialize}{}}}
+\subsection{\code{Cacoa$new()}}{
+  Initialize Cacoa class
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$new(
   data.object,
   sample.metadata = NULL,
   sample.ids = NULL,
@@ -703,153 +704,126 @@ Initialize Cacoa class
   sample.groups = NULL,
   ref.level = NULL,
   target.level = NULL
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{data.object}}{Object used to initialize the Cacoa class. Either a raw or normalized count matrix, Conos object, or Seurat object.}
-
-\item{\code{sample.metadata}}{data.frame; rows = samples, columns = covariates. Row names must be sample IDs.}
-
-\item{\code{sample.ids}}{character scalar naming the column in \code{sample.metadata} that contains sample IDs.}
-
-\item{\code{formula}}{character or formula (e.g. "~ condition + batch"). Optional; the default is \verb{~ <test variables> + <block.vars>}.}
-
-\item{\code{test}}{what to test: a metadata column name (\code{"condition"}), several (\code{c("condition", "sex")}), \code{"all"},
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{data.object}}{Object used to initialize the Cacoa class. Either a raw or normalized count matrix, Conos object, or Seurat object.}
+      \item{\code{sample.metadata}}{data.frame; rows = samples, columns = covariates. Row names must be sample IDs.}
+      \item{\code{sample.ids}}{character scalar naming the column in \code{sample.metadata} that contains sample IDs.}
+      \item{\code{formula}}{character or formula (e.g. "~ condition + batch"). Optional; the default is \verb{~ <test variables> + <block.vars>}.}
+      \item{\code{test}}{what to test: a metadata column name (\code{"condition"}), several (\code{c("condition", "sex")}), \code{"all"},
 an explicit comparison (\code{"condition: disease vs control"} or \code{c("condition", "disease", "control")}), or a
 structured contrast list (see \code{buildDesignMatrices()}). Optional: without a model the object can still be
 explored (\code{checkDesign()}, \code{screenCovariates()}); set the model later with \code{setModel()}.}
-
-\item{\code{contrast}}{expert synonym of \code{test} (a \code{c(var, alt, ref)} triple or a structured contrast).}
-
-\item{\code{dispersion.formula}}{formula for the dispersion (heterogeneity) model (default: the test variables).}
-
-\item{\code{numeric.ref}}{reference points for numeric covariates in the contrast specification. \code{"auto"} or named list of numeric anchors (e.g., \code{list(age=35)}).}
-
-\item{\code{block.vars}}{optional list of covariates in sample.metadata on which to form randomizaton blocks}
-
-\item{\code{cell.groups}}{vector Indicates cell groups with cell names (default: extracted from \code{data.object})}
-
-\item{\code{sample.per.cell}}{vector Sample name per cell (default: extracted from \code{data.object})}
-
-\item{\code{sample.groups.palette}}{Color palette for the sample.groups (default=NULL)}
-
-\item{\code{cell.groups.palette}}{Color palette for the cell.groups (default=NULL)}
-
-\item{\code{embedding}}{embedding 2D embedding to visualize the cells in (default: extracted from \code{data.object})}
-
-\item{\code{n.cores}}{Number of cores for parallelization (default=1)}
-
-\item{\code{verbose}}{boolean Whether to provide verbose output with diagnostic messages (default=TRUE)}
-
-\item{\code{graph.name}}{graph name for Seurat object, ignored otherwise (default=NULL)}
-
-\item{\code{assay.name}}{assay name for Seurat object, ignored otherwise (default="RNA")}
-
-\item{\code{data.layer}}{Seurat data layer to use for normalized expression (default='scale.data'; 'data' is usually better)}
-
-\item{\code{plot.theme}}{ggplot2 plot theme (default=ggplot2::theme_bw())}
-
-\item{\code{plot.params}}{list with parameters, replacing defaults from \link[sccore:embeddingPlot]{embeddingPlot} (default=NULL)}
-
-\item{\code{sample.groups}}{deprecated: named vector of group per sample (old two-group API); becomes a \code{condition} metadata column and \code{test = "condition"}.}
-
-\item{\code{ref.level}}{deprecated: the reference level of \code{sample.groups} (old two-group API).}
-
-\item{\code{target.level}}{deprecated: the target level of \code{sample.groups} (old two-group API).}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-a new 'Cacoa' object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{# Is it highly recommended that sample.metadata and cell.groups are assigned in the initialization call.
+      \item{\code{contrast}}{expert synonym of \code{test} (a \code{c(var, alt, ref)} triple or a structured contrast).}
+      \item{\code{dispersion.formula}}{formula for the dispersion (heterogeneity) model (default: the test variables).}
+      \item{\code{numeric.ref}}{reference points for numeric covariates in the contrast specification. \code{"auto"} or named list of numeric anchors (e.g., \code{list(age=35)}).}
+      \item{\code{block.vars}}{optional list of covariates in sample.metadata on which to form randomizaton blocks}
+      \item{\code{cell.groups}}{vector Indicates cell groups with cell names (default: extracted from \code{data.object})}
+      \item{\code{sample.per.cell}}{vector Sample name per cell (default: extracted from \code{data.object})}
+      \item{\code{sample.groups.palette}}{Color palette for the sample.groups (default=NULL)}
+      \item{\code{cell.groups.palette}}{Color palette for the cell.groups (default=NULL)}
+      \item{\code{embedding}}{embedding 2D embedding to visualize the cells in (default: extracted from \code{data.object})}
+      \item{\code{n.cores}}{Number of cores for parallelization (default=1)}
+      \item{\code{verbose}}{boolean Whether to provide verbose output with diagnostic messages (default=TRUE)}
+      \item{\code{graph.name}}{graph name for Seurat object, ignored otherwise (default=NULL)}
+      \item{\code{assay.name}}{assay name for Seurat object, ignored otherwise (default="RNA")}
+      \item{\code{data.layer}}{Seurat data layer to use for normalized expression (default='scale.data'; 'data' is usually better)}
+      \item{\code{plot.theme}}{ggplot2 plot theme (default=ggplot2::theme_bw())}
+      \item{\code{plot.params}}{list with parameters, replacing defaults from \link[sccore:embeddingPlot]{embeddingPlot} (default=NULL)}
+      \item{\code{sample.groups}}{deprecated: named vector of group per sample (old two-group API); becomes a \code{condition} metadata column and \code{test = "condition"}.}
+      \item{\code{ref.level}}{deprecated: the reference level of \code{sample.groups} (old two-group API).}
+      \item{\code{target.level}}{deprecated: the target level of \code{sample.groups} (old two-group API).}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    a new 'Cacoa' object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{# Is it highly recommended that sample.metadata and cell.groups are assigned in the initialization call.
 # Here, "con" is a Conos object.
-\dontrun{
 sample.metadata <- data.frame(condition=c("control","control","disease","disease"), batch=c("batch1","batch1","batch2","batch2"), sample=names(con$samples))
 sample.id <- "sample"
 formula <- "~ condition + batch"
 contrast <- c("condition","disease", "control")
-}
 # cell.groups should be a named factor where names are cell names corresponding to cell names in the data object.
 # For Conos objects, they should overlap with rownames(con$embedding)
-\dontrun{
 cell.groups <- my.named.annotation.factor
 cao <- Cacoa$new(data.object = con, sample.metadata = sample.metadata, sample.id=sample.id, formula = formula, contrast = contrast, cell.groups = cell.groups)
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-setOptions"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-setOptions}{}}}
-\subsection{Method \code{setOptions()}}{
-Set analysis options shared by all methods (explicit call arguments still win)
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$setOptions(...)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{...}}{options to change: \code{n.permutations} (999), \code{seed} (1; \code{NULL} to draw from R's RNG), \code{alpha} (0.05),
+\subsection{\code{Cacoa$setOptions()}}{
+  Set analysis options shared by all methods (explicit call arguments still win)
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$setOptions(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{options to change: \code{n.permutations} (999), \code{seed} (1; \code{NULL} to draw from R's RNG), \code{alpha} (0.05),
 \code{p.adjust.method} ("BH"), \code{n.cores}, \code{verbose}, \code{plot.provenance} (TRUE), \code{min.samp.per.level} (3),
 \code{dist} ("cor"), \code{permutation} ("auto"), \code{numeric.step} (1)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    the full option list, invisibly
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$setOptions(n.permutations = 1999, seed = 7, n.cores = 8)
 }
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-the full option list, invisibly
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$setOptions(n.permutations = 1999, seed = 7, n.cores = 8)
-}
-}
-\if{html}{\out{</div>}}
-
+    \if{html}{\out{</div>}}
+  }
 }
 
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-getOptions"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-getOptions}{}}}
-\subsection{Method \code{getOptions()}}{
-Get analysis options
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$getOptions(name = NULL)}\if{html}{\out{</div>}}
+\subsection{\code{Cacoa$getOptions()}}{
+  Get analysis options
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$getOptions(name = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{optional option name; all options when \code{NULL}}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    the option value, or the list of all options
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{optional option name; all options when \code{NULL}}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-the option value, or the list of all options
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-setModel"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-setModel}{}}}
-\subsection{Method \code{setModel()}}{
-Set (or change) the stored model used by every analysis
+\subsection{\code{Cacoa$setModel()}}{
+  Set (or change) the stored model used by every analysis
 
 Resolves what to test (\code{test} grammar), builds the design, checks it, determines the permutation plan and
 stores the result as \code{cao$model}. The constructor calls this when it receives \code{formula} / \code{test} / \code{contrast};
 call it directly to change the model after exploration (\code{checkDesign()}, \code{screenCovariates()}).
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$setModel(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$setModel(
   formula = NULL,
   test = NULL,
   contrast = NULL,
@@ -859,209 +833,197 @@ call it directly to change the model after exploration (\code{checkDesign()}, \c
   numeric.step = NULL,
   permutation = NULL,
   verbose = NULL
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{formula}}{location formula (default: \verb{~ <test variables> + <block.vars>})}
-
-\item{\code{test}}{what to test (see \code{Cacoa$new()})}
-
-\item{\code{contrast}}{expert synonym of \code{test}}
-
-\item{\code{dispersion.formula}}{dispersion formula (default: the test variables)}
-
-\item{\code{block.vars}}{metadata columns defining permutation strata (default: stored)}
-
-\item{\code{numeric.ref}}{anchors for numeric covariates (default: stored)}
-
-\item{\code{numeric.step}}{step for numeric tests (default: option)}
-
-\item{\code{permutation}}{permutation scheme (default: option \code{"auto"})}
-
-\item{\code{verbose}}{print the model summary (default: option)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-the model (class \code{cacoaModel}), invisibly
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$setModel(~ condition + batch + sex, test = "condition")
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{formula}}{location formula (default: \verb{~ <test variables> + <block.vars>})}
+      \item{\code{test}}{what to test (see \code{Cacoa$new()})}
+      \item{\code{contrast}}{expert synonym of \code{test}}
+      \item{\code{dispersion.formula}}{dispersion formula (default: the test variables)}
+      \item{\code{block.vars}}{metadata columns defining permutation strata (default: stored)}
+      \item{\code{numeric.ref}}{anchors for numeric covariates (default: stored)}
+      \item{\code{numeric.step}}{step for numeric tests (default: option)}
+      \item{\code{permutation}}{permutation scheme (default: option \code{"auto"})}
+      \item{\code{verbose}}{print the model summary (default: option)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    the model (class \code{cacoaModel}), invisibly
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$setModel(~ condition + batch + sex, test = "condition")
 cao$setModel(test = "condition: disease vs control", block.vars = "batch")
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-getModel"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-getModel}{}}}
-\subsection{Method \code{getModel()}}{
-Get the stored model
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$getModel()}\if{html}{\out{</div>}}
+\subsection{\code{Cacoa$getModel()}}{
+  Get the stored model
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$getModel()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    the model (class \code{cacoaModel}) or \code{NULL}
+  }
 }
 
-\subsection{Returns}{
-the model (class \code{cacoaModel}) or \code{NULL}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-checkDesign"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-checkDesign}{}}}
-\subsection{Method \code{checkDesign()}}{
-Check the study design from the sample metadata (no expression data needed)
+\subsection{\code{Cacoa$checkDesign()}}{
+  Check the study design from the sample metadata (no expression data needed)
 
 Reports associations among covariates, balance of each covariate against the test variable, structural
 problems (a covariate that fully determines the test variable, nesting, single-sample or empty cells, rank
 deficiency), collinearity (GVIF), the degrees-of-freedom budget, permutation feasibility per test and
 over-adjustment candidates (covariates strongly tied to the test variable).
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$checkDesign(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$checkDesign(
   formula = NULL,
   test = NULL,
   contrast = NULL,
   covariates = NULL,
   block.vars = NULL,
   verbose = NULL
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{formula}}{optional model to check instead of the stored one (a temporary model is built)}
-
-\item{\code{test}}{optional model to check instead of the stored one (a temporary model is built)}
-
-\item{\code{contrast}}{optional model to check instead of the stored one (a temporary model is built)}
-
-\item{\code{covariates}}{covariates to examine (default: all usable metadata columns)}
-
-\item{\code{block.vars}}{permutation strata (default: stored)}
-
-\item{\code{verbose}}{print the report (default: option)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-object of class \code{cacoaDesignCheck} (see \code{\link[=checkDesign]{checkDesign()}}), also stored in \code{cao$cache$design.check}
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$checkDesign()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{formula}}{optional model to check instead of the stored one (a temporary model is built)}
+      \item{\code{test}}{optional model to check instead of the stored one (a temporary model is built)}
+      \item{\code{contrast}}{optional model to check instead of the stored one (a temporary model is built)}
+      \item{\code{covariates}}{covariates to examine (default: all usable metadata columns)}
+      \item{\code{block.vars}}{permutation strata (default: stored)}
+      \item{\code{verbose}}{print the report (default: option)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    object of class \code{cacoaDesignCheck} (see \code{\link[=checkDesign]{checkDesign()}}), also stored in \code{cao$cache$design.check}
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$checkDesign()
 cao$plotDesign("associations")
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotDesign"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotDesign}{}}}
-\subsection{Method \code{plotDesign()}}{
-Plot the design check
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotDesign(
+\subsection{\code{Cacoa$plotDesign()}}{
+  Plot the design check
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotDesign(
   type = c("associations", "balance", "issues"),
   covariates = NULL,
   ...
-)}\if{html}{\out{</div>}}
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{type}}{\code{"associations"} (default), \code{"balance"} or \code{"issues"}}
+      \item{\code{covariates}}{optional subset of covariates}
+      \item{\code{...}}{passed to \code{\link[=plotDesignCheck]{plotDesignCheck()}}}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    ggplot2 object
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{type}}{\code{"associations"} (default), \code{"balance"} or \code{"issues"}}
-
-\item{\code{covariates}}{optional subset of covariates}
-
-\item{\code{...}}{passed to \code{\link[=plotDesignCheck]{plotDesignCheck()}}}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-ggplot2 object
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-describeMetadata"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-describeMetadata}{}}}
-\subsection{Method \code{describeMetadata()}}{
-Describe the sample metadata columns (type, levels, missing values, role as a covariate)
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$describeMetadata()}\if{html}{\out{</div>}}
+\subsection{\code{Cacoa$describeMetadata()}}{
+  Describe the sample metadata columns (type, levels, missing values, role as a covariate)
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$describeMetadata()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    data.frame, see \code{\link[=describeMetadata]{describeMetadata()}}
+  }
 }
 
-\subsection{Returns}{
-data.frame, see \code{\link[=describeMetadata]{describeMetadata()}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-excludeSamples"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-excludeSamples}{}}}
-\subsection{Method \code{excludeSamples()}}{
-Leave samples out of every analysis run afterwards (expression shifts, composition, differential expression,
+\subsection{\code{Cacoa$excludeSamples()}}{
+  Leave samples out of every analysis run afterwards (expression shifts, composition, differential expression,
 the cluster-free maps): their cells are treated as unassigned and their rows are removed from the working sample
 metadata; the model is rebuilt on the remaining samples. Nothing is excluded automatically: the sensitivity and fit
 diagnostics name samples, the decision is the user's. Called without samples, it restores the full set. Stored results
 are not recomputed.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$excludeSamples(samples = NULL, verbose = NULL)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{samples}}{character vector of sample ids to exclude (the complete list: a second call replaces the first); \code{NULL}
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$excludeSamples(samples = NULL, verbose = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{samples}}{character vector of sample ids to exclude (the complete list: a second call replaces the first); \code{NULL}
 or empty restores all samples}
+      \item{\code{verbose}}{print what was done}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    the object, invisibly; \code{cao$excluded.samples} holds the excluded ids
+  }
+}
 
-\item{\code{verbose}}{print what was done}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-the object, invisibly; \code{cao$excluded.samples} holds the excluded ids
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-getSampleGroups"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-getSampleGroups}{}}}
-\subsection{Method \code{getSampleGroups()}}{
-Sample groups of a test: a factor (reference, target) for two-level contrasts, the variable
+\subsection{\code{Cacoa$getSampleGroups()}}{
+  Sample groups of a test: a factor (reference, target) for two-level contrasts, the variable
 itself for numeric tests or term tests
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$getSampleGroups(test = NULL, model = self$model)}\if{html}{\out{</div>}}
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$getSampleGroups(test = NULL, model = self$model)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{test}}{test index or label within the stored model (default: the primary test)}
+      \item{\code{model}}{model to take the test from (default: stored)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    named vector over samples (\code{NULL} when the test has no variable, e.g. coefficient contrasts)
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{test}}{test index or label within the stored model (default: the primary test)}
-
-\item{\code{model}}{model to take the test from (default: stored)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-named vector over samples (\code{NULL} when the test has no variable, e.g. coefficient contrasts)
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-checkSensitivity"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-checkSensitivity}{}}}
-\subsection{Method \code{checkSensitivity()}}{
-Robustness of a result: alternative covariate sets and single-sample influence
+\subsection{\code{Cacoa$checkSensitivity()}}{
+  Robustness of a result: alternative covariate sets and single-sample influence
 
 Reruns the first test of the stored model under alternative adjustment sets (unadjusted; current; current
 minus each covariate; current plus each of the top screened covariates not yet in the model; all screened,
@@ -1075,8 +1037,9 @@ is rerun under every alternative model, with the main result's gsd settings).
 \code{analysis = "composition"}: the compositional contrast (\code{\link[=lmCoda]{lmCoda()}}) refitted on the stored cell-type counts; the size
 is the loading of each cell type (log2, relative to the geometric mean of all cell types), the significance its
 permutation test (see \code{\link[=checkCompositionSensitivity]{checkCompositionSensitivity()}}).
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$checkSensitivity(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$checkSensitivity(
   analysis = c("expression.shifts", "composition"),
   covariate.sets = "auto",
   screen.name = "covariate.screen",
@@ -1091,93 +1054,81 @@ permutation test (see \code{\link[=checkCompositionSensitivity]{checkComposition
   verbose = NULL,
   n.cores = NULL,
   seed = NULL
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{analysis}}{\code{"expression.shifts"} (default) or \code{"composition"}}
-
-\item{\code{covariate.sets}}{\code{"auto"} (default, see above) or a named list of location formulas}
-
-\item{\code{screen.name}}{results slot of a covariate screen used to propose additions (default "covariate.screen")}
-
-\item{\code{top.k}}{number of screened covariates to try adding (default 3)}
-
-\item{\code{name}}{results slot (default "sensitivity" for the expression shifts, "composition.sensitivity" for the composition)}
-
-\item{\code{shifts.name}}{results slot of the expression shifts the sensitivity refers to (default "expression.shifts")}
-
-\item{\code{coda.name}}{results slot of the compositional result the sensitivity refers to (default "coda")}
-
-\item{\code{jackknife}}{leave-one-sample-out refits under every alternative model (default TRUE), which give each estimate its
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{analysis}}{\code{"expression.shifts"} (default) or \code{"composition"}}
+      \item{\code{covariate.sets}}{\code{"auto"} (default, see above) or a named list of location formulas}
+      \item{\code{screen.name}}{results slot of a covariate screen used to propose additions (default "covariate.screen")}
+      \item{\code{top.k}}{number of screened covariates to try adding (default 3)}
+      \item{\code{name}}{results slot (default "sensitivity" for the expression shifts, "composition.sensitivity" for the composition)}
+      \item{\code{shifts.name}}{results slot of the expression shifts the sensitivity refers to (default "expression.shifts")}
+      \item{\code{coda.name}}{results slot of the compositional result the sensitivity refers to (default "coda")}
+      \item{\code{jackknife}}{leave-one-sample-out refits under every alternative model (default TRUE), which give each estimate its
 jackknife standard error and leave-one-out range (shown by \code{plotSensitivity()}); the current model always has them}
-
-\item{\code{n.permutations}}{number of permutations of the refits (default: the object option \code{n.permutations}, 999); the
+      \item{\code{n.permutations}}{number of permutations of the refits (default: the object option \code{n.permutations}, 999); the
 gsd refits use the main result's count, so that their p-values have the resolution of the current model's}
-
-\item{\code{significance}}{expression shifts only: \code{"main"} (default: the test of the stored result, gsd or distance) or \code{"distance"}
+      \item{\code{significance}}{expression shifts only: \code{"main"} (default: the test of the stored result, gsd or distance) or \code{"distance"}
 (the distance model's own test, faster: no gsd refits)}
-
-\item{\code{cell.groups}}{cell annotation of the gsd refits (default: the object's; the one the stored result was computed with)}
-
-\item{\code{verbose}}{defaults from options (permutations capped at 499)}
-
-\item{\code{n.cores}}{defaults from options (permutations capped at 499)}
-
-\item{\code{seed}}{defaults from options (permutations capped at 499)}
+      \item{\code{cell.groups}}{cell annotation of the gsd refits (default: the object's; the one the stored result was computed with)}
+      \item{\code{verbose}}{defaults from options (permutations capped at 499)}
+      \item{\code{n.cores}}{defaults from options (permutations capped at 499)}
+      \item{\code{seed}}{defaults from options (permutations capped at 499)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{cacoaSensitivity} (see \code{\link[=checkSensitivity]{checkSensitivity()}}), also stored in \code{cao$test.results[[name]]}
+  }
 }
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-\code{cacoaSensitivity} (see \code{\link[=checkSensitivity]{checkSensitivity()}}), also stored in \code{cao$test.results[[name]]}
-}
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotSensitivity"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotSensitivity}{}}}
-\subsection{Method \code{plotSensitivity()}}{
-Forest plot of a sensitivity analysis (see \code{\link[=plotSensitivity]{plotSensitivity()}})
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotSensitivity(
+\subsection{\code{Cacoa$plotSensitivity()}}{
+  Forest plot of a sensitivity analysis (see \code{\link[=plotSensitivity]{plotSensitivity()}})
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotSensitivity(
   analysis = c("expression.shifts", "composition"),
   name = NULL,
   interval = c("jackknife", "none"),
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{analysis}}{\code{"expression.shifts"} (default) or \code{"composition"}: which stored sensitivity to plot when \code{name} is not given}
-
-\item{\code{name}}{results slot (default "sensitivity" or "composition.sensitivity", by \code{analysis})}
-
-\item{\code{interval}}{\code{"jackknife"} (default): jackknife 95 \% intervals and leave-one-sample-out ranges of the estimates, where
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{analysis}}{\code{"expression.shifts"} (default) or \code{"composition"}: which stored sensitivity to plot when \code{name} is not given}
+      \item{\code{name}}{results slot (default "sensitivity" or "composition.sensitivity", by \code{analysis})}
+      \item{\code{interval}}{\code{"jackknife"} (default): jackknife 95 \% intervals and leave-one-sample-out ranges of the estimates, where
 computed; \code{"none"}}
+      \item{\code{...}}{passed to \code{\link[=plotSensitivity]{plotSensitivity()}} (\code{effect}, \code{cell.types}, \code{normalized})}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    ggplot2 object
+  }
+}
 
-\item{\code{...}}{passed to \code{\link[=plotSensitivity]{plotSensitivity()}} (\code{effect}, \code{cell.types}, \code{normalized})}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-ggplot2 object
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-screenCovariates"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-screenCovariates}{}}}
-\subsection{Method \code{screenCovariates()}}{
-Screen covariates: which metadata variables are associated with sample-level variation, per cell type
+\subsection{\code{Cacoa$screenCovariates()}}{
+  Screen covariates: which metadata variables are associated with sample-level variation, per cell type
 
 Exploratory, term-level and contrast-free. For every covariate and cell type the between-sample variation it
 explains is reported alone (\code{marginal}) and after adjusting for the other screened covariates (\code{partial}),
 as chance-corrected R2 with permutation p-values (BH over the whole grid) and a per-covariate global p-value
 across cell types; a dispersion association is reported alongside. Ends with a suggested model (not applied).
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$screenCovariates(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$screenCovariates(
   covariates = NULL,
   space = c("expression", "composition"),
   mode = c("both", "partial", "marginal"),
@@ -1196,82 +1147,62 @@ across cell types; a dispersion association is reported alongside. Ends with a s
   n.cores = NULL,
   seed = NULL,
   robust = NULL
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{covariates}}{covariates to screen (default: all usable metadata columns); transform strings allowed}
-
-\item{\code{space}}{\code{"expression"} (per cell type; default) or \code{"composition"} (ILR coordinates of the cell-type counts, one
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{covariates}}{covariates to screen (default: all usable metadata columns); transform strings allowed}
+      \item{\code{space}}{\code{"expression"} (per cell type; default) or \code{"composition"} (ILR coordinates of the cell-type counts, one
 row); \code{"expression.shifts"} is accepted as the earlier name}
-
-\item{\code{mode}}{\code{"both"} (default), \code{"partial"} or \code{"marginal"}}
-
-\item{\code{adjust.for}}{optional formula of covariates always adjusted for}
-
-\item{\code{dist}}{as in \code{estimateExpressionShiftMagnitudes()}}
-
-\item{\code{n.pcs}}{as in \code{estimateExpressionShiftMagnitudes()}}
-
-\item{\code{cell.groups}}{as in \code{estimateExpressionShiftMagnitudes()}}
-
-\item{\code{min.cells.per.sample}}{as in \code{estimateExpressionShiftMagnitudes()}}
-
-\item{\code{min.gene.frac}}{as in \code{estimateExpressionShiftMagnitudes()}}
-
-\item{\code{genes}}{as in \code{estimateExpressionShiftMagnitudes()}}
-
-\item{\code{min.samples.per.type}}{cell types with fewer samples are skipped (default 6)}
-
-\item{\code{summary.rows}}{with \code{space = "expression"}, rows screened next to the cell types on the combined sample spaces
+      \item{\code{mode}}{\code{"both"} (default), \code{"partial"} or \code{"marginal"}}
+      \item{\code{adjust.for}}{optional formula of covariates always adjusted for}
+      \item{\code{dist}}{as in \code{estimateExpressionShiftMagnitudes()}}
+      \item{\code{n.pcs}}{as in \code{estimateExpressionShiftMagnitudes()}}
+      \item{\code{cell.groups}}{as in \code{estimateExpressionShiftMagnitudes()}}
+      \item{\code{min.cells.per.sample}}{as in \code{estimateExpressionShiftMagnitudes()}}
+      \item{\code{min.gene.frac}}{as in \code{estimateExpressionShiftMagnitudes()}}
+      \item{\code{genes}}{as in \code{estimateExpressionShiftMagnitudes()}}
+      \item{\code{min.samples.per.type}}{cell types with fewer samples are skipped (default 6)}
+      \item{\code{summary.rows}}{with \code{space = "expression"}, rows screened next to the cell types on the combined sample spaces
 (see \code{getSampleDistanceMatrix()}): any of \code{"expression"} (all cell types, weighted by cells), \code{"expression.equal"}
 (all cell types, equal weights), \code{"pseudobulk"} (all cells pooled) and \code{"composition"}; default
 \code{c("expression", "composition")}. They are adjusted among themselves and do not enter the global p-values or the
 suggested model.}
-
-\item{\code{n.permutations}}{number of permutations (default: the object option \code{n.permutations}, 999)}
-
-\item{\code{name}}{results slot (default "covariate.screen")}
-
-\item{\code{verbose}}{defaults from options}
-
-\item{\code{n.cores}}{defaults from options}
-
-\item{\code{seed}}{defaults from options}
-
-\item{\code{robust}}{\code{"none"} (default, option \code{robust}), \code{"huber"} or \code{"winsor"}: robust location / dispersion statistics}
-
-\item{\code{p.values}}{\code{"permutation"} (default) or \code{"analytic"} (instant preview, approximate)}
+      \item{\code{n.permutations}}{number of permutations (default: the object option \code{n.permutations}, 999)}
+      \item{\code{name}}{results slot (default "covariate.screen")}
+      \item{\code{verbose}}{defaults from options}
+      \item{\code{n.cores}}{defaults from options}
+      \item{\code{seed}}{defaults from options}
+      \item{\code{robust}}{\code{"none"} (default, option \code{robust}), \code{"huber"} or \code{"winsor"}: robust location / dispersion statistics}
+      \item{\code{p.values}}{\code{"permutation"} (default) or \code{"analytic"} (instant preview, approximate)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{cacoaCovariateScreen} (see \code{\link[=screenCovariates]{screenCovariates()}}), also stored in \code{cao$test.results[[name]]}
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$screenCovariates(); cao$plotCovariateScreen(); cao$plotCovariateSummary()
 }
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-\code{cacoaCovariateScreen} (see \code{\link[=screenCovariates]{screenCovariates()}}), also stored in \code{cao$test.results[[name]]}
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$screenCovariates(); cao$plotCovariateScreen(); cao$plotCovariateSummary()
-}
-}
-\if{html}{\out{</div>}}
-
+    \if{html}{\out{</div>}}
+  }
 }
 
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-screenResiduals"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-screenResiduals}{}}}
-\subsection{Method \code{screenResiduals()}}{
-Screen covariates against the residuals of a stored cell-density or cluster-free DE result
+\subsection{\code{Cacoa$screenResiduals()}}{
+  Screen covariates against the residuals of a stored cell-density or cluster-free DE result
 
 The estimator must have been run with \code{return.residuals = TRUE}. Residuals are turned into sample distances
 and screened marginally for every usable covariate that is not in the model (see
 \code{\link[=screenResidualCovariates]{screenResidualCovariates()}}); \verb{plotCovariateScreen(name = <result.name>)} plots the result.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$screenResiduals(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$screenResiduals(
   name = "cell.density",
   covariates = NULL,
   n.permutations = NULL,
@@ -1280,164 +1211,152 @@ and screened marginally for every usable covariate that is not in the model (see
   verbose = NULL,
   robust = NULL,
   result.name = paste0(name, ".residual.screen")
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{name of the stored result (\code{"cell.density"} or \code{"cluster.free.de"})}
-
-\item{\code{covariates}}{covariates to screen (default: all usable columns not in the model)}
-
-\item{\code{n.permutations}}{number of permutations (default: option, at most 499)}
-
-\item{\code{seed}}{integer seed (default: option)}
-
-\item{\code{n.cores}}{cores (default: option)}
-
-\item{\code{verbose}}{print the summary (default: option)}
-
-\item{\code{robust}}{\code{"none"}, \code{"huber"} or \code{"winsor"} (default: option)}
-
-\item{\code{result.name}}{where to store the screen (default: \verb{<name>.residual.screen})}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-object of class \code{cacoaCovariateScreen}
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDiffCellDensity(return.residuals = TRUE); cao$screenResiduals("cell.density")
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{name of the stored result (\code{"cell.density"} or \code{"cluster.free.de"})}
+      \item{\code{covariates}}{covariates to screen (default: all usable columns not in the model)}
+      \item{\code{n.permutations}}{number of permutations (default: option, at most 499)}
+      \item{\code{seed}}{integer seed (default: option)}
+      \item{\code{n.cores}}{cores (default: option)}
+      \item{\code{verbose}}{print the summary (default: option)}
+      \item{\code{robust}}{\code{"none"}, \code{"huber"} or \code{"winsor"} (default: option)}
+      \item{\code{result.name}}{where to store the screen (default: \verb{<name>.residual.screen})}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    object of class \code{cacoaCovariateScreen}
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDiffCellDensity(return.residuals = TRUE); cao$screenResiduals("cell.density")
 cao$plotCovariateScreen(name = "cell.density.residual.screen")
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotCovariateScreen"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotCovariateScreen}{}}}
-\subsection{Method \code{plotCovariateScreen()}}{
-Heatmap of the covariate screen (see \code{\link[=plotCovariateScreen]{plotCovariateScreen()}})
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotCovariateScreen(name = "covariate.screen", ...)}\if{html}{\out{</div>}}
+\subsection{\code{Cacoa$plotCovariateScreen()}}{
+  Heatmap of the covariate screen (see \code{\link[=plotCovariateScreen]{plotCovariateScreen()}})
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCovariateScreen(name = "covariate.screen", ...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{results slot (default "covariate.screen")}
+      \item{\code{...}}{passed to \code{\link[=plotCovariateScreen]{plotCovariateScreen()}} (\code{effect}, \code{mode}, \code{value}, \code{cell.types}, \code{covariates}, \code{cluster}, \code{alpha})}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    ggplot2 object
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{results slot (default "covariate.screen")}
-
-\item{\code{...}}{passed to \code{\link[=plotCovariateScreen]{plotCovariateScreen()}} (\code{effect}, \code{mode}, \code{value}, \code{cell.types}, \code{covariates}, \code{cluster}, \code{alpha})}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-ggplot2 object
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotCovariateSummary"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotCovariateSummary}{}}}
-\subsection{Method \code{plotCovariateSummary()}}{
-Summary bars of the covariate screen (see \code{\link[=plotCovariateSummary]{plotCovariateSummary()}})
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotCovariateSummary(name = "covariate.screen", ...)}\if{html}{\out{</div>}}
+\subsection{\code{Cacoa$plotCovariateSummary()}}{
+  Summary bars of the covariate screen (see \code{\link[=plotCovariateSummary]{plotCovariateSummary()}})
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCovariateSummary(name = "covariate.screen", ...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{results slot (default "covariate.screen")}
+      \item{\code{...}}{passed to \code{\link[=plotCovariateSummary]{plotCovariateSummary()}}}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    ggplot2 object
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{results slot (default "covariate.screen")}
-
-\item{\code{...}}{passed to \code{\link[=plotCovariateSummary]{plotCovariateSummary()}}}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-ggplot2 object
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotVariancePartition"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotVariancePartition}{}}}
-\subsection{Method \code{plotVariancePartition()}}{
-Variance partition of 2-4 covariates per cell type: unique, shared and residual fractions
+\subsection{\code{Cacoa$plotVariancePartition()}}{
+  Variance partition of 2-4 covariates per cell type: unique, shared and residual fractions
 of the between-sample variation (chance-corrected). For questions like "is this disease or medication?"
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotVariancePartition(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotVariancePartition(
   covariates,
   space = c("expression.shifts", "composition"),
   cell.types = NULL,
   dist = NULL,
   n.pcs = NULL,
   return.table = FALSE
-)}\if{html}{\out{</div>}}
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{covariates}}{2-4 covariates}
+      \item{\code{space}}{\code{"expression.shifts"} (default) or \code{"composition"}}
+      \item{\code{cell.types}}{optional subset}
+      \item{\code{dist}}{as in \code{estimateExpressionShiftMagnitudes()}}
+      \item{\code{n.pcs}}{as in \code{estimateExpressionShiftMagnitudes()}}
+      \item{\code{return.table}}{return the partition table instead of the plot}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    ggplot2 object (or a matrix: cell types x components)
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{covariates}}{2-4 covariates}
-
-\item{\code{space}}{\code{"expression.shifts"} (default) or \code{"composition"}}
-
-\item{\code{cell.types}}{optional subset}
-
-\item{\code{dist}}{as in \code{estimateExpressionShiftMagnitudes()}}
-
-\item{\code{n.pcs}}{as in \code{estimateExpressionShiftMagnitudes()}}
-
-\item{\code{return.table}}{return the partition table instead of the plot}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-ggplot2 object (or a matrix: cell types x components)
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotShiftDetail"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotShiftDetail}{}}}
-\subsection{Method \code{plotShiftDetail()}}{
-Drill-down for one cell type: MDS of the adjusted distances, the pair-distance boxplots that
+\subsection{\code{Cacoa$plotShiftDetail()}}{
+  Drill-down for one cell type: MDS of the adjusted distances, the pair-distance boxplots that
 define shift / var / total, per-sample dispersion by group, and the level x level table for term tests
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotShiftDetail(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotShiftDetail(
   cell.type,
   test = NULL,
   name = "expression.shifts",
   label.samples = FALSE
-)}\if{html}{\out{</div>}}
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{cell.type}}{cell type}
+      \item{\code{test}}{test label or index (default: first test)}
+      \item{\code{name}}{results slot (default "expression.shifts")}
+      \item{\code{label.samples}}{label the samples in the distance panel (default FALSE)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    cowplot grid of ggplot2 panels
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{cell.type}}{cell type}
-
-\item{\code{test}}{test label or index (default: first test)}
-
-\item{\code{name}}{results slot (default "expression.shifts")}
-
-\item{\code{label.samples}}{label the samples in the distance panel (default FALSE)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-cowplot grid of ggplot2 panels
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-estimateExpressionShiftMagnitudes"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-estimateExpressionShiftMagnitudes}{}}}
-\subsection{Method \code{estimateExpressionShiftMagnitudes()}}{
-Expression shift magnitudes per cell type
+\subsection{\code{Cacoa$estimateExpressionShiftMagnitudes()}}{
+  Expression shift magnitudes per cell type
 
 With \code{statistic = "gsd"} (default), every gene of a cell type is tested by a per-sample linear model of its
 expression profile, standardized by a moderated standard error (sampling-noise model and residual variance), and
@@ -1460,8 +1379,9 @@ samples are from each other (\code{shift + var/2}).
 }
 Term tests (a factor with more than two levels) report \code{location} and \code{dispersion} instead, plus
 a pairwise table over the levels. Unset arguments fall back to the stored options (\code{cao$getOptions()}).
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$estimateExpressionShiftMagnitudes(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateExpressionShiftMagnitudes(
   test = NULL,
   formula = NULL,
   contrast = NULL,
@@ -1494,156 +1414,119 @@ a pairwise table over the levels. Unset arguments fall back to the stored option
   na.mode = NULL,
   robust.k = NULL,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{test}}{what to test (default: the stored model's tests). Giving \code{test}, \code{formula} or \code{contrast} builds
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{test}}{what to test (default: the stored model's tests). Giving \code{test}, \code{formula} or \code{contrast} builds
 a temporary model for this call; \code{cao$setModel()} changes the stored one.}
-
-\item{\code{formula}}{location formula for a temporary model}
-
-\item{\code{contrast}}{expert synonym of \code{test}}
-
-\item{\code{dispersion.formula}}{dispersion formula for a temporary model}
-
-\item{\code{statistic}}{\code{"gsd"} (default: per-gene test combined over genes, see above) or \code{"distance"} (the distance test)}
-
-\item{\code{dist}}{\code{"cor"} (gene-centred cosine; default from options), \code{"l2"} or \code{"l1"} (\code{l1} does not separate shift
+      \item{\code{formula}}{location formula for a temporary model}
+      \item{\code{contrast}}{expert synonym of \code{test}}
+      \item{\code{dispersion.formula}}{dispersion formula for a temporary model}
+      \item{\code{statistic}}{\code{"gsd"} (default: per-gene test combined over genes, see above) or \code{"distance"} (the distance test)}
+      \item{\code{dist}}{\code{"cor"} (gene-centred cosine; default from options), \code{"l2"} or \code{"l1"} (\code{l1} does not separate shift
 from dispersion and is discouraged)}
-
-\item{\code{permutation}}{\code{"auto"}, \code{"block"} or \code{"freedman-lane"} (default from options)}
-
-\item{\code{n.permutations}}{number of permutations (default from options)}
-
-\item{\code{block.vars}}{metadata columns defining additional permutation strata (default: stored)}
-
-\item{\code{cell.groups}}{cell annotations (default: stored)}
-
-\item{\code{sample.per.cell}}{cell annotations (default: stored)}
-
-\item{\code{n.pcs}}{optional number of principal components to reduce the pseudobulk profiles to before the distance}
-
-\item{\code{min.cells.per.sample}}{minimum cells per (cell type, sample) of the test (default 5 with gsd, 10 with the distance test)}
-
-\item{\code{min.cells.magnitude}}{with \code{statistic = "gsd"}: minimum cells per (cell type, sample) of the distance model that gives
+      \item{\code{permutation}}{\code{"auto"}, \code{"block"} or \code{"freedman-lane"} (default from options)}
+      \item{\code{n.permutations}}{number of permutations (default from options)}
+      \item{\code{block.vars}}{metadata columns defining additional permutation strata (default: stored)}
+      \item{\code{cell.groups}}{cell annotations (default: stored)}
+      \item{\code{sample.per.cell}}{cell annotations (default: stored)}
+      \item{\code{n.pcs}}{optional number of principal components to reduce the pseudobulk profiles to before the distance}
+      \item{\code{min.cells.per.sample}}{minimum cells per (cell type, sample) of the test (default 5 with gsd, 10 with the distance test)}
+      \item{\code{min.cells.magnitude}}{with \code{statistic = "gsd"}: minimum cells per (cell type, sample) of the distance model that gives
 the magnitudes, the \code{var} / \code{total} tests, the noise bands and the jackknife (default 10). Profiles of fewer cells are
 dominated by sampling noise, which shrinks the distance-based shift; the gsd test models that noise gene by gene and
 keeps the thinner samples. Cell types tested by gsd with too few such samples get a p-value without a magnitude}
-
-\item{\code{min.samp.per.level}}{minimum samples at each compared level per cell type (default 2 with gsd, from options with the distance test)}
-
-\item{\code{min.gene.frac}}{gene filter: fraction of cells expressing the gene (default 0.01)}
-
-\item{\code{genes}}{optional gene subset}
-
-\item{\code{type.gene.frac}}{per cell type, the genes (of those passing \code{min.gene.frac}) detected in at least this fraction of the
+      \item{\code{min.samp.per.level}}{minimum samples at each compared level per cell type (default 2 with gsd, from options with the distance test)}
+      \item{\code{min.gene.frac}}{gene filter: fraction of cells expressing the gene (default 0.01)}
+      \item{\code{genes}}{optional gene subset}
+      \item{\code{type.gene.frac}}{per cell type, the genes (of those passing \code{min.gene.frac}) detected in at least this fraction of the
 type's cells, for both the gsd test and the distance model (default: option \code{type.gene.frac}, 0.05; see \code{\link[=typeGeneSets]{typeGeneSets()}})}
-
-\item{\code{neighbourhood.gene.frac}}{earlier name of \code{type.gene.frac}}
-
-\item{\code{winsor.k}}{gsd with \code{robust = "winsor"}: winsorization threshold in robust sd units (default 3)}
-
-\item{\code{gsd.d0}}{gsd: prior degrees of freedom of the moderated per-gene variance (default 3); see \code{\link[=gsdShiftsPerCellType]{gsdShiftsPerCellType()}}}
-
-\item{\code{bias.correct}}{correct the shift for within-group dispersion (default TRUE)}
-
-\item{\code{cell.number.adjust}}{model the per-sample sampling noise in the dispersions with a 1 / (number of cells) term, so that the
+      \item{\code{neighbourhood.gene.frac}}{earlier name of \code{type.gene.frac}}
+      \item{\code{winsor.k}}{gsd with \code{robust = "winsor"}: winsorization threshold in robust sd units (default 3)}
+      \item{\code{gsd.d0}}{gsd: prior degrees of freedom of the moderated per-gene variance (default 3); see \code{\link[=gsdShiftsPerCellType]{gsdShiftsPerCellType()}}}
+      \item{\code{bias.correct}}{correct the shift for within-group dispersion (default TRUE)}
+      \item{\code{cell.number.adjust}}{model the per-sample sampling noise in the dispersions with a 1 / (number of cells) term, so that the
 dispersion change (\code{var}) is compared at equal cell numbers (default TRUE; otherwise a condition with fewer cells per sample
 appears more dispersed)}
-
-\item{\code{influence}}{compute leave-one-sample-out effects and jackknife standard errors (default TRUE)}
-
-\item{\code{seed}}{integer seed (default from options; \code{NULL} draws from R's RNG)}
-
-\item{\code{name}}{results slot (default "expression.shifts")}
-
-\item{\code{verbose}}{defaults from options}
-
-\item{\code{n.cores}}{defaults from options}
-
-\item{\code{robust}}{\code{"none"} (default, option \code{robust}), \code{"huber"} or \code{"winsor"}: down-weight samples whose residual distance is
+      \item{\code{influence}}{compute leave-one-sample-out effects and jackknife standard errors (default TRUE)}
+      \item{\code{seed}}{integer seed (default from options; \code{NULL} draws from R's RNG)}
+      \item{\code{name}}{results slot (default "expression.shifts")}
+      \item{\code{verbose}}{defaults from options}
+      \item{\code{n.cores}}{defaults from options}
+      \item{\code{robust}}{\code{"none"} (default, option \code{robust}), \code{"huber"} or \code{"winsor"}: down-weight samples whose residual distance is
 outlying, re-estimated under every relabeling}
-
-\item{\code{na.mode}}{samples absent from a cell type: \code{"drop"} (default, option \code{na.mode}) fits the present samples; \code{"impute_weak"} keeps
+      \item{\code{na.mode}}{samples absent from a cell type: \code{"drop"} (default, option \code{na.mode}) fits the present samples; \code{"impute_weak"} keeps
 them with a near-zero weight (same sample set in every cell type, levels stay represented)}
-
-\item{\code{robust.k}}{robust tuning constant (default: option \code{robust.k}, 1.345)}
-
-\item{\code{...}}{deprecated arguments of the previous implementation (\code{dist.type}, \code{perm.method}, \code{pairFormula},
+      \item{\code{robust.k}}{robust tuning constant (default: option \code{robust.k}, 1.345)}
+      \item{\code{...}}{deprecated arguments of the previous implementation (\code{dist.type}, \code{perm.method}, \code{pairFormula},
 \code{pairContrast}, \code{alternative}, \code{robust.method}, \code{na.mode}, \code{top.n.genes}, \code{gene.selection}, ...) are
 accepted with a message and otherwise ignored}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-list, also stored in \code{cao$test.results[[name]]}: \code{results} (one row per test x cell type x effect:
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    list, also stored in \code{cao$test.results[[name]]}: \code{results} (one row per test x cell type x effect:
 \code{estimate}, \code{estimate.norm}, \code{se.jk}, \code{ci.low}, \code{ci.high}, \code{statistic}, \code{p}, \code{padj} (BH across cell types),
 \code{p.fwer} (max-statistic, familywise), \code{n}, \code{scheme}, \code{n.perm.distinct}, \code{p.floor}, \code{flags}), \code{global}
 (per test x effect: p-value across all cell types), \code{wide} (per test, one row per cell type),
 \code{fits}, \code{skipped} (cell types not tested, with the reason), \code{distances},
 \code{adjusted.distances}, \code{influence}, \code{model}, \code{settings}, \code{n.cells}
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$setModel(~ condition + batch, test = "condition")
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$setModel(~ condition + batch, test = "condition")
 cao$estimateExpressionShiftMagnitudes()
 cao$plotExpressionShiftMagnitudes()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotExpressionShiftGenes"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotExpressionShiftGenes}{}}}
-\subsection{Method \code{plotExpressionShiftGenes()}}{
-Top genes of the cell-type expression shifts (gsd runs)
+\subsection{\code{Cacoa$plotExpressionShiftGenes()}}{
+  Top genes of the cell-type expression shifts (gsd runs)
 
 Dot plot of the genes with the largest per-gene z-scores of the shift test in the selected cell types: genes changed at
 gene-level FDR \code{gene.fdr} as dots sized by |z| and coloured by the log2 fold change, the others as small grey dots.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotExpressionShiftGenes(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotExpressionShiftGenes(
   name = "expression.shifts",
   test = NULL,
   cell.types = NULL,
   n.genes = 8,
   gene.fdr = 0.1,
   alpha = NULL
-)}\if{html}{\out{</div>}}
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{results slot (default "expression.shifts")}
+      \item{\code{test}}{test label or index (default: the first test)}
+      \item{\code{cell.types}}{cell types to show, in this order (default: the significant ones by the size of the shift, at most 6)}
+      \item{\code{n.genes}}{top genes per cell type (default 8)}
+      \item{\code{gene.fdr}}{gene-level FDR of the coloured dots (default 0.1)}
+      \item{\code{alpha}}{significance level for the default cell types (default from options)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    ggplot2 object
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{results slot (default "expression.shifts")}
-
-\item{\code{test}}{test label or index (default: the first test)}
-
-\item{\code{cell.types}}{cell types to show, in this order (default: the significant ones by the size of the shift, at most 6)}
-
-\item{\code{n.genes}}{top genes per cell type (default 8)}
-
-\item{\code{gene.fdr}}{gene-level FDR of the coloured dots (default 0.1)}
-
-\item{\code{alpha}}{significance level for the default cell types (default from options)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-ggplot2 object
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotExpressionShiftMagnitudes"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotExpressionShiftMagnitudes}{}}}
-\subsection{Method \code{plotExpressionShiftMagnitudes()}}{
-Plot the expression-shift magnitudes per cell type
+\subsection{\code{Cacoa$plotExpressionShiftMagnitudes()}}{
+  Plot the expression-shift magnitudes per cell type
 
 For a contrast test: one row per cell type, ordered by the size of the effect. The point is the normalized effect of
 the distance model (\code{effect = "shift"}: the squared distance between the condition means relative to the summed
@@ -1652,8 +1535,9 @@ when significant. With \code{statistic = "gsd"} (the default of \link{Cacoa} \co
 significance of the shift is the gsd test's; the dispersion change is tested by the distance model. The grey band is the
 95 \% range of the effect over the test's relabelings (the size noise alone gives); the optional bar is the jackknife 95 \%
 interval (how firmly the samples determine the size, not a test).
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotExpressionShiftMagnitudes(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotExpressionShiftMagnitudes(
   name = "expression.shifts",
   test = NULL,
   effect = c("shift", "var"),
@@ -1669,56 +1553,44 @@ interval (how firmly the samples determine the size, not a test).
   legend.position = "bottom",
   cell.types = NULL,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{results slot (default "expression.shifts")}
-
-\item{\code{test}}{test label or index (default: the first test)}
-
-\item{\code{effect}}{\code{"shift"} (default) or \code{"var"}}
-
-\item{\code{show.null}}{show the relabeling band (default TRUE)}
-
-\item{\code{show.ci}}{show the jackknife 95 \% interval (default TRUE)}
-
-\item{\code{show.pvalues}}{print the p-values: \code{"adjusted"} (default), \code{"raw"} or \code{"none"}}
-
-\item{\code{show.genes}}{add a margin with the number of genes changed at gene-level FDR \code{gene.fdr} (gsd runs; default FALSE).
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{results slot (default "expression.shifts")}
+      \item{\code{test}}{test label or index (default: the first test)}
+      \item{\code{effect}}{\code{"shift"} (default) or \code{"var"}}
+      \item{\code{show.null}}{show the relabeling band (default TRUE)}
+      \item{\code{show.ci}}{show the jackknife 95 \% interval (default TRUE)}
+      \item{\code{show.pvalues}}{print the p-values: \code{"adjusted"} (default), \code{"raw"} or \code{"none"}}
+      \item{\code{show.genes}}{add a margin with the number of genes changed at gene-level FDR \code{gene.fdr} (gsd runs; default FALSE).
 The count depends on power (samples, cells): a cross-check, not a ranking}
-
-\item{\code{gene.fdr}}{FDR for \code{show.genes} (default 0.1)}
-
-\item{\code{significance}}{which p-value marks significance: \code{"padj"} (BH across cell types; default), \code{"p.fwer"} or \code{"p"}}
-
-\item{\code{alpha}}{significance level (default from options)}
-
-\item{\code{order}}{\code{"magnitude"} (default) or \code{"significance"}}
-
-\item{\code{show.provenance}}{add the provenance subtitle (default from options)}
-
-\item{\code{legend.position}}{legend position (default "bottom"; "none" hides it)}
-
-\item{\code{cell.types}}{optional subset of cell types}
-
-\item{\code{...}}{ignored (accepted for backward compatibility: \code{effects}, \code{normalized}, \code{type}, \code{order.by}, ...)}
+      \item{\code{gene.fdr}}{FDR for \code{show.genes} (default 0.1)}
+      \item{\code{significance}}{which p-value marks significance: \code{"padj"} (BH across cell types; default), \code{"p.fwer"} or \code{"p"}}
+      \item{\code{alpha}}{significance level (default from options)}
+      \item{\code{order}}{\code{"magnitude"} (default) or \code{"significance"}}
+      \item{\code{show.provenance}}{add the provenance subtitle (default from options)}
+      \item{\code{legend.position}}{legend position (default "bottom"; "none" hides it)}
+      \item{\code{cell.types}}{optional subset of cell types}
+      \item{\code{...}}{ignored (accepted for backward compatibility: \code{effects}, \code{normalized}, \code{type}, \code{order.by}, ...)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    ggplot2 object
+  }
 }
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-ggplot2 object
-}
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotSampleInfluence"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotSampleInfluence}{}}}
-\subsection{Method \code{plotSampleInfluence()}}{
-Leave-one-sample-out influence on the expression-shift effects (replaces \code{plotExpressionShiftResiduals})
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotSampleInfluence(
+\subsection{\code{Cacoa$plotSampleInfluence()}}{
+  Leave-one-sample-out influence on the expression-shift effects (replaces \code{plotExpressionShiftResiduals})
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotSampleInfluence(
   name = "expression.shifts",
   effect = c("shift", "var", "total"),
   test = NULL,
@@ -1726,43 +1598,39 @@ Leave-one-sample-out influence on the expression-shift effects (replaces \code{p
   normalized = TRUE,
   color.by = NULL,
   layout = c("auto", "heatmap", "dots")
-)}\if{html}{\out{</div>}}
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{results slot (default "expression.shifts")}
+      \item{\code{effect}}{\code{"shift"} (default), \code{"var"} or \code{"total"}}
+      \item{\code{test}}{test label or index (default: the first contrast test)}
+      \item{\code{cell.types}}{optional subset of cell types}
+      \item{\code{normalized}}{express the change relative to the effect's jackknife SE (default TRUE)}
+      \item{\code{color.by}}{optional column of the sample metadata that colours the samples (default: the tested variable)}
+      \item{\code{layout}}{\code{"auto"} (default: a heatmap up to 120 samples, dots per cell type above), \code{"heatmap"} or \code{"dots"}}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    ggplot2 heatmap: samples x cell types, the change in the effect when the sample is left out
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{results slot (default "expression.shifts")}
-
-\item{\code{effect}}{\code{"shift"} (default), \code{"var"} or \code{"total"}}
-
-\item{\code{test}}{test label or index (default: the first contrast test)}
-
-\item{\code{cell.types}}{optional subset of cell types}
-
-\item{\code{normalized}}{express the change relative to the effect's jackknife SE (default TRUE)}
-
-\item{\code{color.by}}{optional column of the sample metadata that colours the samples (default: the tested variable)}
-
-\item{\code{layout}}{\code{"auto"} (default: a heatmap up to 120 samples, dots per cell type above), \code{"heatmap"} or \code{"dots"}}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-ggplot2 heatmap: samples x cell types, the change in the effect when the sample is left out
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotFitDiagnostics"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotFitDiagnostics}{}}}
-\subsection{Method \code{plotFitDiagnostics()}}{
-Fit diagnostics in one layout for every analysis: two heatmaps of samples by cell types. Left, how far each
+\subsection{\code{Cacoa$plotFitDiagnostics()}}{
+  Fit diagnostics in one layout for every analysis: two heatmaps of samples by cell types. Left, how far each
 sample lies from the model's fit (composition: the studentized residual of the cell type's log ratio; expression shifts:
 the distance of the sample's profile from its fitted position relative to a typical sample, log2; cell density: the mean
 standardized residual of the cell type's cells). Right, how much the cell type's effect changes when the sample is left
 out, in standard errors of the effect. Marked tiles are beyond \code{resid.thresh} and \code{influence.se}.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotFitDiagnostics(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotFitDiagnostics(
   analysis = c("composition", "expression.shifts", "cell.density"),
   name = NULL,
   what = c("both", "residual", "influence"),
@@ -1771,88 +1639,84 @@ out, in standard errors of the effect. Marked tiles are beyond \code{resid.thres
   influence.se = 1,
   color.by = NULL,
   layout = c("auto", "heatmap", "dots")
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{analysis}}{\code{"composition"}, \code{"expression.shifts"} or \code{"cell.density"}}
-
-\item{\code{name}}{result name (default: the analysis' default slot)}
-
-\item{\code{what}}{\code{"both"} (default), \code{"residual"} or \code{"influence"}}
-
-\item{\code{cell.types}}{optional subset of cell types}
-
-\item{\code{resid.thresh, influence.se}}{marking thresholds (defaults: residual 3, or a sample twice as far from the fit as typical for
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{analysis}}{\code{"composition"}, \code{"expression.shifts"} or \code{"cell.density"}}
+      \item{\code{name}}{result name (default: the analysis' default slot)}
+      \item{\code{what}}{\code{"both"} (default), \code{"residual"} or \code{"influence"}}
+      \item{\code{cell.types}}{optional subset of cell types}
+      \item{\code{resid.thresh, influence.se}}{marking thresholds (defaults: residual 3, or a sample twice as far from the fit as typical for
 the expression shifts; 1 standard error)}
-
-\item{\code{color.by}}{optional column of the sample metadata that colours the samples (default: the tested variable); a variable that is
+      \item{\code{color.by}}{optional column of the sample metadata that colours the samples (default: the tested variable); a variable that is
 not in the model shows whether it is related to the residuals or to the influence of single samples}
+      \item{\code{layout}}{\code{"auto"} (default: a heatmap up to 120 samples, dots per cell type above), \code{"heatmap"} or \code{"dots"}}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    ggplot2 object (a two-panel grid for \code{what = "both"})
+  }
+}
 
-\item{\code{layout}}{\code{"auto"} (default: a heatmap up to 120 samples, dots per cell type above), \code{"heatmap"} or \code{"dots"}}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-ggplot2 object (a two-panel grid for \code{what = "both"})
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotExpressionShiftResiduals"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotExpressionShiftResiduals}{}}}
-\subsection{Method \code{plotExpressionShiftResiduals()}}{
-Deprecated: use \code{plotSampleInfluence()}
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotExpressionShiftResiduals(...)}\if{html}{\out{</div>}}
+\subsection{\code{Cacoa$plotExpressionShiftResiduals()}}{
+  Deprecated: use \code{plotSampleInfluence()}
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotExpressionShiftResiduals(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{passed to \code{plotSampleInfluence()}}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{...}}{passed to \code{plotSampleInfluence()}}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-estimatePerCellTypeDE"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-estimatePerCellTypeDE}{}}}
-\subsection{Method \code{estimatePerCellTypeDE()}}{
-Alias for estimateDEPerCellType
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$estimatePerCellTypeDE(...)}\if{html}{\out{</div>}}
+\subsection{\code{Cacoa$estimatePerCellTypeDE()}}{
+  Alias for estimateDEPerCellType
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimatePerCellTypeDE(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{parameters fed to estimateDEPerCellType}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A list of DE genes
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimatePerCellTypeDE() # Deprecated
+}
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{...}}{parameters fed to estimateDEPerCellType}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A list of DE genes
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimatePerCellTypeDE() # Deprecated
-}
-}
-\if{html}{\out{</div>}}
-
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-estimateDEPerCellType"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-estimateDEPerCellType}{}}}
-\subsection{Method \code{estimateDEPerCellType()}}{
-Estimate differential gene expression per cell type between conditions
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$estimateDEPerCellType(
+\subsection{\code{Cacoa$estimateDEPerCellType()}}{
+  Estimate differential gene expression per cell type between conditions
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateDEPerCellType(
   cell.groups = self$cell.groups,
   sample.meta = self$sample.meta,
   sample.per.cell = self$sample.per.cell,
@@ -1875,27 +1739,20 @@ Estimate differential gene expression per cell type between conditions
   fix.n.samples = NULL,
   genes.to.omit = NULL,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{cell.groups}}{factor specifying cell types (default=self$cell.groups)}
-
-\item{\code{sample.meta}}{data.frame Sample-level metadata (rows = samples, columns = covariates) (default=self$sample.meta)}
-
-\item{\code{sample.per.cell}}{named factor of sample per cell (default: stored)}
-
-\item{\code{formula}}{formula|character Design formula specifying covariates to model (default=NULL)}
-
-\item{\code{contrast}}{character length-3 Contrast triplet c(var, ref, target) indicating the grouping variable and the two levels to compare (default=NULL)}
-
-\item{\code{test.spec}}{what to test (see \code{Cacoa$new()}); builds a temporary model for this call}
-
-\item{\code{name}}{character string Slot in which to save the results (default='de')}
-
-\item{\code{test}}{character string: "DESeq2.Wald" (default), "DESeq2.LRT", "edgeR", "limma-voom", "Wilcoxon.\emph{", "t-test.}". A grouping
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{cell.groups}}{factor specifying cell types (default=self$cell.groups)}
+      \item{\code{sample.meta}}{data.frame Sample-level metadata (rows = samples, columns = covariates) (default=self$sample.meta)}
+      \item{\code{sample.per.cell}}{named factor of sample per cell (default: stored)}
+      \item{\code{formula}}{formula|character Design formula specifying covariates to model (default=NULL)}
+      \item{\code{contrast}}{character length-3 Contrast triplet c(var, ref, target) indicating the grouping variable and the two levels to compare (default=NULL)}
+      \item{\code{test.spec}}{what to test (see \code{Cacoa$new()}); builds a temporary model for this call}
+      \item{\code{name}}{character string Slot in which to save the results (default='de')}
+      \item{\code{test}}{character string: "DESeq2.Wald" (default), "DESeq2.LRT", "edgeR", "limma-voom", "Wilcoxon.\emph{", "t-test.}". A grouping
 term \code{(1 | g)} of the model is fitted by "limma-voom" as a random intercept per level of \code{g} (one within-level correlation
 shared by all genes, \code{limma::duplicateCorrelation()}; generalized least squares), which also allows a tested variable that takes
 one value per level (e.g. a condition per donor). The other tests fit it as a fixed term, with a warning. The estimated
@@ -1903,144 +1760,118 @@ correlation per cell type is stored in the attribute \code{block.correlation} of
 the levels of \code{g} (e.g. a processing cohort) and \code{g} has an association of at least 0.3 with it (\code{\link[=covariateAssociation]{covariateAssociation()}}),
 limma-voom warns and suggests \code{g} as a fixed covariate: in null data with 4 such cohorts the random intercept called false genes
 in 9-31 \% of the analyses, the fixed covariate at the nominal rate (balanced pairs are not affected)}
-
-\item{\code{resampling.method}}{character which resampling method should be used "loo" for leave-one-out or "bootstrap", (default=NULL, i.e. no resampling)}
-
-\item{\code{n.resamplings}}{numeric Number of resamplings to perform (default=30)}
-
-\item{\code{seed.resampling}}{numeric Seed to use for resamplings, input to set.seed() (default=239)}
-
-\item{\code{min.cell.frac}}{numeric Minimum fraction of cells to use to perform DE (default=0.05)}
-
-\item{\code{common.genes}}{boolean Whether to investigate common genes across cell groups (default=FALSE)}
-
-\item{\code{n.cores}}{integer Number of cores for parallelization (default=self$n.cores)}
-
-\item{\code{cooks.cutoff}}{boolean cooksCutoff for DESeq2 (default=FALSE)}
-
-\item{\code{independent.filtering}}{boolean independentFiltering parameter for DESeq2 (default=FALSE)}
-
-\item{\code{min.cell.count}}{numeric minimum number of cells that need to be present in a given cell type in a given sample in order to be taken into account (default=10)}
-
-\item{\code{n.cells.subsample}}{integer Number of cells to subsample (default=NULL)}
-
-\item{\code{verbose}}{boolean Whether to provide verbose output with diagnostic messages (default=self$verbose)}
-
-\item{\code{fix.n.samples}}{Samples to be provided if resampling.method='fix.samples'.}
-
-\item{\code{genes.to.omit}}{character Genes to omit from calculations (default = NULL)}
-
-\item{\code{...}}{additional parameters}
+      \item{\code{resampling.method}}{character which resampling method should be used "loo" for leave-one-out or "bootstrap", (default=NULL, i.e. no resampling)}
+      \item{\code{n.resamplings}}{numeric Number of resamplings to perform (default=30)}
+      \item{\code{seed.resampling}}{numeric Seed to use for resamplings, input to set.seed() (default=239)}
+      \item{\code{min.cell.frac}}{numeric Minimum fraction of cells to use to perform DE (default=0.05)}
+      \item{\code{common.genes}}{boolean Whether to investigate common genes across cell groups (default=FALSE)}
+      \item{\code{n.cores}}{integer Number of cores for parallelization (default=self$n.cores)}
+      \item{\code{cooks.cutoff}}{boolean cooksCutoff for DESeq2 (default=FALSE)}
+      \item{\code{independent.filtering}}{boolean independentFiltering parameter for DESeq2 (default=FALSE)}
+      \item{\code{min.cell.count}}{numeric minimum number of cells that need to be present in a given cell type in a given sample in order to be taken into account (default=10)}
+      \item{\code{n.cells.subsample}}{integer Number of cells to subsample (default=NULL)}
+      \item{\code{verbose}}{boolean Whether to provide verbose output with diagnostic messages (default=self$verbose)}
+      \item{\code{fix.n.samples}}{Samples to be provided if resampling.method='fix.samples'.}
+      \item{\code{genes.to.omit}}{character Genes to omit from calculations (default = NULL)}
+      \item{\code{...}}{additional parameters}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A list of DE genes
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDEPerCellType()
 }
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A list of DE genes
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDEPerCellType()
-}
-}
-\if{html}{\out{</div>}}
-
+    \if{html}{\out{</div>}}
+  }
 }
 
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-estimateDEStabilityPerCellType"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-estimateDEStabilityPerCellType}{}}}
-\subsection{Method \code{estimateDEStabilityPerCellType()}}{
-Estimate DE stability per cell type
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$estimateDEStabilityPerCellType(
+\subsection{\code{Cacoa$estimateDEStabilityPerCellType()}}{
+  Estimate DE stability per cell type
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateDEStabilityPerCellType(
   de.name = "de",
   name = "de.jaccards",
   top.n.genes = NULL,
   p.val.cutoff = NULL
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{de.name}}{character string DE results slot name (default='de')}
-
-\item{\code{name}}{character string Name for storing results (default='de.jaccards')}
-
-\item{\code{top.n.genes}}{numeric Number of top DE genes to return (default=NULL)}
-
-\item{\code{p.val.cutoff}}{numeric The p-value cutoff to apply for returned DE values (default=NULL)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDEPerCellType()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{de.name}}{character string DE results slot name (default='de')}
+      \item{\code{name}}{character string Name for storing results (default='de.jaccards')}
+      \item{\code{top.n.genes}}{numeric Number of top DE genes to return (default=NULL)}
+      \item{\code{p.val.cutoff}}{numeric The p-value cutoff to apply for returned DE values (default=NULL)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDEPerCellType()
 cao$estimateDEStabilityPerCellType()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-estimateDEStabilityPerGene"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-estimateDEStabilityPerGene}{}}}
-\subsection{Method \code{estimateDEStabilityPerGene()}}{
-Estimate DE stability per gene
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$estimateDEStabilityPerGene(
+\subsection{\code{Cacoa$estimateDEStabilityPerGene()}}{
+  Estimate DE stability per gene
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateDEStabilityPerGene(
   de.name = "de",
   top.n.genes = 500,
   p.adj.cutoff = 0.05,
   visualize = FALSE
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{de.name}}{character string DE results slot name (default='de')}
-
-\item{\code{top.n.genes}}{numeric Number of top DE genes counted as "kept" in a resample when \code{p.adj.cutoff} is NULL (default=500)}
-
-\item{\code{p.adj.cutoff}}{numeric A gene counts as kept in a resample when its rank there is within the number of genes called at this
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{de.name}}{character string DE results slot name (default='de')}
+      \item{\code{top.n.genes}}{numeric Number of top DE genes counted as "kept" in a resample when \code{p.adj.cutoff} is NULL (default=500)}
+      \item{\code{p.adj.cutoff}}{numeric A gene counts as kept in a resample when its rank there is within the number of genes called at this
 adjusted p-value in the full data (default 0.05). With \code{NULL}, the fixed \code{top.n.genes} is used, which says nothing when fewer genes
 than that are called: every called gene is then within the top and has stability 1}
-
-\item{\code{visualize}}{boolean Whether to visualize results (default=FALSE)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDEPerCellType()
+      \item{\code{visualize}}{boolean Whether to visualize results (default=FALSE)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDEPerCellType()
 cao$estimateDEStabilityPerGene()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotDEStabilityPerCellType"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotDEStabilityPerCellType}{}}}
-\subsection{Method \code{plotDEStabilityPerCellType()}}{
-Plot DE stability per cell type
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotDEStabilityPerCellType(
+\subsection{\code{Cacoa$plotDEStabilityPerCellType()}}{
+  Plot DE stability per cell type
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotDEStabilityPerCellType(
   name = "de.jaccards",
   notch = FALSE,
   show.jitter = TRUE,
@@ -2049,96 +1880,82 @@ Plot DE stability per cell type
   sort.order = TRUE,
   pallete = self$cell.groups.palette,
   set.fill = TRUE
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{character string DE stability results slot name (default='de.jaccards')}
-
-\item{\code{notch}}{boolean Whether to show notches on plot (default=FALSE)}
-
-\item{\code{show.jitter}}{boolean Whether to show jitter on plots (default=TRUE)}
-
-\item{\code{jitter.alpha}}{numeric Parameter for jitter (default=0.05)}
-
-\item{\code{show.pairs}}{boolean Whether to show pairs (default=FALSE)}
-
-\item{\code{sort.order}}{boolean Whether to show notches in the boxplot version (default=TRUE)}
-
-\item{\code{pallete}}{plot palette (default=self$cell.groups.palette)}
-
-\item{\code{set.fill}}{(default=TRUE)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDEPerCellType()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{character string DE stability results slot name (default='de.jaccards')}
+      \item{\code{notch}}{boolean Whether to show notches on plot (default=FALSE)}
+      \item{\code{show.jitter}}{boolean Whether to show jitter on plots (default=TRUE)}
+      \item{\code{jitter.alpha}}{numeric Parameter for jitter (default=0.05)}
+      \item{\code{show.pairs}}{boolean Whether to show pairs (default=FALSE)}
+      \item{\code{sort.order}}{boolean Whether to show notches in the boxplot version (default=TRUE)}
+      \item{\code{pallete}}{plot palette (default=self$cell.groups.palette)}
+      \item{\code{set.fill}}{(default=TRUE)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDEPerCellType()
 cao$estimateDEStability()
 cao$plotDEStabilityPerCellType)
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotDEStabilityPerGene"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotDEStabilityPerGene}{}}}
-\subsection{Method \code{plotDEStabilityPerGene()}}{
-Plot DE stability per gene
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotDEStabilityPerGene(
+\subsection{\code{Cacoa$plotDEStabilityPerGene()}}{
+  Plot DE stability per gene
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotDEStabilityPerGene(
   name = "de",
   cell.type = NULL,
   stability.score = "stab.median.rank",
   top.n = 500
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{character string DE results slot name (default='de')}
-
-\item{\code{cell.type}}{character If set only show stability for a specific cell type in DE results (default=NULL)}
-
-\item{\code{stability.score}}{character string Any of "stab.median.rank", "stab.mean.rank", or "stab.var.rank" (default='stab.median.rank')}
-
-\item{\code{top.n}}{number of top genes to show}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDEPerCellType()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{character string DE results slot name (default='de')}
+      \item{\code{cell.type}}{character If set only show stability for a specific cell type in DE results (default=NULL)}
+      \item{\code{stability.score}}{character string Any of "stab.median.rank", "stab.mean.rank", or "stab.var.rank" (default='stab.median.rank')}
+      \item{\code{top.n}}{number of top genes to show}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDEPerCellType()
 cao$estimateDEStabilityPerGene()
 cao$plotDEStabilityPerGene()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotNumberOfDEGenes"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotNumberOfDEGenes}{}}}
-\subsection{Method \code{plotNumberOfDEGenes()}}{
-Plot number of significant DE genes
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotNumberOfDEGenes(
+\subsection{\code{Cacoa$plotNumberOfDEGenes()}}{
+  Plot number of significant DE genes
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotNumberOfDEGenes(
   name = "de",
   p.adjust = TRUE,
   pvalue.cutoff = 0.05,
@@ -2148,54 +1965,44 @@ Plot number of significant DE genes
   type = "bar",
   notch = TRUE,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{results slot name}
-
-\item{\code{p.adjust}}{boolean Whether the cutoff should be based on the adjusted P value (default=TRUE)}
-
-\item{\code{pvalue.cutoff}}{numeric P-value cutoff (default=0.05)}
-
-\item{\code{show.resampling.results}}{boolean Whether to show uncertainty based on resampling results (default=TRUE)}
-
-\item{\code{show.jitter}}{boolean Whether to apply jitter to the ggplot (default=FALSE)}
-
-\item{\code{jitter.alpha}}{numeric Opacity setting (default=0.05)}
-
-\item{\code{type}}{character string Any of 'box', 'point', or 'bar' (default='bar')}
-
-\item{\code{notch}}{boolean Whether to show notches (default=TRUE)}
-
-\item{\code{...}}{additional parameters passed to plotMeanMedValuesPerCellType()}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDEPerCellType()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{results slot name}
+      \item{\code{p.adjust}}{boolean Whether the cutoff should be based on the adjusted P value (default=TRUE)}
+      \item{\code{pvalue.cutoff}}{numeric P-value cutoff (default=0.05)}
+      \item{\code{show.resampling.results}}{boolean Whether to show uncertainty based on resampling results (default=TRUE)}
+      \item{\code{show.jitter}}{boolean Whether to apply jitter to the ggplot (default=FALSE)}
+      \item{\code{jitter.alpha}}{numeric Opacity setting (default=0.05)}
+      \item{\code{type}}{character string Any of 'box', 'point', or 'bar' (default='bar')}
+      \item{\code{notch}}{boolean Whether to show notches (default=TRUE)}
+      \item{\code{...}}{additional parameters passed to plotMeanMedValuesPerCellType()}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDEPerCellType()
 cao$plotNumberOfDEGenes()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotVolcano"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotVolcano}{}}}
-\subsection{Method \code{plotVolcano()}}{
-Make volcano plots
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotVolcano(
+\subsection{\code{Cacoa$plotVolcano()}}{
+  Make volcano plots
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotVolcano(
   name = "de",
   cell.types = NULL,
   palette = NULL,
@@ -2203,50 +2010,42 @@ Make volcano plots
   n.col = 3,
   color.var = "CellFrac",
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{character string DE results slot name (default='de')}
-
-\item{\code{cell.types}}{character If set will plot only for selected cell types in DE results (default=NULL)}
-
-\item{\code{palette}}{plot palette If NULL will use standard palette (default=NULL)}
-
-\item{\code{build.panel}}{boolean (default=TRUE)}
-
-\item{\code{n.col}}{numeric Number of columns (default=3)}
-
-\item{\code{color.var}}{character string (default='CellFrac')}
-
-\item{\code{...}}{additional parameters fed to plotVolcano}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDEPerCellType()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{character string DE results slot name (default='de')}
+      \item{\code{cell.types}}{character If set will plot only for selected cell types in DE results (default=NULL)}
+      \item{\code{palette}}{plot palette If NULL will use standard palette (default=NULL)}
+      \item{\code{build.panel}}{boolean (default=TRUE)}
+      \item{\code{n.col}}{numeric Number of columns (default=3)}
+      \item{\code{color.var}}{character string (default='CellFrac')}
+      \item{\code{...}}{additional parameters fed to plotVolcano}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDEPerCellType()
 cao$plotVolcano()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-saveDeAsJson"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-saveDeAsJson}{}}}
-\subsection{Method \code{saveDeAsJson()}}{
-Save DE results as JSON files
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$saveDeAsJson(
+\subsection{\code{Cacoa$saveDeAsJson()}}{
+  Save DE results as JSON files
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$saveDeAsJson(
   saveprefix = NULL,
   dir.name = "JSON",
   de.raw = NULL,
@@ -2255,93 +2054,79 @@ Save DE results as JSON files
   ref.level = self$ref.level,
   gene.metadata = NULL,
   verbose = self$verbose
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{saveprefix}}{character Prefix for created files (default=NULL)}
-
-\item{\code{dir.name}}{character Name for directory with results (default="JSON")}
-
-\item{\code{de.raw}}{List of DE results. If NULL will use stored DE results defined by "de.name" (default=NULL)}
-
-\item{\code{sample.groups}}{named vector of group per sample (default: derived from the stored model)}
-
-\item{\code{de.name}}{character string DE results slot name (default='de')}
-
-\item{\code{ref.level}}{character Reference level in 'sample.groups', e.g., ctrl, healthy, wt (default=NULL)}
-
-\item{\code{gene.metadata}}{(default=NULL)}
-
-\item{\code{verbose}}{boolean Whether to output verbose messages (default=self$verbose)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-saved JSON objects
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDEPerCellType()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{saveprefix}}{character Prefix for created files (default=NULL)}
+      \item{\code{dir.name}}{character Name for directory with results (default="JSON")}
+      \item{\code{de.raw}}{List of DE results. If NULL will use stored DE results defined by "de.name" (default=NULL)}
+      \item{\code{sample.groups}}{named vector of group per sample (default: derived from the stored model)}
+      \item{\code{de.name}}{character string DE results slot name (default='de')}
+      \item{\code{ref.level}}{character Reference level in 'sample.groups', e.g., ctrl, healthy, wt (default=NULL)}
+      \item{\code{gene.metadata}}{(default=NULL)}
+      \item{\code{verbose}}{boolean Whether to output verbose messages (default=self$verbose)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    saved JSON objects
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDEPerCellType()
 cao$saveDeAsJson()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotEmbedding"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotEmbedding}{}}}
-\subsection{Method \code{plotEmbedding()}}{
-Plot embedding
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotEmbedding(
+\subsection{\code{Cacoa$plotEmbedding()}}{
+  Plot embedding
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotEmbedding(
   embedding = self$embedding,
   color.by = NULL,
   plot.theme = self$plot.theme,
   ...
-)}\if{html}{\out{</div>}}
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{embedding}}{A cell embedding to use (two-column data frame with rownames corresponding to cells) (default: stored embedding object)}
+      \item{\code{color.by}}{color cells by 'cell.groups', 'condition' or 'sample'. Overrides \code{groups} and \code{palette}. (default: NULL)}
+      \item{\code{plot.theme}}{plot theme to use (default: \code{self$plot.theme})}
+      \item{\code{...}}{other parameters passed to \link[sccore:embeddingPlot]{embeddingPlot}}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    embedding plot as output by sccore::embeddingPlot
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$plotEmbedding()
+}
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{embedding}}{A cell embedding to use (two-column data frame with rownames corresponding to cells) (default: stored embedding object)}
-
-\item{\code{color.by}}{color cells by 'cell.groups', 'condition' or 'sample'. Overrides \code{groups} and \code{palette}. (default: NULL)}
-
-\item{\code{plot.theme}}{plot theme to use (default: \code{self$plot.theme})}
-
-\item{\code{...}}{other parameters passed to \link[sccore:embeddingPlot]{embeddingPlot}}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-embedding plot as output by sccore::embeddingPlot
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$plotEmbedding()
-}
-}
-\if{html}{\out{</div>}}
-
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-estimateOntology"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-estimateOntology}{}}}
-\subsection{Method \code{estimateOntology()}}{
-Estimate ontology terms based on DEs
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$estimateOntology(
+\subsection{\code{Cacoa$estimateOntology()}}{
+  Estimate ontology terms based on DEs
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateOntology(
   type = c("GO", "DO", "GSEA"),
   name = NULL,
   de.name = "de",
@@ -2358,196 +2143,164 @@ Estimate ontology terms based on DEs
   verbose = self$verbose,
   n.cores = self$n.cores,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{type}}{character Ontology type, either GO (gene ontology) or DO (disease ontology). Please see DOSE package for more information (default="GO")}
-
-\item{\code{name}}{character If NULL will use \code{type} to look for ontology results (default=NULL)}
-
-\item{\code{de.name}}{character string DE results slot name (default='de')}
-
-\item{\code{org.db}}{Organism database, e.g., org.Hs.eg.db::org.Hs.eg.db for human or org.Ms.eg.db::org.Ms.eg.db for mouse. Input must be of class 'OrgDb'}
-
-\item{\code{n.top.genes}}{numeric Number of top highest-expressed genes to consider (default=500)}
-
-\item{\code{p.adj}}{numeric adjust-pvalues cutoff fed to getDEEntrezIdsSplitted() (default: 1)}
-
-\item{\code{p.adjust.method}}{p-value adjustment method (default='BH')}
-
-\item{\code{readable}}{boolean Mapping gene ID to gene name (default=TRUE)}
-
-\item{\code{min.gs.size}}{numeric Minimal geneset size, please see clusterProfiler package for more information (default=5)}
-
-\item{\code{max.gs.size}}{numeric Minimal geneset size, please see clusterProfiler package for more information (default=5e2)}
-
-\item{\code{keep.gene.sets}}{boolean (default=FALSE)}
-
-\item{\code{ignore.cache}}{(default=NULL)}
-
-\item{\code{de.raw}}{(default=NULL)}
-
-\item{\code{verbose}}{print progress messages (default: stored option)}
-
-\item{\code{n.cores}}{number of cores (default: stored option)}
-
-\item{\code{...}}{further argument for ontology estimation. Pass \code{nPerm} with \code{type='GSEA'} to use fgseaSimple method}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A list containing a list of terms per ontology, and a data frame with merged results
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDEPerCellType()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{type}}{character Ontology type, either GO (gene ontology) or DO (disease ontology). Please see DOSE package for more information (default="GO")}
+      \item{\code{name}}{character If NULL will use \code{type} to look for ontology results (default=NULL)}
+      \item{\code{de.name}}{character string DE results slot name (default='de')}
+      \item{\code{org.db}}{Organism database, e.g., org.Hs.eg.db::org.Hs.eg.db for human or org.Ms.eg.db::org.Ms.eg.db for mouse. Input must be of class 'OrgDb'}
+      \item{\code{n.top.genes}}{numeric Number of top highest-expressed genes to consider (default=500)}
+      \item{\code{p.adj}}{numeric adjust-pvalues cutoff fed to getDEEntrezIdsSplitted() (default: 1)}
+      \item{\code{p.adjust.method}}{p-value adjustment method (default='BH')}
+      \item{\code{readable}}{boolean Mapping gene ID to gene name (default=TRUE)}
+      \item{\code{min.gs.size}}{numeric Minimal geneset size, please see clusterProfiler package for more information (default=5)}
+      \item{\code{max.gs.size}}{numeric Minimal geneset size, please see clusterProfiler package for more information (default=5e2)}
+      \item{\code{keep.gene.sets}}{boolean (default=FALSE)}
+      \item{\code{ignore.cache}}{(default=NULL)}
+      \item{\code{de.raw}}{(default=NULL)}
+      \item{\code{verbose}}{print progress messages (default: stored option)}
+      \item{\code{n.cores}}{number of cores (default: stored option)}
+      \item{\code{...}}{further argument for ontology estimation. Pass \code{nPerm} with \code{type='GSEA'} to use fgseaSimple method}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A list containing a list of terms per ontology, and a data frame with merged results
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDEPerCellType()
 library(org.Hs.eg.db)
 cao$estimateOntology(type = "GSEA", org.db = org.Hs.eg.db)
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-estimateOntologyFamilies"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-estimateOntologyFamilies}{}}}
-\subsection{Method \code{estimateOntologyFamilies()}}{
-Estimate ontology families based on ontology results
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$estimateOntologyFamilies(name = "GO", p.adj = 0.05)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{character Type of ontology result: "GO", "GSEA", or "DO" (default="GO")}
-
-\item{\code{p.adj}}{double Cutoff for adjusted p (default=0.05)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-List of families and ontology data per cell type
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDEPerCellType()
+\subsection{\code{Cacoa$estimateOntologyFamilies()}}{
+  Estimate ontology families based on ontology results
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateOntologyFamilies(name = "GO", p.adj = 0.05)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{character Type of ontology result: "GO", "GSEA", or "DO" (default="GO")}
+      \item{\code{p.adj}}{double Cutoff for adjusted p (default=0.05)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    List of families and ontology data per cell type
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDEPerCellType()
 cao$estimateOntology(name = "GSEA")
 cao$estimateOntologyFamilies(name = "GSEA")
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-getFamiliesPerGO"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-getFamiliesPerGO}{}}}
-\subsection{Method \code{getFamiliesPerGO()}}{
-Identify families containing a specific ontology term or ID
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$getFamiliesPerGO(
+\subsection{\code{Cacoa$getFamiliesPerGO()}}{
+  Identify families containing a specific ontology term or ID
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$getFamiliesPerGO(
   name = "GO",
   go.term = NULL,
   go.id = NULL,
   common = FALSE
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{character string Type of ontology result: "GO", "GSEA", or "DO" (default="GO")}
-
-\item{\code{go.term}}{character vector with term description(s) (default=NULL)}
-
-\item{\code{go.id}}{character vector with ID(s) (default=NULL)}
-
-\item{\code{common}}{boolean Only identify families with all the supplied terms or IDs (default = FALSE)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-Data frame
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDEPerCellType()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{character string Type of ontology result: "GO", "GSEA", or "DO" (default="GO")}
+      \item{\code{go.term}}{character vector with term description(s) (default=NULL)}
+      \item{\code{go.id}}{character vector with ID(s) (default=NULL)}
+      \item{\code{common}}{boolean Only identify families with all the supplied terms or IDs (default = FALSE)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Data frame
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDEPerCellType()
 cao$estimateOntology(name = "GSEA")
 cao$estimateOntologyFamilies(name = "GSEA")
 cao$getFamiliesPerGO(name = "GSEA", go.term = "antigen presentation") # Either go.term og go.id has to be specified
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotNumOntologyTermsPerType"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotNumOntologyTermsPerType}{}}}
-\subsection{Method \code{plotNumOntologyTermsPerType()}}{
-Bar plot of ontology terms per cell type
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotNumOntologyTermsPerType(
+\subsection{\code{Cacoa$plotNumOntologyTermsPerType()}}{
+  Bar plot of ontology terms per cell type
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotNumOntologyTermsPerType(
   name = "GO",
   genes = "up",
   p.adj = 0.05,
   q.value = 0.2,
   min.genes = 1,
   families = FALSE
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{character string Type of ontology result: "GO", "GSEA", or "DO" (default="GO")}
-
-\item{\code{genes}}{Specify which genes to plot, can either be 'down', 'up' or 'all' (default="up")}
-
-\item{\code{p.adj}}{numeric adjusted p-value cutoff (default=0.05)}
-
-\item{\code{q.value}}{numeric Q value used for filtering (default=0.2)}
-
-\item{\code{min.genes}}{integer Minimum number of overlapping genes in terms (default=1)}
-
-\item{\code{families}}{boolean Plot family terms (default=FALSE)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDEPerCellType()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{character string Type of ontology result: "GO", "GSEA", or "DO" (default="GO")}
+      \item{\code{genes}}{Specify which genes to plot, can either be 'down', 'up' or 'all' (default="up")}
+      \item{\code{p.adj}}{numeric adjusted p-value cutoff (default=0.05)}
+      \item{\code{q.value}}{numeric Q value used for filtering (default=0.2)}
+      \item{\code{min.genes}}{integer Minimum number of overlapping genes in terms (default=1)}
+      \item{\code{families}}{boolean Plot family terms (default=FALSE)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDEPerCellType()
 cao$estimateOntology(name = "GSEA")
 cao$plotNumOntologyTermsPerType()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotOntology"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotOntology}{}}}
-\subsection{Method \code{plotOntology()}}{
-Plot a dotplot of ontology terms with adj. P values for a specific cell subgroup
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotOntology(
+\subsection{\code{Cacoa$plotOntology()}}{
+  Plot a dotplot of ontology terms with adj. P values for a specific cell subgroup
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotOntology(
   cell.type,
   name = "GO",
   plot = "dot",
@@ -2557,55 +2310,45 @@ Plot a dotplot of ontology terms with adj. P values for a specific cell subgroup
   p.adj = 0.05,
   min.genes = 1,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{cell.type}}{character string Cell type to plot}
-
-\item{\code{name}}{character string Type of ontology result: "GO", "GSEA", or "DO" (default="GO")}
-
-\item{\code{plot}}{character string Type of plot to return (default="dot"). Either "dot" or "bar".}
-
-\item{\code{genes}}{Specify which genes to plot, can either be 'down', 'up' or 'all' (default="up")}
-
-\item{\code{subtype}}{character string Ontology type, must be either "BP", "CC", or "MF" (GO types), "GO" or "DO" (default="GO")}
-
-\item{\code{n}}{integer Number of ontology terms to show. Not applicable when order is 'unique' or 'unique-max-row' (default=10)}
-
-\item{\code{p.adj}}{numeric Adjusted P cutoff (default=0.05)}
-
-\item{\code{min.genes}}{integer Minimum overlapping genes per term (default=1)}
-
-\item{\code{...}}{additional parameters passed to enrichplot::dotplot() or enrichplot::barplot()}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDEPerCellType()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{cell.type}}{character string Cell type to plot}
+      \item{\code{name}}{character string Type of ontology result: "GO", "GSEA", or "DO" (default="GO")}
+      \item{\code{plot}}{character string Type of plot to return (default="dot"). Either "dot" or "bar".}
+      \item{\code{genes}}{Specify which genes to plot, can either be 'down', 'up' or 'all' (default="up")}
+      \item{\code{subtype}}{character string Ontology type, must be either "BP", "CC", or "MF" (GO types), "GO" or "DO" (default="GO")}
+      \item{\code{n}}{integer Number of ontology terms to show. Not applicable when order is 'unique' or 'unique-max-row' (default=10)}
+      \item{\code{p.adj}}{numeric Adjusted P cutoff (default=0.05)}
+      \item{\code{min.genes}}{integer Minimum overlapping genes per term (default=1)}
+      \item{\code{...}}{additional parameters passed to enrichplot::dotplot() or enrichplot::barplot()}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDEPerCellType()
 cao$estimateOntology(name = "GSEA")
 cao$plotOntology(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotOntologyHeatmap"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotOntologyHeatmap}{}}}
-\subsection{Method \code{plotOntologyHeatmap()}}{
-Plot a heatmap of ontology P values per cell type
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotOntologyHeatmap(
+\subsection{\code{Cacoa$plotOntologyHeatmap()}}{
+  Plot a heatmap of ontology P values per cell type
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotOntologyHeatmap(
   name = "GO",
   genes = "up",
   subtype = "BP",
@@ -2630,91 +2373,66 @@ Plot a heatmap of ontology P values per cell type
   color.range = NULL,
   return.info = FALSE,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{results slot name}
-
-\item{\code{genes}}{Specify which genes to plot, can either be 'down' for downregulated genes, 'up' or 'all'
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{results slot name}
+      \item{\code{genes}}{Specify which genes to plot, can either be 'down' for downregulated genes, 'up' or 'all'
 (default="up")}
-
-\item{\code{subtype}}{character string (default="BP")}
-
-\item{\code{p.adj}}{adjusted p-value cutoff}
-
-\item{\code{q.value}}{numeric (default=0.2)}
-
-\item{\code{min.genes}}{integer Minimum genes (default=1)}
-
-\item{\code{top.n}}{Number of terms to show (default=Inf)}
-
-\item{\code{legend.position}}{Position of legend in plot. See ggplot2::theme (default="left")}
-
-\item{\code{selection}}{Order of rows in heatmap. Can be 'unique' (only show terms that are unique for any cell type);
+      \item{\code{subtype}}{character string (default="BP")}
+      \item{\code{p.adj}}{adjusted p-value cutoff}
+      \item{\code{q.value}}{numeric (default=0.2)}
+      \item{\code{min.genes}}{integer Minimum genes (default=1)}
+      \item{\code{top.n}}{Number of terms to show (default=Inf)}
+      \item{\code{legend.position}}{Position of legend in plot. See ggplot2::theme (default="left")}
+      \item{\code{selection}}{Order of rows in heatmap. Can be 'unique' (only show terms that are unique for any cell type);
 'common' (only show terms that are present in at least two cell types); 'all' (all ontology terms)
 (default="all")}
-
-\item{\code{cluster}}{boolean Whether to show GO clusters or raw GOs (default=TRUE)}
-
-\item{\code{cell.subgroups}}{Cell groups to plot (default=NULL). This affects only visualization, but not clustering.}
-
-\item{\code{row.order}}{boolean Whether to order rows (default=TRUE)}
-
-\item{\code{col.order}}{boolean Whether to order columns (default=TRUE)}
-
-\item{\code{max.log.p}}{numeric Maximum log P value, used for coloring (default=10)}
-
-\item{\code{only.family.children}}{boolean Whether to only include family children (default=FALSE)}
-
-\item{\code{description.regex}}{(default=NULL)}
-
-\item{\code{description.exclude.regex}}{(default=NULL)}
-
-\item{\code{clust.naming}}{Field with the results for GO clustering. Ignored if \code{clusters == FALSE}.}
-
-\item{\code{readjust.p}}{boolean Whether to re-adjust p-values (default=TRUE)}
-
-\item{\code{p.adjust.method}}{character string Method used to adjust p-values (default="BH")}
-
-\item{\code{palette}}{plot palette. If NULL default will be used (default=NULL)}
-
-\item{\code{color.range}}{vector with two values for min/max values of p-values}
-
-\item{\code{return.info}}{boolean (default=FALSE)}
-
-\item{\code{...}}{parameters forwarded to \link{plotHeatmap}}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDEPerCellType()
+      \item{\code{cluster}}{boolean Whether to show GO clusters or raw GOs (default=TRUE)}
+      \item{\code{cell.subgroups}}{Cell groups to plot (default=NULL). This affects only visualization, but not clustering.}
+      \item{\code{row.order}}{boolean Whether to order rows (default=TRUE)}
+      \item{\code{col.order}}{boolean Whether to order columns (default=TRUE)}
+      \item{\code{max.log.p}}{numeric Maximum log P value, used for coloring (default=10)}
+      \item{\code{only.family.children}}{boolean Whether to only include family children (default=FALSE)}
+      \item{\code{description.regex}}{(default=NULL)}
+      \item{\code{description.exclude.regex}}{(default=NULL)}
+      \item{\code{clust.naming}}{Field with the results for GO clustering. Ignored if \code{clusters == FALSE}.}
+      \item{\code{readjust.p}}{boolean Whether to re-adjust p-values (default=TRUE)}
+      \item{\code{p.adjust.method}}{character string Method used to adjust p-values (default="BH")}
+      \item{\code{palette}}{plot palette. If NULL default will be used (default=NULL)}
+      \item{\code{color.range}}{vector with two values for min/max values of p-values}
+      \item{\code{return.info}}{boolean (default=FALSE)}
+      \item{\code{...}}{parameters forwarded to \link{plotHeatmap}}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDEPerCellType()
 cao$estimateOntology(name = "GSEA")
 cao$plotOntologyHeatmap()
 
 cao$estimateOntologyFamilies(name = "GSEA")
 cao$plotOntologyHeatmap(name = "GSEA", only.family.children = TRUE)
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotOntologyHeatmapCollapsed"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotOntologyHeatmapCollapsed}{}}}
-\subsection{Method \code{plotOntologyHeatmapCollapsed()}}{
-Plot a heatmap of ontology p-values per cell type heatmap, collapsed
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotOntologyHeatmapCollapsed(
+\subsection{\code{Cacoa$plotOntologyHeatmapCollapsed()}}{
+  Plot a heatmap of ontology p-values per cell type heatmap, collapsed
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotOntologyHeatmapCollapsed(
   name = "GO",
   genes = "up",
   subtype = "BP",
@@ -2742,97 +2460,69 @@ Plot a heatmap of ontology p-values per cell type heatmap, collapsed
   exclude.words = NULL,
   return.info = FALSE,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{character string Type of ontology result: "GO", "GSEA", or "DO" (default="GO")}
-
-\item{\code{genes}}{character Specify which genes to plot, can either be 'down' for downregulated genes, 'up' or 'all'
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{character string Type of ontology result: "GO", "GSEA", or "DO" (default="GO")}
+      \item{\code{genes}}{character Specify which genes to plot, can either be 'down' for downregulated genes, 'up' or 'all'
 (default="up")}
-
-\item{\code{subtype}}{character Ontology type, must be either "BP", "CC", or "MF" (GO types) or "DO" (default="GO")}
-
-\item{\code{p.adj}}{numeric Adj. P value cutoff (default=0.05)}
-
-\item{\code{q.value}}{numeric Q value cutoff (default=0.2)}
-
-\item{\code{min.genes}}{integer Minimum number of overlapping genes per term (default=1)}
-
-\item{\code{n}}{integer Number of terms to plot (default=20)}
-
-\item{\code{legend.position}}{character Position of legend in plot. See ggplot2::theme (default="left")}
-
-\item{\code{selection}}{character Order of rows in heatmap. Can be 'unique' (only show terms that are unique for any cell type);
+      \item{\code{subtype}}{character Ontology type, must be either "BP", "CC", or "MF" (GO types) or "DO" (default="GO")}
+      \item{\code{p.adj}}{numeric Adj. P value cutoff (default=0.05)}
+      \item{\code{q.value}}{numeric Q value cutoff (default=0.2)}
+      \item{\code{min.genes}}{integer Minimum number of overlapping genes per term (default=1)}
+      \item{\code{n}}{integer Number of terms to plot (default=20)}
+      \item{\code{legend.position}}{character Position of legend in plot. See ggplot2::theme (default="left")}
+      \item{\code{selection}}{character Order of rows in heatmap. Can be 'unique' (only show terms that are unique for any cell type);
 'common' (only show terms that are present in at least two cell types); 'all' (all ontology terms)
 (default="all")}
-
-\item{\code{max.log.p}}{numeric Maximum log P value, used for coloring (default=10)}
-
-\item{\code{cluster}}{Whether to show GO clusters or raw GOs (default=TRUE)}
-
-\item{\code{cell.subgroups}}{Cell groups to plot (default=NULL). This affects only visualization, but not clustering.}
-
-\item{\code{palette}}{(default=NULL)}
-
-\item{\code{row.order}}{boolean Whether to order rows (default=TRUE)}
-
-\item{\code{col.order}}{boolean Whether to order columns (default=TRUE)}
-
-\item{\code{only.family.children}}{boolean (default=FALSE)}
-
-\item{\code{readjust.p}}{boolean Whether to re-adjust p-values (default=TRUE)}
-
-\item{\code{p.adjust.method}}{p-value adjustment method (default='BH')}
-
-\item{\code{description.regex}}{(default=NULL)}
-
-\item{\code{description.exclude.regex}}{(default=NULL)}
-
-\item{\code{distance}}{character string (default="manhattan")}
-
-\item{\code{clust.method}}{character string (default="complete")}
-
-\item{\code{clust.naming}}{Field with the results for GO clustering. Ignored if \code{clusters == FALSE}.}
-
-\item{\code{n.words}}{integer (default=5)}
-
-\item{\code{exclude.words}}{(default=NULL)}
-
-\item{\code{return.info}}{boolean Whether to return the info (default=FALSE)}
-
-\item{\code{...}}{parameters forwarded to \link{plotHeatmap}}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDEPerCellType()
+      \item{\code{max.log.p}}{numeric Maximum log P value, used for coloring (default=10)}
+      \item{\code{cluster}}{Whether to show GO clusters or raw GOs (default=TRUE)}
+      \item{\code{cell.subgroups}}{Cell groups to plot (default=NULL). This affects only visualization, but not clustering.}
+      \item{\code{palette}}{(default=NULL)}
+      \item{\code{row.order}}{boolean Whether to order rows (default=TRUE)}
+      \item{\code{col.order}}{boolean Whether to order columns (default=TRUE)}
+      \item{\code{only.family.children}}{boolean (default=FALSE)}
+      \item{\code{readjust.p}}{boolean Whether to re-adjust p-values (default=TRUE)}
+      \item{\code{p.adjust.method}}{p-value adjustment method (default='BH')}
+      \item{\code{description.regex}}{(default=NULL)}
+      \item{\code{description.exclude.regex}}{(default=NULL)}
+      \item{\code{distance}}{character string (default="manhattan")}
+      \item{\code{clust.method}}{character string (default="complete")}
+      \item{\code{clust.naming}}{Field with the results for GO clustering. Ignored if \code{clusters == FALSE}.}
+      \item{\code{n.words}}{integer (default=5)}
+      \item{\code{exclude.words}}{(default=NULL)}
+      \item{\code{return.info}}{boolean Whether to return the info (default=FALSE)}
+      \item{\code{...}}{parameters forwarded to \link{plotHeatmap}}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDEPerCellType()
 cao$estimateOntology(name = "GSEA")
 cao$plotOntologyHeatmapCollapsed(name = "GSEA")
 
 cao$estimateOntologyFamilies(name = "GSEA")
 cao$plotOntologyHeatmapCollapsed(name = "GSEA", only.family.children = TRUE)
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotOntologySimilarities"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotOntologySimilarities}{}}}
-\subsection{Method \code{plotOntologySimilarities()}}{
-Plot correlation matrix for ontology terms between cell types
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotOntologySimilarities(
+\subsection{\code{Cacoa$plotOntologySimilarities()}}{
+  Plot correlation matrix for ontology terms between cell types
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotOntologySimilarities(
   name = "GO",
   subtype = c("BP", "MF", "CC"),
   genes = "up",
@@ -2840,51 +2530,43 @@ Plot correlation matrix for ontology terms between cell types
   only.family.children = FALSE,
   q.value = 0.2,
   min.genes = 1
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{character string Type of ontology result: "GO", "GSEA", or "DO" (default="GO")}
-
-\item{\code{subtype}}{character Type of ontology result, must be "BP", "MF", or "CC" (default="BP")}
-
-\item{\code{genes}}{Specify which genes to plot, can either be 'down', 'up' or 'all' (default="up")}
-
-\item{\code{p.adj}}{numeric Cut-off for adjusted p-values (default=0.05)}
-
-\item{\code{only.family.children}}{boolean Plot similarities for ontology family lonely children (default=FALSE)}
-
-\item{\code{q.value}}{numeric Q value for filtering (default=0.2)}
-
-\item{\code{min.genes}}{numeric Minimum number of overlapping genes per term (default=1)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDEPerCellType()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{character string Type of ontology result: "GO", "GSEA", or "DO" (default="GO")}
+      \item{\code{subtype}}{character Type of ontology result, must be "BP", "MF", or "CC" (default="BP")}
+      \item{\code{genes}}{Specify which genes to plot, can either be 'down', 'up' or 'all' (default="up")}
+      \item{\code{p.adj}}{numeric Cut-off for adjusted p-values (default=0.05)}
+      \item{\code{only.family.children}}{boolean Plot similarities for ontology family lonely children (default=FALSE)}
+      \item{\code{q.value}}{numeric Q value for filtering (default=0.2)}
+      \item{\code{min.genes}}{numeric Minimum number of overlapping genes per term (default=1)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDEPerCellType()
 cao$estimateOntology()
 cao$plotOntologySimilarities()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotOntologyFamily"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotOntologyFamily}{}}}
-\subsection{Method \code{plotOntologyFamily()}}{
-Plot related ontologies in one hierarchical network plot
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotOntologyFamily(
+\subsection{\code{Cacoa$plotOntologyFamily()}}{
+  Plot related ontologies in one hierarchical network plot
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotOntologyFamily(
   name = "GO",
   cell.type,
   family = NULL,
@@ -2898,64 +2580,50 @@ Plot related ontologies in one hierarchical network plot
   verbose = self$verbose,
   n.cores = self$n.cores,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{character string Type of ontology result: "GO", "GSEA", or "DO" (default="GO")}
-
-\item{\code{cell.type}}{character Cell subtype to plot}
-
-\item{\code{family}}{numeric Family within cell subtype to plot (default=NULL)}
-
-\item{\code{genes}}{character string Only for GO results: Direction of genes, must be "up", "down", or "all" (default="up")}
-
-\item{\code{subtype}}{character Type of ontology result, must be "BP", "MF", or "CC" (default="BP")}
-
-\item{\code{plot.type}}{character Extend of family network Can be "complete" (entire network), "dense" (show 1 parent for each significant term), or "minimal" (only show significant terms) (default="complete")}
-
-\item{\code{show.ids}}{boolean Whether to show ontology IDs instead of names (default=FALSE)}
-
-\item{\code{string.length}}{integer Length of strings for wrapping in order to fit text within boxes (default: 14)}
-
-\item{\code{legend.label.size}}{numeric Size og legend labels (default: 1)}
-
-\item{\code{legend.position}}{numeric Position of legend (default: topright)}
-
-\item{\code{verbose}}{boolean Print messages (default=self$verbose)}
-
-\item{\code{n.cores}}{integer Number of cores to use for parallelization (default=self$n.cores)}
-
-\item{\code{...}}{additional parameters passed to plotOntologyFamily}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-Rgraphviz object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDEPerCellType()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{character string Type of ontology result: "GO", "GSEA", or "DO" (default="GO")}
+      \item{\code{cell.type}}{character Cell subtype to plot}
+      \item{\code{family}}{numeric Family within cell subtype to plot (default=NULL)}
+      \item{\code{genes}}{character string Only for GO results: Direction of genes, must be "up", "down", or "all" (default="up")}
+      \item{\code{subtype}}{character Type of ontology result, must be "BP", "MF", or "CC" (default="BP")}
+      \item{\code{plot.type}}{character Extend of family network Can be "complete" (entire network), "dense" (show 1 parent for each significant term), or "minimal" (only show significant terms) (default="complete")}
+      \item{\code{show.ids}}{boolean Whether to show ontology IDs instead of names (default=FALSE)}
+      \item{\code{string.length}}{integer Length of strings for wrapping in order to fit text within boxes (default: 14)}
+      \item{\code{legend.label.size}}{numeric Size og legend labels (default: 1)}
+      \item{\code{legend.position}}{numeric Position of legend (default: topright)}
+      \item{\code{verbose}}{boolean Print messages (default=self$verbose)}
+      \item{\code{n.cores}}{integer Number of cores to use for parallelization (default=self$n.cores)}
+      \item{\code{...}}{additional parameters passed to plotOntologyFamily}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Rgraphviz object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDEPerCellType()
 cao$estimateOntology(name = "GSEA")
 cao$estimateOntologyFamilies(name = "GSEA")
 cao$plotOntologyFamily(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-saveOntologyAsTable"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-saveOntologyAsTable}{}}}
-\subsection{Method \code{saveOntologyAsTable()}}{
-Save ontology results as a table
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$saveOntologyAsTable(
+\subsection{\code{Cacoa$saveOntologyAsTable()}}{
+  Save ontology results as a table
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$saveOntologyAsTable(
   file,
   name = "GO",
   subtype = NULL,
@@ -2963,51 +2631,43 @@ Save ontology results as a table
   p.adj = 0.05,
   sep = "\\t",
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{file}}{character string File name passed to write.table(). Set to NULL to return the table instead of saving.}
-
-\item{\code{name}}{results slot name}
-
-\item{\code{subtype}}{character string Only for GO results: Type of result to filter by, must be "BP", "MF", or "CC" (default: NULL)}
-
-\item{\code{genes}}{character Direction of genes to filter by, must be "up", "down", or "all" (default: NULL)}
-
-\item{\code{p.adj}}{adjusted p-value cutoff}
-
-\item{\code{sep}}{character Separator (default: tab)}
-
-\item{\code{...}}{additional arguments passed to write.table()}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-table for import into text editor
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDEPerCellType()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{file}}{character string File name passed to write.table(). Set to NULL to return the table instead of saving.}
+      \item{\code{name}}{results slot name}
+      \item{\code{subtype}}{character string Only for GO results: Type of result to filter by, must be "BP", "MF", or "CC" (default: NULL)}
+      \item{\code{genes}}{character Direction of genes to filter by, must be "up", "down", or "all" (default: NULL)}
+      \item{\code{p.adj}}{adjusted p-value cutoff}
+      \item{\code{sep}}{character Separator (default: tab)}
+      \item{\code{...}}{additional arguments passed to write.table()}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    table for import into text editor
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDEPerCellType()
 cao$estimateOntology(name = "GSEA")
 cao$saveOntologyAsTable(name = "GSEA", file = "Ontologies.tsv")
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-saveFamiliesAsTable"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-saveFamiliesAsTable}{}}}
-\subsection{Method \code{saveFamiliesAsTable()}}{
-Save family results as a table
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$saveFamiliesAsTable(
+\subsection{\code{Cacoa$saveFamiliesAsTable()}}{
+  Save family results as a table
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$saveFamiliesAsTable(
   file,
   name = "GO",
   subtype = NULL,
@@ -3015,52 +2675,44 @@ Save family results as a table
   p.adj = 0.05,
   sep = "\\t",
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{file}}{character string File name passed to write.table(). Set to NULL to return the table instead of saving.}
-
-\item{\code{name}}{results slot name}
-
-\item{\code{subtype}}{character Type of result to filter by, must be "BP", "MF", or "CC" (default=NULL)}
-
-\item{\code{genes}}{character Direction of genes to filter by, must be "up", "down", or "all" (default=NULL)}
-
-\item{\code{p.adj}}{numeric Adjusted P to filter by (default=0.05)}
-
-\item{\code{sep}}{character Separator (default: tab)}
-
-\item{\code{...}}{additional arguments passed to write.table()}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-table for import into text editor
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDEPerCellType()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{file}}{character string File name passed to write.table(). Set to NULL to return the table instead of saving.}
+      \item{\code{name}}{results slot name}
+      \item{\code{subtype}}{character Type of result to filter by, must be "BP", "MF", or "CC" (default=NULL)}
+      \item{\code{genes}}{character Direction of genes to filter by, must be "up", "down", or "all" (default=NULL)}
+      \item{\code{p.adj}}{numeric Adjusted P to filter by (default=0.05)}
+      \item{\code{sep}}{character Separator (default: tab)}
+      \item{\code{...}}{additional arguments passed to write.table()}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    table for import into text editor
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDEPerCellType()
 cao$estimateOntology(name = "GSEA")
 cao$estimateOntologyFamilies(name = "GSEA")
 cao$saveFamiliesAsTable(name = "GSEA", file = "Families.tsv")
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotCellGroupSizes"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotCellGroupSizes}{}}}
-\subsection{Method \code{plotCellGroupSizes()}}{
-Plot the cell group sizes or proportions per sample
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotCellGroupSizes(
+\subsection{\code{Cacoa$plotCellGroupSizes()}}{
+  Plot the cell group sizes or proportions per sample
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCellGroupSizes(
   cell.groups = self$cell.groups,
   condition = NULL,
   show.significance = FALSE,
@@ -3068,80 +2720,71 @@ Plot the cell group sizes or proportions per sample
   proportions = TRUE,
   palette = self$sample.groups.palette,
   ...
-)}\if{html}{\out{</div>}}
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{cell.groups}}{factor Cell annotations with cell IDs as names (default=self$cell.groups)}
+      \item{\code{condition}}{character Metadata column to group samples by (default: the variable of the stored contrast)}
+      \item{\code{show.significance}}{boolean show statistical significance between sample groups. wilcox.test was used; (\code{*} < 0.05; \verb{**} < 0.01; \verb{***} < 0.001) (default=FALSE)}
+      \item{\code{filter.empty.cell.types}}{boolean Remove cell types without cells (default=TRUE)}
+      \item{\code{proportions}}{boolean Plot proportions or absolute numbers (default=TRUE)}
+      \item{\code{palette}}{color palette to use for conditions (default: stored $sample.groups.palette)}
+      \item{\code{...}}{additional plot parameters, forwarded to \link{plotCountBoxplotsPerType}}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{cell.groups}}{factor Cell annotations with cell IDs as names (default=self$cell.groups)}
-
-\item{\code{condition}}{character Metadata column to group samples by (default: the variable of the stored contrast)}
-
-\item{\code{show.significance}}{boolean show statistical significance between sample groups. wilcox.test was used; (\code{*} < 0.05; \verb{**} < 0.01; \verb{***} < 0.001) (default=FALSE)}
-
-\item{\code{filter.empty.cell.types}}{boolean Remove cell types without cells (default=TRUE)}
-
-\item{\code{proportions}}{boolean Plot proportions or absolute numbers (default=TRUE)}
-
-\item{\code{palette}}{color palette to use for conditions (default: stored $sample.groups.palette)}
-
-\item{\code{...}}{additional plot parameters, forwarded to \link{plotCountBoxplotsPerType}}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotCellGroupAbundanceVariation"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotCellGroupAbundanceVariation}{}}}
-\subsection{Method \code{plotCellGroupAbundanceVariation()}}{
-Plot the cell group sizes or proportions per sample
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotCellGroupAbundanceVariation(
+\subsection{\code{Cacoa$plotCellGroupAbundanceVariation()}}{
+  Plot the cell group sizes or proportions per sample
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCellGroupAbundanceVariation(
   cell.groups = self$cell.groups,
   type = "mad",
   rotate.xticks = TRUE,
   min.rel.abundance = 0.05
-)}\if{html}{\out{</div>}}
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{cell.groups}}{character Cell annotations with cell IDs as names(default=self$cell.groups)}
+      \item{\code{type}}{character string Must be "mad", "sd", "sample.num", or "sample.frac" (default='mad')}
+      \item{\code{rotate.xticks}}{boolean Turn x labels 90 degrees (default=TRUE)}
+      \item{\code{min.rel.abundance}}{numeric Minimum relative abundance to plot (default=0.05)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    ggplot2 object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$plotCellGroupAbundanceVariation()
+}
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{cell.groups}}{character Cell annotations with cell IDs as names(default=self$cell.groups)}
-
-\item{\code{type}}{character string Must be "mad", "sd", "sample.num", or "sample.frac" (default='mad')}
-
-\item{\code{rotate.xticks}}{boolean Turn x labels 90 degrees (default=TRUE)}
-
-\item{\code{min.rel.abundance}}{numeric Minimum relative abundance to plot (default=0.05)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-ggplot2 object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$plotCellGroupAbundanceVariation()
-}
-}
-\if{html}{\out{</div>}}
-
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotCodaSpace"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotCodaSpace}{}}}
-\subsection{Method \code{plotCodaSpace()}}{
-Plot compositions in CoDA space (PCA or CDA)
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotCodaSpace(
+\subsection{\code{Cacoa$plotCodaSpace()}}{
+  Plot compositions in CoDA space (PCA or CDA)
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCodaSpace(
   space = "CDA",
   cell.groups = self$cell.groups,
   font.size = 3,
@@ -3149,54 +2792,46 @@ Plot compositions in CoDA space (PCA or CDA)
   cells.to.remove = NULL,
   samples.to.remove = NULL,
   palette = self$sample.groups.palette
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{space}}{character either 'PCA' or 'CDA' (default="CDA")}
-
-\item{\code{cell.groups}}{named factor of cell type per cell (default: stored)}
-
-\item{\code{font.size}}{numeric Font size (default=3)}
-
-\item{\code{cells.to.remain}}{character Specific cell types to keep (default=NULL)}
-
-\item{\code{cells.to.remove}}{character Specific cell types to remove (default=NULL)}
-
-\item{\code{samples.to.remove}}{character Specific samples to remove (default=NULL)}
-
-\item{\code{palette}}{plot palette (default=self$sample.groups.palette)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateCellLoadings()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{space}}{character either 'PCA' or 'CDA' (default="CDA")}
+      \item{\code{cell.groups}}{named factor of cell type per cell (default: stored)}
+      \item{\code{font.size}}{numeric Font size (default=3)}
+      \item{\code{cells.to.remain}}{character Specific cell types to keep (default=NULL)}
+      \item{\code{cells.to.remove}}{character Specific cell types to remove (default=NULL)}
+      \item{\code{samples.to.remove}}{character Specific samples to remove (default=NULL)}
+      \item{\code{palette}}{plot palette (default=self$sample.groups.palette)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateCellLoadings()
 cao$plotCodaSpace()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotContrastTree"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotContrastTree}{}}}
-\subsection{Method \code{plotContrastTree()}}{
-Plot the contrast tree of the compositional result (see \code{\link[=contrastTree]{contrastTree()}} and \code{\link[=plotContrastTree]{plotContrastTree()}}): the
+\subsection{\code{Cacoa$plotContrastTree()}}{
+  Plot the contrast tree of the compositional result (see \code{\link[=contrastTree]{contrastTree()}} and \code{\link[=plotContrastTree]{plotContrastTree()}}): the
 sequential binary partition of the cell types that explains the compositional shift of the contrast with the fewest
 balances, each node labeled with the log2 ratio of its two sides between the contrast's endpoints, the significance
 code of its permutation p-value and the share of the shift it explains; the samples' own ratios at the significant
 nodes; the reference-centered loadings under the leaves.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotContrastTree(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotContrastTree(
   name = "coda",
   alpha = NULL,
   split = c("effect", "evidence"),
@@ -3204,117 +2839,104 @@ nodes; the reference-centered loadings under the leaves.
   leaf.values = c("reference-centered", "clr", "none"),
   palette = self$sample.groups.palette,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{name of the \code{estimateCellLoadings()} result (default: \code{"coda"})}
-
-\item{\code{alpha}}{significance level on the adjusted node p-values (default: option \code{alpha})}
-
-\item{\code{split}}{how the tree is built: \code{"effect"} (default) or \code{"evidence"}, see \code{\link[=contrastTree]{contrastTree()}}}
-
-\item{\code{show.samples}}{show the samples' balances at the significant nodes (default TRUE)}
-
-\item{\code{leaf.values}}{tiles under the leaves: \code{"reference-centered"} (default), \code{"clr"} or \code{"none"}}
-
-\item{\code{palette}}{colors of the two sides of the contrast (default: \code{sample.groups.palette})}
-
-\item{\code{...}}{passed to \code{\link[=plotContrastTree]{plotContrastTree()}} (\code{show.text}, \code{min.share}, \code{font.size}, \code{label.angle}, \code{legend.position})}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-ggplot2 object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateCellLoadings()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{name of the \code{estimateCellLoadings()} result (default: \code{"coda"})}
+      \item{\code{alpha}}{significance level on the adjusted node p-values (default: option \code{alpha})}
+      \item{\code{split}}{how the tree is built: \code{"effect"} (default) or \code{"evidence"}, see \code{\link[=contrastTree]{contrastTree()}}}
+      \item{\code{show.samples}}{show the samples' balances at the significant nodes (default TRUE)}
+      \item{\code{leaf.values}}{tiles under the leaves: \code{"reference-centered"} (default), \code{"clr"} or \code{"none"}}
+      \item{\code{palette}}{colors of the two sides of the contrast (default: \code{sample.groups.palette})}
+      \item{\code{...}}{passed to \code{\link[=plotContrastTree]{plotContrastTree()}} (\code{show.text}, \code{min.share}, \code{font.size}, \code{label.angle}, \code{legend.position})}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    ggplot2 object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateCellLoadings()
 cao$plotContrastTree()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotCodaContrastTree"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotCodaContrastTree}{}}}
-\subsection{Method \code{plotCodaContrastTree()}}{
-The contrast tree (the former name of \code{plotContrastTree()})
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotCodaContrastTree(name = "coda", ...)}\if{html}{\out{</div>}}
+\subsection{\code{Cacoa$plotCodaContrastTree()}}{
+  The contrast tree (the former name of \code{plotContrastTree()})
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCodaContrastTree(name = "coda", ...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{name of the \code{estimateCellLoadings()} result (default: \code{"coda"})}
+      \item{\code{...}}{passed to \code{plotContrastTree()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    ggplot2 object
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{name of the \code{estimateCellLoadings()} result (default: \code{"coda"})}
-
-\item{\code{...}}{passed to \code{plotContrastTree()}}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-ggplot2 object
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotCompositionSimilarity"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotCompositionSimilarity}{}}}
-\subsection{Method \code{plotCompositionSimilarity()}}{
-Plot composition similarity
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotCompositionSimilarity(
+\subsection{\code{Cacoa$plotCompositionSimilarity()}}{
+  Plot composition similarity
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCompositionSimilarity(
   cell.groups = self$cell.groups,
   cells.to.remain = NULL,
   cells.to.remove = NULL,
   palette = brewerPalette("YlOrRd", rev = FALSE),
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{cell.groups}}{character Cell annotations with cell IDs as name (default=self$cell.groups)}
-
-\item{\code{cells.to.remain}}{character Specific cell types to keep (default=NULL)}
-
-\item{\code{cells.to.remove}}{character Specific cell types to remove (default=NULL)}
-
-\item{\code{palette}}{plot palette (default=brewerPalette("YlOrRd", rev=FALSE))}
-
-\item{\code{...}}{parameters passed to plotHeatmap()}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateCellLoadings()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{cell.groups}}{character Cell annotations with cell IDs as name (default=self$cell.groups)}
+      \item{\code{cells.to.remain}}{character Specific cell types to keep (default=NULL)}
+      \item{\code{cells.to.remove}}{character Specific cell types to remove (default=NULL)}
+      \item{\code{palette}}{plot palette (default=brewerPalette("YlOrRd", rev=FALSE))}
+      \item{\code{...}}{parameters passed to plotHeatmap()}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateCellLoadings()
 cao$plotCompositionSimilarity()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-estimateCellLoadings"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-estimateCellLoadings}{}}}
-\subsection{Method \code{estimateCellLoadings()}}{
-Estimate cell loadings
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$estimateCellLoadings(
+\subsection{\code{Cacoa$estimateCellLoadings()}}{
+  Estimate cell loadings
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateCellLoadings(
   n.permutations = NULL,
   name = "coda",
   n.seed = 239,
@@ -3340,166 +2962,136 @@ Estimate cell loadings
   ref.max.size = 3,
   block.vars = NULL,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{n.permutations}}{number of relabelings (default: 9,999, or the object option \code{n.permutations} if that is larger). The
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{n.permutations}}{number of relabelings (default: 9,999, or the object option \code{n.permutations} if that is larger). The
 composition test needs more relabelings than the other tests: each cell type is tested separately and the p-values are
 corrected over the cell types, and with 999 relabelings and 30 cell types a single call already needs the smallest
 attainable p-value. In a benchmark on real cohorts with planted changes, 9,999 relabelings raised the recall of the
 per-type test to that of the parametric tests at an unchanged false-call rate; a fit takes well under a second}
-
-\item{\code{name}}{character Results name slot (default='coda')}
-
-\item{\code{n.seed}}{numeric Seed number for reproducibility (default=239)}
-
-\item{\code{cells.to.remove}}{character Specific cell types to keep (default=NULL)}
-
-\item{\code{cells.to.remain}}{character Specific cell types to remove (default=NULL)}
-
-\item{\code{filter.empty.cell.types}}{boolean Remove cell types without cells (default=TRUE)}
-
-\item{\code{n.cores}}{integer Number of cores to use for parallelization (default=self$n.cores)}
-
-\item{\code{verbose}}{boolean Print messages (default=self$verbose)}
-
-\item{\code{method}}{character One of 'lda', svm', 'cda', or 'cda.std' (default=lda)}
-
-\item{\code{formula}}{optional location formula for a temporary model (see \code{estimateExpressionShiftMagnitudes()})}
-
-\item{\code{contrast}}{optional contrast for a temporary model (expert synonym of \code{test})}
-
-\item{\code{test}}{optional test for a temporary model (see \code{Cacoa$new()})}
-
-\item{\code{perm.method}}{relabeling scheme: \code{"auto"} (default: the scheme of the model's test, as for the other analyses: the tested
+      \item{\code{name}}{character Results name slot (default='coda')}
+      \item{\code{n.seed}}{numeric Seed number for reproducibility (default=239)}
+      \item{\code{cells.to.remove}}{character Specific cell types to keep (default=NULL)}
+      \item{\code{cells.to.remain}}{character Specific cell types to remove (default=NULL)}
+      \item{\code{filter.empty.cell.types}}{boolean Remove cell types without cells (default=TRUE)}
+      \item{\code{n.cores}}{integer Number of cores to use for parallelization (default=self$n.cores)}
+      \item{\code{verbose}}{boolean Print messages (default=self$verbose)}
+      \item{\code{method}}{character One of 'lda', svm', 'cda', or 'cda.std' (default=lda)}
+      \item{\code{formula}}{optional location formula for a temporary model (see \code{estimateExpressionShiftMagnitudes()})}
+      \item{\code{contrast}}{optional contrast for a temporary model (expert synonym of \code{test})}
+      \item{\code{test}}{optional test for a temporary model (see \code{Cacoa$new()})}
+      \item{\code{perm.method}}{relabeling scheme: \code{"auto"} (default: the scheme of the model's test, as for the other analyses: the tested
 variable is exchanged within the levels of discrete covariates and grouping terms; residuals are exchanged, within the levels of
 the discrete covariates, when the model has a continuous covariate), \code{"block"} or \code{"freedman-lane"}}
-
-\item{\code{random.baseline}}{fit a grouping term \code{(1 | g)} of the model as a random baseline per level of \code{g} (default \code{FALSE}: the
+      \item{\code{random.baseline}}{fit a grouping term \code{(1 | g)} of the model as a random baseline per level of \code{g} (default \code{FALSE}: the
 grouping term only sets the relabeling, as in every other analysis: the tested variable is exchanged within the levels of
 \code{g}, and levels that hold one value of it are exchanged as wholes among levels with the same make-up). With \code{TRUE} every
 level that holds one value of the tested variable contributes to the estimate, whatever its make-up; see \code{\link[=lmCoda]{lmCoda()}}}
-
-\item{\code{statistic}}{test statistic of the per-column fitter: \code{"t"} (studentized contrast, default) or \code{"coef"} (raw contrast estimate)}
-
-\item{\code{zero.pseudocount}}{pseudocount added to the counts before the log-ratio transform (default 0.5 cells in a sample of median
+      \item{\code{statistic}}{test statistic of the per-column fitter: \code{"t"} (studentized contrast, default) or \code{"coef"} (raw contrast estimate)}
+      \item{\code{zero.pseudocount}}{pseudocount added to the counts before the log-ratio transform (default 0.5 cells in a sample of median
 size, scaled with the sample's cell number; see \code{\link[=lmCoda]{lmCoda()}})}
-
-\item{\code{basis.type}}{ILR basis type (default 'default')}
-
-\item{\code{ref.method}}{reference cell types for the presentation of the loadings: \code{"block"} (default) the largest set of cell
+      \item{\code{basis.type}}{ILR basis type (default 'default')}
+      \item{\code{ref.method}}{reference cell types for the presentation of the loadings: \code{"block"} (default) the largest set of cell
 types whose proportions do not change relative to each other (\code{\link[=referenceBlock]{referenceBlock()}}), or \code{"pvalue"} (the cell types with the
 weakest evidence of a change relative to the geometric mean; \code{ref.p.thresh}, \code{ref.min.size}, \code{ref.max.size})}
-
-\item{\code{ref.block.thresh}}{p-value below which two groups of cell types are kept apart in the block search (default 0.05)}
-
-\item{\code{ref.size.frac}}{blocks at least this fraction of the largest block's size compete for the reference, the one closest to
+      \item{\code{ref.block.thresh}}{p-value below which two groups of cell types are kept apart in the block search (default 0.05)}
+      \item{\code{ref.size.frac}}{blocks at least this fraction of the largest block's size compete for the reference, the one closest to
 the center of the composition winning (default 0.5)}
-
-\item{\code{ref.p.thresh}}{p-value threshold for picking the reference cell types (\code{ref.method = "pvalue"}; default 0.3)}
-
-\item{\code{ref.min.size}}{minimum number of reference cell types (default 1)}
-
-\item{\code{ref.max.size}}{maximum number of reference cell types (default 3)}
-
-\item{\code{block.vars}}{metadata columns defining permutation strata (default: stored)}
-
-\item{\code{...}}{further arguments passed to the underlying function}
+      \item{\code{ref.p.thresh}}{p-value threshold for picking the reference cell types (\code{ref.method = "pvalue"}; default 0.3)}
+      \item{\code{ref.min.size}}{minimum number of reference cell types (default 1)}
+      \item{\code{ref.max.size}}{maximum number of reference cell types (default 3)}
+      \item{\code{block.vars}}{metadata columns defining permutation strata (default: stored)}
+      \item{\code{...}}{further arguments passed to the underlying function}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    resulting cell loadings
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateCellLoadings()
 }
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-resulting cell loadings
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateCellLoadings()
-}
-}
-\if{html}{\out{</div>}}
-
+    \if{html}{\out{</div>}}
+  }
 }
 
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotCodaGlobal"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotCodaGlobal}{}}}
-\subsection{Method \code{plotCodaGlobal()}}{
-Plot global (composition-level) effects from lmCoda
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotCodaGlobal(
+\subsection{\code{Cacoa$plotCodaGlobal()}}{
+  Plot global (composition-level) effects from lmCoda
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCodaGlobal(
   name = "coda",
   style = c("bar", "violin"),
   fdr.threshold = 0.05,
   drop.intercept = TRUE,
   use.contrast.title = FALSE,
   ...
-)}\if{html}{\out{</div>}}
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{character Results slot name (default='coda')}
+      \item{\code{style}}{character One of "bar" or "violin" (default="bar")}
+      \item{\code{fdr.threshold}}{numeric FDR threshold for marking significance (default=0.05)}
+      \item{\code{drop.intercept}}{logical Drop "(Intercept)" from coefficient list (default=TRUE)}
+      \item{\code{use.contrast.title}}{logical Use contrast label as plot title (default=FALSE)}
+      \item{\code{...}}{passed to plotCodaGlobal()}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{character Results slot name (default='coda')}
-
-\item{\code{style}}{character One of "bar" or "violin" (default="bar")}
-
-\item{\code{fdr.threshold}}{numeric FDR threshold for marking significance (default=0.05)}
-
-\item{\code{drop.intercept}}{logical Drop "(Intercept)" from coefficient list (default=TRUE)}
-
-\item{\code{use.contrast.title}}{logical Use contrast label as plot title (default=FALSE)}
-
-\item{\code{...}}{passed to plotCodaGlobal()}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotCodaHeatmap"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotCodaHeatmap}{}}}
-\subsection{Method \code{plotCodaHeatmap()}}{
-Plot a heatmap of cell-type effects for contrast and coefficients (lmCoda)
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotCodaHeatmap(
+\subsection{\code{Cacoa$plotCodaHeatmap()}}{
+  Plot a heatmap of cell-type effects for contrast and coefficients (lmCoda)
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCodaHeatmap(
   name = "coda",
   coef.names = NULL,
   fdr.threshold = 0.05,
   ...
-)}\if{html}{\out{</div>}}
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{character Results slot name (default='coda')}
+      \item{\code{coef.names}}{character vector of coefficient names to include (default=NULL = all)}
+      \item{\code{fdr.threshold}}{numeric FDR threshold for marking significance (default=0.05)}
+      \item{\code{...}}{passed to plotCodaHeatmap()}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{character Results slot name (default='coda')}
-
-\item{\code{coef.names}}{character vector of coefficient names to include (default=NULL = all)}
-
-\item{\code{fdr.threshold}}{numeric FDR threshold for marking significance (default=0.05)}
-
-\item{\code{...}}{passed to plotCodaHeatmap()}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotCodaCellTypes"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotCodaCellTypes}{}}}
-\subsection{Method \code{plotCodaCellTypes()}}{
-Plot cell-type–level effects from lmCoda (contrast or coefficient)
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotCodaCellTypes(
+\subsection{\code{Cacoa$plotCodaCellTypes()}}{
+  Plot cell-type–level effects from lmCoda (contrast or coefficient)
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCodaCellTypes(
   name = "coda",
   coef = "contrast",
   style = c("bar", "violin"),
@@ -3511,49 +3103,41 @@ Plot cell-type–level effects from lmCoda (contrast or coefficient)
   use.contrast.title = FALSE,
   significance = c("clr", "reference"),
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{character Results slot name (default='coda')}
-
-\item{\code{coef}}{character "contrast" or a coefficient name in x$coefficients}
-
-\item{\code{style}}{character "bar" or "violin" (used when value="reference-centered")}
-
-\item{\code{value}}{character One of "predicted", "reference-centered", "volcano"}
-
-\item{\code{fdr.threshold}}{numeric FDR threshold (default=0.05)}
-
-\item{\code{sortCellTypes}}{logical Sort cell types (default=FALSE)}
-
-\item{\code{labelCellTypes}}{character Label mode for volcano: "significant","all","none"}
-
-\item{\code{palette}}{named vector of colors for cell types (default: self$cell.groups.palette)}
-
-\item{\code{use.contrast.title}}{logical Use contrast label as plot title (default=FALSE)}
-
-\item{\code{significance}}{the test behind the stars: \code{"clr"} (default: the primary test, relative to the geometric mean of all cell
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{character Results slot name (default='coda')}
+      \item{\code{coef}}{character "contrast" or a coefficient name in x$coefficients}
+      \item{\code{style}}{character "bar" or "violin" (used when value="reference-centered")}
+      \item{\code{value}}{character One of "predicted", "reference-centered", "volcano"}
+      \item{\code{fdr.threshold}}{numeric FDR threshold (default=0.05)}
+      \item{\code{sortCellTypes}}{logical Sort cell types (default=FALSE)}
+      \item{\code{labelCellTypes}}{character Label mode for volcano: "significant","all","none"}
+      \item{\code{palette}}{named vector of colors for cell types (default: self$cell.groups.palette)}
+      \item{\code{use.contrast.title}}{logical Use contrast label as plot title (default=FALSE)}
+      \item{\code{significance}}{the test behind the stars: \code{"clr"} (default: the primary test, relative to the geometric mean of all cell
 types, reference-free) or \code{"reference"} (relative to the reference cell types; those p-values are not adjusted for the
 data-driven choice of the reference, see \code{\link[=plotCodaLoadings]{plotCodaLoadings()}})}
+      \item{\code{...}}{passed to plotCodaCellTypes() (\code{show.ci}: error bars of the predicted proportions, default TRUE)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
+}
 
-\item{\code{...}}{passed to plotCodaCellTypes() (\code{show.ci}: error bars of the predicted proportions, default TRUE)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotCellLoadings"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotCellLoadings}{}}}
-\subsection{Method \code{plotCellLoadings()}}{
-Plot the compositional loadings of the contrast per cell type (see \code{\link[=plotCodaLoadings]{plotCodaLoadings()}})
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotCellLoadings(
+\subsection{\code{Cacoa$plotCellLoadings()}}{
+  Plot the compositional loadings of the contrast per cell type (see \code{\link[=plotCodaLoadings]{plotCodaLoadings()}})
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCellLoadings(
   alpha = NULL,
   palette = self$cell.groups.palette,
   name = "coda",
@@ -3564,133 +3148,115 @@ Plot the compositional loadings of the contrast per cell type (see \code{\link[=
   center = c("reference", "none", "both"),
   title = NULL,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{alpha}}{significance threshold on the adjusted per-cell-type p-values (default: option \code{alpha})}
-
-\item{\code{palette}}{named colours per cell type (default: \code{cell.groups.palette})}
-
-\item{\code{name}}{name of the \code{estimateCellLoadings()} result (default: \code{"coda"})}
-
-\item{\code{ordering}}{\code{"loading"} (default) or \code{"pvalue"}}
-
-\item{\code{show.pvals}}{print the adjusted p-values next to the points (default TRUE)}
-
-\item{\code{show.null}}{show the 95 \% permutation range of each loading as a grey band (default TRUE)}
-
-\item{\code{significance}}{the test behind the filled points and p-values: \code{"clr"} (default: the primary test, relative to the
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{significance threshold on the adjusted per-cell-type p-values (default: option \code{alpha})}
+      \item{\code{palette}}{named colours per cell type (default: \code{cell.groups.palette})}
+      \item{\code{name}}{name of the \code{estimateCellLoadings()} result (default: \code{"coda"})}
+      \item{\code{ordering}}{\code{"loading"} (default) or \code{"pvalue"}}
+      \item{\code{show.pvals}}{print the adjusted p-values next to the points (default TRUE)}
+      \item{\code{show.null}}{show the 95 \% permutation range of each loading as a grey band (default TRUE)}
+      \item{\code{significance}}{the test behind the filled points and p-values: \code{"clr"} (default: the primary test, relative to the
 geometric mean of all cell types, reference-free) or \code{"reference"} (relative to the reference cell types; those p-values
 are not adjusted for the data-driven choice of the reference, see \code{\link[=plotCodaLoadings]{plotCodaLoadings()}})}
-
-\item{\code{center}}{\code{"reference"} (default): loadings centred on the reference cell types; \code{"none"}: as they are (zero = the
+      \item{\code{center}}{\code{"reference"} (default): loadings centred on the reference cell types; \code{"none"}: as they are (zero = the
 geometric mean of all cell types); \code{"both"}: the two side by side (cowplot)}
-
-\item{\code{title}}{plot title (one panel; with \code{center = "both"} each panel is titled by its centering)}
-
-\item{\code{...}}{passed to \code{\link[=plotCodaLoadings]{plotCodaLoadings()}} (e.g. \code{legend.position})}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-ggplot2 object (\code{center = "both"}: a cowplot grid)
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateCellLoadings()
+      \item{\code{title}}{plot title (one panel; with \code{center = "both"} each panel is titled by its centering)}
+      \item{\code{...}}{passed to \code{\link[=plotCodaLoadings]{plotCodaLoadings()}} (e.g. \code{legend.position})}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    ggplot2 object (\code{center = "both"}: a cowplot grid)
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateCellLoadings()
 cao$plotCellLoadings()
 cao$plotCellLoadings(center = "both")
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotCodaSamples"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotCodaSamples}{}}}
-\subsection{Method \code{plotCodaSamples()}}{
-The samples behind the composition result: per cell type the samples' proportions by level of the tested variable,
+\subsection{\code{Cacoa$plotCodaSamples()}}{
+  The samples behind the composition result: per cell type the samples' proportions by level of the tested variable,
 the fitted proportions with their intervals, and the samples that carry the result named (see \code{\link[=plotCodaSamples]{plotCodaSamples()}})
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotCodaSamples(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCodaSamples(
   name = "coda",
   cell.types = NULL,
   n.top = 12,
   pair.by = NULL,
   palette = self$sample.groups.palette,
   ...
-)}\if{html}{\out{</div>}}
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{result name (default 'coda')}
+      \item{\code{cell.types}}{cell types to show (default: the \code{n.top} with the smallest p-values)}
+      \item{\code{n.top}}{number of cell types shown by default}
+      \item{\code{pair.by}}{optional column of the sample metadata joining samples of the same unit (e.g. patient)}
+      \item{\code{palette}}{colours of the levels of the tested variable}
+      \item{\code{...}}{passed to \code{\link[=plotCodaSamples]{plotCodaSamples()}} (\code{influence.se}, \code{resid.thresh}, \code{label.samples}, \code{ncol})}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{result name (default 'coda')}
-
-\item{\code{cell.types}}{cell types to show (default: the \code{n.top} with the smallest p-values)}
-
-\item{\code{n.top}}{number of cell types shown by default}
-
-\item{\code{pair.by}}{optional column of the sample metadata joining samples of the same unit (e.g. patient)}
-
-\item{\code{palette}}{colours of the levels of the tested variable}
-
-\item{\code{...}}{passed to \code{\link[=plotCodaSamples]{plotCodaSamples()}} (\code{influence.se}, \code{resid.thresh}, \code{label.samples}, \code{ncol})}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-checkNeighbourhoods"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-checkNeighbourhoods}{}}}
-\subsection{Method \code{checkNeighbourhoods()}}{
-Diagnostics of the kNN neighbourhood units used by the cluster-free maps: cells per sample per
+\subsection{\code{Cacoa$checkNeighbourhoods()}}{
+  Diagnostics of the kNN neighbourhood units used by the cluster-free maps: cells per sample per
 unit (power), unit sizes, and purity against the cell annotation (resolution), for a size \code{k}; no test is run.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$checkNeighbourhoods(k = NULL, min.cells = 3, verbose = self$verbose)}\if{html}{\out{</div>}}
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$checkNeighbourhoods(k = NULL, min.cells = 3, verbose = self$verbose)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{k}}{neighbourhood size (default: \code{\link[=defaultNeighbourhoodSize]{defaultNeighbourhoodSize()}} for this object)}
+      \item{\code{min.cells}}{cells per sample below which a sample is dropped from a unit's test (default 3)}
+      \item{\code{verbose}}{print the one-sentence summary}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    invisibly, the list of \code{\link[=neighbourhoodDiagnostics]{neighbourhoodDiagnostics()}}
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$checkNeighbourhoods()
+}
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{k}}{neighbourhood size (default: \code{\link[=defaultNeighbourhoodSize]{defaultNeighbourhoodSize()}} for this object)}
-
-\item{\code{min.cells}}{cells per sample below which a sample is dropped from a unit's test (default 3)}
-
-\item{\code{verbose}}{print the one-sentence summary}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-invisibly, the list of \code{\link[=neighbourhoodDiagnostics]{neighbourhoodDiagnostics()}}
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$checkNeighbourhoods()
-}
-}
-\if{html}{\out{</div>}}
-
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-estimateCellDensity"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-estimateCellDensity}{}}}
-\subsection{Method \code{estimateCellDensity()}}{
-Estimate cell density in giving embedding
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$estimateCellDensity(
+\subsection{\code{Cacoa$estimateCellDensity()}}{
+  Estimate cell density in giving embedding
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateCellDensity(
   bins = 400,
   method = "graph",
   name = "cell.density",
@@ -3709,78 +3275,59 @@ Estimate cell density in giving embedding
   target.size = NULL,
   n.hops = 1,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{bins}}{numeric Number of bins for density estimation (default=400)}
-
-\item{\code{method}}{character string Density estimation method, graph: graph smooth based density estimation (default; the route all tests and benchmarks use). kde: embedding grid based density estimation, for display only: a 2D embedding distorts local density by construction (default: 'graph')}
-
-\item{\code{name}}{results slot name}
-
-\item{\code{beta}}{numeric Smoothing strength parameter of the \link[sccore:heatFilter]{heatFilter} for graph based cell density (default=30)}
-
-\item{\code{estimate.variation}}{boolean Estimate variation (default=TRUE)}
-
-\item{\code{contrast}}{Linear contrast specification (required).}
-
-\item{\code{formula}}{RHS formula for the design (~ ...). If NULL, uses default.}
-
-\item{\code{test}}{optional test for a temporary model (see \code{Cacoa$new()})}
-
-\item{\code{verbose}}{boolean Print messages (default=self$verbose)}
-
-\item{\code{n.cores}}{integer Number of cores to use for parallelization (default=self$n.cores)}
-
-\item{\code{sample.metadata}}{sample metadata (default: stored)}
-
-\item{\code{block.vars}}{metadata columns defining permutation strata (default: stored)}
-
-\item{\code{bandwidth}}{numeric KDE bandwidth multiplier (default=0.5). The full bandwidth is estimated by multiplying this value on the difference between 90\% and 10\%
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{bins}}{numeric Number of bins for density estimation (default=400)}
+      \item{\code{method}}{character string Density estimation method, graph: graph smooth based density estimation (default; the route all tests and benchmarks use). kde: embedding grid based density estimation, for display only: a 2D embedding distorts local density by construction (default: 'graph')}
+      \item{\code{name}}{results slot name}
+      \item{\code{beta}}{numeric Smoothing strength parameter of the \link[sccore:heatFilter]{heatFilter} for graph based cell density (default=30)}
+      \item{\code{estimate.variation}}{boolean Estimate variation (default=TRUE)}
+      \item{\code{contrast}}{Linear contrast specification (required).}
+      \item{\code{formula}}{RHS formula for the design (~ ...). If NULL, uses default.}
+      \item{\code{test}}{optional test for a temporary model (see \code{Cacoa$new()})}
+      \item{\code{verbose}}{boolean Print messages (default=self$verbose)}
+      \item{\code{n.cores}}{integer Number of cores to use for parallelization (default=self$n.cores)}
+      \item{\code{sample.metadata}}{sample metadata (default: stored)}
+      \item{\code{block.vars}}{metadata columns defining permutation strata (default: stored)}
+      \item{\code{bandwidth}}{numeric KDE bandwidth multiplier (default=0.5). The full bandwidth is estimated by multiplying this value on the difference between 90\% and 10\%
 of the corresponding embedding dimension. Set it to NULL to use \link[MASS:bandwidth.nrd]{bandwidth.nrd} estimator. (default=0.05)}
-
-\item{\code{smoothing}}{graph method only: \code{"knn"} (default): per-sample counts in each cell's kNN neighbourhood of
+      \item{\code{smoothing}}{graph method only: \code{"knn"} (default): per-sample counts in each cell's kNN neighbourhood of
 \code{k} cells (the unit with the best power at matched error in the benchmark, \code{misc/benchmark/README.md});
 \code{"heat"}: the heat-kernel smooth, width set by \code{beta} or by \code{target.size}; \code{"neighbourhood"}: counts within
 \code{n.hops} graph hops. The count units are tested on the log scale by default (\code{estimateDiffCellDensity(transform)})}
-
-\item{\code{k}}{neighbourhood size for \code{smoothing = "knn"} (default: the larger of 100 and 10 cells per sample, capped
+      \item{\code{k}}{neighbourhood size for \code{smoothing = "knn"} (default: the larger of 100 and 10 cells per sample, capped
 at 1 \% of the cells; \code{\link[=defaultNeighbourhoodSize]{defaultNeighbourhoodSize()}})}
-
-\item{\code{target.size}}{heat kernel: median effective neighbourhood size in cells, from which \code{beta} is solved
+      \item{\code{target.size}}{heat kernel: median effective neighbourhood size in cells, from which \code{beta} is solved
 (\code{\link[=solveKernelBeta]{solveKernelBeta()}}); the same \code{beta} is 20x wider on one graph than another, so a width in cells is the
 comparable setting. The effective size per cell is stored as \code{unit.size}}
-
-\item{\code{n.hops}}{neighbourhood radius for \code{smoothing = "neighbourhood"} (default 1)}
-
-\item{\code{...}}{additional arguments}
+      \item{\code{n.hops}}{neighbourhood radius for \code{smoothing = "neighbourhood"} (default 1)}
+      \item{\code{...}}{additional arguments}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    estimated cell densities
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateCellDensity()
 }
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-estimated cell densities
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateCellDensity()
-}
-}
-\if{html}{\out{</div>}}
-
+    \if{html}{\out{</div>}}
+  }
 }
 
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotCellDensity"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotCellDensity}{}}}
-\subsection{Method \code{plotCellDensity()}}{
-Plot cell density depending on the method that was used for estimating \code{cao$test.resulst[[name]]}
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotCellDensity(
+\subsection{\code{Cacoa$plotCellDensity()}}{
+  Plot cell density depending on the method that was used for estimating \code{cao$test.resulst[[name]]}
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCellDensity(
   show.grid = TRUE,
   add.points = TRUE,
   size = 0.1,
@@ -3796,115 +3343,93 @@ Plot cell density depending on the method that was used for estimating \code{cao
   font.size = c(2, 4),
   color.range = c(0, "99\%"),
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{show.grid}}{boolean Whether to show grid (default=TRUE)}
-
-\item{\code{add.points}}{boolean Add points to cell density figure (default=TRUE)}
-
-\item{\code{size}}{numeric Point size (default=0.1)}
-
-\item{\code{show.legend}}{boolean Show legend (default=FALSE)}
-
-\item{\code{palette}}{plot palette (default=NULL)}
-
-\item{\code{point.col}}{character Point color (default='#313695')}
-
-\item{\code{contours}}{character Specify cell types for contour, multiple cell types are also supported (default=NULL)}
-
-\item{\code{contour.color}}{character Color for contour line (default='black')}
-
-\item{\code{contour.conf}}{character Confidence interval of contour  (default='10\%')}
-
-\item{\code{name}}{character Slot in which to saved results from estimateCellDensity (default='cell.density')}
-
-\item{\code{show.cell.groups}}{boolean Plot cell group names (default=TRUE)}
-
-\item{\code{cell.groups}}{character Cell annotations with cell IDs as name (default=self$cell.groups)}
-
-\item{\code{font.size}}{numeric Font size (default=c(2, 4))}
-
-\item{\code{color.range}}{character Color range (default=c(0, "99\%"))}
-
-\item{\code{...}}{plot style parameters forwarded to \link[sccore:styleEmbeddingPlot]{sccore::styleEmbeddingPlot}.}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateCellDensity()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{show.grid}}{boolean Whether to show grid (default=TRUE)}
+      \item{\code{add.points}}{boolean Add points to cell density figure (default=TRUE)}
+      \item{\code{size}}{numeric Point size (default=0.1)}
+      \item{\code{show.legend}}{boolean Show legend (default=FALSE)}
+      \item{\code{palette}}{plot palette (default=NULL)}
+      \item{\code{point.col}}{character Point color (default='#313695')}
+      \item{\code{contours}}{character Specify cell types for contour, multiple cell types are also supported (default=NULL)}
+      \item{\code{contour.color}}{character Color for contour line (default='black')}
+      \item{\code{contour.conf}}{character Confidence interval of contour  (default='10\%')}
+      \item{\code{name}}{character Slot in which to saved results from estimateCellDensity (default='cell.density')}
+      \item{\code{show.cell.groups}}{boolean Plot cell group names (default=TRUE)}
+      \item{\code{cell.groups}}{character Cell annotations with cell IDs as name (default=self$cell.groups)}
+      \item{\code{font.size}}{numeric Font size (default=c(2, 4))}
+      \item{\code{color.range}}{character Color range (default=c(0, "99\%"))}
+      \item{\code{...}}{plot style parameters forwarded to \link[sccore:styleEmbeddingPlot]{sccore::styleEmbeddingPlot}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateCellDensity()
 cao$plotCellDensity()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotCellDensityVariation"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotCellDensityVariation}{}}}
-\subsection{Method \code{plotCellDensityVariation()}}{
-Plot cell density variation
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotCellDensityVariation(
+\subsection{\code{Cacoa$plotCellDensityVariation()}}{
+  Plot cell density variation
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCellDensityVariation(
   type = "mad",
   plot.type = "embedding",
   name = "cell.density",
   cutoff = NULL,
   condition = c("both", "ref", "target"),
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{type}}{character Must be one of "mad", "sd", "sample.frac" (default='mad')}
-
-\item{\code{plot.type}}{character Must be one of "hist", "embedding" (default='embedding')}
-
-\item{\code{name}}{character Results slot name (default='cell.density')}
-
-\item{\code{cutoff}}{numeric Score cutoff (default=NULL)}
-
-\item{\code{condition}}{character Must be one of 'both', 'ref', 'target' (default="both")}
-
-\item{\code{...}}{additional arguments}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-ggplot2 object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateCellDensity(estimate.variation=TRUE)
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{type}}{character Must be one of "mad", "sd", "sample.frac" (default='mad')}
+      \item{\code{plot.type}}{character Must be one of "hist", "embedding" (default='embedding')}
+      \item{\code{name}}{character Results slot name (default='cell.density')}
+      \item{\code{cutoff}}{numeric Score cutoff (default=NULL)}
+      \item{\code{condition}}{character Must be one of 'both', 'ref', 'target' (default="both")}
+      \item{\code{...}}{additional arguments}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    ggplot2 object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateCellDensity(estimate.variation=TRUE)
 cao$plotCellDensityVariation()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-estimateDiffCellDensity"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-estimateDiffCellDensity}{}}}
-\subsection{Method \code{estimateDiffCellDensity()}}{
-Estimate differential cell density
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$estimateDiffCellDensity(
+\subsection{\code{Cacoa$estimateDiffCellDensity()}}{
+  Estimate differential cell density
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateDiffCellDensity(
   type = "permutation",
+  auto.scale.test = TRUE,
   adjust = NULL,
   name = "cell.density",
   sample.metadata = self$sample.meta,
@@ -3935,97 +3460,74 @@ Estimate differential cell density
   verbose = self$verbose,
   n.cores = self$n.cores,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{type}}{character method to calculate differential cell density; permutation, t.test, wilcox or subtract (target subtract ref density);}
-
-\item{\code{adjust}}{boolean Whether to adjust Z-scores for multiple comparison using BH method (default: FALSE for type='subtract', TRUE for everything else)}
-
-\item{\code{name}}{character Slot with results from estimateCellDensity. New results will be appended there. (Default: 'cell.density')}
-
-\item{\code{sample.metadata}}{data.frame Sample metadata (default=self$sample.meta)}
-
-\item{\code{formula}}{formula Model formula (default=NULL)}
-
-\item{\code{contrast}}{character Vector with two elements specifying the reference and target levels (default=NULL)}
-
-\item{\code{test}}{optional test for a temporary model (see \code{Cacoa$new()})}
-
-\item{\code{block.vars}}{metadata columns defining permutation strata (default: stored)}
-
-\item{\code{perm.method}}{relabeling scheme: \code{"auto"} (default: the scheme of the model's test, i.e. sample labels relabeled within the
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{type}}{character method to calculate differential cell density; permutation, t.test, wilcox or subtract (target subtract ref density);}
+      \item{\code{auto.scale.test}}{\code{TRUE} (default): when \code{scale = "auto"} chooses among several scales, the calls of the chosen scale are kept only as far as the choice itself stands up to relabeling (\code{autoScaleTest()})}
+      \item{\code{adjust}}{boolean Whether to adjust Z-scores for multiple comparison using BH method (default: FALSE for type='subtract', TRUE for everything else)}
+      \item{\code{name}}{character Slot with results from estimateCellDensity. New results will be appended there. (Default: 'cell.density')}
+      \item{\code{sample.metadata}}{data.frame Sample metadata (default=self$sample.meta)}
+      \item{\code{formula}}{formula Model formula (default=NULL)}
+      \item{\code{contrast}}{character Vector with two elements specifying the reference and target levels (default=NULL)}
+      \item{\code{test}}{optional test for a temporary model (see \code{Cacoa$new()})}
+      \item{\code{block.vars}}{metadata columns defining permutation strata (default: stored)}
+      \item{\code{perm.method}}{relabeling scheme: \code{"auto"} (default: the scheme of the model's test, i.e. sample labels relabeled within the
 levels of the discrete covariates and grouping variables (\code{"block"}) when every adjusting covariate is discrete, residual
 permutation (\code{"freedman-lane"}) when a continuous covariate is present), \code{"block"} or \code{"freedman-lane"}. With a covariate of many
 levels (patients) residual permutation across all samples is not valid for the density map: in data without a label effect it
 called cells in 67-78 \% of the data sets, relabeling within the levels in 0-5 \% (residuals are now exchanged within the levels
 of the discrete covariates, see \code{\link[=permutationPlan]{permutationPlan()}})}
-
-\item{\code{statistic}}{test statistic of the fitter: \code{"t"} (studentized contrast, default) or \code{"coef"} (raw contrast estimate)}
-
-\item{\code{robust.method}}{robust fitting: 'none', 'huber' or 'winsor'}
-
-\item{\code{na.mode}}{handling of missing responses: 'drop' or 'impute_weak'}
-
-\item{\code{alternative}}{alternative hypothesis for the z-scores: 'two-sided', 'greater' or 'less'. The unadjusted z-scores
+      \item{\code{statistic}}{test statistic of the fitter: \code{"t"} (studentized contrast, default) or \code{"coef"} (raw contrast estimate)}
+      \item{\code{robust.method}}{robust fitting: 'none', 'huber' or 'winsor'}
+      \item{\code{na.mode}}{handling of missing responses: 'drop' or 'impute_weak'}
+      \item{\code{alternative}}{alternative hypothesis for the z-scores: 'two-sided', 'greater' or 'less'. The unadjusted z-scores
 (\code{pooled}) are the signed tail z of the per-cell p-values of the pooled permutation null (\code{p.pooled}, see
 \code{\link[=pooledPermutationP]{pooledPermutationP()}}; calibrated and not floored), two-sided: \code{sign(effect) * qnorm(1 - p / 2)}; \code{adj} holds
 the signed tail z of the adjusted p-values}
-
-\item{\code{return.residuals}}{also return residuals}
-
-\item{\code{return.sampled.stats}}{also return the permutations x cells matrix of the permuted statistics (default FALSE:
+      \item{\code{return.residuals}}{also return residuals}
+      \item{\code{return.sampled.stats}}{also return the permutations x cells matrix of the permuted statistics (default FALSE:
 the pooled quantities are accumulated in C++ without it; max-t keeps it regardless)}
-
-\item{\code{n.permutations}}{numeric Number of permutations (default=400)}
-
-\item{\code{smooth}}{boolean Smooth results (default=TRUE)}
-
-\item{\code{adjust.method}}{multiplicity adjustment across cells, see \code{\link[=adjustCellScores]{adjustCellScores()}}: \code{"perm-fdr"} (default: the
+      \item{\code{n.permutations}}{numeric Number of permutations (default=400)}
+      \item{\code{smooth}}{boolean Smooth results (default=TRUE)}
+      \item{\code{adjust.method}}{multiplicity adjustment across cells, see \code{\link[=adjustCellScores]{adjustCellScores()}}: \code{"perm-fdr"} (default: the
 pooled permutation FDR of the studentized contrast over cells, see \code{\link[=permutationFDR]{permutationFDR()}}; no per-cell floor, uses
 the permutation blocks of the design), \code{"bh"} (Benjamini-Hochberg over the tested cells' p-values; the
 parametric p-values ignore permutation blocks and are conservative where few samples carry density),
 \code{"spatial-fdr"} (Milo's spatially weighted BH), \code{"neighbourhood"} (a covering set of index neighbourhoods is
 tested; liberal) or \code{"max-t"} (the maximum statistic under permutations; the former default). Benchmarks:
 \code{misc/benchmark/README.md}}
-
-\item{\code{p.source}}{per-cell p-values for the BH-type alternatives: \code{"parametric"} (t statistic of the contrast, default),
+      \item{\code{p.source}}{per-cell p-values for the BH-type alternatives: \code{"parametric"} (t statistic of the contrast, default),
 \code{"permutation"} (floored at 1 / (n.permutations + 1)) or \code{"pooled"} (the cell's standardized statistic against
 the pooled permutation null of all cells, see \code{\link[=pooledPermutationP]{pooledPermutationP()}}: no floor, calibrated with enough
 permutations); \code{p.pooled} is returned whenever the permuted statistics are kept}
-
-\item{\code{moderate}}{shrink the per-cell residual variances towards a prior across cells (a scaled-F prior with a trend on the
+      \item{\code{moderate}}{shrink the per-cell residual variances towards a prior across cells (a scaled-F prior with a trend on the
 cell's mean density, \code{\link[=fitFPrior]{fitFPrior()}}; a moderated t with extra degrees of freedom), in the permutation statistic of the
 diffusion neighborhoods and before the parametric p-values of the stored units (default TRUE)}
-
-\item{\code{moderate.d0.max}}{cap on the prior degrees of freedom of the moderation (default 4; see \code{\link[=fitFPrior]{fitFPrior()}}): the cell's own
+      \item{\code{moderate.d0.max}}{cap on the prior degrees of freedom of the moderation (default 4; see \code{\link[=fitFPrior]{fitFPrior()}}): the cell's own
 variance keeps a share of at least \code{df / (df + moderate.d0.max)} of the moderated variance. Without the cap a homogeneous set of
 variances gives an infinite prior df, which replaces every cell's variance by the trend and costs the cells with a real
 difference (whose within-group variance is below the trend) part of their statistic}
-
-\item{\code{transform}}{\code{"auto"} (default): \code{"log"} for the graph units (\code{smoothing = "knn"}, \code{"neighbourhood"} or
+      \item{\code{transform}}{\code{"auto"} (default): \code{"log"} for the graph units (\code{smoothing = "knn"}, \code{"neighbourhood"} or
 \code{"heat"}), \code{"none"} for the kde; \code{"none"}: test the densities as they are; \code{"log"}: for the count units \code{log2}
 counts per 10,000 cells of the sample (\code{log2((density * n + 0.5) / (n + 1) * 1e4)}, \code{n} the sample's cell
 number), the log-count model of a neighbourhood abundance test; for the heat kernel \code{log2(d + kernel.alpha / n.cells)} of the per-sample densities \code{d} per cell of the sample, the cell itself counted as one cell of its
 neighborhood (a count pseudo-count would swamp a kernel density; \code{\link[=heatLogDensity]{heatLogDensity()}}, \code{\link[=ownCellDensity]{ownCellDensity()}}); the
 effect is then a log2 fold change of the density}
-
-\item{\code{post}}{post-processing of the per-cell test on the cell graph (graph density only): \code{"averaged"}
+      \item{\code{post}}{post-processing of the per-cell test on the cell graph (graph density only): \code{"averaged"}
 (default): the statistic is averaged over each cell and its graph neighbours, under every permutation alike,
 before the pooled FDR, an exact test of the one-hop-larger unit (\code{\link[=averageOverNeighbours]{averageOverNeighbours()}}; +10-40 \% recall
 at matched error in the benchmark, q-values stay calibrated); \code{"inherit"}: every cell takes the smallest
 q among itself and its neighbours after the test (\code{\link[=inheritNeighbourQ]{inheritNeighbourQ()}}; Milo's rule, more reach but
 the realized false-call rate at a nominal threshold is about the nominal rate); \code{"none"}. The unadjusted
 z-scores, effects and q-values of the result are those of the averaged statistic under \code{"averaged"}}
-
-\item{\code{pooled.statistic}}{the per-cell statistic pooled over cells for the pooled p-values and FDR: \code{"raw"}
+      \item{\code{pooled.statistic}}{the per-cell statistic pooled over cells for the pooled p-values and FDR: \code{"raw"}
 (default; the studentized contrast t, as benchmarked) or \code{"standardized"} (t minus its permutation mean over
 its permutation sd, the shift map's convention)}
-
-\item{\code{scale}}{the neighborhoods of the test. \code{NULL}: the units of the stored density (\code{estimateCellDensity()}, the
+      \item{\code{scale}}{the neighborhoods of the test. \code{NULL}: the units of the stored density (\code{estimateCellDensity()}, the
 kNN count units by default). Otherwise diffusion neighborhoods on the cell graph, whose width is the share of
 the cells a typical neighborhood covers (the kernel strength is solved per graph so that the median cell's
 effective neighborhood, \code{\link[=kernelEffectiveSize]{kernelEffectiveSize()}}, holds that share; \code{\link[=solveKernelBeta]{solveKernelBeta()}}; the diffusion follows
@@ -4044,50 +3546,42 @@ through the neighborhood its arriving heat comes from) with the trended moderati
 The scan needs \code{adjust.method = "perm-fdr"}. The result records \code{scale} (the scale(s) used), \code{scale.mode}
 (\code{"single"}, \code{"scan"} or \code{"auto"}) and \code{scales} (per scale: strength, median size, and per cell the pooled p,
 the effect, the single-scale q and the best scale; under \code{"auto"} also the scan's q and p, \code{scan.q}, \code{scan.p})}
-
-\item{\code{auto.scales}}{the scales \code{scale = "auto"} chooses from (default 1, 3 and 5 \% of the cells, the expression-shift map's set;
+      \item{\code{auto.scales}}{the scales \code{scale = "auto"} chooses from (default 1, 3 and 5 \% of the cells, the expression-shift map's set;
 10 \% as the coarsest scale gives this map 0.007 more ranking recall on the benchmark at a higher false share on PF; ignored otherwise)}
-
-\item{\code{effect.scale}}{under the scan, the scale whose log2 fold change is reported as \code{effect}: \code{"finest"} (default;
+      \item{\code{effect.scale}}{under the scan, the scale whose log2 fold change is reported as \code{effect}: \code{"finest"} (default;
 the smallest scale, the least attenuated estimate, noisy only where the scan is not significant) or \code{"best"}
 (each cell's scale of the smallest p)}
-
-\item{\code{kernel.alpha}}{pseudo-count of a heat-kernel density on the log scale, as a fraction of the mean density
+      \item{\code{kernel.alpha}}{pseudo-count of a heat-kernel density on the log scale, as a fraction of the mean density
 (default 0.3; the diffusion neighborhoods, and \code{smoothing = "heat"} with \code{transform = "log"})}
-
-\item{\code{verbose}}{boolean Print messages (default=self$verbose)}
-
-\item{\code{n.cores}}{integer Number of cores to use for parallelization (default=self$n.cores)}
-
-\item{\code{...}}{additional arguments to the function}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-estimated differential cell densities: \code{pooled} (unadjusted signed z-scores), \code{adj} (adjusted), \code{p.adj},
+      \item{\code{verbose}}{boolean Print messages (default=self$verbose)}
+      \item{\code{n.cores}}{integer Number of cores to use for parallelization (default=self$n.cores)}
+      \item{\code{...}}{additional arguments to the function}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    estimated differential cell densities: \code{pooled} (unadjusted signed z-scores), \code{adj} (adjusted), \code{p.adj},
 \code{effect} (the contrast estimate per cell: the density difference, or the log2 fold change with
 \code{transform = "log"}), \code{p.perm}, \code{p.pooled}, \code{p.param}, \code{t}, \code{group.test} (when cell groups are stored);
 with \code{scale}: \code{scale}, \code{scale.mode} and \code{scales} (the per-scale maps, see \code{scale})
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateCellDensity()
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateCellDensity()
 cao$estimateDiffCellDensity()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotDiffCellDensity"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotDiffCellDensity}{}}}
-\subsection{Method \code{plotDiffCellDensity()}}{
-Estimate differential cell density
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotDiffCellDensity(
+\subsection{\code{Cacoa$plotDiffCellDensity()}}{
+  Estimate differential cell density
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotDiffCellDensity(
   name = "cell.density",
   size = 0.2,
   palette = NULL,
@@ -4108,78 +3602,60 @@ Estimate differential cell density
   outline.color = "black",
   outline.linewidth = 0.25,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{character Slot with results from estimateCellDensity. New results will be appended there. (Default: 'cell.density')}
-
-\item{\code{size}}{numeric (default=0.2)}
-
-\item{\code{palette}}{color palette, default is c('blue','white','red')}
-
-\item{\code{adjust}}{plot the adjusted z-scores (TRUE), the unadjusted pooled-null z-scores (FALSE) or the adjusted ones when
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{character Slot with results from estimateCellDensity. New results will be appended there. (Default: 'cell.density')}
+      \item{\code{size}}{numeric (default=0.2)}
+      \item{\code{palette}}{color palette, default is c('blue','white','red')}
+      \item{\code{adjust}}{plot the adjusted z-scores (TRUE), the unadjusted pooled-null z-scores (FALSE) or the adjusted ones when
 they were estimated (NULL, default)}
-
-\item{\code{what}}{\code{"z"} (default): the signed z-scores; \code{"effect"}: the contrast estimate per cell (the density
+      \item{\code{what}}{\code{"z"} (default): the signed z-scores; \code{"effect"}: the contrast estimate per cell (the density
 difference, or the log2 fold change of the density with \code{transform = "log"})}
-
-\item{\code{contours}}{character Specify cell types for contour, multiple cell types are also supported (default: NULL)}
-
-\item{\code{contour.color}}{character color for contour line (default: 'black')}
-
-\item{\code{contour.conf}}{character confidence interval of contour (default: '10\%')}
-
-\item{\code{plot.na}}{boolean Plot NAs (default=FALSE)}
-
-\item{\code{color.range}}{symmetric colour range: a quantile of the absolute values as a string (default \code{"99.5\%"}, so that
+      \item{\code{contours}}{character Specify cell types for contour, multiple cell types are also supported (default: NULL)}
+      \item{\code{contour.color}}{character color for contour line (default: 'black')}
+      \item{\code{contour.conf}}{character confidence interval of contour (default: '10\%')}
+      \item{\code{plot.na}}{boolean Plot NAs (default=FALSE)}
+      \item{\code{color.range}}{symmetric colour range: a quantile of the absolute values as a string (default \code{"99.5\%"}, so that
 a few extreme cells do not wash out the map; adjusted z-scores keep at least +-1.96) or a numeric vector whose
 largest absolute value sets the range; values beyond it are clipped to the range}
-
-\item{\code{max.z}}{cap of the colour range of a z map taken from a quantile (default 8: z-scores of smaller p-values are
+      \item{\code{max.z}}{cap of the colour range of a z map taken from a quantile (default 8: z-scores of smaller p-values are
 not distinguishable and would wash out the map); a numeric \code{color.range} is taken as given}
-
-\item{\code{mid.color}}{character Color code for medium value in color range (default='gray95')}
-
-\item{\code{scale.z.palette}}{boolean Scale plot palette for Z scores (default: TRUE for z-scores, FALSE for the effect)}
-
-\item{\code{min.z}}{numeric Minimum Z score to plot (default=qnorm(0.9))}
-
-\item{\code{outline}}{draw a thin outline around the regions where the significant cells are (default FALSE; see
+      \item{\code{mid.color}}{character Color code for medium value in color range (default='gray95')}
+      \item{\code{scale.z.palette}}{boolean Scale plot palette for Z scores (default: TRUE for z-scores, FALSE for the effect)}
+      \item{\code{min.z}}{numeric Minimum Z score to plot (default=qnorm(0.9))}
+      \item{\code{outline}}{draw a thin outline around the regions where the significant cells are (default FALSE; see
 \code{\link[=significanceContours]{significanceContours()}}): the cells with adjusted p below \code{outline.alpha}, outlined where they make up at least
 \code{outline.level} of the cells around a point, in \code{outline.color} with line width \code{outline.linewidth}}
-
-\item{\code{outline.alpha, outline.level, outline.color, outline.linewidth}}{settings of the outline}
-
-\item{\code{...}}{additional parameters}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-ggplot2 object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateCellDensity()
+      \item{\code{outline.alpha, outline.level, outline.color, outline.linewidth}}{settings of the outline}
+      \item{\code{...}}{additional parameters}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    ggplot2 object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateCellDensity()
 cao$estimateDiffCellDensity()
 cao$plotDiffCellDensity()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotDiffCellDensityResiduals"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotDiffCellDensityResiduals}{}}}
-\subsection{Method \code{plotDiffCellDensityResiduals()}}{
-Plot residual diagnostics for differential cell density
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotDiffCellDensityResiduals(
+\subsection{\code{Cacoa$plotDiffCellDensityResiduals()}}{
+  Plot residual diagnostics for differential cell density
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotDiffCellDensityResiduals(
   name = "cell.density",
   type = "permutation",
   size = 0.2,
@@ -4194,57 +3670,46 @@ Plot residual diagnostics for differential cell density
   cont.palette = rev(RColorBrewer::brewer.pal(11, "Spectral")),
   residual.type = c("pearson", "raw"),
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{character Slot with results from estimateCellDensity (default: 'cell.density')}
-
-\item{\code{type}}{character key in diff list, e.g. 'permutation' (default)}
-
-\item{\code{size}}{numeric point size for embedding (default=0.2)}
-
-\item{\code{palette}}{color palette for embedding plots (default: brewerPalette("BuGn"))}
-
-\item{\code{alpha}}{numeric transparency for embedding points (default=0.2)}
-
-\item{\code{sample.metadata}}{data.frame with sample-level covariates (default = self$sample.meta).
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{character Slot with results from estimateCellDensity (default: 'cell.density')}
+      \item{\code{type}}{character key in diff list, e.g. 'permutation' (default)}
+      \item{\code{size}}{numeric point size for embedding (default=0.2)}
+      \item{\code{palette}}{color palette for embedding plots (default: brewerPalette("BuGn"))}
+      \item{\code{alpha}}{numeric transparency for embedding points (default=0.2)}
+      \item{\code{sample.metadata}}{data.frame with sample-level covariates (default = self$sample.meta).
 Row names should match residual row names (sample IDs).}
-
-\item{\code{cov.plot.keys}}{character vector of column names in sample.metadata to plot against
+      \item{\code{cov.plot.keys}}{character vector of column names in sample.metadata to plot against
 sample-level residual metrics (default = NULL, meaning no sample-covariate plots).}
-
-\item{\code{metric}}{character, which sample-level residual metric to use on y-axis:
+      \item{\code{metric}}{character, which sample-level residual metric to use on y-axis:
 "mean_abs" (mean |residual| per sample) or "sd" (SD of residuals per sample).}
-
-\item{\code{build.panel}}{logical; if TRUE and length(cov.plot.keys) == 1, returns a combined panel
+      \item{\code{build.panel}}{logical; if TRUE and length(cov.plot.keys) == 1, returns a combined panel
 (2 embedding plots + 1 sample-covariate plot). Otherwise returns a list of ggplots.}
-
-\item{\code{jitter.size}}{point size}
-
-\item{\code{jitter.alpha}}{point transparency}
-
-\item{\code{cont.palette}}{palette for continuous covariates (numeric)}
-
-\item{\code{residual.type}}{'pearson' or 'raw' residuals}
-
-\item{\code{...}}{passed to plotEmbedding}
+      \item{\code{jitter.size}}{point size}
+      \item{\code{jitter.alpha}}{point transparency}
+      \item{\code{cont.palette}}{palette for continuous covariates (numeric)}
+      \item{\code{residual.type}}{'pearson' or 'raw' residuals}
+      \item{\code{...}}{passed to plotEmbedding}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    ggplot or list of ggplots
+  }
 }
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-ggplot or list of ggplots
-}
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotExpressionDistance"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotExpressionDistance}{}}}
-\subsection{Method \code{plotExpressionDistance()}}{
-Plot inter-sample expression distance. The inputs to this function are the results from cao$estimateExpressionShiftMagnitudes()
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotExpressionDistance(
+\subsection{\code{Cacoa$plotExpressionDistance()}}{
+  Plot inter-sample expression distance. The inputs to this function are the results from cao$estimateExpressionShiftMagnitudes()
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotExpressionDistance(
   name = "expression.shifts",
   joint = FALSE,
   condition = NULL,
@@ -4252,37 +3717,32 @@ Plot inter-sample expression distance. The inputs to this function are the resul
   palette = NULL,
   show.significance = FALSE,
   ...
-)}\if{html}{\out{</div>}}
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{character Test results to plot (default="expression.shifts")}
+      \item{\code{joint}}{boolean Whether to show joint boxplot with the expression distance weighed by the sizes of cell types (default: TRUE), or show distances for each individual cell type}
+      \item{\code{condition}}{character Metadata column to group samples by (default: inferred from contrast)}
+      \item{\code{values}}{character One of "unadjusted" (observed raw distances), "adjusted" (after regressing out nuissance covariates) (default="unadjusted")}
+      \item{\code{palette}}{plot palette (default=self$sample.groups.palette)}
+      \item{\code{show.significance}}{boolean Whether to show statistical significance between sample groups. wilcox.test was used; (\code{*} < 0.05; \verb{**} < 0.01; \verb{***} < 0.001)}
+      \item{\code{...}}{other plot parameters, forwarded to \link{plotCountBoxplotsPerType}}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A ggplot2 object
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{character Test results to plot (default="expression.shifts")}
-
-\item{\code{joint}}{boolean Whether to show joint boxplot with the expression distance weighed by the sizes of cell types (default: TRUE), or show distances for each individual cell type}
-
-\item{\code{condition}}{character Metadata column to group samples by (default: inferred from contrast)}
-
-\item{\code{values}}{character One of "unadjusted" (observed raw distances), "adjusted" (after regressing out nuissance covariates) (default="unadjusted")}
-
-\item{\code{palette}}{plot palette (default=self$sample.groups.palette)}
-
-\item{\code{show.significance}}{boolean Whether to show statistical significance between sample groups. wilcox.test was used; (\code{*} < 0.05; \verb{**} < 0.01; \verb{***} < 0.001)}
-
-\item{\code{...}}{other plot parameters, forwarded to \link{plotCountBoxplotsPerType}}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-A ggplot2 object
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-getSampleDistanceMatrix"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-getSampleDistanceMatrix}{}}}
-\subsection{Method \code{getSampleDistanceMatrix()}}{
-Sample x sample distance matrix of a sample space
+\subsection{\code{Cacoa$getSampleDistanceMatrix()}}{
+  Sample x sample distance matrix of a sample space
 
 The spaces: \code{"expression"} (pseudobulk expression of one cell type, \code{cell.type = "X"}, or, with \code{cell.type = NULL},
 all cell types combined: the average of the per-type distances, each type weighted by its cells, \code{joint.weighting = "cells"}, or equally, \code{"equal"}); \code{"pseudobulk"} (one pseudobulk of all cells per sample, so differences in
@@ -4290,8 +3750,9 @@ composition enter the distance); \code{"composition"} (Euclidean distance of the
 counts). Expression distances are taken from the stored results of \code{estimateExpressionShiftMagnitudes()} when there
 are any (\code{name}), so that they are the distances behind the shift estimates; otherwise they are computed with the
 same defaults. Nothing requires a model, except \code{values = "adjusted"}.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$getSampleDistanceMatrix(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$getSampleDistanceMatrix(
   space = c("expression", "pseudobulk", "composition"),
   values = c("unadjusted", "adjusted", "residual"),
   cell.type = NULL,
@@ -4302,65 +3763,54 @@ same defaults. Nothing requires a model, except \code{values = "adjusted"}.
   sample.subset = NULL,
   adjust.for = NULL,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{space}}{\code{"expression"} (default), \code{"pseudobulk"} or \code{"composition"} (\code{"expression.shifts"} and \code{"coda"} are
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{space}}{\code{"expression"} (default), \code{"pseudobulk"} or \code{"composition"} (\code{"expression.shifts"} and \code{"coda"} are
 accepted as the earlier names)}
-
-\item{\code{values}}{\code{"unadjusted"} (default), \code{"adjusted"} (the model's nuisance part removed) or \code{"residual"} (the whole fixed part of the
+      \item{\code{values}}{\code{"unadjusted"} (default), \code{"adjusted"} (the model's nuisance part removed) or \code{"residual"} (the whole fixed part of the
 model removed, tested variable included: the residual structure, e.g. to see whether a factor not in the model separates the samples).
 For \code{"adjusted"}: the model's nuisance part removed (the covariates of the
 model other than the tested variable; for stored expression-shift results, the adjusted distances of the fit)}
-
-\item{\code{cell.type}}{cell type for \code{space = "expression"} (default NULL: all cell types combined)}
-
-\item{\code{joint.weighting}}{\code{"cells"} (default) or \code{"equal"}: weights of the cell types in the combined expression distance}
-
-\item{\code{dist}}{distance of the expression profiles (\code{"cor"}, \code{"l1"}, \code{"l2"}; default: the object option)}
-
-\item{\code{name}}{results of \code{estimateExpressionShiftMagnitudes()} to take the expression distances from (default
+      \item{\code{cell.type}}{cell type for \code{space = "expression"} (default NULL: all cell types combined)}
+      \item{\code{joint.weighting}}{\code{"cells"} (default) or \code{"equal"}: weights of the cell types in the combined expression distance}
+      \item{\code{dist}}{distance of the expression profiles (\code{"cor"}, \code{"l1"}, \code{"l2"}; default: the object option)}
+      \item{\code{name}}{results of \code{estimateExpressionShiftMagnitudes()} to take the expression distances from (default
 "expression.shifts" when present)}
-
-\item{\code{verbose}}{print messages (default: the object option)}
-
-\item{\code{sample.subset}}{optional subset of samples}
-
-\item{\code{adjust.for}}{optional formula of covariates regressed out of the distances (G_adj = R G R)}
-
-\item{\code{...}}{\code{test} (which test's adjusted distances of stored shift results)}
+      \item{\code{verbose}}{print messages (default: the object option)}
+      \item{\code{sample.subset}}{optional subset of samples}
+      \item{\code{adjust.for}}{optional formula of covariates regressed out of the distances (G_adj = R G R)}
+      \item{\code{...}}{\code{test} (which test's adjusted distances of stored shift results)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    sample x sample distance matrix with attributes \code{dist.type}, \code{space} and \code{n.cells}
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$getSampleDistanceMatrix(space = "composition")
 }
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-sample x sample distance matrix with attributes \code{dist.type}, \code{space} and \code{n.cells}
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$getSampleDistanceMatrix(space = "composition")
-}
-}
-\if{html}{\out{</div>}}
-
+    \if{html}{\out{</div>}}
+  }
 }
 
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotSampleDistances"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotSampleDistances}{}}}
-\subsection{Method \code{plotSampleDistances()}}{
-MDS map of the samples in a sample space, colored by a metadata column
+\subsection{\code{Cacoa$plotSampleDistances()}}{
+  MDS map of the samples in a sample space, colored by a metadata column
 
 Draws the samples in two dimensions (classical MDS of the distances of \code{getSampleDistanceMatrix()}), colored and
 shaped by metadata columns. The subtitle reports how much of the between-sample variation each of them explains on
 exactly these distances: the chance-corrected R2 and permutation p-value of the covariate screen (marginal, as in
 \code{screenCovariates()}). Works before a model is set; \code{values = "adjusted"} or \code{"both"} need one.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotSampleDistances(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotSampleDistances(
   space = "expression",
   method = "MDS",
   values = "unadjusted",
@@ -4385,79 +3835,58 @@ exactly these distances: the chance-corrected R2 and permutation p-value of the 
   n.cores = NULL,
   adjust.for = NULL,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{space}}{\code{"expression"} (default), \code{"pseudobulk"} or \code{"composition"} (see \code{getSampleDistanceMatrix()})}
-
-\item{\code{method}}{\code{"MDS"} (default), \code{"tSNE"}, \code{"UMAP"} or \code{"heatmap"}}
-
-\item{\code{values}}{\code{"unadjusted"} (default), \code{"adjusted"} (covariates removed), \code{"residual"} (the whole fixed part of the model removed, tested variable included) or \code{"both"} (unadjusted and adjusted side by side)}
-
-\item{\code{dist}}{distance of the expression profiles (default: the object option)}
-
-\item{\code{name}}{results of \code{estimateExpressionShiftMagnitudes()} to take the expression distances from}
-
-\item{\code{cell.type}}{cell type (\code{space = "expression"}; default NULL: all cell types combined)}
-
-\item{\code{joint.weighting}}{\code{"cells"} (default) or \code{"equal"} (see \code{getSampleDistanceMatrix()})}
-
-\item{\code{sample.meta}}{sample metadata (default: the object's)}
-
-\item{\code{color.by, shape.by}}{metadata columns for colour and shape; \code{color.by = "test"} colours by the tested variable}
-
-\item{\code{palette}}{colours (default: the stored palette for the tested variable)}
-
-\item{\code{show.sample.size}}{point size proportional to log10 of the cells per sample (default FALSE)}
-
-\item{\code{sample.colors}}{per-sample colors (overrides the \code{color.by} colors)}
-
-\item{\code{color.title, shape.title, title}}{legend and plot titles}
-
-\item{\code{both.ncol, both.align}}{layout of \code{values = "both"}}
-
-\item{\code{show.r2}}{report the chance-corrected R2 of \code{color.by} / \code{shape.by} in the subtitle (default TRUE)}
-
-\item{\code{n.permutations}}{permutations of the R2 p-values (default: the object option)}
-
-\item{\code{sample.subset}}{optional subset of samples}
-
-\item{\code{n.cores}}{cores (default: the object option)}
-
-\item{\code{adjust.for}}{optional formula of covariates regressed out of the distances}
-
-\item{\code{...}}{passed to the embedding plot (\code{font.size}, \code{size}, \code{show.labels}, ...)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-ggplot2 object
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$plotSampleDistances(color.by = "batch")
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{space}}{\code{"expression"} (default), \code{"pseudobulk"} or \code{"composition"} (see \code{getSampleDistanceMatrix()})}
+      \item{\code{method}}{\code{"MDS"} (default), \code{"tSNE"}, \code{"UMAP"} or \code{"heatmap"}}
+      \item{\code{values}}{\code{"unadjusted"} (default), \code{"adjusted"} (covariates removed), \code{"residual"} (the whole fixed part of the model removed, tested variable included) or \code{"both"} (unadjusted and adjusted side by side)}
+      \item{\code{dist}}{distance of the expression profiles (default: the object option)}
+      \item{\code{name}}{results of \code{estimateExpressionShiftMagnitudes()} to take the expression distances from}
+      \item{\code{cell.type}}{cell type (\code{space = "expression"}; default NULL: all cell types combined)}
+      \item{\code{joint.weighting}}{\code{"cells"} (default) or \code{"equal"} (see \code{getSampleDistanceMatrix()})}
+      \item{\code{sample.meta}}{sample metadata (default: the object's)}
+      \item{\code{color.by, shape.by}}{metadata columns for colour and shape; \code{color.by = "test"} colours by the tested variable}
+      \item{\code{palette}}{colours (default: the stored palette for the tested variable)}
+      \item{\code{show.sample.size}}{point size proportional to log10 of the cells per sample (default FALSE)}
+      \item{\code{sample.colors}}{per-sample colors (overrides the \code{color.by} colors)}
+      \item{\code{color.title, shape.title, title}}{legend and plot titles}
+      \item{\code{both.ncol, both.align}}{layout of \code{values = "both"}}
+      \item{\code{show.r2}}{report the chance-corrected R2 of \code{color.by} / \code{shape.by} in the subtitle (default TRUE)}
+      \item{\code{n.permutations}}{permutations of the R2 p-values (default: the object option)}
+      \item{\code{sample.subset}}{optional subset of samples}
+      \item{\code{n.cores}}{cores (default: the object option)}
+      \item{\code{adjust.for}}{optional formula of covariates regressed out of the distances}
+      \item{\code{...}}{passed to the embedding plot (\code{font.size}, \code{size}, \code{show.labels}, ...)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    ggplot2 object
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$plotSampleDistances(color.by = "batch")
 cao$plotSampleDistances(space = "composition", color.by = "condition")
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-estimateMetadataSeparation"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-estimateMetadataSeparation}{}}}
-\subsection{Method \code{estimateMetadataSeparation()}}{
-Deprecated: use \code{screenCovariates()}, whose summary row "all cell types" gives the same R2
+\subsection{\code{Cacoa$estimateMetadataSeparation()}}{
+  Deprecated: use \code{screenCovariates()}, whose summary row "all cell types" gives the same R2
 
 Chance-corrected R2 and permutation p-value of each metadata column on the combined sample distances (the marginal
 covariate screen of one matrix).
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$estimateMetadataSeparation(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateMetadataSeparation(
   sample.meta = self$sample.meta,
   space = "expression",
   dist = NULL,
@@ -4474,81 +3903,70 @@ covariate screen of one matrix).
   p.adjust.method = "BH",
   pvalue.cutoff = 0.05,
   mode = c("marginal", "partial", "both")
-)}\if{html}{\out{</div>}}
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{sample.meta}}{sample metadata (default: the object's)}
+      \item{\code{space}}{sample space (see \code{getSampleDistanceMatrix()}; default "expression")}
+      \item{\code{dist}}{distance (default: the object option)}
+      \item{\code{space.name}}{results to take the expression distances from}
+      \item{\code{sample.subset}}{optional subset of samples}
+      \item{\code{name}}{results slot (default "metadata.separation")}
+      \item{\code{n.permutations}}{permutations (default: the object option)}
+      \item{\code{trim, k}}{unused (the graph-based statistic was replaced by the covariate screen)}
+      \item{\code{show.warning}}{warn about significant covariates (default TRUE)}
+      \item{\code{verbose, n.cores}}{defaults from options}
+      \item{\code{adjust.pvalues}}{BH-adjust the p-values (default TRUE)}
+      \item{\code{p.adjust.method}}{adjustment method (default "BH")}
+      \item{\code{pvalue.cutoff}}{threshold of the warning (default 0.05)}
+      \item{\code{mode}}{\code{"marginal"} (default), \code{"partial"} or \code{"both"}}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    list: \code{metadata}, \code{pvalues}, \code{pseudo.r2}, \code{padjust}, \code{screen}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{sample.meta}}{sample metadata (default: the object's)}
-
-\item{\code{space}}{sample space (see \code{getSampleDistanceMatrix()}; default "expression")}
-
-\item{\code{dist}}{distance (default: the object option)}
-
-\item{\code{space.name}}{results to take the expression distances from}
-
-\item{\code{sample.subset}}{optional subset of samples}
-
-\item{\code{name}}{results slot (default "metadata.separation")}
-
-\item{\code{n.permutations}}{permutations (default: the object option)}
-
-\item{\code{trim, k}}{unused (the graph-based statistic was replaced by the covariate screen)}
-
-\item{\code{show.warning}}{warn about significant covariates (default TRUE)}
-
-\item{\code{verbose, n.cores}}{defaults from options}
-
-\item{\code{adjust.pvalues}}{BH-adjust the p-values (default TRUE)}
-
-\item{\code{p.adjust.method}}{adjustment method (default "BH")}
-
-\item{\code{pvalue.cutoff}}{threshold of the warning (default 0.05)}
-
-\item{\code{mode}}{\code{"marginal"} (default), \code{"partial"} or \code{"both"}}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-list: \code{metadata}, \code{pvalues}, \code{pseudo.r2}, \code{padjust}, \code{screen}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotMetadataSeparation"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotMetadataSeparation}{}}}
-\subsection{Method \code{plotMetadataSeparation()}}{
-Deprecated: bars of \code{estimateMetadataSeparation()} (see \code{plotCovariateScreen()})
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotMetadataSeparation(
+\subsection{\code{Cacoa$plotMetadataSeparation()}}{
+  Deprecated: bars of \code{estimateMetadataSeparation()} (see \code{plotCovariateScreen()})
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotMetadataSeparation(
   name = "metadata.separation",
   pvalue.y = 0.93,
   ...
-)}\if{html}{\out{</div>}}
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{character Name for storage in test.results (default="metadata.separation")}
+      \item{\code{pvalue.y}}{numeric (default=0.93)}
+      \item{\code{...}}{additional parameters forwarded to \code{plotMeanMedValuesPerCellType}}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    ggplot2 object
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{character Name for storage in test.results (default="metadata.separation")}
-
-\item{\code{pvalue.y}}{numeric (default=0.93)}
-
-\item{\code{...}}{additional parameters forwarded to \code{plotMeanMedValuesPerCellType}}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-ggplot2 object
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-estimateClusterFreeDE"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-estimateClusterFreeDE}{}}}
-\subsection{Method \code{estimateClusterFreeDE()}}{
-Estimate differential expression Z-scores between two conditions per individual cell
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$estimateClusterFreeDE(
+\subsection{\code{Cacoa$estimateClusterFreeDE()}}{
+  Estimate differential expression Z-scores between two conditions per individual cell
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateClusterFreeDE(
   n.top.genes = Inf,
   genes = NULL,
   max.z = 20,
@@ -4577,74 +3995,47 @@ Estimate differential expression Z-scores between two conditions per individual 
   n.cores = self$n.cores,
   name = "cluster.free.de",
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{n.top.genes}}{(default=Inf)}
-
-\item{\code{genes}}{(default=NULL)}
-
-\item{\code{max.z}}{z-score value to winsorize the estimates for reducing impact of outliers. Default: 20.}
-
-\item{\code{min.expr.frac}}{minimal fraction of cell expressing a gene for estimating z-scores for it. Default: 0.001.}
-
-\item{\code{min.n.samp.per.cond}}{minimal number of samples per condition for estimating z-scores (default: 2)}
-
-\item{\code{sample.per.cell}}{named factor of sample per cell (default: stored)}
-
-\item{\code{formula}}{optional location formula for a temporary model (see \code{estimateExpressionShiftMagnitudes()})}
-
-\item{\code{test}}{optional test for a temporary model (see \code{Cacoa$new()}); the test must be a contrast (two groups or a numeric step)}
-
-\item{\code{contrast}}{optional contrast for a temporary model (expert synonym of \code{test})}
-
-\item{\code{perm.method}}{relabeling scheme: \code{"auto"} (default: the scheme of the model's test, as for the other analyses), \code{"block"} or
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{n.top.genes}}{(default=Inf)}
+      \item{\code{genes}}{(default=NULL)}
+      \item{\code{max.z}}{z-score value to winsorize the estimates for reducing impact of outliers. Default: 20.}
+      \item{\code{min.expr.frac}}{minimal fraction of cell expressing a gene for estimating z-scores for it. Default: 0.001.}
+      \item{\code{min.n.samp.per.cond}}{minimal number of samples per condition for estimating z-scores (default: 2)}
+      \item{\code{sample.per.cell}}{named factor of sample per cell (default: stored)}
+      \item{\code{formula}}{optional location formula for a temporary model (see \code{estimateExpressionShiftMagnitudes()})}
+      \item{\code{test}}{optional test for a temporary model (see \code{Cacoa$new()}); the test must be a contrast (two groups or a numeric step)}
+      \item{\code{contrast}}{optional contrast for a temporary model (expert synonym of \code{test})}
+      \item{\code{perm.method}}{relabeling scheme: \code{"auto"} (default: the scheme of the model's test, as for the other analyses), \code{"block"} or
 \code{"freedman-lane"}}
-
-\item{\code{statistic}}{test statistic of the fitter: \code{"t"} (studentized contrast, default) or \code{"coef"} (raw contrast estimate)}
-
-\item{\code{robust.method}}{robust fitting: 'none', 'huber' or 'winsor'}
-
-\item{\code{na.mode}}{handling of missing responses: 'drop' or 'impute_weak'}
-
-\item{\code{alternative}}{alternative hypothesis for the z-scores: 'two-sided', 'greater' or 'less'}
-
-\item{\code{min.n.obs.per.samp}}{minimal number of cells per samples for estimating z-scores (default: 2)}
-
-\item{\code{adjust.pvalues}}{boolean (default=FALSE)}
-
-\item{\code{keep.means}}{also return per-condition mean expression}
-
-\item{\code{robust}}{whether to use median estimates instead of mean. Using median is more robust,
+      \item{\code{statistic}}{test statistic of the fitter: \code{"t"} (studentized contrast, default) or \code{"coef"} (raw contrast estimate)}
+      \item{\code{robust.method}}{robust fitting: 'none', 'huber' or 'winsor'}
+      \item{\code{na.mode}}{handling of missing responses: 'drop' or 'impute_weak'}
+      \item{\code{alternative}}{alternative hypothesis for the z-scores: 'two-sided', 'greater' or 'less'}
+      \item{\code{min.n.obs.per.samp}}{minimal number of cells per samples for estimating z-scores (default: 2)}
+      \item{\code{adjust.pvalues}}{boolean (default=FALSE)}
+      \item{\code{keep.means}}{also return per-condition mean expression}
+      \item{\code{robust}}{whether to use median estimates instead of mean. Using median is more robust,
 but greatly increase the number of zeros in the data, leading to bias towards highly-express genes. (Default: FALSE)}
-
-\item{\code{smooth}}{boolean Whether to apply smoothing (default=TRUE)}
-
-\item{\code{wins}}{numeric (default=0.01)}
-
-\item{\code{n.permutations}}{numeric (default=200)}
-
-\item{\code{lfc.pseudocount}}{pseudocount value for estimation of log2(fold-change)}
-
-\item{\code{block.vars}}{metadata columns defining permutation strata (default: stored)}
-
-\item{\code{min.edge.weight}}{numeric (default=0.6)}
-
-\item{\code{verbose}}{boolean Print messages (default=self$verbose)}
-
-\item{\code{n.cores}}{integer Number of cores to use for parallelization (default=self$n.cores)}
-
-\item{\code{name}}{character string (default='cluster.free.de')}
-
-\item{\code{...}}{further arguments passed to the underlying function}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-list with sparce matrices containing various DE metrics with genes as columns and cells as rows:
+      \item{\code{smooth}}{boolean Whether to apply smoothing (default=TRUE)}
+      \item{\code{wins}}{numeric (default=0.01)}
+      \item{\code{n.permutations}}{numeric (default=200)}
+      \item{\code{lfc.pseudocount}}{pseudocount value for estimation of log2(fold-change)}
+      \item{\code{block.vars}}{metadata columns defining permutation strata (default: stored)}
+      \item{\code{min.edge.weight}}{numeric (default=0.6)}
+      \item{\code{verbose}}{boolean Print messages (default=self$verbose)}
+      \item{\code{n.cores}}{integer Number of cores to use for parallelization (default=self$n.cores)}
+      \item{\code{name}}{character string (default='cluster.free.de')}
+      \item{\code{...}}{further arguments passed to the underlying function}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    list with sparce matrices containing various DE metrics with genes as columns and cells as rows:
 \itemize{
 \item \code{z}: DE Z-scores
 \item \code{reference} mean or median expression in reference samples
@@ -4653,25 +4044,23 @@ list with sparce matrices containing various DE metrics with genes as columns an
 Cells that have only one condition in their expression neighborhood have NA Z-scores for all genes.
 Results are also stored in the \code{cluster.free.de} field.
 }
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateClusterFreeDE()
 }
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateClusterFreeDE()
-}
-}
-\if{html}{\out{</div>}}
-
+    \if{html}{\out{</div>}}
+  }
 }
 
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-getMostChangedGenes"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-getMostChangedGenes}{}}}
-\subsection{Method \code{getMostChangedGenes()}}{
-Get most changed genes
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$getMostChangedGenes(
+\subsection{\code{Cacoa$getMostChangedGenes()}}{
+  Get most changed genes
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$getMostChangedGenes(
   n,
   method = c("z", "z.adj", "lfc"),
   min.z = 0.5,
@@ -4681,60 +4070,53 @@ Get most changed genes
   excluded.genes = NULL,
   included.genes = NULL,
   name = "cluster.free.de"
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{n}}{numeric Number of genes to retrieve}
-
-\item{\code{method}}{character Must be one of "z", "z.adj", "lfc" (default="z")}
-
-\item{\code{min.z}}{numeric Minimum Z score (default=0.5)}
-
-\item{\code{min.lfc}}{numeric Minimum log fold change (default=1)}
-
-\item{\code{max.score}}{numeric Maximum Z score (default=20)}
-
-\item{\code{cell.subset}}{character Cells to subset (default=NULL)}
-
-\item{\code{excluded.genes}}{character Genes to exclude (default=NULL)}
-
-\item{\code{included.genes}}{character Genes to include (default=NULL)}
-
-\item{\code{name}}{character Results slot name (default="cluster.free.de")}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-named numeric with scores and gene symbols as names
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateClusterFreeDE()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{n}}{numeric Number of genes to retrieve}
+      \item{\code{method}}{character Must be one of "z", "z.adj", "lfc" (default="z")}
+      \item{\code{min.z}}{numeric Minimum Z score (default=0.5)}
+      \item{\code{min.lfc}}{numeric Minimum log fold change (default=1)}
+      \item{\code{max.score}}{numeric Maximum Z score (default=20)}
+      \item{\code{cell.subset}}{character Cells to subset (default=NULL)}
+      \item{\code{excluded.genes}}{character Genes to exclude (default=NULL)}
+      \item{\code{included.genes}}{character Genes to include (default=NULL)}
+      \item{\code{name}}{character Results slot name (default="cluster.free.de")}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    named numeric with scores and gene symbols as names
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateClusterFreeDE()
 cao$getMostChangedGenes(n = 10) # n can be any number of genes to extract
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-estimateClusterFreeExpressionShifts"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-estimateClusterFreeExpressionShifts}{}}}
-\subsection{Method \code{estimateClusterFreeExpressionShifts()}}{
-Cluster-free expression shifts: for every cell, the contrast's shift between samples' mean
+\subsection{\code{Cacoa$estimateClusterFreeExpressionShifts()}}{
+  Cluster-free expression shifts: for every cell, the contrast's shift between samples' mean
 expression over the cell's neighbourhood, with permutation z-scores adjusted across cells
 
 Uses the stored model (or a temporary one) and the same engine as \code{estimateExpressionShiftMagnitudes()}:
 one set of sample permutations shared by all cells, the max-statistic adjustment of the z-scores, and
 median smoothing over the graph.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$estimateClusterFreeExpressionShifts(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateClusterFreeExpressionShifts(
   statistic = c("gsd", "distance"),
+  auto.scale.test = TRUE,
+  gsd.symmetric = TRUE,
+  residual.scale = NULL,
   n.top.genes = NULL,
   gene.selection = "expression",
   name = "cluster.free.expr.shifts",
@@ -4774,96 +4156,66 @@ median smoothing over the graph.
   n.cores = NULL,
   robust = NULL,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{statistic}}{\code{"gsd"} (default: per-gene test combined over the unit's genes, see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}) or
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{statistic}}{\code{"gsd"} (default: per-gene test combined over the unit's genes, see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}) or
 \code{"distance"} (the sample-distance pseudo-F, the previous method)}
-
-\item{\code{n.top.genes}}{optional: restrict the gene universe to this many top genes by \code{gene.selection} (default NULL: no
+      \item{\code{auto.scale.test}}{\code{TRUE} (default): when \code{scale = "auto"} chooses among several scales, the calls of the chosen scale are kept only as far as the choice itself stands up to relabeling (\code{autoScaleTest()})}
+      \item{\code{gsd.symmetric, residual.scale}}{see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}}
+      \item{\code{n.top.genes}}{optional: restrict the gene universe to this many top genes by \code{gene.selection} (default NULL: no
 restriction; the distance map used the 3000 most expressed genes, with no per-neighbourhood selection, before 2026-10)}
-
-\item{\code{gene.selection}}{ranking used with \code{n.top.genes} (\code{"expression"} or \code{"od"})}
-
-\item{\code{name}}{results slot (default "cluster.free.expr.shifts")}
-
-\item{\code{test}}{optional temporary model (see \code{estimateExpressionShiftMagnitudes()})}
-
-\item{\code{formula}}{optional temporary model (see \code{estimateExpressionShiftMagnitudes()})}
-
-\item{\code{contrast}}{optional temporary model (see \code{estimateExpressionShiftMagnitudes()})}
-
-\item{\code{block.vars}}{optional temporary model (see \code{estimateExpressionShiftMagnitudes()})}
-
-\item{\code{min.n.obs.per.samp}}{minimum cells of a sample in a neighbourhood (default 3)}
-
-\item{\code{min.samp.per.level}}{minimum samples per compared level in a neighbourhood (default 2)}
-
-\item{\code{permutation}}{defaults from options (permutations capped at 499)}
-
-\item{\code{n.permutations}}{number of permutations (default: the object option \code{n.permutations}, 999)}
-
-\item{\code{seed}}{defaults from options (permutations capped at 499)}
-
-\item{\code{min.gene.frac}}{the gene universe is every gene detected in at least this fraction of all cells (default 0.01)}
-
-\item{\code{neighbourhood.gene.frac}}{both statistics: in each neighbourhood, the genes of the universe detected in at least this
+      \item{\code{gene.selection}}{ranking used with \code{n.top.genes} (\code{"expression"} or \code{"od"})}
+      \item{\code{name}}{results slot (default "cluster.free.expr.shifts")}
+      \item{\code{test}}{optional temporary model (see \code{estimateExpressionShiftMagnitudes()})}
+      \item{\code{formula}}{optional temporary model (see \code{estimateExpressionShiftMagnitudes()})}
+      \item{\code{contrast}}{optional temporary model (see \code{estimateExpressionShiftMagnitudes()})}
+      \item{\code{block.vars}}{optional temporary model (see \code{estimateExpressionShiftMagnitudes()})}
+      \item{\code{min.n.obs.per.samp}}{minimum cells of a sample in a neighbourhood (default 3)}
+      \item{\code{min.samp.per.level}}{minimum samples per compared level in a neighbourhood (default 2)}
+      \item{\code{permutation}}{defaults from options (permutations capped at 499)}
+      \item{\code{n.permutations}}{number of permutations (default: the object option \code{n.permutations}, 999)}
+      \item{\code{seed}}{defaults from options (permutations capped at 499)}
+      \item{\code{min.gene.frac}}{the gene universe is every gene detected in at least this fraction of all cells (default 0.01)}
+      \item{\code{neighbourhood.gene.frac}}{both statistics: in each neighbourhood, the genes of the universe detected in at least this
 fraction of its cells (default 0.05; 0: every gene of the universe)}
-
-\item{\code{centres.per.cell}}{gsd: test the neighbourhoods of a subset of cells, about this many centres among each cell's graph
+      \item{\code{centres.per.cell}}{gsd: test the neighbourhoods of a subset of cells, about this many centres among each cell's graph
 neighbours (default 2; \code{Inf} tests every cell's neighbourhood), see
 \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}}
-
-\item{\code{gsd.d0}}{gsd: prior degrees of freedom of the moderated per-gene variance (the noise model's variance shrunk towards the
+      \item{\code{gsd.d0}}{gsd: prior degrees of freedom of the moderated per-gene variance (the noise model's variance shrunk towards the
 residual variance; default 3); see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}}
-
-\item{\code{dist}}{\code{"cor"} (default) or \code{"euclidean"} with the normalized profiles; \code{"cor"}, \code{"cosine"} or \code{"js"} with
+      \item{\code{dist}}{\code{"cor"} (default) or \code{"euclidean"} with the normalized profiles; \code{"cor"}, \code{"cosine"} or \code{"js"} with
 \code{profile = "raw"}; see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}}
-
-\item{\code{profile}}{\code{"normalized"} (default: depth-normalized, noise-weighted neighbourhood profiles) or \code{"raw"} (the
+      \item{\code{profile}}{\code{"normalized"} (default: depth-normalized, noise-weighted neighbourhood profiles) or \code{"raw"} (the
 previous mean raw counts, unweighted); see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}}
-
-\item{\code{profile.scale}}{transform scale of the normalized profiles (default \code{"median"}: the median library size)}
-
-\item{\code{weighting}}{\code{"noise"} (default) or \code{"none"}; see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}}
-
-\item{\code{sample.floor}}{between-sample variance floor in the gene weights (default TRUE)}
-
-\item{\code{noise.correction}}{known-noise correction (default FALSE); see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}}
-
-\item{\code{adjust}}{see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}}
-
-\item{\code{smooth}}{see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}}
-
-\item{\code{wins}}{see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}}
-
-\item{\code{genes}}{explicit gene universe (default: see \code{min.gene.frac} and \code{n.top.genes})}
-
-\item{\code{min.expr.frac}}{minimum fraction of cells expressing a gene (default 0)}
-
-\item{\code{min.edge.weight}}{minimum graph edge weight between cells of different samples (default 0)}
-
-\item{\code{adjust.method}}{multiplicity adjustment across cells: \code{"bh"} (default with gsd: BH on the pooled p), \code{"perm-fdr"}
+      \item{\code{profile.scale}}{transform scale of the normalized profiles (default \code{"median"}: the median library size)}
+      \item{\code{weighting}}{\code{"noise"} (default) or \code{"none"}; see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}}
+      \item{\code{sample.floor}}{between-sample variance floor in the gene weights (default TRUE)}
+      \item{\code{noise.correction}}{known-noise correction (default FALSE); see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}}
+      \item{\code{adjust}}{see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}}
+      \item{\code{smooth}}{see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}}
+      \item{\code{wins}}{see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}}
+      \item{\code{genes}}{explicit gene universe (default: see \code{min.gene.frac} and \code{n.top.genes})}
+      \item{\code{min.expr.frac}}{minimum fraction of cells expressing a gene (default 0)}
+      \item{\code{min.edge.weight}}{minimum graph edge weight between cells of different samples (default 0)}
+      \item{\code{adjust.method}}{multiplicity adjustment across cells: \code{"bh"} (default with gsd: BH on the pooled p), \code{"perm-fdr"}
 (default with the distance map; pooled permutation FDR, see \code{\link[=permutationFDR]{permutationFDR()}}), \code{"spatial-fdr"}, \code{"neighbourhood"} or
 \code{"max-t"}, see \code{\link[=adjustCellScores]{adjustCellScores()}}}
-
-\item{\code{p.source}}{per-cell p-values for the BH-type adjustments (default \code{"pooled"} with gsd, \code{"permutation"} with the
+      \item{\code{p.source}}{per-cell p-values for the BH-type adjustments (default \code{"pooled"} with gsd, \code{"permutation"} with the
 distance map): \code{"permutation"} (calibrated, floored at
 1 / (n.permutations + 1)), \code{"pooled"} (pooled permutation null of all cells, see \code{\link[=pooledPermutationP]{pooledPermutationP()}}: no
 floor, calibrated with enough permutations), \code{"z"} (normal tail of the permutation-standardized z: no floor,
 anti-conservative) or \code{"parametric"} (the F of the neighbourhood shift; not calibrated)}
-
-\item{\code{k}}{neighbourhood unit: NULL (default) uses kNN neighbourhoods sized by \code{\link[=defaultNeighbourhoodSize]{defaultNeighbourhoodSize()}}
+      \item{\code{k}}{neighbourhood unit: NULL (default) uses kNN neighbourhoods sized by \code{\link[=defaultNeighbourhoodSize]{defaultNeighbourhoodSize()}}
 (the larger of 100 and 10 cells per sample, capped at 1 \% of the cells; the unit with the best power at
 matched error in the benchmark, \code{misc/benchmark/README.md}); an integer sets the size
 (\code{\link[=knnNeighbourhoodMatrix]{knnNeighbourhoodMatrix()}}); \code{"1-hop"} tests each cell with its graph neighbours only (the former unit);
 with diffusion neighbourhoods (\code{scale} given) it is the smallest neighbourhood: a weakly connected centre, whose kernel stays on
 itself, gets its \code{k} cells of largest kernel weight, so that its neighbourhood can be tested}
-
-\item{\code{scale}}{the neighbourhoods of the test. \code{NULL}: the kNN neighbourhoods (\code{k}). Otherwise diffusion
+      \item{\code{scale}}{the neighbourhoods of the test. \code{NULL}: the kNN neighbourhoods (\code{k}). Otherwise diffusion
 neighbourhoods on the cell graph (\code{\link[=diffusionNeighbourhoodLists]{diffusionNeighbourhoodLists()}}; the scale is the share of the cells a typical
 neighbourhood covers, the kernel strength solved per graph, \code{\link[=solveKernelBeta]{solveKernelBeta()}}; each tested neighbourhood is
 the scale's number of cells its centre's heat reaches most, \code{\link[=diffusionNeighbourhoodLists]{diffusionNeighbourhoodLists()}}): \code{"auto"} (default)
@@ -4876,125 +4228,112 @@ permutation false discovery rate of that statistic; no Bonferroni factor). \code
 \code{\link[=defaultNeighbourhoodSize]{defaultNeighbourhoodSize()}} cells is raised to it (enough cells per sample). The result records \code{scale}, \code{scale.mode}
 (\code{"single"}, \code{"scan"}, \code{"auto"}) and \code{scales} (per scale: strength, median size, centres, and per cell the pooled
 p, the shift, the single-scale q, the best scale); as for the density map, \code{estimateDiffCellDensity()}}
-
-\item{\code{auto.scales}}{the scales \code{scale = "auto"} chooses from (default 1, 3 and 5 \% of the cells, as for the density map: at 10 \% the
+      \item{\code{auto.scales}}{the scales \code{scale = "auto"} chooses from (default 1, 3 and 5 \% of the cells, as for the density map: at 10 \% the
 scale-sized neighbourhoods of this map take in the halo around a changed population and call it; ignored otherwise)}
-
-\item{\code{effect.scale}}{under the scan, the scale whose shift estimate is reported as \code{shifts}: \code{"finest"} (default) or
+      \item{\code{effect.scale}}{under the scan, the scale whose shift estimate is reported as \code{shifts}: \code{"finest"} (default) or
 \code{"best"} (each cell's scale of the smallest p)}
-
-\item{\code{post}}{post-processing on the cell graph: \code{"averaged"} (default; the shift statistic averaged over each
+      \item{\code{post}}{post-processing on the cell graph: \code{"averaged"} (default; the shift statistic averaged over each
 cell and its graph neighbours under every permutation, exact and calibrated; needs \code{adjust.method = "perm-fdr"}), \code{"inherit"} (smallest q among the cell and its neighbours; more reach, realized error at the
 nominal threshold above the nominal rate) or \code{"none"}; see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}}
-
-\item{\code{verbose}}{defaults from options (permutations capped at 499)}
-
-\item{\code{n.cores}}{defaults from options (permutations capped at 499)}
-
-\item{\code{robust}}{\code{"none"} (default, option \code{robust}), \code{"huber"} or \code{"winsor"}: robust per-cell shift test}
-
-\item{\code{...}}{deprecated arguments of the previous implementation are accepted and ignored with a message}
+      \item{\code{verbose}}{defaults from options (permutations capped at 499)}
+      \item{\code{n.cores}}{defaults from options (permutations capped at 499)}
+      \item{\code{robust}}{\code{"none"} (default, option \code{robust}), \code{"huber"} or \code{"winsor"}: robust per-cell shift test}
+      \item{\code{...}}{deprecated arguments of the previous implementation are accepted and ignored with a message}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    list (see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}), also stored in \code{cao$test.results[[name]]}
+  }
 }
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-list (see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}}), also stored in \code{cao$test.results[[name]]}
-}
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-estimateClusterFreeSummary"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-estimateClusterFreeSummary}{}}}
-\subsection{Method \code{estimateClusterFreeSummary()}}{
-Group-level summary of a cluster-free test: one Cauchy-combined p-value per cell group
+\subsection{\code{Cacoa$estimateClusterFreeSummary()}}{
+  Group-level summary of a cluster-free test: one Cauchy-combined p-value per cell group
 (see \code{\link[=summarizeCellScoresByGroup]{summarizeCellScoresByGroup()}}) from the per-cell p-values of the differential density or of the
 cluster-free expression shifts, BH-adjusted across groups, next to the median effect and the fraction of
 cells significant after the per-cell adjustment. The combination holds under the dependence between
 neighbouring cells and needs no per-cell adjustment, so it gives a group verdict where the per-cell map is empty.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$estimateClusterFreeSummary(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateClusterFreeSummary(
   name = c("cell.density", "cluster.free.expr.shifts"),
   cell.groups = self$cell.groups,
   alpha = 0.05,
   min.cells = 10,
   type = NULL,
   method = c("permutation", "cauchy")
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{results slot: \code{"cell.density"} (after \code{estimateDiffCellDensity()}) or \code{"cluster.free.expr.shifts"}}
-
-\item{\code{cell.groups}}{cell groups (default: stored annotation)}
-
-\item{\code{alpha}}{significance level (default 0.05)}
-
-\item{\code{min.cells}}{groups with fewer tested cells are not combined (default 10)}
-
-\item{\code{type}}{for the density: the \code{diff} result to summarize (default: the first stored)}
-
-\item{\code{method}}{\code{"permutation"} (default: the exact permutation test of the group's mean statistic, computed by the
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{results slot: \code{"cell.density"} (after \code{estimateDiffCellDensity()}) or \code{"cluster.free.expr.shifts"}}
+      \item{\code{cell.groups}}{cell groups (default: stored annotation)}
+      \item{\code{alpha}}{significance level (default 0.05)}
+      \item{\code{min.cells}}{groups with fewer tested cells are not combined (default 10)}
+      \item{\code{type}}{for the density: the \code{diff} result to summarize (default: the first stored)}
+      \item{\code{method}}{\code{"permutation"} (default: the exact permutation test of the group's mean statistic, computed by the
 estimators when cell groups are stored) or \code{"cauchy"} (Cauchy combination of the per-cell p-values)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-data.frame (see \code{\link[=summarizeCellScoresByGroup]{summarizeCellScoresByGroup()}}), also stored in \code{cao$test.results[[name]]$group.summary}
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateDiffCellDensity(); cao$estimateClusterFreeSummary("cell.density")
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    data.frame (see \code{\link[=summarizeCellScoresByGroup]{summarizeCellScoresByGroup()}}), also stored in \code{cao$test.results[[name]]$group.summary}
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateDiffCellDensity(); cao$estimateClusterFreeSummary("cell.density")
 cao$estimateClusterFreeExpressionShifts(); cao$estimateClusterFreeSummary("cluster.free.expr.shifts")
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotClusterFreeSummary"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotClusterFreeSummary}{}}}
-\subsection{Method \code{plotClusterFreeSummary()}}{
-Plot the group-level summary of a cluster-free test (see \code{estimateClusterFreeSummary()}): bars of
+\subsection{\code{Cacoa$plotClusterFreeSummary()}}{
+  Plot the group-level summary of a cluster-free test (see \code{estimateClusterFreeSummary()}): bars of
 -log10 of the group p-value per cell group, signed by the direction of the median effect for the
 density, filled by significance after BH across groups, labelled with the fraction of cells significant in the
 per-cell map
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotClusterFreeSummary(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotClusterFreeSummary(
   name = c("cell.density", "cluster.free.expr.shifts"),
   alpha = 0.05,
   show.frac = TRUE,
   palette = c("grey70", "#2a78d6")
-)}\if{html}{\out{</div>}}
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{results slot (see \code{estimateClusterFreeSummary()})}
+      \item{\code{alpha}}{significance level for the fill (default 0.05)}
+      \item{\code{show.frac}}{label the bars with the fraction of significant cells (default TRUE)}
+      \item{\code{palette}}{two colours: not significant, significant (default grey and blue)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    ggplot2 object
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{results slot (see \code{estimateClusterFreeSummary()})}
-
-\item{\code{alpha}}{significance level for the fill (default 0.05)}
-
-\item{\code{show.frac}}{label the bars with the fraction of significant cells (default TRUE)}
-
-\item{\code{palette}}{two colours: not significant, significant (default grey and blue)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-ggplot2 object
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-smoothClusterFreeZScores"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-smoothClusterFreeZScores}{}}}
-\subsection{Method \code{smoothClusterFreeZScores()}}{
-Performs graph smoothing of the cluster-free DE Z-scores
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$smoothClusterFreeZScores(
+\subsection{\code{Cacoa$smoothClusterFreeZScores()}}{
+  Performs graph smoothing of the cluster-free DE Z-scores
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$smoothClusterFreeZScores(
   n.top.genes = 1000,
   smoothing = 20,
   filter = NULL,
@@ -5005,56 +4344,45 @@ Performs graph smoothing of the cluster-free DE Z-scores
   verbose = self$verbose,
   name = "cluster.free.de",
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{n.top.genes}}{numeric Number of top ranked genes to include (default=1000)}
-
-\item{\code{smoothing}}{\code{beta} parameter of the \link[sccore:heatFilter]{heatFilter}. (default=20)}
-
-\item{\code{filter}}{graph filter function. (default=NULL)}
-
-\item{\code{z.adj}}{boolean Adjust Z scores (default=FALSE)}
-
-\item{\code{gene.selection}}{character Must be one of "z.adj" or "z", default is based on the "z.adj" parameter (default=ifelse(z.adj, "z.adj", "z"))}
-
-\item{\code{excluded.genes}}{genes to exclude}
-
-\item{\code{n.cores}}{integer Number of cores to use for parallelization (default=self$n.cores)}
-
-\item{\code{verbose}}{boolean Print messages (default=self$verbose)}
-
-\item{\code{name}}{character Results slot name (default='cluster.free.de')}
-
-\item{\code{...}}{parameters forwarded to \link[sccore:smoothSignalOnGraph]{smoothSignalOnGraph}}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-Sparse matrix of smoothed Z-scores. Results are also stored in the \code{cluster.free.de$z.smoothed} field.
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateClusterFreeDE()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{n.top.genes}}{numeric Number of top ranked genes to include (default=1000)}
+      \item{\code{smoothing}}{\code{beta} parameter of the \link[sccore:heatFilter]{heatFilter}. (default=20)}
+      \item{\code{filter}}{graph filter function. (default=NULL)}
+      \item{\code{z.adj}}{boolean Adjust Z scores (default=FALSE)}
+      \item{\code{gene.selection}}{character Must be one of "z.adj" or "z", default is based on the "z.adj" parameter (default=ifelse(z.adj, "z.adj", "z"))}
+      \item{\code{excluded.genes}}{genes to exclude}
+      \item{\code{n.cores}}{integer Number of cores to use for parallelization (default=self$n.cores)}
+      \item{\code{verbose}}{boolean Print messages (default=self$verbose)}
+      \item{\code{name}}{character Results slot name (default='cluster.free.de')}
+      \item{\code{...}}{parameters forwarded to \link[sccore:smoothSignalOnGraph]{smoothSignalOnGraph}}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Sparse matrix of smoothed Z-scores. Results are also stored in the \code{cluster.free.de$z.smoothed} field.
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateClusterFreeDE()
 cao$smoothClusterFreeZScores()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-estimateGenePrograms"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-estimateGenePrograms}{}}}
-\subsection{Method \code{estimateGenePrograms()}}{
-Estimate Gene Programs based on cluster-free Z-scores
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$estimateGenePrograms(
+\subsection{\code{Cacoa$estimateGenePrograms()}}{
+  Estimate Gene Programs based on cluster-free Z-scores
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateGenePrograms(
   method = c("pam", "leiden", "fabia"),
   n.top.genes = Inf,
   genes = NULL,
@@ -5072,50 +4400,34 @@ Estimate Gene Programs based on cluster-free Z-scores
   min.change.frac = 0.01,
   de.name = "cluster.free.de",
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{method}}{character String Method to use (default=c("pam", "leiden", "fabia"))}
-
-\item{\code{n.top.genes}}{(default=Inf)}
-
-\item{\code{genes}}{(default=NULL)}
-
-\item{\code{n.programs}}{maximal number of gene programs to find (parameter \code{p} for fabia). (default=15)}
-
-\item{\code{z.adj}}{boolean (default=FALSE)}
-
-\item{\code{gene.selection}}{gene selection method: 'z' or 'z.adj'}
-
-\item{\code{smooth}}{boolean (default=TRUE)}
-
-\item{\code{abs.scores}}{boolean (default=FALSE)}
-
-\item{\code{name}}{results slot name}
-
-\item{\code{cell.subset}}{(default=NULL)}
-
-\item{\code{n.cores}}{integer Number of cores to use for parallelization (default=self$n.cores)}
-
-\item{\code{verbose}}{boolean Print messages (default=self$verbose)}
-
-\item{\code{max.z}}{numeric (default=5)}
-
-\item{\code{min.z}}{numeric (default=0.5)}
-
-\item{\code{min.change.frac}}{numeric (default=0.01)}
-
-\item{\code{de.name}}{character string (default="cluster.free.de")}
-
-\item{\code{...}}{keyword arguments forwarded to estimateGenePrograms}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-a list includes:
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{method}}{character String Method to use (default=c("pam", "leiden", "fabia"))}
+      \item{\code{n.top.genes}}{(default=Inf)}
+      \item{\code{genes}}{(default=NULL)}
+      \item{\code{n.programs}}{maximal number of gene programs to find (parameter \code{p} for fabia). (default=15)}
+      \item{\code{z.adj}}{boolean (default=FALSE)}
+      \item{\code{gene.selection}}{gene selection method: 'z' or 'z.adj'}
+      \item{\code{smooth}}{boolean (default=TRUE)}
+      \item{\code{abs.scores}}{boolean (default=FALSE)}
+      \item{\code{name}}{results slot name}
+      \item{\code{cell.subset}}{(default=NULL)}
+      \item{\code{n.cores}}{integer Number of cores to use for parallelization (default=self$n.cores)}
+      \item{\code{verbose}}{boolean Print messages (default=self$verbose)}
+      \item{\code{max.z}}{numeric (default=5)}
+      \item{\code{min.z}}{numeric (default=0.5)}
+      \item{\code{min.change.frac}}{numeric (default=0.01)}
+      \item{\code{de.name}}{character string (default="cluster.free.de")}
+      \item{\code{...}}{keyword arguments forwarded to estimateGenePrograms}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    a list includes:
 \itemize{
 \item \code{fabia}: \link[fabia:Factorization]{fabia::Factorization} object, result of the
 \link[fabia:fabia]{fabia::fabia} call
@@ -5128,26 +4440,24 @@ subsampled cells.
 the program using fabia biclustering.
 \item \code{bi.clusts} fabia biclustering information, result of the \link[fabia:extractBic]{fabia::extractBic} call
 }
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateClusterFreeDE()
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateClusterFreeDE()
 cao$estimateGenePrograms()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotGeneProgramScores"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotGeneProgramScores}{}}}
-\subsection{Method \code{plotGeneProgramScores()}}{
-Plot gene program scores
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotGeneProgramScores(
+\subsection{\code{Cacoa$plotGeneProgramScores()}}{
+  Plot gene program scores
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotGeneProgramScores(
   name = "gene.programs",
   prog.ids = NULL,
   build.panel = TRUE,
@@ -5158,57 +4468,46 @@ Plot gene program scores
   min.genes.per.prog = 10,
   color.range = c("0.5\%", "99.5\%"),
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{results slot name}
-
-\item{\code{prog.ids}}{(default=NULL)}
-
-\item{\code{build.panel}}{boolean (default=TRUE)}
-
-\item{\code{nrow}}{(default=NULL)}
-
-\item{\code{adj.list}}{(default=NULL)}
-
-\item{\code{legend.title}}{character string (default="Score")}
-
-\item{\code{palette}}{(default=NULL)}
-
-\item{\code{min.genes.per.prog}}{numeric (default=10)}
-
-\item{\code{color.range}}{(default=c("0.5\%", "99.5\%"))}
-
-\item{\code{...}}{additional parameters}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-gene program scores
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateClusterFreeDE()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{results slot name}
+      \item{\code{prog.ids}}{(default=NULL)}
+      \item{\code{build.panel}}{boolean (default=TRUE)}
+      \item{\code{nrow}}{(default=NULL)}
+      \item{\code{adj.list}}{(default=NULL)}
+      \item{\code{legend.title}}{character string (default="Score")}
+      \item{\code{palette}}{(default=NULL)}
+      \item{\code{min.genes.per.prog}}{numeric (default=10)}
+      \item{\code{color.range}}{(default=c("0.5\%", "99.5\%"))}
+      \item{\code{...}}{additional parameters}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    gene program scores
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateClusterFreeDE()
 cao$estimateGenePrograms()
 cao$plotGeneProgramScores()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotGeneProgramGenes"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotGeneProgramGenes}{}}}
-\subsection{Method \code{plotGeneProgramGenes()}}{
-Plot gene program genes
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotGeneProgramGenes(
+\subsection{\code{Cacoa$plotGeneProgramGenes()}}{
+  Plot gene program genes
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotGeneProgramGenes(
   program.id,
   name = "gene.programs",
   ordering = c("similarity", "loading"),
@@ -5217,53 +4516,44 @@ Plot gene program genes
   ncol = 3,
   plots = "z.adj",
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{program.id}}{program id}
-
-\item{\code{name}}{results slot name}
-
-\item{\code{ordering}}{character vector (default=c("similarity", "loading"))}
-
-\item{\code{max.genes}}{integer (default=9)}
-
-\item{\code{build.panel}}{boolean Plot in a grid (default=TRUE)}
-
-\item{\code{ncol}}{numeric Number of columns for build.panel (default=3)}
-
-\item{\code{plots}}{character string (default="z.adj")}
-
-\item{\code{...}}{additional parameters passed to plotGeneExpressionComparison()}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-plotGeneExpressionComparison
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateClusterFreeDE()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{program.id}}{program id}
+      \item{\code{name}}{results slot name}
+      \item{\code{ordering}}{character vector (default=c("similarity", "loading"))}
+      \item{\code{max.genes}}{integer (default=9)}
+      \item{\code{build.panel}}{boolean Plot in a grid (default=TRUE)}
+      \item{\code{ncol}}{numeric Number of columns for build.panel (default=3)}
+      \item{\code{plots}}{character string (default="z.adj")}
+      \item{\code{...}}{additional parameters passed to plotGeneExpressionComparison()}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    plotGeneExpressionComparison
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateClusterFreeDE()
 cao$estimateGenePrograms()
 cao$plotGeneProgramGenes(program.id = 1) # program.id is any gene program ID in 1:cao$test.results$gene.programs$n.progs
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotClusterFreeExpressionShifts"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotClusterFreeExpressionShifts}{}}}
-\subsection{Method \code{plotClusterFreeExpressionShifts()}}{
-Plot the cluster-free expression shifts: the shift magnitude next to the signed z-scores
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotClusterFreeExpressionShifts(
+\subsection{\code{Cacoa$plotClusterFreeExpressionShifts()}}{
+  Plot the cluster-free expression shifts: the shift magnitude next to the signed z-scores
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotClusterFreeExpressionShifts(
   cell.groups = self$cell.groups,
   smooth = TRUE,
   plot.na = FALSE,
@@ -5288,84 +4578,62 @@ Plot the cluster-free expression shifts: the shift magnitude next to the signed 
   outline.color = "black",
   outline.linewidth = 0.25,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{cell.groups}}{Indicates cell groups with cell names. Set to NULL if it shouldn't be shown. (default: stored vector)}
-
-\item{\code{smooth}}{boolean (default=TRUE)}
-
-\item{\code{plot.na}}{boolean (default=FALSE)}
-
-\item{\code{adjusted}}{\code{"both"} (default): the unadjusted (pooled-null) and the adjusted z-scores side by side; \code{TRUE}:
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{cell.groups}}{Indicates cell groups with cell names. Set to NULL if it shouldn't be shown. (default: stored vector)}
+      \item{\code{smooth}}{boolean (default=TRUE)}
+      \item{\code{plot.na}}{boolean (default=FALSE)}
+      \item{\code{adjusted}}{\code{"both"} (default): the unadjusted (pooled-null) and the adjusted z-scores side by side; \code{TRUE}:
 the adjusted z-scores only; \code{FALSE}: the unadjusted only}
-
-\item{\code{name}}{results slot name}
-
-\item{\code{scale.z.palette}}{boolean (default=TRUE)}
-
-\item{\code{min.z}}{(default=qnorm(0.9))}
-
-\item{\code{color.range}}{range of the shift panel (default=c("0", "97.5\%"))}
-
-\item{\code{z.range}}{symmetric colour range of the z panels: a quantile of the absolute z-scores as a string (default
+      \item{\code{name}}{results slot name}
+      \item{\code{scale.z.palette}}{boolean (default=TRUE)}
+      \item{\code{min.z}}{(default=qnorm(0.9))}
+      \item{\code{color.range}}{range of the shift panel (default=c("0", "97.5\%"))}
+      \item{\code{z.range}}{symmetric colour range of the z panels: a quantile of the absolute z-scores as a string (default
 \code{"99.5\%"}, so that a few extreme cells do not wash out the map; adjusted z-scores keep at least +-1.96) or a
 numeric vector whose largest absolute value sets the range; values beyond it are clipped}
-
-\item{\code{max.z}}{cap of a z range taken from a quantile (default 8; a numeric \code{z.range} is taken as given)}
-
-\item{\code{z.floor}}{smallest half-range of the z panels (default \code{qnorm(0.99)} = 2.33): the colours saturate only beyond it, so
+      \item{\code{max.z}}{cap of a z range taken from a quantile (default 8; a numeric \code{z.range} is taken as given)}
+      \item{\code{z.floor}}{smallest half-range of the z panels (default \code{qnorm(0.99)} = 2.33): the colours saturate only beyond it, so
 a map whose z-scores barely reach significance stays pale (was 1.96 for the adjusted and 0 for the unadjusted panel)}
-
-\item{\code{alpha}}{numeric (default=0.2)}
-
-\item{\code{font.size}}{size range for cell type labels}
-
-\item{\code{adj.list}}{(default=NULL)}
-
-\item{\code{pal.seq}}{sequential palette for the shift magnitudes}
-
-\item{\code{pal.div}}{diverging palette for the z-scores}
-
-\item{\code{build.panel}}{boolean (default=TRUE)}
-
-\item{\code{ncol}}{columns of the panel (default: all panels in one row); each map keeps the aspect ratio of the embedding}
-
-\item{\code{outline}}{draw a thin outline around the regions where the cells significant at \code{outline.alpha} (adjusted p) are,
+      \item{\code{alpha}}{numeric (default=0.2)}
+      \item{\code{font.size}}{size range for cell type labels}
+      \item{\code{adj.list}}{(default=NULL)}
+      \item{\code{pal.seq}}{sequential palette for the shift magnitudes}
+      \item{\code{pal.div}}{diverging palette for the z-scores}
+      \item{\code{build.panel}}{boolean (default=TRUE)}
+      \item{\code{ncol}}{columns of the panel (default: all panels in one row); each map keeps the aspect ratio of the embedding}
+      \item{\code{outline}}{draw a thin outline around the regions where the cells significant at \code{outline.alpha} (adjusted p) are,
 on every panel (default FALSE; see \code{\link[=significanceContours]{significanceContours()}})}
-
-\item{\code{outline.alpha, outline.level, outline.color, outline.linewidth}}{settings of the outline}
-
-\item{\code{...}}{parameters forwarded to \link[sccore:embeddingPlot]{embeddingPlot}}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-a panel (\code{build.panel = TRUE}) or a list of ggplot objects: the shift, then the z-score panel(s)
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateClusterFreeDE()
+      \item{\code{outline.alpha, outline.level, outline.color, outline.linewidth}}{settings of the outline}
+      \item{\code{...}}{parameters forwarded to \link[sccore:embeddingPlot]{embeddingPlot}}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    a panel (\code{build.panel = TRUE}) or a list of ggplot objects: the shift, then the z-score panel(s)
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateClusterFreeDE()
 cao$estimateClusterFreeExpressionShifts()
 cao$plotClusterFreeExpressionShifts()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotMostChangedGenes"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotMostChangedGenes}{}}}
-\subsection{Method \code{plotMostChangedGenes()}}{
-Plot most changed genes
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotMostChangedGenes(
+\subsection{\code{Cacoa$plotMostChangedGenes()}}{
+  Plot most changed genes
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotMostChangedGenes(
   n.top.genes,
   method = "z",
   min.z = 0.5,
@@ -5376,56 +4644,45 @@ Plot most changed genes
   build.panel = TRUE,
   ncol = 1,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{n.top.genes}}{numeric}
-
-\item{\code{method}}{character string (default='z')}
-
-\item{\code{min.z}}{numeric (default=0.5)}
-
-\item{\code{min.lfc}}{numeric (default=1)}
-
-\item{\code{max.score}}{numeric (default=20)}
-
-\item{\code{cell.subset}}{(default=NULL)}
-
-\item{\code{excluded.genes}}{(default=NULL)}
-
-\item{\code{build.panel}}{boolean Plot in grid (default=TRUE)}
-
-\item{\code{ncol}}{numeric Number of columns for build.panel (default=1)}
-
-\item{\code{...}}{additional parameters input to self$plotGeneExpressionComparison()}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-plot of the most changed genes via plotGeneExpressionComparison()
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateClusterFreeDE()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{n.top.genes}}{numeric}
+      \item{\code{method}}{character string (default='z')}
+      \item{\code{min.z}}{numeric (default=0.5)}
+      \item{\code{min.lfc}}{numeric (default=1)}
+      \item{\code{max.score}}{numeric (default=20)}
+      \item{\code{cell.subset}}{(default=NULL)}
+      \item{\code{excluded.genes}}{(default=NULL)}
+      \item{\code{build.panel}}{boolean Plot in grid (default=TRUE)}
+      \item{\code{ncol}}{numeric Number of columns for build.panel (default=1)}
+      \item{\code{...}}{additional parameters input to self$plotGeneExpressionComparison()}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    plot of the most changed genes via plotGeneExpressionComparison()
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateClusterFreeDE()
 cao$plotMostChangedGenes(n.top.genes = 10) # n.top.genes is any number of genes to plot
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotGeneExpressionComparison"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotGeneExpressionComparison}{}}}
-\subsection{Method \code{plotGeneExpressionComparison()}}{
-Plot gene expression comparison
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$plotGeneExpressionComparison(
+\subsection{\code{Cacoa$plotGeneExpressionComparison()}}{
+  Plot gene expression comparison
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotGeneExpressionComparison(
   genes = NULL,
   scores = NULL,
   max.expr = "97.5\%",
@@ -5451,183 +4708,149 @@ Plot gene expression comparison
   keep.limits = NULL,
   name = "cluster.free.de",
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{genes}}{(default=NULL)}
-
-\item{\code{scores}}{(default=NULL)}
-
-\item{\code{max.expr}}{character string (default="97.5\%")}
-
-\item{\code{plots}}{(default=c("z.adj", "z", "expression"))}
-
-\item{\code{min.z}}{(default=qname(0.9))}
-
-\item{\code{max.z}}{numeric (default=4)}
-
-\item{\code{max.z.adj}}{(default=NULL)}
-
-\item{\code{max.lfc}}{numeric (default=3)}
-
-\item{\code{smoothed}}{boolean (default=FALSE)}
-
-\item{\code{gene.palette}}{(default=dark.red.palette)}
-
-\item{\code{z.palette}}{(default=NULL)}
-
-\item{\code{z.adj.palette}}{(default=z.palette)}
-
-\item{\code{lfc.palette}}{(default=NULL)}
-
-\item{\code{scale.z.palette}}{boolean (default=TRUE)}
-
-\item{\code{plot.na}}{(default=-1)}
-
-\item{\code{adj.list}}{(default=NULL)}
-
-\item{\code{build.panel}}{boolean (default=TRUE)}
-
-\item{\code{nrow}}{numeric Number of rows for build.panel (default=1)}
-
-\item{\code{ncol}}{numeric Number of columns for build.panel (default = 1)}
-
-\item{\code{cell.subset}}{(default=NULL)}
-
-\item{\code{groups}}{(default=NULL)}
-
-\item{\code{subgroups}}{(default=NULL)}
-
-\item{\code{keep.limits}}{(default=NULL)}
-
-\item{\code{name}}{results slot name}
-
-\item{\code{...}}{additional parameters}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-list
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$estimateClusterFreeDE()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{genes}}{(default=NULL)}
+      \item{\code{scores}}{(default=NULL)}
+      \item{\code{max.expr}}{character string (default="97.5\%")}
+      \item{\code{plots}}{(default=c("z.adj", "z", "expression"))}
+      \item{\code{min.z}}{(default=qname(0.9))}
+      \item{\code{max.z}}{numeric (default=4)}
+      \item{\code{max.z.adj}}{(default=NULL)}
+      \item{\code{max.lfc}}{numeric (default=3)}
+      \item{\code{smoothed}}{boolean (default=FALSE)}
+      \item{\code{gene.palette}}{(default=dark.red.palette)}
+      \item{\code{z.palette}}{(default=NULL)}
+      \item{\code{z.adj.palette}}{(default=z.palette)}
+      \item{\code{lfc.palette}}{(default=NULL)}
+      \item{\code{scale.z.palette}}{boolean (default=TRUE)}
+      \item{\code{plot.na}}{(default=-1)}
+      \item{\code{adj.list}}{(default=NULL)}
+      \item{\code{build.panel}}{boolean (default=TRUE)}
+      \item{\code{nrow}}{numeric Number of rows for build.panel (default=1)}
+      \item{\code{ncol}}{numeric Number of columns for build.panel (default = 1)}
+      \item{\code{cell.subset}}{(default=NULL)}
+      \item{\code{groups}}{(default=NULL)}
+      \item{\code{subgroups}}{(default=NULL)}
+      \item{\code{keep.limits}}{(default=NULL)}
+      \item{\code{name}}{results slot name}
+      \item{\code{...}}{additional parameters}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    list
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateClusterFreeDE()
 cao$plotGeneExpressionComparison()
 }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
 
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-getConditionPerCell"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-getConditionPerCell}{}}}
-\subsection{Method \code{getConditionPerCell()}}{
-Get condition per cell
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$getConditionPerCell()}\if{html}{\out{</div>}}
+\subsection{\code{Cacoa$getConditionPerCell()}}{
+  Get condition per cell
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$getConditionPerCell()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    conditions per cell
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$getConditionPerCell()
+}
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Returns}{
-conditions per cell
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$getConditionPerCell()
-}
-}
-\if{html}{\out{</div>}}
-
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-getJointCountMatrix"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-getJointCountMatrix}{}}}
-\subsection{Method \code{getJointCountMatrix()}}{
-Get joint count matrix
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$getJointCountMatrix(force = FALSE, raw = TRUE)}\if{html}{\out{</div>}}
+\subsection{\code{Cacoa$getJointCountMatrix()}}{
+  Get joint count matrix
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$getJointCountMatrix(force = FALSE, raw = TRUE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{force}}{boolean, if TRUE the joint count matrix will be recalculated even though it already exists in self$cache (default=FALSE)}
+      \item{\code{raw}}{boolean, return raw counts (default=TRUE)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    joint count matrix
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$getJointCountMatrix()
+}
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{force}}{boolean, if TRUE the joint count matrix will be recalculated even though it already exists in self$cache (default=FALSE)}
-
-\item{\code{raw}}{boolean, return raw counts (default=TRUE)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-joint count matrix
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$getJointCountMatrix()
-}
-}
-\if{html}{\out{</div>}}
-
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-getGOEnvironment"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-getGOEnvironment}{}}}
-\subsection{Method \code{getGOEnvironment()}}{
-Get GO environment
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$getGOEnvironment(org.db, verbose = FALSE, ignore.cache = NULL)}\if{html}{\out{</div>}}
+\subsection{\code{Cacoa$getGOEnvironment()}}{
+  Get GO environment
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$getGOEnvironment(org.db, verbose = FALSE, ignore.cache = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{org.db}}{object of class OrgDB from Bioconductor (e.g. org.Hs.eg.db::org.Hs.eg.db)}
+      \item{\code{verbose}}{boolean, print progress (default=FALSE)}
+      \item{\code{ignore.cache}}{ignore GO environments already in self$cache (default=NULL)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    GO environment
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$getGOEnvironment(org.db = org.Hs.eg.db::org.Hs.eg.db)
+}
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{org.db}}{object of class OrgDB from Bioconductor (e.g. org.Hs.eg.db::org.Hs.eg.db)}
-
-\item{\code{verbose}}{boolean, print progress (default=FALSE)}
-
-\item{\code{ignore.cache}}{ignore GO environments already in self$cache (default=NULL)}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-GO environment
-}
-\subsection{Examples}{
-\if{html}{\out{<div class="r example copy">}}
-\preformatted{\dontrun{
-cao$getGOEnvironment(org.db = org.Hs.eg.db::org.Hs.eg.db)
-}
-}
-\if{html}{\out{</div>}}
-
-}
-
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-clone"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-clone}{}}}
-\subsection{Method \code{clone()}}{
-The objects of this class are cloneable with this method.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Cacoa$clone(deep = FALSE)}\if{html}{\out{</div>}}
+\subsection{\code{Cacoa$clone()}}{
+  The objects of this class are cloneable with this method.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$clone(deep = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{deep}}{Whether to make a deep clone.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{deep}}{Whether to make a deep clone.}
-}
-\if{html}{\out{</div>}}
-}
-}
 }

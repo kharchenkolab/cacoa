@@ -113,7 +113,7 @@ test_that("class level: scale = a vector runs the scan, one value a single scale
   # the chosen scale's adjusted p, not below the p-value of the choice itself (autoScaleTest())
   expect_equal(unname(a$p.adj[cl]), pmax(unname(a$scales$q[cl, j]), a$scales$auto$p)); expect_equal(unname(a$effect[cl]), unname(a$scales$effect[cl, j]))
   expect_true(a$scales$auto$p > 0 && a$scales$auto$p <= 1); expect_length(a$scales$auto$n.null, 29)
-  op <- options(cacoa.auto.scale.test = FALSE); a0 <- cao$estimateDiffCellDensity(type = "permutation", n.permutations = 29, scale = "auto", verbose = FALSE)$diff$permutation; options(op)
+  a0 <- cao$estimateDiffCellDensity(type = "permutation", n.permutations = 29, scale = "auto", verbose = FALSE, auto.scale.test = FALSE)$diff$permutation
   expect_equal(unname(a0$p.adj[cl]), unname(a0$scales$q[cl, match(a0$scale, a0$scales$scale)]))
   expect_true(all(a$scales$scale * 240 >= 10 - 1e-9)); expect_message(cao$estimateDiffCellDensity(type = "permutation", n.permutations = 9, scale = 0.01, verbose = TRUE), "below the floor")
   expect_error(cao$estimateDiffCellDensity(type = "permutation", n.permutations = 29, scale = c(0.1, 0.3), adjust.method = "bh", verbose = FALSE), "perm-fdr")

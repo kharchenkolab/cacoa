@@ -29,8 +29,10 @@ estimateClusterFreeDE_LM(
 \item{genes}{vector of gene names to analyze}
 
 \item{de.inp}{list with elements:
-- cm: dgCMatrix (cells x genes) count matrix
-- nns.per.cell: list of integer neighbor indices per cell}
+\itemize{
+\item cm: dgCMatrix (cells x genes) count matrix
+\item nns.per.cell: list of integer neighbor indices per cell
+}}
 
 \item{sample.per.cell}{vector/factor of sample IDs for each cell (length = nrow(cm))}
 

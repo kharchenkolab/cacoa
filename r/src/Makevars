@@ -1,8 +1,13 @@
-# The R package compiles the C++ core in ../../core/src (phase 1 of lm2): the same sources as before, in the core's place.
-# A source tarball must be self-contained; tools/sync_core.sh copies core/ into r/src/core/ for that.
+# The R package compiles the C++ core. In the repository the core is ../../core (phase 1 of lm2); a self-contained source
+# package (R CMD build, CRAN) carries a copy in src/core, made by tools/sync_core.sh and never committed. Whichever exists is used.
 .DEFAULT_GOAL := all
 
-CORE_DIR = ../../core/src
+ifneq ($(wildcard core/src/.),)
+CORE_ROOT = core
+else
+CORE_ROOT = ../../core
+endif
+CORE_DIR = $(CORE_ROOT)/src
 CORE_SOURCES = \
 	$(CORE_DIR)/cluster_free.cpp \
 	$(CORE_DIR)/cluster_free_shift_kernel.cpp \
@@ -17,7 +22,7 @@ CORE_SOURCES = \
 CORE_OBJECTS = $(patsubst $(CORE_DIR)/%.cpp,%.o,$(CORE_SOURCES))
 OBJECTS = RcppExports.o bindings.o $(CORE_OBJECTS)
 
-PKG_CXXFLAGS = -I$(CORE_DIR) -I../../core/include -fno-math-errno
+PKG_CXXFLAGS = -I$(CORE_DIR) -I$(CORE_ROOT)/include -fno-math-errno
 PKG_LIBS = $(LAPACK_LIBS) $(BLAS_LIBS) $(FLIBS)
 
 $(CORE_OBJECTS): %.o: $(CORE_DIR)/%.cpp

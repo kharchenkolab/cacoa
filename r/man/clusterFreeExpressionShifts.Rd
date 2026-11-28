@@ -50,7 +50,9 @@ clusterFreeExpressionShifts(
   gsd.variance = c("moderated", "model"),
   gsd.gamma = 0,
   gsd.d0 = 3,
-  winsor.k = 3
+  winsor.k = 3,
+  gsd.symmetric = TRUE,
+  residual.scale = NULL
 )
 }
 \arguments{
@@ -189,15 +191,18 @@ cover they replace (default NULL); the neighbourhoods of the other cells may be 
 \item{gsd.gamma}{gsd combination over genes: 0 (default, adaptive) or one of 1, 2, 4, 8, 99 (max) alone. Under residual exchange (a continuous covariate
 without a grouping term) the variance of the contrast and the expected residual sum of squares differ between relabelings; gsd takes
 both from its noise model for every relabeling and gene and removes the dependence between the relabeled contrast and the residuals of
-the relabeled fit, so that the relabeled statistics are on the scale of the observed one (\code{options(cacoa.residual.scale = )}:
+the relabeled fit, so that the relabeled statistics are on the scale of the observed one (\code{residual.scale}:
 \code{"independent"}, the default; \code{"relabeling"} without the last step, more sensitive but above the nominal level in some designs;
 \code{"average"} the former single average factor). The standardizations over relabelings inside the statistic (of the combinations over
 genes, and of a neighborhood's statistic) include the observed data set, so that it is treated exactly as the relabeled ones
-(\code{options(cacoa.gsd.symmetric = FALSE)}: over the relabeled data sets only, the behavior before this option existed)}
+(\code{gsd.symmetric = FALSE}: over the relabeled data sets only, the former behavior)}
 
 \item{gsd.d0}{prior degrees of freedom of the model variance in the moderated variance (default 3)}
 
 \item{winsor.k}{winsorization threshold of \code{robust = "winsor"} with gsd, in robust sd units (default 3)}
+
+\item{gsd.symmetric, residual.scale}{see \code{gsd.gamma}; \code{residual.scale = NULL} (default) is \code{"independent"}, or \code{"average"} when the residuals leave the
+levels of a fitted factor (\code{residuals.within = FALSE} in \code{\link[=permutationPlan]{permutationPlan()}})}
 }
 \value{
 list: \code{stat} (the neighbourhood statistic per cell: the shift F, or the gsd combination), \code{p.value} (exact permutation p), \code{p.pooled} (pooled-null p, no floor), \code{p.param} (NA for gsd),

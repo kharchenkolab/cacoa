@@ -1,6 +1,5 @@
-// [[Rcpp::depends(RcppArmadillo, RcppEigen)]]
-#include <RcppArmadillo.h>
-#include <RcppEigen.h>
+#include "cacoa/shift_kernel.hpp"
+#include "cacoa/eigen_views.hpp"
 #include <mutex>
 #include <map>
 #include <algorithm>
@@ -11,7 +10,6 @@
 #include "cf_common.h"
 #include "gower_stats.h"
 #include "cf_accum.h"
-#include "cf_accum_rcpp.h"
 
 // Batched cluster-free expression-shift kernel (step 4 of the engine convergence).
 //
@@ -257,31 +255,28 @@ struct ShiftAccum {
   ShiftAccum(arma::uword m, arma::uword B, const arma::vec& z_grid, const arma::ivec& group_in, int n_groups, bool keep_perm, bool average, const std::vector<std::vector<int>>* nn, bool standardize)
     : acc(m, B, z_grid, false, 1, group_in, n_groups, keep_perm, average, nn, standardize), shift(m), nsamp(m, arma::fill::zeros) { shift.fill(arma::datum::nan); }
   void add(arma::uword k, const CellResult& r) { if (!r.ok) return; shift[k] = r.shift; nsamp[k] = r.n; acc.add(k, r.F, r.Fp); }
-  Rcpp::List result(int n_cores) {
-    acc.finalize(n_cores); Rcpp::List out = cacoa_cf::accumResult(acc); out["shift"] = shift; out["n"] = nsamp; return out;
-  }
+  cacoa::ShiftResult result(int n_cores) { acc.finalize(n_cores); return cacoa::ShiftResult{acc.result(), shift, nsamp}; }
 };
 
 } // namespace
 
 // Batched kernel on a precomputed pair-layout distance matrix Y (pairs x cells); used as the reference for the
 // streaming kernel and by tests.
-// [[Rcpp::export]]
-Rcpp::List cluster_free_shift_batch(const arma::mat& Y, const arma::imat& pairs, int n_samples, const arma::mat& X, const arma::vec& cvec,
-                                    const arma::ivec& level_code, int min_samp_per_level, const arma::ivec& stratum, const arma::uvec& inset,
-                                    const arma::imat& P, bool freedman_lane, bool bias_correct, int n_cores, int robust = 0, double robust_k = 1.345,
-                                    Rcpp::NumericVector z_grid = Rcpp::NumericVector::create(), Rcpp::IntegerVector group = Rcpp::IntegerVector::create(), bool keep_perm = false,
-                                    bool average = false, Rcpp::Nullable<Rcpp::List> avg_nn = R_NilValue, bool vectorize = true, bool standardize = true) {
+namespace cacoa {
+ShiftResult clusterFreeShiftBatch(const arma::mat& Y, const arma::imat& pairs, int n_samples, const arma::mat& X, const arma::vec& cvec,
+                                  const arma::ivec& level_code, int min_samp_per_level, const arma::ivec& stratum, const arma::uvec& inset,
+                                  const arma::imat& P, const ShiftOptions& o) {
   const arma::uword m_cells = Y.n_cols, n = (arma::uword)n_samples;
-  if ((arma::uword)X.n_rows != n || P.n_rows != n || level_code.n_elem != n || stratum.n_elem != n || inset.n_elem != n) Rcpp::stop("dimension mismatch in cluster_free_shift_batch");
-  KernelInputs in{pairs, n, X, cvec, level_code, min_samp_per_level, stratum, inset, P, freedman_lane, bias_correct, arma::any(level_code >= 0), robust, robust_k};
-  CompleteCase cc; if (vectorize) cc = complete_case(in); in.cc = &cc; TwoGroup tg; if (vectorize) tg = two_group(in); in.tg = &tg;
-  arma::ivec grp(group.begin(), group.size()); const int n_groups = grp.n_elem ? (int)grp.max() + 1 : 0;
-  std::vector<std::vector<int>> nn_avg; if (average) { if (avg_nn.isNull()) Rcpp::stop("average needs avg_nn"); nn_avg = cacoa_cf::neighbour_lists(Rcpp::List(avg_nn), false, (int)m_cells, true); }
-  ShiftAccum acc(m_cells, P.n_cols, arma::vec(z_grid.begin(), z_grid.size()), grp, n_groups, keep_perm, average, average ? &nn_avg : nullptr, standardize);
-  cacoa::parallelFor(0, (int)m_cells, [&](int k) { acc.add(k, test_cell(Y.col(k), in)); }, n_cores, false);
-  return acc.result(n_cores);
+  if ((arma::uword)X.n_rows != n || P.n_rows != n || level_code.n_elem != n || stratum.n_elem != n || inset.n_elem != n) cacoa::fail("dimension mismatch in cluster_free_shift_batch");
+  KernelInputs in{pairs, n, X, cvec, level_code, min_samp_per_level, stratum, inset, P, o.freedman_lane, o.bias_correct, arma::any(level_code >= 0), o.robust, o.robust_k};
+  CompleteCase cc; if (o.vectorize) cc = complete_case(in); in.cc = &cc; TwoGroup tg; if (o.vectorize) tg = two_group(in); in.tg = &tg;
+  const arma::ivec& grp = o.group; const int n_groups = grp.n_elem ? (int)grp.max() + 1 : 0;
+  if (o.average && !o.avg_nn) cacoa::fail("average needs avg_nn");
+  ShiftAccum acc(m_cells, P.n_cols, o.z_grid, grp, n_groups, o.keep_perm, o.average, o.average ? o.avg_nn : nullptr, o.standardize);
+  cacoa::parallelFor(0, (int)m_cells, [&](int k) { acc.add(k, test_cell(Y.col(k), in)); }, o.n_cores, false);
+  return acc.result(o.n_cores);
 }
+} // namespace cacoa
 
 // Normalized neighbourhood profiles (profile = "normalized" in clusterFreeExpressionShifts()).
 // Per unit and sample a: p_ga = Y_ga / N_a (summed counts over the summed full library sizes of the sample's cells in the
@@ -294,18 +289,6 @@ Rcpp::List cluster_free_shift_batch(const arma::mat& Y, const arma::imat& pairs,
 // (floored at disatt_floor |z_a|^2); "euclidean" |z_a - z_b|^2, with the correction - c_a - c_b. Genes absent from the
 // unit are dropped when a noise model is used.
 namespace cacoa_prof {
-struct ProfOpts {
-  double scale = 1e3;
-  int dist = 1;                // 1 cor (gene-centred), 2 euclidean
-  bool noise = false;          // M2 noise model (gene weights 1 / (vbar + tau2))
-  bool tau = false;            // tau2(mu) floor in the gene weights
-  bool correct = false;        // known-noise correction
-  double disatt_floor = 0.05;
-  double unit_detection = 0;   // > 0: per unit, only the genes detected in at least this fraction of the unit's cells (label-free)
-  std::vector<double> mu_grid, phi, tau2;   // curves on mu = log10(pbar)
-  std::vector<double> lam_grid, s_grid;     // Poisson lookup axes: log10(lambda), log10(scale / N)
-  arma::mat V1;                             // Var(log10(s Y + 1)), Y ~ Pois(lambda); rows lambda, cols s
-};
 inline double interp1(const std::vector<double>& x, const std::vector<double>& y, double v) {
   if (x.empty()) return 0.0;
   if (v <= x.front()) return y.front();
@@ -362,13 +345,7 @@ inline double poisson_var_fast(const ProfOpts& o, double lambda, double N, doubl
   if (ll < X.front()) v *= lambda / gr.low;
   return std::max(v, 0.0);
 }
-struct Unit {
-  arma::uvec genes, present;   // rows of cm used; samples with >= min cells
-  arma::mat x, v;              // genes x n_samples (columns of absent samples unused)
-  arma::vec w, mu, c, t2;      // gene weights, log10 pbar, sample noise c_a (n_samples), tau2(mu_g) (zeros without the floor)
-  std::vector<unsigned> nobs;
-};
-inline Unit unit_profile(const Eigen::SparseMatrix<double>& cm, const std::vector<int>& sample_of_cell, const std::vector<int>& ids,
+inline Unit unit_profile(const cacoa::SparseCols& cm, const std::vector<int>& sample_of_cell, const std::vector<int>& ids,
                          const std::vector<double>& lib, int n_samples, int min_n_obs, const ProfOpts& o) {
   Unit u; const int G = cm.rows();
   u.nobs.assign(n_samples, 0); std::vector<double> N(n_samples, 0.0), S2(n_samples, 0.0);
@@ -376,7 +353,7 @@ inline Unit unit_profile(const Eigen::SparseMatrix<double>& cm, const std::vecto
   std::vector<double> det; if (o.unit_detection > 0) det.assign(G, 0.0);
   for (int id : ids) {
     const int a = sample_of_cell[id]; u.nobs[a]++; N[a] += lib[id]; S2[a] += lib[id] * lib[id];
-    for (Eigen::SparseMatrix<double, Eigen::ColMajor>::InnerIterator it(cm, id); it; ++it) { Y(it.row(), a) += it.value(); if (!det.empty() && it.value() > 0) det[it.row()] += 1.0; }
+    for (cacoa::SparseCols::InnerIterator it(cm, id); it; ++it) { Y(it.row(), a) += it.value(); if (!det.empty() && it.value() > 0) det[it.row()] += 1.0; }
   }
   std::vector<arma::uword> pres; for (int a = 0; a < n_samples; ++a) if ((int)u.nobs[a] >= min_n_obs) pres.push_back(a);
   u.present = arma::uvec(pres);
@@ -434,23 +411,16 @@ inline arma::vec unit_distances(const Unit& u, const arma::imat& pairs, const Pr
   }
   return y;
 }
-inline ProfOpts parse_opts(const Rcpp::List& opt) {
-  ProfOpts o;
-  o.scale = Rcpp::as<double>(opt["scale"]); o.dist = Rcpp::as<int>(opt["dist"]); o.noise = Rcpp::as<bool>(opt["noise"]);
-  o.tau = Rcpp::as<bool>(opt["tau"]); o.correct = Rcpp::as<bool>(opt["correct"]);
-  if (opt.containsElementNamed("disatt_floor")) o.disatt_floor = Rcpp::as<double>(opt["disatt_floor"]);
-  if (opt.containsElementNamed("unit_detection")) o.unit_detection = Rcpp::as<double>(opt["unit_detection"]);
-  if (!(o.scale > 0)) Rcpp::stop("scale must be positive");
-  if (!(o.unit_detection >= 0 && o.unit_detection < 1)) Rcpp::stop("unit_detection must be in [0, 1)");
-  if (o.dist != 1 && o.dist != 2) Rcpp::stop("normalized profiles take dist cor or euclidean");
+void validate(const ProfOpts& o) {
+  if (!(o.scale > 0)) cacoa::fail("scale must be positive");
+  if (!(o.unit_detection >= 0 && o.unit_detection < 1)) cacoa::fail("unit_detection must be in [0, 1)");
+  if (o.dist != 1 && o.dist != 2) cacoa::fail("normalized profiles take dist cor or euclidean");
   if (o.noise) {
-    o.mu_grid = Rcpp::as<std::vector<double>>(opt["mu_grid"]); o.phi = Rcpp::as<std::vector<double>>(opt["phi"]); o.tau2 = Rcpp::as<std::vector<double>>(opt["tau2"]);
-    o.lam_grid = Rcpp::as<std::vector<double>>(opt["lam_grid"]); o.s_grid = Rcpp::as<std::vector<double>>(opt["s_grid"]); o.V1 = Rcpp::as<arma::mat>(opt["V1"]);
-    if (o.phi.size() != o.mu_grid.size() || o.tau2.size() != o.mu_grid.size()) Rcpp::stop("noise curves must match mu_grid");
-    if (o.V1.n_rows != o.lam_grid.size() || o.V1.n_cols != o.s_grid.size()) Rcpp::stop("Poisson table must match its axes");
-  } else if (o.tau || o.correct) Rcpp::stop("tau and the noise correction need the noise model");
-  return o;
+    if (o.phi.size() != o.mu_grid.size() || o.tau2.size() != o.mu_grid.size()) cacoa::fail("noise curves must match mu_grid");
+    if (o.V1.n_rows != o.lam_grid.size() || o.V1.n_cols != o.s_grid.size()) cacoa::fail("Poisson table must match its axes");
+  } else if (o.tau || o.correct) cacoa::fail("tau and the noise correction need the noise model");
 }
+
 } // namespace cacoa_prof
 
 // Per-gene combination statistic of a unit (statistic = "gsd" in clusterFreeExpressionShifts()): replaces the distance and
@@ -464,35 +434,14 @@ inline ProfOpts parse_opts(const Rcpp::List& opt) {
 //   contrast (continuous variables, covariates, block relabeling or Freedman-Lane) the general kernel (test_genes_lm).
 //   winsor_k > 0: label-free winsorization of each gene's values before the test (robust option).
 namespace cacoa_gsd {
-struct GsdOpts {
-  int mode = 2;          // 1 model variance, 2 moderated
-  double gamma = 0;      // 0 adaptive; 1, 2, 4, 8, or >= 99 (max) for one T only
-  double d0 = 10;        // prior degrees of freedom of the model variance in the moderated variance
-  double winsor_k = 0;   // > 0: winsorize each gene's values at med +- k robust sd (label-free)
-  int force_lm = 0;      // 1: the general kernel also for two-group designs (tests)
-  int sym = 1;           // 1 (default): the standardizations over relabelings (adaptive combination, unit z) include the observed data set, so that
-                         // it is treated exactly as the relabeled ones; 0: over the relabeled data sets only. Standardizing the observed value by the
-                         // others but each relabeled value by a set that includes itself makes the observed one slightly more extreme: immaterial for a
-                         // rank p-value, but it raised the far-tail calls of the maps by a third (paired data, 400 null data sets)
-  int fl_norm = 3;       // Freedman-Lane, scale of the relabeled statistics: 0 one average factor, 1 per relabeling, 2 per relabeling, to the observed arrangement,
-                         // 3 (default) as 1 with the residuals of the relabeled fit made independent of the relabeled contrast estimate
-};
-inline GsdOpts parse_gsd(const Rcpp::List& opt) {
-  GsdOpts o;
-  if (opt.containsElementNamed("mode")) o.mode = Rcpp::as<int>(opt["mode"]);
-  if (opt.containsElementNamed("gamma")) o.gamma = Rcpp::as<double>(opt["gamma"]);
-  if (opt.containsElementNamed("d0")) o.d0 = Rcpp::as<double>(opt["d0"]);
-  if (opt.containsElementNamed("winsor_k")) o.winsor_k = Rcpp::as<double>(opt["winsor_k"]);
-  if (opt.containsElementNamed("force_lm")) o.force_lm = Rcpp::as<int>(opt["force_lm"]);
-  if (opt.containsElementNamed("fl_norm")) o.fl_norm = Rcpp::as<int>(opt["fl_norm"]);
-  if (opt.containsElementNamed("symmetric")) o.sym = Rcpp::as<int>(opt["symmetric"]) != 0;
-  if (o.fl_norm < 0 || o.fl_norm > 3) Rcpp::stop("gsd fl_norm must be 0, 1, 2 or 3");
-  if (o.mode != 1 && o.mode != 2) Rcpp::stop("gsd mode must be 1 (model variance) or 2 (moderated)");
-  if (!(o.d0 >= 0)) Rcpp::stop("gsd d0 must be non-negative");
-  if (!(o.gamma == 0 || o.gamma == 1 || o.gamma == 2 || o.gamma == 4 || o.gamma == 8 || o.gamma >= 99)) Rcpp::stop("gsd gamma must be 0 (adaptive), 1, 2, 4, 8 or >= 99 (max)");
-  if (!(o.winsor_k >= 0)) Rcpp::stop("winsor_k must be non-negative");
-  return o;
+void validate(const GsdOpts& o) {
+  if (o.fl_norm < 0 || o.fl_norm > 3) cacoa::fail("gsd fl_norm must be 0, 1, 2 or 3");
+  if (o.mode != 1 && o.mode != 2) cacoa::fail("gsd mode must be 1 (model variance) or 2 (moderated)");
+  if (!(o.d0 >= 0)) cacoa::fail("gsd d0 must be non-negative");
+  if (!(o.gamma == 0 || o.gamma == 1 || o.gamma == 2 || o.gamma == 4 || o.gamma == 8 || o.gamma >= 99)) cacoa::fail("gsd gamma must be 0 (adaptive), 1, 2, 4, 8 or >= 99 (max)");
+  if (!(o.winsor_k >= 0)) cacoa::fail("winsor_k must be non-negative");
 }
+
 // per relabeling b: z^2 = d^2 / v (0 when v <= 0) and its sums for gamma 1, 2, 4, 8 and the max (restrict: no aliasing, so it vectorizes)
 __attribute__((target_clones("avx2", "default"), optimize("O3", "no-math-errno")))
 static void gstat_sums(const double* __restrict xl, const double* __restrict r, const double* __restrict va, double* __restrict t1, double* __restrict t2,
@@ -813,25 +762,23 @@ static CellResult test_genes_lm(const cacoa_prof::Unit& u, const KernelInputs& i
 
 } // namespace cacoa_gsd
 
+namespace cacoa {
+
 // Normalized profiles, noise, weights and pair distances of a list of units (0-based cell ids per unit; for the
-// noise-curve fit and tests), with one conversion of the count matrix.
-// [[Rcpp::export]]
-Rcpp::List cf_unit_profiles(const Eigen::SparseMatrix<double>& cm, Rcpp::IntegerVector sample_per_cell, Rcpp::List units, Rcpp::NumericVector lib,
-                            int n_samples, int min_n_obs_per_samp, const arma::imat& pairs, Rcpp::List opts) {
-  cacoa_prof::ProfOpts o = cacoa_prof::parse_opts(opts);
-  if (cm.cols() != sample_per_cell.size() || cm.cols() != lib.size()) Rcpp::stop("cm, sample_per_cell and lib must cover the same cells");
-  std::vector<int> soc(sample_per_cell.size());
-  for (int i = 0; i < sample_per_cell.size(); ++i) { const int v = sample_per_cell[i]; if (Rcpp::IntegerVector::is_na(v) || v < 1 || v > n_samples) Rcpp::stop("sample_per_cell must be a 1-based factor"); soc[i] = v - 1; }
-  std::vector<double> lb(lib.begin(), lib.end());
-  Rcpp::List out(units.size());
+// noise-curve fit and tests), with one view of the count matrix.
+std::vector<UnitProfileResult> cfUnitProfiles(const CscView& cm_view, const std::vector<int>& soc, const IndexLists& units, const std::vector<double>& lb,
+                                              int n_samples, int min_n_obs_per_samp, const arma::imat& pairs, const cacoa_prof::ProfOpts& o) {
+  cacoa_prof::validate(o);
+  const SparseCols cm = sparseCols(cm_view);
+  if (cm.cols() != (int)soc.size() || cm.cols() != (int)lb.size()) cacoa::fail("cm, sample_per_cell and lib must cover the same cells");
+  for (int v : soc) if (v < 0 || v >= n_samples) cacoa::fail("sample_per_cell must be a 1-based factor");
+  std::vector<UnitProfileResult> out; out.reserve(units.size());
   for (int k = 0; k < units.size(); ++k) {
-    Rcpp::IntegerVector ids = units[k]; std::vector<int> idv(ids.begin(), ids.end());
-    for (int id : idv) if (id < 0 || id >= cm.cols()) Rcpp::stop("unit %d has ids outside the cells", k + 1);
+    std::vector<int> idv(units.begin(k), units.end(k));
+    for (int id : idv) if (id < 0 || id >= cm.cols()) cacoa::fail("unit " + std::to_string(k + 1) + " has ids outside the cells");
     cacoa_prof::Unit u = cacoa_prof::unit_profile(cm, soc, idv, lb, n_samples, min_n_obs_per_samp, o);
     arma::vec y = cacoa_prof::unit_distances(u, pairs, o);
-    out[k] = Rcpp::List::create(Rcpp::Named("genes") = u.genes, Rcpp::Named("present") = u.present, Rcpp::Named("x") = u.x, Rcpp::Named("v") = u.v,
-                                Rcpp::Named("w") = u.w, Rcpp::Named("mu") = u.mu, Rcpp::Named("c") = u.c, Rcpp::Named("nobs") = u.nobs, Rcpp::Named("y") = y,
-                                Rcpp::Named("tau2") = u.t2);
+    out.push_back(UnitProfileResult{std::move(u), std::move(y)});
   }
   return out;
 }
@@ -840,23 +787,22 @@ Rcpp::List cf_unit_profiles(const Eigen::SparseMatrix<double>& cm, Rcpp::Integer
 // unit's cells: per unit, sample a with >= min_n_obs cells (units with >= 3 such samples) and gene g with Y_ga > 0,
 // v = [sum_i y_i^2 - 2 p sum_i y_i m_i + p^2 sum_i m_i^2 - Y] / (p^2 sum_i m_i^2), p = Y_ga / N_a, paired with
 // mu = log10(pbar_g) (pbar pooled over the unit's present samples). Same estimator as the former R loop.
-// [[Rcpp::export]]
-Rcpp::List cf_phi_moments(const Eigen::SparseMatrix<double>& cm, Rcpp::IntegerVector sample_per_cell, Rcpp::List units, Rcpp::NumericVector lib,
-                          int n_samples, int min_n_obs_per_samp) {
-  if (cm.cols() != sample_per_cell.size() || cm.cols() != lib.size()) Rcpp::stop("cm, sample_per_cell and lib must cover the same cells");
-  std::vector<int> soc(sample_per_cell.size());
-  for (int i = 0; i < sample_per_cell.size(); ++i) { const int v = sample_per_cell[i]; if (Rcpp::IntegerVector::is_na(v) || v < 1 || v > n_samples) Rcpp::stop("sample_per_cell must be a 1-based factor"); soc[i] = v - 1; }
-  const int G = cm.rows(); std::vector<double> out_mu, out_v; int n_used = 0;
+PhiMoments cfPhiMoments(const CscView& cm_view, const std::vector<int>& soc, const IndexLists& units, const std::vector<double>& lib,
+                        int n_samples, int min_n_obs_per_samp) {
+  const SparseCols cm = sparseCols(cm_view);
+  if (cm.cols() != (int)soc.size() || cm.cols() != (int)lib.size()) cacoa::fail("cm, sample_per_cell and lib must cover the same cells");
+  for (int v : soc) if (v < 0 || v >= n_samples) cacoa::fail("sample_per_cell must be a 1-based factor");
+  const int G = cm.rows(); PhiMoments res;
   arma::mat Y(G, n_samples), Q(G, n_samples), YM(G, n_samples);
   for (int k = 0; k < units.size(); ++k) {
-    Rcpp::IntegerVector ids = units[k];
-    std::vector<int> nobs(n_samples, 0); for (int id : ids) { if (id < 0 || id >= cm.cols()) Rcpp::stop("unit %d has ids outside the cells", k + 1); nobs[soc[id]]++; }
+    std::vector<int> nobs(n_samples, 0);
+    for (const int* it = units.begin(k); it != units.end(k); ++it) { if (*it < 0 || *it >= cm.cols()) cacoa::fail("unit " + std::to_string(k + 1) + " has ids outside the cells"); nobs[soc[*it]]++; }
     std::vector<int> pres; for (int a = 0; a < n_samples; ++a) if (nobs[a] >= min_n_obs_per_samp) pres.push_back(a);
     if (pres.size() < 3) continue;
-    ++n_used; Y.zeros(); Q.zeros(); YM.zeros(); std::vector<double> N(n_samples, 0.0), S2(n_samples, 0.0);
-    for (int id : ids) {
-      const int a = soc[id]; if (nobs[a] < min_n_obs_per_samp) continue; const double m = lib[id]; N[a] += m; S2[a] += m * m;
-      for (Eigen::SparseMatrix<double, Eigen::ColMajor>::InnerIterator it(cm, id); it; ++it) { const double y = it.value(); Y(it.row(), a) += y; Q(it.row(), a) += y * y; YM(it.row(), a) += y * m; }
+    ++res.n_units; Y.zeros(); Q.zeros(); YM.zeros(); std::vector<double> N(n_samples, 0.0), S2(n_samples, 0.0);
+    for (const int* it = units.begin(k); it != units.end(k); ++it) {
+      const int id = *it; const int a = soc[id]; if (nobs[a] < min_n_obs_per_samp) continue; const double m = lib[id]; N[a] += m; S2[a] += m * m;
+      for (SparseCols::InnerIterator jt(cm, id); jt; ++jt) { const double y = jt.value(); Y(jt.row(), a) += y; Q(jt.row(), a) += y * y; YM(jt.row(), a) += y * m; }
     }
     double Ntot = 0; for (int a : pres) Ntot += N[a];
     for (int g = 0; g < G; ++g) {
@@ -866,49 +812,38 @@ Rcpp::List cf_phi_moments(const Eigen::SparseMatrix<double>& cm, Rcpp::IntegerVe
       for (int a : pres) {
         const double yg = Y(g, a); if (!(yg > 0)) continue;
         const double p = yg / N[a], v = (Q(g, a) - 2 * p * YM(g, a) + p * p * S2[a] - yg) / (p * p * S2[a]);
-        if (std::isfinite(v)) { out_mu.push_back(mu); out_v.push_back(v); }
+        if (std::isfinite(v)) { res.mu.push_back(mu); res.v.push_back(v); }
       }
     }
   }
-  return Rcpp::List::create(Rcpp::Named("mu") = out_mu, Rcpp::Named("v") = out_v, Rcpp::Named("n_units") = n_used);
+  return res;
 }
 
 // Streaming kernel: neighbourhood profiles, distances and the test per cell, nothing cells-wide kept in memory.
-// nn_ids are 0-based cell indices (graph adjacency) unless nn_one_based; pairs are 0-based sample indices.
-// [[Rcpp::export]]
-Rcpp::List cluster_free_shift_stream(const Eigen::SparseMatrix<double>& cm, Rcpp::IntegerVector sample_per_cell, Rcpp::List nn_ids, bool nn_one_based,
-                                     int min_n_obs_per_samp, std::string dist, bool log_vecs,
-                                     const arma::imat& pairs, int n_samples, const arma::mat& X, const arma::vec& cvec,
-                                     const arma::ivec& level_code, int min_samp_per_level, const arma::ivec& stratum, const arma::uvec& inset,
-                                     const arma::imat& P, bool freedman_lane, bool bias_correct, int n_cores, int robust = 0, double robust_k = 1.345,
-                                     Rcpp::NumericVector z_grid = Rcpp::NumericVector::create(), Rcpp::IntegerVector group = Rcpp::IntegerVector::create(), bool keep_perm = false,
-                                     bool average = false, Rcpp::Nullable<Rcpp::List> avg_nn = R_NilValue, bool vectorize = true, bool standardize = true,
-                                     Rcpp::Nullable<Rcpp::List> prof_opts = R_NilValue, Rcpp::NumericVector lib = Rcpp::NumericVector::create(),
-                                     Rcpp::Nullable<Rcpp::List> gsd_opts = R_NilValue, bool avg_count = false) {
-  const arma::uword n = (arma::uword)n_samples, m_cells = nn_ids.size(), n_pairs = pairs.n_rows;
-  if ((arma::uword)X.n_rows != n || P.n_rows != n || level_code.n_elem != n || stratum.n_elem != n || inset.n_elem != n) Rcpp::stop("dimension mismatch in cluster_free_shift_stream");
-  if (cm.cols() != sample_per_cell.size()) Rcpp::stop("cm must have one column per cell");
-  if (!(dist == "cor" || dist == "cosine" || dist == "js")) Rcpp::stop("dist must be one of cor, cosine, js");
-  const bool normalized = prof_opts.isNotNull(); cacoa_prof::ProfOpts po; if (normalized) po = cacoa_prof::parse_opts(Rcpp::List(prof_opts));
-  const bool gsd = gsd_opts.isNotNull(); cacoa_gsd::GsdOpts go; if (gsd) go = cacoa_gsd::parse_gsd(Rcpp::List(gsd_opts));
-  if (gsd && (!normalized || !po.noise)) Rcpp::stop("the per-gene statistic needs normalized profiles with the noise model");
-  if (gsd && robust != 0) Rcpp::stop("the per-gene statistic has no robust re-weighting (use its winsorization)");
-  std::vector<double> lb(lib.begin(), lib.end()); if (normalized && (int)lb.size() != cm.cols()) Rcpp::stop("lib must have one entry per cell");
-  std::vector<int> sample_of_cell(cm.cols());
-  for (int i = 0; i < cm.cols(); ++i) { int v = sample_per_cell[i]; if (Rcpp::IntegerVector::is_na(v) || v < 1 || v > n_samples) Rcpp::stop("sample_per_cell must be a 1-based factor"); sample_of_cell[i] = v - 1; }
-  std::vector<std::vector<int>> nn(m_cells);
-  for (arma::uword k = 0; k < m_cells; ++k) {
-    Rcpp::IntegerVector ids = nn_ids[k]; nn[k].reserve(ids.size());
-    for (int t = 0; t < ids.size(); ++t) { if (Rcpp::IntegerVector::is_na(ids[t])) continue; int v = nn_one_based ? ids[t] - 1 : ids[t];
-      if (v < 0 || v >= cm.cols()) Rcpp::stop("nn_ids[[%d]] has an index outside the cells", (int)k + 1); nn[k].push_back(v); }
-  }
-  KernelInputs in{pairs, n, X, cvec, level_code, min_samp_per_level, stratum, inset, P, freedman_lane, bias_correct, arma::any(level_code >= 0), robust, robust_k};
-  CompleteCase cc; if (vectorize) cc = complete_case(in); in.cc = &cc; TwoGroup tg; if (vectorize) tg = two_group(in); in.tg = &tg;
-  arma::ivec grp(group.begin(), group.size()); const int n_groups = grp.n_elem ? (int)grp.max() + 1 : 0;
-  if (grp.n_elem && grp.n_elem != m_cells) Rcpp::stop("group must have one entry per cell");
-  std::vector<std::vector<int>> nn_avg; if (average) { if (avg_nn.isNull()) Rcpp::stop("average needs avg_nn"); nn_avg = cacoa_cf::neighbour_lists(Rcpp::List(avg_nn), false, (int)m_cells, true); }
-  ShiftAccum acc(m_cells, P.n_cols, arma::vec(z_grid.begin(), z_grid.size()), grp, n_groups, keep_perm, average, average ? &nn_avg : nullptr, standardize);
-  if (avg_count) { if (!average) Rcpp::stop("thinned units need the averaging (avg_count without average)"); acc.acc.by_count = true; acc.acc.cnt.assign(m_cells, 0); }
+ShiftResult clusterFreeShiftStream(const CscView& cm_view, const std::vector<int>& sample_of_cell, const std::vector<std::vector<int>>& nn,
+                                   int min_n_obs_per_samp, const std::string& dist, bool log_vecs, const arma::imat& pairs, int n_samples,
+                                   const arma::mat& X, const arma::vec& cvec, const arma::ivec& level_code, int min_samp_per_level,
+                                   const arma::ivec& stratum, const arma::uvec& inset, const arma::imat& P, const ShiftOptions& o,
+                                   const cacoa_prof::ProfOpts* prof, const std::vector<double>& lb, const cacoa_gsd::GsdOpts* gsd_opts, bool avg_count) {
+  const SparseCols cm = sparseCols(cm_view);
+  const arma::uword n = (arma::uword)n_samples, m_cells = nn.size(), n_pairs = pairs.n_rows;
+  if ((arma::uword)X.n_rows != n || P.n_rows != n || level_code.n_elem != n || stratum.n_elem != n || inset.n_elem != n) cacoa::fail("dimension mismatch in cluster_free_shift_stream");
+  if (cm.cols() != (int)sample_of_cell.size()) cacoa::fail("cm must have one column per cell");
+  if (!(dist == "cor" || dist == "cosine" || dist == "js")) cacoa::fail("dist must be one of cor, cosine, js");
+  const bool normalized = prof != nullptr; cacoa_prof::ProfOpts po; if (normalized) { po = *prof; cacoa_prof::validate(po); }
+  const bool gsd = gsd_opts != nullptr; cacoa_gsd::GsdOpts go; if (gsd) { go = *gsd_opts; cacoa_gsd::validate(go); }
+  if (gsd && (!normalized || !po.noise)) cacoa::fail("the per-gene statistic needs normalized profiles with the noise model");
+  if (gsd && o.robust != 0) cacoa::fail("the per-gene statistic has no robust re-weighting (use its winsorization)");
+  if (normalized && (int)lb.size() != cm.cols()) cacoa::fail("lib must have one entry per cell");
+  for (int v : sample_of_cell) if (v < 0 || v >= n_samples) cacoa::fail("sample_per_cell must be a 1-based factor");
+  for (arma::uword k = 0; k < m_cells; ++k) for (int v : nn[k]) if (v < 0 || v >= cm.cols()) cacoa::fail("nn_ids[[" + std::to_string(k + 1) + "]] has an index outside the cells");
+  KernelInputs in{pairs, n, X, cvec, level_code, min_samp_per_level, stratum, inset, P, o.freedman_lane, o.bias_correct, arma::any(level_code >= 0), o.robust, o.robust_k};
+  CompleteCase cc; if (o.vectorize) cc = complete_case(in); in.cc = &cc; TwoGroup tg; if (o.vectorize) tg = two_group(in); in.tg = &tg;
+  const arma::ivec& grp = o.group; const int n_groups = grp.n_elem ? (int)grp.max() + 1 : 0;
+  if (grp.n_elem && grp.n_elem != m_cells) cacoa::fail("group must have one entry per cell");
+  if (o.average && !o.avg_nn) cacoa::fail("average needs avg_nn");
+  ShiftAccum acc(m_cells, P.n_cols, o.z_grid, grp, n_groups, o.keep_perm, o.average, o.average ? o.avg_nn : nullptr, o.standardize);
+  if (avg_count) { if (!o.average) cacoa::fail("thinned units need the averaging (avg_count without average)"); acc.acc.by_count = true; acc.acc.cnt.assign(m_cells, 0); }
   const bool gs_tables = gsd && tg.ok && go.force_lm == 0;   // two groups: subset tables; otherwise the general kernel
   cacoa_gsd::LmPlanCache lm_cache;
   cacoa::parallelFor(0, (int)m_cells, [&](int k) {
@@ -921,16 +856,18 @@ Rcpp::List cluster_free_shift_stream(const Eigen::SparseMatrix<double>& cm, Rcpp
       return;
     }
     std::vector<unsigned> n_obs = count_values(sample_of_cell, ids, n_samples);
-    Eigen::MatrixXd prof = collapseMatrixNorm(cm, sample_of_cell, ids, n_obs);
-    if (log_vecs) for (int i = 0; i < prof.size(); ++i) prof(i) = std::log10(1e3 * prof(i) + 1.0);
+    Eigen::MatrixXd prof_m = collapseMatrixNorm(cm, sample_of_cell, ids, n_obs);
+    if (log_vecs) for (int i = 0; i < prof_m.size(); ++i) prof_m(i) = std::log10(1e3 * prof_m(i) + 1.0);
     arma::vec y(n_pairs); y.fill(arma::datum::nan);
     for (arma::uword r = 0; r < n_pairs; ++r) {
       int a = pairs(r, 0), b = pairs(r, 1);
       if ((int)n_obs[a] < min_n_obs_per_samp || (int)n_obs[b] < min_n_obs_per_samp) continue;
-      Eigen::VectorXd v1 = prof.col(a), v2 = prof.col(b);
+      Eigen::VectorXd v1 = prof_m.col(a), v2 = prof_m.col(b);
       y[r] = estimateVectorDistance(v1, v2, dist);
     }
     acc.add(k, test_cell(y, in));
-  }, n_cores, false);
-  return acc.result(n_cores);
+  }, o.n_cores, false);
+  return acc.result(o.n_cores);
 }
+
+} // namespace cacoa

@@ -75,7 +75,6 @@ Suggests:
     viridis
 VignetteBuilder: knitr
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.2.3
 Config/testthat/edition: 3
 LinkingTo: Rcpp, RcppArmadillo, RcppEigen
 NeedsCompilation: yes
@@ -84,3 +83,4 @@ BugReports: https://github.com/kharchenkolab/cacoa/issues
 Author: Peter Kharchenko [aut, cre], Viktor Petukhov [aut]
 Maintainer: Peter Kharchenko <peter_kharchenko@hms.harvard.edu>
 LazyData: true
+Config/roxygen2/version: 8.1.1

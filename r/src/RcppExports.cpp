@@ -505,12 +505,12 @@ BEGIN_RCPP
 END_RCPP
 }
 // cf_unit_profiles
-Rcpp::List cf_unit_profiles(const Eigen::SparseMatrix<double>& cm, Rcpp::IntegerVector sample_per_cell, Rcpp::List units, Rcpp::NumericVector lib, int n_samples, int min_n_obs_per_samp, const arma::imat& pairs, Rcpp::List opts);
+Rcpp::List cf_unit_profiles(SEXP cm, Rcpp::IntegerVector sample_per_cell, Rcpp::List units, Rcpp::NumericVector lib, int n_samples, int min_n_obs_per_samp, const arma::imat& pairs, Rcpp::List opts);
 RcppExport SEXP _cacoa_cf_unit_profiles(SEXP cmSEXP, SEXP sample_per_cellSEXP, SEXP unitsSEXP, SEXP libSEXP, SEXP n_samplesSEXP, SEXP min_n_obs_per_sampSEXP, SEXP pairsSEXP, SEXP optsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::SparseMatrix<double>& >::type cm(cmSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type cm(cmSEXP);
     Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type sample_per_cell(sample_per_cellSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type units(unitsSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lib(libSEXP);
@@ -523,12 +523,12 @@ BEGIN_RCPP
 END_RCPP
 }
 // cf_phi_moments
-Rcpp::List cf_phi_moments(const Eigen::SparseMatrix<double>& cm, Rcpp::IntegerVector sample_per_cell, Rcpp::List units, Rcpp::NumericVector lib, int n_samples, int min_n_obs_per_samp);
+Rcpp::List cf_phi_moments(SEXP cm, Rcpp::IntegerVector sample_per_cell, Rcpp::List units, Rcpp::NumericVector lib, int n_samples, int min_n_obs_per_samp);
 RcppExport SEXP _cacoa_cf_phi_moments(SEXP cmSEXP, SEXP sample_per_cellSEXP, SEXP unitsSEXP, SEXP libSEXP, SEXP n_samplesSEXP, SEXP min_n_obs_per_sampSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::SparseMatrix<double>& >::type cm(cmSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type cm(cmSEXP);
     Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type sample_per_cell(sample_per_cellSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type units(unitsSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lib(libSEXP);
@@ -539,12 +539,12 @@ BEGIN_RCPP
 END_RCPP
 }
 // cluster_free_shift_stream
-Rcpp::List cluster_free_shift_stream(const Eigen::SparseMatrix<double>& cm, Rcpp::IntegerVector sample_per_cell, Rcpp::List nn_ids, bool nn_one_based, int min_n_obs_per_samp, std::string dist, bool log_vecs, const arma::imat& pairs, int n_samples, const arma::mat& X, const arma::vec& cvec, const arma::ivec& level_code, int min_samp_per_level, const arma::ivec& stratum, const arma::uvec& inset, const arma::imat& P, bool freedman_lane, bool bias_correct, int n_cores, int robust, double robust_k, Rcpp::NumericVector z_grid, Rcpp::IntegerVector group, bool keep_perm, bool average, Rcpp::Nullable<Rcpp::List> avg_nn, bool vectorize, bool standardize, Rcpp::Nullable<Rcpp::List> prof_opts, Rcpp::NumericVector lib, Rcpp::Nullable<Rcpp::List> gsd_opts, bool avg_count);
+Rcpp::List cluster_free_shift_stream(SEXP cm, Rcpp::IntegerVector sample_per_cell, Rcpp::List nn_ids, bool nn_one_based, int min_n_obs_per_samp, std::string dist, bool log_vecs, const arma::imat& pairs, int n_samples, const arma::mat& X, const arma::vec& cvec, const arma::ivec& level_code, int min_samp_per_level, const arma::ivec& stratum, const arma::uvec& inset, const arma::imat& P, bool freedman_lane, bool bias_correct, int n_cores, int robust, double robust_k, Rcpp::NumericVector z_grid, Rcpp::IntegerVector group, bool keep_perm, bool average, Rcpp::Nullable<Rcpp::List> avg_nn, bool vectorize, bool standardize, Rcpp::Nullable<Rcpp::List> prof_opts, Rcpp::NumericVector lib, Rcpp::Nullable<Rcpp::List> gsd_opts, bool avg_count);
 RcppExport SEXP _cacoa_cluster_free_shift_stream(SEXP cmSEXP, SEXP sample_per_cellSEXP, SEXP nn_idsSEXP, SEXP nn_one_basedSEXP, SEXP min_n_obs_per_sampSEXP, SEXP distSEXP, SEXP log_vecsSEXP, SEXP pairsSEXP, SEXP n_samplesSEXP, SEXP XSEXP, SEXP cvecSEXP, SEXP level_codeSEXP, SEXP min_samp_per_levelSEXP, SEXP stratumSEXP, SEXP insetSEXP, SEXP PSEXP, SEXP freedman_laneSEXP, SEXP bias_correctSEXP, SEXP n_coresSEXP, SEXP robustSEXP, SEXP robust_kSEXP, SEXP z_gridSEXP, SEXP groupSEXP, SEXP keep_permSEXP, SEXP averageSEXP, SEXP avg_nnSEXP, SEXP vectorizeSEXP, SEXP standardizeSEXP, SEXP prof_optsSEXP, SEXP libSEXP, SEXP gsd_optsSEXP, SEXP avg_countSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::SparseMatrix<double>& >::type cm(cmSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type cm(cmSEXP);
     Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type sample_per_cell(sample_per_cellSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type nn_ids(nn_idsSEXP);
     Rcpp::traits::input_parameter< bool >::type nn_one_based(nn_one_basedSEXP);

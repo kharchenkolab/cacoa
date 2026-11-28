@@ -22,7 +22,8 @@ expressionShiftsForModel(
   robust = "none",
   na.mode = "drop",
   robust.k = 1.345,
-  cell.number.adjust = TRUE
+  cell.number.adjust = TRUE,
+  residual.scale = NULL
 )
 }
 \arguments{
@@ -39,7 +40,9 @@ expressionShiftsForModel(
 \item{robust, na.mode, robust.k}{robust fit (\code{"none"}, \code{"huber"}, \code{"winsor"}), treatment of samples absent from a cell type}
 
 \item{cell.number.adjust}{per-sample 1 / n.cells term in the dispersion design, \code{var} at equal cell numbers (default TRUE; needs the
-\code{n.cells} attribute of the distance matrices)
+\code{n.cells} attribute of the distance matrices)}
+
+\item{residual.scale}{see \code{\link[=testPairwiseEffects]{testPairwiseEffects()}}
 (\code{"drop"}, \code{"impute_weak"}) and robust tuning constant; recorded in \code{settings}}
 }
 \value{

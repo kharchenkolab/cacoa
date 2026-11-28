@@ -3340,12 +3340,13 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   the effect, the single-scale q and the best scale; under `"auto"` also the scan's q and p, `scan.q`, `scan.p`)
     #' @param auto.scales the scales `scale = "auto"` chooses from (default 1, 3 and 5 % of the cells, the expression-shift map's set;
     #'   10 % as the coarsest scale gives this map 0.007 more ranking recall on the benchmark at a higher false share on PF; ignored otherwise)
+    #' @param auto.scale.test `TRUE` (default): when `scale = "auto"` chooses among several scales, the calls of the chosen scale are kept only as far as the choice itself stands up to relabeling (`autoScaleTest()`)
     #' @param effect.scale under the scan, the scale whose log2 fold change is reported as `effect`: `"finest"` (default;
     #'   the smallest scale, the least attenuated estimate, noisy only where the scan is not significant) or `"best"`
     #'   (each cell's scale of the smallest p)
     #' @param kernel.alpha pseudo-count of a heat-kernel density on the log scale, as a fraction of the mean density
     #'   (default 0.3; the diffusion neighborhoods, and `smoothing = "heat"` with `transform = "log"`)
-    estimateDiffCellDensity=function(type='permutation', adjust=NULL, name='cell.density', sample.metadata=self$sample.meta, 
+    estimateDiffCellDensity=function(type='permutation', auto.scale.test=TRUE, adjust=NULL, name='cell.density', sample.metadata=self$sample.meta, 
                                      formula=NULL, contrast=NULL, test=NULL, block.vars=NULL, perm.method="auto", statistic=c("t", "coef"),
                                      robust.method="none", na.mode="drop", alternative="two-sided", return.residuals=FALSE, return.sampled.stats=FALSE,
                                      n.permutations=NULL, smooth=TRUE, adjust.method=c("perm-fdr", "bh", "spatial-fdr", "neighbourhood", "max-t"),
@@ -3419,7 +3420,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         if (auto || K == 1) {   # one scale: its own map (auto: the scale calling the most cells at 0.1, the finest when a scale calls nearly all; see chooseScanScale)
           k <- if (K == 1) 1L else chooseScanScale(sc)
           q <- sc$Q[, k]; p <- sc$P[, k]; effect <- sc$E[, k]; scale.used <- scale[k]; gt <- sc$group.test[[k]]
-          if (K > 1 && isTRUE(getOption("cacoa.auto.scale.test", TRUE))) q <- pmax(q, sc$auto$p)   # the choice of the scale tested by relabeling (autoScaleTest())
+          if (K > 1 && isTRUE(auto.scale.test)) q <- pmax(q, sc$auto$p)   # the choice of the scale tested by relabeling (autoScaleTest())
         } else { q <- sc$q; p <- sc$p; effect <- if (effect.scale == "finest") sc$E[, 1L] else sc$E[cbind(seq_along(cells), sc$best)]; scale.used <- scale; gt <- sc$group.test[[1L]] }
         names(q) <- names(p) <- names(effect) <- cells
         tz <- function(pv, sg) { pa <- pmin(pmax(pv, 1e-300), 1 - 1e-16)
@@ -4319,6 +4320,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   p, the shift, the single-scale q, the best scale); as for the density map, `estimateDiffCellDensity()`
     #' @param auto.scales the scales `scale = "auto"` chooses from (default 1, 3 and 5 % of the cells, as for the density map: at 10 % the
     #'   scale-sized neighbourhoods of this map take in the halo around a changed population and call it; ignored otherwise)
+    #' @param auto.scale.test `TRUE` (default): when `scale = "auto"` chooses among several scales, the calls of the chosen scale are kept only as far as the choice itself stands up to relabeling (`autoScaleTest()`)
+    #' @param gsd.symmetric,residual.scale see [clusterFreeExpressionShifts()]
     #' @param effect.scale under the scan, the scale whose shift estimate is reported as `shifts`: `"finest"` (default) or
     #'   `"best"` (each cell's scale of the smallest p)
     #' @param post post-processing on the cell graph: `"averaged"` (default; the shift statistic averaged over each
@@ -4336,7 +4339,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   floor, calibrated with enough permutations), `"z"` (normal tail of the permutation-standardized z: no floor,
     #'   anti-conservative) or `"parametric"` (the F of the neighbourhood shift; not calibrated)
     #' @param robust `"none"` (default, option `robust`), `"huber"` or `"winsor"`: robust per-cell shift test
-    estimateClusterFreeExpressionShifts=function(statistic=c("gsd", "distance"), n.top.genes=NULL, gene.selection="expression", name="cluster.free.expr.shifts",
+    estimateClusterFreeExpressionShifts=function(statistic=c("gsd", "distance"), auto.scale.test=TRUE, gsd.symmetric=TRUE, residual.scale=NULL, n.top.genes=NULL, gene.selection="expression", name="cluster.free.expr.shifts",
                                                  test=NULL, formula=NULL, contrast=NULL, block.vars=NULL,
                                                  min.n.obs.per.samp=3, min.samp.per.level=2, permutation=NULL, n.permutations=NULL, seed=NULL,
                                                  min.gene.frac=0.01, neighbourhood.gene.frac=0.05, centres.per.cell=2, gsd.d0=3,
@@ -4378,13 +4381,13 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         if (verbose) message(sprintf("diffusion neighborhoods at %s of the cells%s, at least %d cells each (%.1f per sample)", paste(sprintf("%g %%", 100 * scale), collapse = ", "), if (auto) " (auto: one scale is chosen)" else if (K > 1) " (scale scan)" else "", k.floor, k.floor / n.s))
         sc <- scanShiftScales(cm = Matrix::t(inp$cm), sample.per.cell = self$sample.per.cell[cells], graph = g.s, design = model, meta = model$meta, scale = scale, beta = sapply(kb, `[[`, "beta"), min.size = k.floor,
                               n.permutations = n.permutations, seed = seed %||% sample.int(.Machine$integer.max, 1), n.cores = n.cores, verbose = verbose,
-                              neighbourhood.gene.frac = neighbourhood.gene.frac, gsd.d0 = gsd.d0, profile = profile, lib = inp$lib, profile.scale = profile.scale, weighting = weighting,
+                              neighbourhood.gene.frac = neighbourhood.gene.frac, gsd.d0 = gsd.d0, gsd.symmetric = gsd.symmetric, residual.scale = residual.scale, profile = profile, lib = inp$lib, profile.scale = profile.scale, weighting = weighting,
                               sample.floor = sample.floor, noise.correction = noise.correction, min.n.obs.per.samp = min.n.obs.per.samp, min.samp.per.level = min.samp.per.level,
                               permutation = permutation, block.vars = block.vars %||% model$block.vars, robust = robust, robust.k = private$opt("robust.k"), groups = self$cell.groups)
         msize <- sapply(kb, `[[`, "median.size")
         if (auto || K == 1) { j <- if (K == 1) 1L else chooseScanScale(sc); q <- sc$Q[, j]; p <- sc$P[, j]; eff <- sc$E[, j]; st <- sc$Z[, j]; scale.used <- scale[j]; gt <- sc$group.test[[j]]
           # a scale chosen among several: its calls are kept only as far as the choice itself stands up to relabeling (autoScaleTest())
-          if (K > 1 && isTRUE(getOption("cacoa.auto.scale.test", TRUE))) q <- pmax(q, sc$auto$p) }
+          if (K > 1 && isTRUE(auto.scale.test)) q <- pmax(q, sc$auto$p) }
         else { q <- sc$q; p <- sc$p; ks <- if (effect.scale == "finest") rep(1L, length(cells)) else sc$best; eff <- sc$E[cbind(seq_along(cells), ks)]; st <- sc$Z[cbind(seq_along(cells), ks)]; scale.used <- scale; gt <- sc$group.test[[1L]] }
         names(q) <- names(p) <- names(eff) <- names(st) <- cells
         tz <- function(pv) { z <- stats::qnorm(pmin(pmax(pv, 1e-300), 1 - 1e-16), lower.tail = FALSE); z[!is.finite(pv)] <- NA_real_; stats::setNames(pmax(z, 0), cells) }
@@ -4400,7 +4403,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       }
       if (verbose && !is.null(k)) message(sprintf("kNN neighborhoods of at least %d cells (%.1f per sample)", k, k / nlevels(droplevels(as.factor(self$sample.per.cell)))))
       shifts <- clusterFreeExpressionShifts(cm = Matrix::t(inp$cm), sample.per.cell = self$sample.per.cell[rownames(inp$cm)], nns.per.cell = inp$nns.per.cell, nns.graph = inp$nns.graph, post = post,
-                                            statistic = statistic, neighbourhood.gene.frac = neighbourhood.gene.frac, centres.per.cell = centres.per.cell, gsd.d0 = gsd.d0,
+                                            statistic = statistic, gsd.symmetric = gsd.symmetric, residual.scale = residual.scale, neighbourhood.gene.frac = neighbourhood.gene.frac, centres.per.cell = centres.per.cell, gsd.d0 = gsd.d0,
                                             design = model, meta = model$meta, dist = dist, profile = profile, lib = inp$lib, profile.scale = profile.scale, weighting = weighting,
                                             sample.floor = sample.floor, noise.correction = noise.correction, min.n.obs.per.samp = min.n.obs.per.samp,
                                             min.samp.per.level = min.samp.per.level, permutation = permutation, n.permutations = n.permutations,

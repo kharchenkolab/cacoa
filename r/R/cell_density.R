@@ -316,18 +316,19 @@ chooseScanScale <- function(sc, alpha = 0.1, saturated = 0.9, top = 0.01) {
 #' @param alpha level of the calls (default 0.1)
 #' @param tail function mapping the statistic to its extreme tail
 #' @param standardize standardize every cell over the B + 1 data sets (default FALSE)
-#' @param n.cores threads of the compiled path (option `cacoa.cpp.pooled`, default TRUE; the R path gives the same result)
+#' @param n.cores threads of the compiled path
+#' @param compiled `TRUE` (default): the compiled path; `FALSE`: the R path, which gives the same result
 #' @return integer vector of length B + 1: the observed data set first
 #' @keywords internal
-scanCallCounts <- function(s.obs, sp, alpha = 0.1, tail = identity, standardize = FALSE, n.cores = 1) {
-  if (isTRUE(getOption("cacoa.cpp.pooled", TRUE)) && !is.na(tc <- tailCode(tail)) && (!standardize || tc == 0L)) {   # built and counted in C++ without R copies
+scanCallCounts <- function(s.obs, sp, alpha = 0.1, tail = identity, standardize = FALSE, n.cores = 1, compiled = TRUE) {
+  if (isTRUE(compiled) && !is.na(tc <- tailCode(tail)) && (!standardize || tc == 0L)) {   # built and counted in C++ without R copies
     if (!is.double(sp)) storage.mode(sp) <- "double"
     return(if (standardize) scan_call_counts_std_cpp(as.numeric(s.obs), sp, alpha, as.integer(max(1L, n.cores)))
            else scan_call_counts_raw_cpp(as.numeric(s.obs), sp, tc, alpha, as.integer(max(1L, n.cores)))) }
   B <- nrow(sp); S <- rbind(tail(s.obs), tail(sp)); bad <- !is.finite(S[1, ])
   if (standardize) { mu <- colMeans(S); sdv <- sqrt(pmax(colMeans(S^2) - mu^2, 0) * (B + 1) / B); bad <- bad | !is.finite(sdv) | sdv <= 0; S <- sweep(sweep(S, 2, mu), 2, sdv, "/") }
   S[, bad] <- -Inf; S[!is.finite(S)] <- -Inf
-  if (isTRUE(getOption("cacoa.cpp.pooled", TRUE))) { storage.mode(S) <- "double"; return(scan_call_counts_cpp(S, alpha, as.integer(max(1L, n.cores)))) }   # the same counts, sorted once and counted on threads
+  if (isTRUE(compiled)) { storage.mode(S) <- "double"; return(scan_call_counts_cpp(S, alpha, as.integer(max(1L, n.cores)))) }   # the same counts, sorted once and counted on threads
   sv <- as.vector(S); oa <- order(sv, method = "radix"); ps <- sv[oa]; Nn <- length(ps)
   # number of pooled values strictly below each value (findInterval(x, ps, left.open = TRUE)), from the one sort of the pool:
   # a value's count is the position of the first copy of it in the sorted pool, minus one. findInterval() would check that
@@ -374,12 +375,13 @@ autoScaleTest <- function(n.obs, n.perm, tested, saturated = 0.9) {
 #' @param s.obs observed per-cell statistics
 #' @param sp permuted statistics (relabelings x cells)
 #' @param tail function mapping the statistic to its extreme tail (`abs` for two-sided, `identity` for greater)
-#' @param n.cores threads of the compiled path (option `cacoa.cpp.pooled`, default TRUE; the R path gives the same result)
+#' @param n.cores threads of the compiled path
+#' @param compiled `TRUE` (default): the compiled path; `FALSE`: the R path, which gives the same result
 #' @return list with `p` (per cell), `pp` (relabelings x cells) and `q`
 #' @keywords internal
-pooledScanStep <- function(s.obs, sp, tail = abs, n.cores = 1) {
+pooledScanStep <- function(s.obs, sp, tail = abs, n.cores = 1, compiled = TRUE) {
   B <- nrow(sp); N <- ncol(sp)
-  if (isTRUE(getOption("cacoa.cpp.pooled", TRUE)) && !is.na(tc <- tailCode(tail))) {   # the same pooled p-values from one threaded sort and binary searches
+  if (isTRUE(compiled) && !is.na(tc <- tailCode(tail))) {   # the same pooled p-values from one threaded sort and binary searches
     if (!is.double(sp)) storage.mode(sp) <- "double"
     r <- pooled_scan_step_cpp(as.numeric(s.obs), sp, tc, as.integer(max(1L, n.cores))); dim(r$pp) <- c(B, N)
     R <- findInterval(r$p, sort(r$p)); fdr <- pmin(1, (r$ge / B) / R); o <- order(r$p, decreasing = TRUE); q <- fdr; q[o] <- cummin(fdr[o])   # pooledMinPFDR(p, pp, B)$q without the second sort
@@ -400,11 +402,12 @@ pooledScanStep <- function(s.obs, sp, tail = abs, n.cores = 1) {
 #' @param m.obs observed per-cell values
 #' @param m.perm permuted values (relabelings x cells, or any vector)
 #' @param B number of relabelings
-#' @param n.cores threads of the compiled path (option `cacoa.cpp.pooled`, default TRUE; the R path gives the same result)
+#' @param n.cores threads of the compiled path
+#' @param compiled `TRUE` (default): the compiled path; `FALSE`: the R path, which gives the same result
 #' @return list with `q` and `p` (the pooled permutation p of the value)
 #' @keywords internal
-pooledMinPFDR <- function(m.obs, m.perm, B, n.cores = 1) {
-  if (isTRUE(getOption("cacoa.cpp.pooled", TRUE)) && !anyNA(m.obs)) {   # the same counts from a threaded sort (NA permuted values dropped, as sort() does)
+pooledMinPFDR <- function(m.obs, m.perm, B, n.cores = 1, compiled = TRUE) {
+  if (isTRUE(compiled) && !anyNA(m.obs)) {   # the same counts from a threaded sort (NA permuted values dropped, as sort() does)
     mp <- as.vector(m.perm); if (anyNA(mp)) mp <- mp[!is.na(mp)]
     r <- pooled_min_counts_cpp(as.numeric(m.obs), as.numeric(mp), as.integer(max(1L, n.cores))); rm(mp)
     fdr <- pmin(1, (r$cnt / B) / r$R); o <- order(m.obs, decreasing = TRUE); q <- fdr; q[o] <- cummin(fdr[o])

@@ -8,8 +8,6 @@ appendStatisticsToDE(de.list, expr.frac.per.type)
 }
 \arguments{
 \item{de.list}{list with DE results}
-
-\item{expr.frac.per.type}{}
 }
 \description{
 Append statistics to DE results

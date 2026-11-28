@@ -1,4 +1,23 @@
-# cacoa (development, branch dev_lm)
+# cacoa (development, branch lm2)
+
+## A C++ core without R dependencies; the R package compiles it (phase 1 of lm2, 2026-11-28)
+
+- Layout: the numerical C++ code is the core (`core/`, with CMake and C++ tests); the R package lives in `r/` and compiles the
+  core through its Makevars (`remotes::install_github("kharchenkolab/cacoa", ref = "lm2", subdir = "r")`). Results are
+  unchanged: every analysis of the phase-0 harness is identical to the previous version except the expression-shift map, whose
+  threaded summation varies at the level of 1e-8 relative as before.
+- The core carries no Rcpp: sparse matrices are read through a view over the `dgCMatrix` slots (no copy), neighbour lists as
+  offset arrays, options and results as plain structs; `R::qnorm` is replaced by the same algorithm (AS 241); the thread pool is
+  the core's own (`sccore` and `RcppProgress` left `LinkingTo`). The Rcpp wrappers are in `r/src/bindings.cpp`.
+- The global options `cacoa.cpp.pooled`, `cacoa.cpp.smooth`, `cacoa.auto.scale.test`, `cacoa.gsd.symmetric`,
+  `cacoa.residuals.within` and `cacoa.residual.scale` are arguments now: `compiled` of `scanCallCounts()`, `pooledScanStep()`,
+  `pooledMinPFDR()` and `heatSmooth()`; `auto.scale.test` of `cao$estimateDiffCellDensity()` and
+  `cao$estimateClusterFreeExpressionShifts()`; `gsd.symmetric` and `residual.scale` of `clusterFreeExpressionShifts()` (and the
+  R6 method); `residuals.within` of `permutationPlan()` (default `TRUE`); `residual.scale` of `testPairwiseEffects()` and
+  `expressionShiftsForModel()`. The defaults are the former option defaults.
+- Compiled functions not called from R were removed (`clusterFreeZScoreMat`, `estimateClusterFreeExpressionShiftsC`,
+  `estimateClusterFreeExpressionShiftsInfo`).
+- Licence: MIT.
 
 ## Warning for a random intercept tied to the tested variable; reference-relative p-values documented (2026-11-24)
 

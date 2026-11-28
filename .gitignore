@@ -16,3 +16,6 @@ Rplots.pdf
 
 # local notes, benchmarks and drafts: never committed
 misc/
+
+# the copy of the core that tools/sync_core.sh puts into the R package for a self-contained tarball
+r/src/core/

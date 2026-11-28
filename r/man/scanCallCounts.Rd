@@ -10,7 +10,8 @@ scanCallCounts(
   alpha = 0.1,
   tail = identity,
   standardize = FALSE,
-  n.cores = 1
+  n.cores = 1,
+  compiled = TRUE
 )
 }
 \arguments{
@@ -24,7 +25,9 @@ scanCallCounts(
 
 \item{standardize}{standardize every cell over the B + 1 data sets (default FALSE)}
 
-\item{n.cores}{threads of the compiled path (option \code{cacoa.cpp.pooled}, default TRUE; the R path gives the same result)}
+\item{n.cores}{threads of the compiled path}
+
+\item{compiled}{\code{TRUE} (default): the compiled path; \code{FALSE}: the R path, which gives the same result}
 }
 \value{
 integer vector of length B + 1: the observed data set first

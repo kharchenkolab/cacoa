@@ -267,8 +267,7 @@ test_that("distance model under the exchange of residuals: the shift F of every 
   # the option reaches the test of a cell type: "average" leaves the kernel's F
   eff <- list(G = G, X = X, Z = cbind(1, as.numeric(meta$cond == "b")), contrast = cvec, z.end = list(num = c(1, 1), den = c(1, 0)))
   st <- cacoa:::permutationStatsForCellType(eff, mp$plan, mp$P); expect_equal(unname(st$perm[, "F"]), cacoa:::flShiftF(G, X, cvec, Xr, mp$P, "independent"), tolerance = 1e-9)
-  op <- options(cacoa.residual.scale = "average"); on.exit(options(op))
-  expect_equal(unname(cacoa:::permutationStatsForCellType(eff, mp$plan, mp$P)$perm[, "F"]), kernelF(d, mp$P), tolerance = 1e-8)
+  expect_equal(unname(cacoa:::permutationStatsForCellType(eff, mp$plan, mp$P, residual.scale = "average")$perm[, "F"]), kernelF(d, mp$P), tolerance = 1e-8)
 })
 
 test_that("dispersion change: not tested when every exchange cell holding both labels is a fitted pair (mirror-image residuals)", {

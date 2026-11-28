@@ -24,7 +24,7 @@ pairVectorToMatrix <- function(y, pairs, samples) {
 
 # gsd under residual exchange: the scale of the relabeled statistics (residualScale()) as the kernel's code: 0 average, 1 relabeling,
 # 2 observed (as "relabeling", scaled to the observed arrangement; gsd only), 3 independent
-gsdResidualScale <- function(crosses.levels = FALSE) as.integer(match(residualScale(crosses.levels), c("average", "relabeling", "observed", "independent")) - 1L)
+gsdResidualScale <- function(crosses.levels = FALSE, residual.scale = NULL) as.integer(match(residualScale(crosses.levels, residual.scale), c("average", "relabeling", "observed", "independent")) - 1L)
 
 #' Cluster-free expression shifts for one contrast
 #'
@@ -130,12 +130,14 @@ gsdResidualScale <- function(crosses.levels = FALSE) as.integer(match(residualSc
 #' @param gsd.gamma gsd combination over genes: 0 (default, adaptive) or one of 1, 2, 4, 8, 99 (max) alone. Under residual exchange (a continuous covariate
 #'   without a grouping term) the variance of the contrast and the expected residual sum of squares differ between relabelings; gsd takes
 #'   both from its noise model for every relabeling and gene and removes the dependence between the relabeled contrast and the residuals of
-#'   the relabeled fit, so that the relabeled statistics are on the scale of the observed one (`options(cacoa.residual.scale = )`:
+#'   the relabeled fit, so that the relabeled statistics are on the scale of the observed one (`residual.scale`:
 #'   `"independent"`, the default; `"relabeling"` without the last step, more sensitive but above the nominal level in some designs;
 #'   `"average"` the former single average factor). The standardizations over relabelings inside the statistic (of the combinations over
 #'   genes, and of a neighborhood's statistic) include the observed data set, so that it is treated exactly as the relabeled ones
-#'   (`options(cacoa.gsd.symmetric = FALSE)`: over the relabeled data sets only, the behavior before this option existed)
+#'   (`gsd.symmetric = FALSE`: over the relabeled data sets only, the former behavior)
 #' @param gsd.d0 prior degrees of freedom of the model variance in the moderated variance (default 3)
+#' @param gsd.symmetric,residual.scale see `gsd.gamma`; `residual.scale = NULL` (default) is `"independent"`, or `"average"` when the residuals leave the
+#'   levels of a fitted factor (`residuals.within = FALSE` in [permutationPlan()])
 #' @param winsor.k winsorization threshold of `robust = "winsor"` with gsd, in robust sd units (default 3)
 #' @return list: `stat` (the neighbourhood statistic per cell: the shift F, or the gsd combination), `p.value` (exact permutation p), `p.pooled` (pooled-null p, no floor), `p.param` (NA for gsd),
 #'   `z.pooled` (the tail z of `p.pooled`, `qnorm(1 - p)`), `z.std` (the permutation-standardized
@@ -151,7 +153,7 @@ clusterFreeExpressionShifts <- function(cm, sample.per.cell, nns.per.cell, desig
                                         robust = c("none", "huber", "winsor"), robust.k = 1.345,
                                         adjust.method = NULL, p.source = NULL,
                                         z.grid = seq(-6, 25, by = 0.02), groups = NULL, return.perm = FALSE, post = NULL, nns.graph = NULL, vectorize = TRUE, pooled.statistic = c("standardized", "raw"),
-                                        neighbourhood.gene.frac = 0.05, centres.per.cell = 2, centres = NULL, gsd.variance = c("moderated", "model"), gsd.gamma = 0, gsd.d0 = 3, winsor.k = 3) {
+                                        neighbourhood.gene.frac = 0.05, centres.per.cell = 2, centres = NULL, gsd.variance = c("moderated", "model"), gsd.gamma = 0, gsd.d0 = 3, winsor.k = 3, gsd.symmetric = TRUE, residual.scale = NULL) {
   statistic <- match.arg(statistic); gsd <- statistic == "gsd"
   dist <- match.arg(dist); robust <- match.arg(robust); pooled.statistic <- match.arg(pooled.statistic); gsd.variance <- match.arg(gsd.variance)
   # statistic-dependent defaults: gsd = per-cell calls by BH on the pooled p of the neighbour-averaged statistic; the distance map keeps its previous ones
@@ -246,7 +248,7 @@ clusterFreeExpressionShifts <- function(cm, sample.per.cell, nns.per.cell, desig
     if (verbose) message(sprintf("Testing the neighborhoods of %d of %d cells (centres.per.cell = %d)", length(index.units), m, as.integer(centres.per.cell)))
   }
   gsd.opts <- if (gsd) list(mode = if (gsd.variance == "moderated") 2L else 1L, gamma = as.numeric(gsd.gamma), d0 = as.numeric(gsd.d0),
-                            winsor_k = if (robust == "winsor") as.numeric(winsor.k) else 0, fl_norm = gsdResidualScale(gplan$crosses.levels), symmetric = as.integer(isTRUE(getOption("cacoa.gsd.symmetric", TRUE)))) else NULL
+                            winsor_k = if (robust == "winsor") as.numeric(winsor.k) else 0, fl_norm = gsdResidualScale(gplan$crosses.levels, residual.scale), symmetric = as.integer(isTRUE(gsd.symmetric))) else NULL
   kr <- cluster_free_shift_stream(cm, as.integer(spc), nn.test, FALSE, as.integer(min.n.obs.per.samp), if (profile == "raw") dist else "cor", log.vectors,
                                   pairs - 1L, n, des$F, cF, as.integer(level.code), as.integer(min.samp.per.level), as.integer(gplan$strata), as.integer(gplan$in.set),
                                   P.global, gplan$scheme == "freedman-lane", TRUE, as.integer(n.cores), if (gsd) 0L else c(none = 0L, huber = 1L, winsor = 2L)[[robust]], robust.k,

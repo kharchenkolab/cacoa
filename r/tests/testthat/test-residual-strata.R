@@ -18,9 +18,6 @@ test_that("residuals are exchanged within the levels of a fitted factor; the for
   expect_true(all(apply(P, 2, function(p) all(meta$patient[p] == meta$patient))))            # no residual leaves its pair
   old <- permutationPlan(d, meta, scheme = "auto", n.permutations = 99, residuals.within = FALSE)
   expect_equal(nlevels(old$strata), 1)
-  op <- options(cacoa.residuals.within = FALSE); on.exit(options(op))
-  expect_equal(nlevels(permutationPlan(d, meta, scheme = "auto", n.permutations = 99)$strata), 1)
-  options(op)
   # the tested variable never defines the cells; a model without discrete covariates is unchanged
   m0 <- buildCacoaModel(meta, ~ cond + x, test = "cond")
   expect_equal(nlevels(permutationPlan(m0$tests[[1]]$design, meta, scheme = "auto", n.permutations = 99)$strata), 1)

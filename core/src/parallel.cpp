@@ -1,7 +1,9 @@
 #include "parallel.h"
 
 #include <atomic>
+#include <ostream>
 #include <stdexcept>
+#include <streambuf>
 #include <string>
 #include <thread>
 #include <vector>
@@ -61,6 +63,13 @@ private:
 
 void setHostHooks(const HostHooks &hooks) { g_hooks = hooks; }
 const HostHooks &hostHooks() { return g_hooks; }
+
+namespace {
+struct NullBuffer : std::streambuf { int overflow(int c) override { return c; } };
+std::ostream &nullStream() { static NullBuffer buf; static std::ostream s(&buf); return s; }
+}
+std::ostream &hostOut() { return g_hooks.out ? *g_hooks.out : nullStream(); }
+std::ostream &hostErr() { return g_hooks.err ? *g_hooks.err : nullStream(); }
 
 void parallelFor(int start, int end, const std::function<void(int)> &task, int n_cores, bool verbose) {
   if (n_cores <= 1) {

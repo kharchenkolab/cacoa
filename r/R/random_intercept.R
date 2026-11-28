@@ -43,9 +43,21 @@ remlVarianceRatio <- function(Y, Fm, g, grid = c(0, 10^seq(-2, 2, length.out = 2
 #' @param cvec contrast over the columns of `Fm`
 #' @param g grouping variable (one value per sample)
 #' @param P samples x B matrix of permutation indices (free permutations of the samples)
+#' @param n.cores threads of the compiled fit (the result does not depend on it)
+#' @param grid the values of the variance ratio over which the restricted likelihood is profiled
 #' @return list: `est`, `se`, `t`, `theta` (per feature), `est.perm`, `t.perm` (features x B), `df`
 #' @keywords internal
-randomInterceptContrast <- function(Y, Fm, cvec, g, P) {
+randomInterceptContrast <- function(Y, Fm, cvec, g, P, n.cores = 1, grid = c(0, 10^seq(-2, 2, length.out = 25))) {
+  Y <- as.matrix(Y); storage.mode(P) <- "integer"
+  r <- random_intercept_contrast(Y, as.matrix(Fm), as.numeric(cvec), as.integer(factor(g)), P, as.numeric(grid), as.integer(max(1L, n.cores)))
+  out <- list(est = as.numeric(r$est), se = as.numeric(r$se), theta = as.numeric(r$theta), est.perm = r$est.perm, t.perm = r$t.perm, df = as.integer(r$df))
+  out$t <- out$est / out$se; names(out$est) <- names(out$se) <- names(out$t) <- names(out$theta) <- colnames(Y)
+  rownames(out$est.perm) <- rownames(out$t.perm) <- colnames(Y)
+  out
+}
+
+# the former R implementation of randomInterceptContrast(), kept as the reference of the compiled one (tests)
+randomInterceptContrastR <- function(Y, Fm, cvec, g, P) {
   Y <- as.matrix(Y); n <- nrow(Fm); N0 <- Fm %*% MASS::Null(matrix(cvec, ncol = 1)); B <- ncol(P)
   stat <- function(v) {
     th <- remlVarianceRatio(v, Fm, g); W <- groupWhitener(g, th); vw <- drop(W(v)); Fw <- W(Fm); q <- qr(Fw); df <- n - q$rank

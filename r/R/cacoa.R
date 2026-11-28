@@ -2824,7 +2824,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       if (verbose) message("Running lmCoda with design='", deparse(sample.model$formula_used), "' and ", perm.method, " permutations")
 
       #res <- runCoda(tmp$d.counts, tmp$d.groups, n.boot=n.boot, n.seed=n.seed, ref.cell.type=ref.cell.type, method=method, n.cores=n.cores, verbose=verbose)
-      res <- lmCoda(cnts, sample.model, seed = private$opt("seed"), perm.method=perm.method, random.baseline=random.baseline, statistic=statistic, n.permutations=n.permutations,
+      res <- lmCoda(cnts, sample.model, seed = private$opt("seed"), perm.method=perm.method, random.baseline=random.baseline, statistic=statistic, n.permutations=n.permutations, n.cores=n.cores,
                     zero.pseudocount=zero.pseudocount, basis.type = basis.type, ref.p.thresh = ref.p.thresh,
                     ref.min.size = ref.min.size, ref.max.size = ref.max.size, ref.method = ref.method, ref.block.thresh = ref.block.thresh, ref.size.frac = ref.size.frac, ...)
       res$cnts <- cnts; res$cnts.all <- cnts.all[, colnames(cnts), drop = FALSE]

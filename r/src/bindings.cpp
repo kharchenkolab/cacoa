@@ -19,6 +19,7 @@
 #include "cacoa/perm_stats.hpp"
 #include "cacoa/lm_fit.hpp"
 #include "cacoa/shift_kernel.hpp"
+#include "cacoa/random_intercept.hpp"
 #include "cf_accum_rcpp.h"
 #include <RcppEigen.h>
 #include "cf_common.h"
@@ -34,7 +35,7 @@ void checkInterruptFn(void *) { R_CheckUserInterrupt(); }
 bool rInterrupted() { return R_ToplevelExec(checkInterruptFn, nullptr) == FALSE; }
 void rMessage(const char *text) { Rcpp::Rcout << text << std::flush; }
 struct HookInstaller {
-  HookInstaller() { cacoa::setHostHooks(cacoa::HostHooks{&rInterrupted, &rMessage}); }
+  HookInstaller() { cacoa::setHostHooks(cacoa::HostHooks{&rInterrupted, &rMessage, &Rcpp::Rcout, &Rcpp::Rcerr}); }
 } hook_installer;
 
 // ---- conversions ----
@@ -414,4 +415,16 @@ Rcpp::List cluster_free_shift_stream(SEXP cm, Rcpp::IntegerVector sample_per_cel
   const std::vector<double> lb(lib.begin(), lib.end());
   return shiftResult(cacoa::clusterFreeShiftStream(v, soc, nn, min_n_obs_per_samp, dist, log_vecs, pairs, n_samples, X, cvec, level_code, min_samp_per_level,
                                                    stratum, inset, P, o, normalized ? &po : nullptr, lb, gsd ? &go : nullptr, avg_count));
+}
+
+// ---- composition with a random intercept ----
+// [[Rcpp::export]]
+Rcpp::List random_intercept_contrast(const arma::mat& Y, const arma::mat& Fm, const arma::vec& cvec, IntegerVector g, const arma::imat& P,
+                                     const arma::vec& grid, int n_cores = 1) {
+  std::vector<int> group(g.size());
+  for (int i = 0; i < g.size(); ++i) { if (IntegerVector::is_na(g[i]) || g[i] < 1) stop("g must be a factor without missing values"); group[i] = g[i] - 1; }
+  arma::umat Pm(P.n_rows, P.n_cols);
+  for (arma::uword b = 0; b < P.n_cols; ++b) for (arma::uword i = 0; i < P.n_rows; ++i) { const int v = P(i, b) - 1; if (v < 0 || (arma::uword)v >= P.n_rows) stop("P has an index outside the samples"); Pm(i, b) = (arma::uword)v; }
+  const cacoa::RandomInterceptResult r = cacoa::randomInterceptContrast(Y, Fm, cvec, group, Pm, grid, n_cores);
+  return List::create(_["est"] = r.est, _["se"] = r.se, _["theta"] = r.theta, _["est.perm"] = r.est_perm, _["t.perm"] = r.t_perm, _["df"] = r.df);
 }

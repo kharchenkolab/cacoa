@@ -263,3 +263,15 @@ test_that("the composition test uses 9,999 relabelings by default (more than the
   res2 <- suppressMessages(cao$estimateCellLoadings(n.permutations = 99, verbose = FALSE, name = "coda99"))
   expect_length(res2$contrast$global$stat_perm, 99)
 })
+
+test_that("the compiled random-intercept contrast equals the R implementation", {
+  set.seed(5); n <- 14; g <- rep(1:5, c(2, 3, 3, 3, 3)); cond <- rep(c("a", "b"), length.out = n); x <- rnorm(n)
+  Fm <- cbind(1, cond == "b", x); cvec <- c(0, 1, 0); Y <- matrix(rnorm(n * 4), n, 4, dimnames = list(NULL, paste0("f", 1:4)))
+  Y[, 1] <- Y[, 1] + 0.8 * (cond == "b") + rep(rnorm(5), c(2, 3, 3, 3, 3))
+  P <- replicate(19, sample.int(n)); storage.mode(P) <- "integer"
+  a <- cacoa:::randomInterceptContrast(Y, Fm, cvec, g, P); b <- cacoa:::randomInterceptContrastR(Y, Fm, cvec, g, P)
+  expect_equal(a$theta, b$theta); expect_equal(a$df, b$df)
+  expect_equal(a$est, b$est, tolerance = 1e-10); expect_equal(a$se, b$se, tolerance = 1e-10); expect_equal(a$t, b$t, tolerance = 1e-10)
+  expect_equal(a$est.perm, b$est.perm, tolerance = 1e-10); expect_equal(a$t.perm, b$t.perm, tolerance = 1e-10)
+  a4 <- cacoa:::randomInterceptContrast(Y, Fm, cvec, g, P, n.cores = 4); expect_identical(a4$t.perm, a$t.perm)
+})

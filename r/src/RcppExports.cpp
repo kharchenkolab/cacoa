@@ -580,6 +580,23 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// random_intercept_contrast
+Rcpp::List random_intercept_contrast(const arma::mat& Y, const arma::mat& Fm, const arma::vec& cvec, IntegerVector g, const arma::imat& P, const arma::vec& grid, int n_cores);
+RcppExport SEXP _cacoa_random_intercept_contrast(SEXP YSEXP, SEXP FmSEXP, SEXP cvecSEXP, SEXP gSEXP, SEXP PSEXP, SEXP gridSEXP, SEXP n_coresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::mat& >::type Y(YSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type Fm(FmSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type cvec(cvecSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type g(gSEXP);
+    Rcpp::traits::input_parameter< const arma::imat& >::type P(PSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type grid(gridSEXP);
+    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(random_intercept_contrast(Y, Fm, cvec, g, P, grid, n_cores));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_cacoa_colwiseBinaryDistance", (DL_FUNC) &_cacoa_colwiseBinaryDistance, 1},
@@ -611,6 +628,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_cacoa_cf_unit_profiles", (DL_FUNC) &_cacoa_cf_unit_profiles, 8},
     {"_cacoa_cf_phi_moments", (DL_FUNC) &_cacoa_cf_phi_moments, 6},
     {"_cacoa_cluster_free_shift_stream", (DL_FUNC) &_cacoa_cluster_free_shift_stream, 32},
+    {"_cacoa_random_intercept_contrast", (DL_FUNC) &_cacoa_random_intercept_contrast, 7},
     {NULL, NULL, 0}
 };
 

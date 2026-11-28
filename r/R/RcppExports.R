@@ -117,3 +117,7 @@ cluster_free_shift_stream <- function(cm, sample_per_cell, nn_ids, nn_one_based,
     .Call(`_cacoa_cluster_free_shift_stream`, cm, sample_per_cell, nn_ids, nn_one_based, min_n_obs_per_samp, dist, log_vecs, pairs, n_samples, X, cvec, level_code, min_samp_per_level, stratum, inset, P, freedman_lane, bias_correct, n_cores, robust, robust_k, z_grid, group, keep_perm, average, avg_nn, vectorize, standardize, prof_opts, lib, gsd_opts, avg_count)
 }
 
+random_intercept_contrast <- function(Y, Fm, cvec, g, P, grid, n_cores = 1L) {
+    .Call(`_cacoa_random_intercept_contrast`, Y, Fm, cvec, g, P, grid, n_cores)
+}
+

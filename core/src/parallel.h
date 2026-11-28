@@ -6,6 +6,7 @@
 #define CACOA_PARALLEL_H
 
 #include <functional>
+#include <ostream>
 
 namespace cacoa {
 
@@ -13,9 +14,13 @@ namespace cacoa {
 struct HostHooks {
   bool (*interrupted)() = nullptr;        // called on the master thread between tasks; true stops the loop
   void (*message)(const char *) = nullptr; // text output (progress bar); null means no output
+  std::ostream *out = nullptr;            // console streams for the libraries' own messages (Armadillo); null means silent
+  std::ostream *err = nullptr;
 };
 void setHostHooks(const HostHooks &hooks);
 const HostHooks &hostHooks();
+std::ostream &hostOut();   // the host's streams, or a stream that discards everything
+std::ostream &hostErr();
 
 // Runs task(i) for i in [start, end) on n_cores threads (serially when n_cores <= 1).
 // Tasks must be independent; with verbose = true a progress bar is printed from the master thread through the message hook.

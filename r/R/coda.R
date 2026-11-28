@@ -173,7 +173,7 @@ lmCoda <- function(cnts, model, perm.method = c("block", "freedman-lane"), rando
     n.perm <- as.integer(list(...)$n.permutations %||% max(n.perm, 499L))   # free relabelings of the transformed residuals: the requested number, not the number of distinct within-level relabelings
     Pm <- withSeed(list(...)$seed %||% 1L, vapply(seq_len(n.perm), function(b) sample.int(nrow(design)), integer(nrow(design))))
     Yc <- B.ilr %*% t(psi); colnames(Yc) <- cell.types
-    rnd <- randomInterceptContrast(Yc, design, contrast.vec, gv, Pm)
+    rnd <- randomInterceptContrast(Yc, design, contrast.vec, gv, Pm, n.cores = list(...)$n.cores %||% 1L)
     ell.contrast.obs <- rnd$est; ell.contrast.perm <- rnd$t.perm * rnd$se; rownames(ell.contrast.perm) <- cell.types
     p.contrast.cell <- setNames((rowSums(abs(rnd$t.perm) >= abs(rnd$t) - 1e-12) + 1) / (n.perm + 1), cell.types)
     p.statistic <- "t"

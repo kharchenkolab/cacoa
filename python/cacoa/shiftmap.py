@@ -14,7 +14,7 @@ import pandas as pd
 import scipy.sparse as sp
 
 from . import _core
-from .graph import GraphLaplacian, Neighbourhoods, default_neighbourhood_size, diffusion_neighbourhood_lists, graph_neighbour_lists0, laplacian, resolve_scales, solve_kernel_beta
+from .graph import GraphLaplacian, Neighbourhoods, check_auto_scales, default_neighbourhood_size, diffusion_neighbourhood_lists, graph_neighbour_lists0, laplacian, resolve_scales, solve_kernel_beta
 from .model import Design
 from .noise import NoiseCurves, fit_noise_curves
 from .plan import build_plan

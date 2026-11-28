@@ -79,3 +79,25 @@ def test_neighbourhoods_cover_the_cells_at_the_scale():
     assert sizes.min() >= k and np.median(sizes) <= 2 * max(0.03 * N, k) + 1
     assert (nb.cover >= 1).mean() > 0.95 and np.median(nb.cover) == 2 and nb.cover.max() <= 8   # R on this graph: median 2, max 5-6
     assert all(c in set(nb.units[c]) for c in nb.centres)
+
+
+def test_shift_map_auto_scale_on_synthetic_counts():
+    """The whole map path (kernel strengths, neighborhoods, the scan, the automatic scale) on Poisson counts over a kNN graph."""
+    from cacoa.shiftmap import shift_map
+    rng = np.random.default_rng(4)
+    n_cells, n_s, n_genes = 900, 10, 120
+    samples = [f"S{i:02d}" for i in range(n_s)]; meta = pd.DataFrame({"treatment": ["control"] * 5 + ["treated"] * 5}, index=samples)
+    spc = np.array(samples)[rng.integers(0, n_s, n_cells)]
+    xy = rng.normal(size=(n_cells, 2)); region = xy[:, 0] > 0.5
+    base = np.exp(rng.normal(-0.5, 1, n_genes)); mu = np.tile(base, (n_cells, 1))
+    treated = np.isin(spc, samples[5:]); mu[np.ix_(treated & region, np.arange(n_genes // 4))] *= 3
+    counts = sp.csc_matrix(rng.poisson(mu).T)   # genes x cells
+    from scipy.spatial import cKDTree
+    _, idx = cKDTree(xy).query(xy, k=11)
+    rows = np.repeat(np.arange(n_cells), 10); cols = idx[:, 1:].ravel()
+    A = sp.csr_matrix((np.ones(len(rows)), (rows, cols)), shape=(n_cells, n_cells)); A = ((A + A.T) > 0).astype(float)
+    d = build_design(meta, "~ treatment", "treatment")
+    r = shift_map(counts, [f"g{i}" for i in range(n_genes)], spc, d, meta, A, scale="auto", auto_scales=(0.05, 0.1), n_permutations=99, seed=2)
+    assert r.scale_mode == "auto" and r.scale in (0.05, 0.1) and r.cells.shape[0] == n_cells
+    q = r.cells["q"].to_numpy()
+    assert np.nanmean(q[region] < 0.1) > np.nanmean(q[~region] < 0.1)

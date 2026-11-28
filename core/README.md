@@ -33,10 +33,13 @@ configures Armadillo as the R build does (32-bit words, BLAS/LAPACK, no wrapper 
 | `expression_shifts.hpp` | `expressionShiftsPairs`, `medianFilter`, `adjustedZScoresMaxStat` | `estimateExpressionShiftsPairsLM`, `applyMedianFilterES`, `adjustedZScoresMaxStat` | tests; max-statistic adjustment |
 | `cluster_free.hpp` | `mapIds`, `clusterFreeGeneMat` | the same names | cluster-free DE (gene programs) |
 | `utils.hpp` | `colwiseBinaryDistance` | the same name | ontology similarity |
+| `random_intercept.hpp` | `randomInterceptContrast` | `random_intercept_contrast` | composition with a random baseline (`estimateCellLoadings(random.baseline = TRUE)`) |
+| `pseudobulk.hpp` | `pseudobulkSums`, `transposeSubset` | `pseudobulk_sums`, `sparse_transpose_subset` | pseudobulk profiles (`pseudobulkFromCounts()`), the gsd input |
 | `src/qnorm.h` | `qnorm` (AS 241, equals R's `qnorm`) | | z-scores from p-values |
 
 Internal headers in `src/`: `lm_common.h` (the fitter's helpers), `cf_common.h` (profiles, distances, median filter),
-`cf_accum.h` (the pooled accumulator of the maps), `gower_stats.h` (weighted Gower statistics).
+`cf_accum.h` (the pooled accumulator of the maps; every result independent of the thread count), `gower_stats.h` (weighted Gower
+statistics), `qnorm.h`. The Python module (`python/`) binds the same entry points through nanobind.
 
 ## Build and tests
 

@@ -56,5 +56,7 @@ def composition(adata, formula: str, test: str, sample_key: str = "sample", grou
     meta = sample_table(adata, sample_key) if sample_meta is None else sample_meta
     counts = cell_type_counts(adata, sample_key, group_key)
     design = build_design(meta.loc[counts.index.intersection(meta.index)], formula, test)
-    strata = None if strata_key is None else meta.loc[design.F.index, strata_key].to_numpy()
-    return _composition(counts, design, n_randomizations=n_randomizations, seed=seed, strata=strata, **options)
+    if strata_key is not None:   # an explicit stratification instead of the model's plan
+        strata = meta.loc[design.F.index, strata_key].to_numpy()
+        return _composition(counts, design, n_randomizations=n_randomizations, seed=seed, strata=strata, scheme="freedman-lane", **options)
+    return _composition(counts, design, n_randomizations=n_randomizations, seed=seed, meta=meta, **options)

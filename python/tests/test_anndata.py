@@ -44,7 +44,8 @@ def test_tables_and_composition_from_anndata():
     X = cad.raw_counts(adata)
     assert X.shape == (adata.n_vars, adata.n_obs) and sp.isspmatrix_csc(X)
     info = json.loads((root / "fixtures" / "sim" / "fixture.json").read_text()); spec = info["models"][0]
-    r = cad.composition(adata, spec["formula"], spec["test"], n_randomizations=499, seed=1)
+    import cacoa
+    r = cacoa.tl.composition(adata, spec["formula"], spec["test"], n_randomizations=499, seed=1)
     with gzip.open(ref / "coda__fit__effect.csv.gz", "rt") as f:
         eff = pd.read_csv(f, index_col=0)["value"]
     assert np.allclose(r.loadings[eff.index].to_numpy(), eff.to_numpy(), rtol=1e-9, atol=1e-10)

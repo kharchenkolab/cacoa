@@ -1,7 +1,8 @@
 #ifndef STATS_COMMONS_H
 #define STATS_COMMONS_H
 
-#include <RcppArmadillo.h>
+#include "cacoa/arma.hpp"
+#include "cacoa/types.hpp"
 #include <map>
 #include "parallel.h"
 #include <vector>
@@ -11,7 +12,6 @@
 #include <cmath>
 
 
-using namespace Rcpp;
 using namespace arma;
 
 // --- SHARED STRUCTS ---

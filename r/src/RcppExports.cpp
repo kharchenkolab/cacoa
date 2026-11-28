@@ -428,6 +428,50 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// fit_and_randomize
+Rcpp::List fit_and_randomize(const arma::mat& X, const arma::mat& Y, const arma::vec& contrast, Rcpp::Nullable<Rcpp::NumericMatrix> Z, Rcpp::Nullable<Rcpp::List> perm_groups, int n_randomizations, std::string alternative, bool return_residuals, bool return_sampled_fits, bool return_sampled_stats, std::string robust, double huber_k, int huber_maxit, double huber_tol, std::string na_mode, double na_weight, std::string na_center, double illcond_rcond, double pinv_tol, int n_cores, Rcpp::Nullable<Rcpp::IntegerMatrix> perm_matrix, std::string statistic, bool pooled, Rcpp::NumericVector z_grid, bool use_abs, Rcpp::IntegerVector group, bool average, Rcpp::Nullable<Rcpp::List> nn_graph, bool closed_form, bool pooled_standardize, Rcpp::NumericVector prior_var, double prior_df, Rcpp::IntegerVector perm_units, Rcpp::IntegerVector perm_slots);
+RcppExport SEXP _cacoa_fit_and_randomize(SEXP XSEXP, SEXP YSEXP, SEXP contrastSEXP, SEXP ZSEXP, SEXP perm_groupsSEXP, SEXP n_randomizationsSEXP, SEXP alternativeSEXP, SEXP return_residualsSEXP, SEXP return_sampled_fitsSEXP, SEXP return_sampled_statsSEXP, SEXP robustSEXP, SEXP huber_kSEXP, SEXP huber_maxitSEXP, SEXP huber_tolSEXP, SEXP na_modeSEXP, SEXP na_weightSEXP, SEXP na_centerSEXP, SEXP illcond_rcondSEXP, SEXP pinv_tolSEXP, SEXP n_coresSEXP, SEXP perm_matrixSEXP, SEXP statisticSEXP, SEXP pooledSEXP, SEXP z_gridSEXP, SEXP use_absSEXP, SEXP groupSEXP, SEXP averageSEXP, SEXP nn_graphSEXP, SEXP closed_formSEXP, SEXP pooled_standardizeSEXP, SEXP prior_varSEXP, SEXP prior_dfSEXP, SEXP perm_unitsSEXP, SEXP perm_slotsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type Y(YSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type contrast(contrastSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type Z(ZSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::List> >::type perm_groups(perm_groupsSEXP);
+    Rcpp::traits::input_parameter< int >::type n_randomizations(n_randomizationsSEXP);
+    Rcpp::traits::input_parameter< std::string >::type alternative(alternativeSEXP);
+    Rcpp::traits::input_parameter< bool >::type return_residuals(return_residualsSEXP);
+    Rcpp::traits::input_parameter< bool >::type return_sampled_fits(return_sampled_fitsSEXP);
+    Rcpp::traits::input_parameter< bool >::type return_sampled_stats(return_sampled_statsSEXP);
+    Rcpp::traits::input_parameter< std::string >::type robust(robustSEXP);
+    Rcpp::traits::input_parameter< double >::type huber_k(huber_kSEXP);
+    Rcpp::traits::input_parameter< int >::type huber_maxit(huber_maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type huber_tol(huber_tolSEXP);
+    Rcpp::traits::input_parameter< std::string >::type na_mode(na_modeSEXP);
+    Rcpp::traits::input_parameter< double >::type na_weight(na_weightSEXP);
+    Rcpp::traits::input_parameter< std::string >::type na_center(na_centerSEXP);
+    Rcpp::traits::input_parameter< double >::type illcond_rcond(illcond_rcondSEXP);
+    Rcpp::traits::input_parameter< double >::type pinv_tol(pinv_tolSEXP);
+    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerMatrix> >::type perm_matrix(perm_matrixSEXP);
+    Rcpp::traits::input_parameter< std::string >::type statistic(statisticSEXP);
+    Rcpp::traits::input_parameter< bool >::type pooled(pooledSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type z_grid(z_gridSEXP);
+    Rcpp::traits::input_parameter< bool >::type use_abs(use_absSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type group(groupSEXP);
+    Rcpp::traits::input_parameter< bool >::type average(averageSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::List> >::type nn_graph(nn_graphSEXP);
+    Rcpp::traits::input_parameter< bool >::type closed_form(closed_formSEXP);
+    Rcpp::traits::input_parameter< bool >::type pooled_standardize(pooled_standardizeSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type prior_var(prior_varSEXP);
+    Rcpp::traits::input_parameter< double >::type prior_df(prior_dfSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type perm_units(perm_unitsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type perm_slots(perm_slotsSEXP);
+    rcpp_result_gen = Rcpp::wrap(fit_and_randomize(X, Y, contrast, Z, perm_groups, n_randomizations, alternative, return_residuals, return_sampled_fits, return_sampled_stats, robust, huber_k, huber_maxit, huber_tol, na_mode, na_weight, na_center, illcond_rcond, pinv_tol, n_cores, perm_matrix, statistic, pooled, z_grid, use_abs, group, average, nn_graph, closed_form, pooled_standardize, prior_var, prior_df, perm_units, perm_slots));
+    return rcpp_result_gen;
+END_RCPP
+}
 // cluster_free_shift_batch
 Rcpp::List cluster_free_shift_batch(const arma::mat& Y, const arma::imat& pairs, int n_samples, const arma::mat& X, const arma::vec& cvec, const arma::ivec& level_code, int min_samp_per_level, const arma::ivec& stratum, const arma::uvec& inset, const arma::imat& P, bool freedman_lane, bool bias_correct, int n_cores, int robust, double robust_k, Rcpp::NumericVector z_grid, Rcpp::IntegerVector group, bool keep_perm, bool average, Rcpp::Nullable<Rcpp::List> avg_nn, bool vectorize, bool standardize);
 RcppExport SEXP _cacoa_cluster_free_shift_batch(SEXP YSEXP, SEXP pairsSEXP, SEXP n_samplesSEXP, SEXP XSEXP, SEXP cvecSEXP, SEXP level_codeSEXP, SEXP min_samp_per_levelSEXP, SEXP stratumSEXP, SEXP insetSEXP, SEXP PSEXP, SEXP freedman_laneSEXP, SEXP bias_correctSEXP, SEXP n_coresSEXP, SEXP robustSEXP, SEXP robust_kSEXP, SEXP z_gridSEXP, SEXP groupSEXP, SEXP keep_permSEXP, SEXP averageSEXP, SEXP avg_nnSEXP, SEXP vectorizeSEXP, SEXP standardizeSEXP) {
@@ -536,50 +580,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// fit_and_randomize
-Rcpp::List fit_and_randomize(const arma::mat& X, const arma::mat& Y, const arma::vec& contrast, Rcpp::Nullable<Rcpp::NumericMatrix> Z, Rcpp::Nullable<Rcpp::List> perm_groups, int n_randomizations, std::string alternative, bool return_residuals, bool return_sampled_fits, bool return_sampled_stats, std::string robust, double huber_k, int huber_maxit, double huber_tol, std::string na_mode, double na_weight, std::string na_center, double illcond_rcond, double pinv_tol, int n_cores, Rcpp::Nullable<Rcpp::IntegerMatrix> perm_matrix, std::string statistic, bool pooled, Rcpp::NumericVector z_grid, bool use_abs, Rcpp::IntegerVector group, bool average, Rcpp::Nullable<Rcpp::List> nn_graph, bool closed_form, bool pooled_standardize, Rcpp::NumericVector prior_var, double prior_df, Rcpp::IntegerVector perm_units, Rcpp::IntegerVector perm_slots);
-RcppExport SEXP _cacoa_fit_and_randomize(SEXP XSEXP, SEXP YSEXP, SEXP contrastSEXP, SEXP ZSEXP, SEXP perm_groupsSEXP, SEXP n_randomizationsSEXP, SEXP alternativeSEXP, SEXP return_residualsSEXP, SEXP return_sampled_fitsSEXP, SEXP return_sampled_statsSEXP, SEXP robustSEXP, SEXP huber_kSEXP, SEXP huber_maxitSEXP, SEXP huber_tolSEXP, SEXP na_modeSEXP, SEXP na_weightSEXP, SEXP na_centerSEXP, SEXP illcond_rcondSEXP, SEXP pinv_tolSEXP, SEXP n_coresSEXP, SEXP perm_matrixSEXP, SEXP statisticSEXP, SEXP pooledSEXP, SEXP z_gridSEXP, SEXP use_absSEXP, SEXP groupSEXP, SEXP averageSEXP, SEXP nn_graphSEXP, SEXP closed_formSEXP, SEXP pooled_standardizeSEXP, SEXP prior_varSEXP, SEXP prior_dfSEXP, SEXP perm_unitsSEXP, SEXP perm_slotsSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
-    Rcpp::traits::input_parameter< const arma::mat& >::type Y(YSEXP);
-    Rcpp::traits::input_parameter< const arma::vec& >::type contrast(contrastSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type Z(ZSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::List> >::type perm_groups(perm_groupsSEXP);
-    Rcpp::traits::input_parameter< int >::type n_randomizations(n_randomizationsSEXP);
-    Rcpp::traits::input_parameter< std::string >::type alternative(alternativeSEXP);
-    Rcpp::traits::input_parameter< bool >::type return_residuals(return_residualsSEXP);
-    Rcpp::traits::input_parameter< bool >::type return_sampled_fits(return_sampled_fitsSEXP);
-    Rcpp::traits::input_parameter< bool >::type return_sampled_stats(return_sampled_statsSEXP);
-    Rcpp::traits::input_parameter< std::string >::type robust(robustSEXP);
-    Rcpp::traits::input_parameter< double >::type huber_k(huber_kSEXP);
-    Rcpp::traits::input_parameter< int >::type huber_maxit(huber_maxitSEXP);
-    Rcpp::traits::input_parameter< double >::type huber_tol(huber_tolSEXP);
-    Rcpp::traits::input_parameter< std::string >::type na_mode(na_modeSEXP);
-    Rcpp::traits::input_parameter< double >::type na_weight(na_weightSEXP);
-    Rcpp::traits::input_parameter< std::string >::type na_center(na_centerSEXP);
-    Rcpp::traits::input_parameter< double >::type illcond_rcond(illcond_rcondSEXP);
-    Rcpp::traits::input_parameter< double >::type pinv_tol(pinv_tolSEXP);
-    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerMatrix> >::type perm_matrix(perm_matrixSEXP);
-    Rcpp::traits::input_parameter< std::string >::type statistic(statisticSEXP);
-    Rcpp::traits::input_parameter< bool >::type pooled(pooledSEXP);
-    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type z_grid(z_gridSEXP);
-    Rcpp::traits::input_parameter< bool >::type use_abs(use_absSEXP);
-    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type group(groupSEXP);
-    Rcpp::traits::input_parameter< bool >::type average(averageSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::List> >::type nn_graph(nn_graphSEXP);
-    Rcpp::traits::input_parameter< bool >::type closed_form(closed_formSEXP);
-    Rcpp::traits::input_parameter< bool >::type pooled_standardize(pooled_standardizeSEXP);
-    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type prior_var(prior_varSEXP);
-    Rcpp::traits::input_parameter< double >::type prior_df(prior_dfSEXP);
-    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type perm_units(perm_unitsSEXP);
-    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type perm_slots(perm_slotsSEXP);
-    rcpp_result_gen = Rcpp::wrap(fit_and_randomize(X, Y, contrast, Z, perm_groups, n_randomizations, alternative, return_residuals, return_sampled_fits, return_sampled_stats, robust, huber_k, huber_maxit, huber_tol, na_mode, na_weight, na_center, illcond_rcond, pinv_tol, n_cores, perm_matrix, statistic, pooled, z_grid, use_abs, group, average, nn_graph, closed_form, pooled_standardize, prior_var, prior_df, perm_units, perm_slots));
-    return rcpp_result_gen;
-END_RCPP
-}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_cacoa_colwiseBinaryDistance", (DL_FUNC) &_cacoa_colwiseBinaryDistance, 1},
@@ -606,11 +606,11 @@ static const R_CallMethodDef CallEntries[] = {
     {"_cacoa_permuted_contrast_stats_w", (DL_FUNC) &_cacoa_permuted_contrast_stats_w, 16},
     {"_cacoa_permuted_term_stats_w", (DL_FUNC) &_cacoa_permuted_term_stats_w, 13},
     {"_cacoa_weighted_contrast_fit", (DL_FUNC) &_cacoa_weighted_contrast_fit, 11},
+    {"_cacoa_fit_and_randomize", (DL_FUNC) &_cacoa_fit_and_randomize, 34},
     {"_cacoa_cluster_free_shift_batch", (DL_FUNC) &_cacoa_cluster_free_shift_batch, 22},
     {"_cacoa_cf_unit_profiles", (DL_FUNC) &_cacoa_cf_unit_profiles, 8},
     {"_cacoa_cf_phi_moments", (DL_FUNC) &_cacoa_cf_phi_moments, 6},
     {"_cacoa_cluster_free_shift_stream", (DL_FUNC) &_cacoa_cluster_free_shift_stream, 32},
-    {"_cacoa_fit_and_randomize", (DL_FUNC) &_cacoa_fit_and_randomize, 34},
     {NULL, NULL, 0}
 };
 

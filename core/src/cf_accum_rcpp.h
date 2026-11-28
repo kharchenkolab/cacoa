@@ -8,7 +8,7 @@
 
 namespace cacoa_cf {
 
-inline Rcpp::List accumResult(const Accum &a) {
+inline Rcpp::List accumResult(const Accum::Result &a) {
   return Rcpp::List::create(Rcpp::_["stat"] = a.stat, Rcpp::_["p"] = a.pval, Rcpp::_["z"] = a.z, Rcpp::_["n_perm"] = a.nperm,
                             Rcpp::_["max"] = a.mx, Rcpp::_["min"] = a.mn, Rcpp::_["hist"] = a.hist, Rcpp::_["grid"] = a.grid,
                             Rcpp::_["group_sum"] = a.gsum, Rcpp::_["group_count"] = a.gcount, Rcpp::_["group_obs"] = a.gobs, Rcpp::_["group_n"] = a.gn,
@@ -26,6 +26,8 @@ inline std::vector<std::vector<int>> neighbour_lists(Rcpp::List nn_ids, bool one
   }
   return nn;
 }
+
+inline Rcpp::List accumResult(const Accum &a) { return accumResult(a.result()); }
 
 } // namespace cacoa_cf
 #endif

@@ -18,6 +18,7 @@
 
 #include "cacoa/arma.hpp"
 #include "cacoa/types.hpp"
+#include "cacoa/pooled_result.hpp"
 #include <mutex>
 #include <vector>
 #include <algorithm>
@@ -82,6 +83,10 @@ struct Accum {
     }
     if (in_group) { gobs[g] += zk; ++gn[g]; }
   }
+
+  // the accumulated quantities as plain values (the host turns them into its own objects)
+  using Result = cacoa::PooledResult;
+  Result result() const { return Result{stat, pval, z, nperm, mx, mn, hist, grid, gsum, gcount, gobs, gn, perm, average}; }
 
   // entry point of the kernels: direct per-cell accumulation, or scatter-add into the neighbours' averages
   void add(arma::uword k, double obs, const arma::vec& fp) {

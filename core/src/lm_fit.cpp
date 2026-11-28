@@ -1,8 +1,7 @@
-// [[Rcpp::depends(RcppArmadillo)]]
+#include "cacoa/lm_fit.hpp"
 
 #include "lm_common.h"
 #include "cf_accum.h"
-#include "cf_accum_rcpp.h"
 #include <memory>
 
 /*
@@ -158,28 +157,25 @@ static inline arma::vec winsor_fit(const arma::mat& X, const arma::vec& y, const
  * p_value (m; add-one smoothing), residuals (n x m, NaN where missing), sampled_stats (B x m),
  * sampled_effects (B x m; only when statistic = "t"), sampled_fits (list of B x p).
  */
-// [[Rcpp::export]]
-Rcpp::List fit_and_randomize(const arma::mat& X, const arma::mat& Y, const arma::vec& contrast,
-                             Rcpp::Nullable<Rcpp::NumericMatrix> Z = R_NilValue,
-                             Rcpp::Nullable<Rcpp::List> perm_groups = R_NilValue,
-                             int n_randomizations = 100,
-                             std::string alternative = "two-sided",
-                             bool return_residuals = true, bool return_sampled_fits = false, bool return_sampled_stats = false,
-                             std::string robust = "none", double huber_k = 1.345, int huber_maxit = 8, double huber_tol = 1e-6,
-                             std::string na_mode = "drop", double na_weight = 1e-4, std::string na_center = "mean",
-                             double illcond_rcond = 1e-12, double pinv_tol = 0.0, int n_cores = 1,
-                             Rcpp::Nullable<Rcpp::IntegerMatrix> perm_matrix = R_NilValue,
-                             std::string statistic = "t",
-                             bool pooled = false, Rcpp::NumericVector z_grid = Rcpp::NumericVector::create(), bool use_abs = true,
-                             Rcpp::IntegerVector group = Rcpp::IntegerVector::create(), bool average = false,
-                             Rcpp::Nullable<Rcpp::List> nn_graph = R_NilValue, bool closed_form = true, bool pooled_standardize = false,
-                             Rcpp::NumericVector prior_var = Rcpp::NumericVector::create(), double prior_df = 0,
-                             Rcpp::IntegerVector perm_units = Rcpp::IntegerVector::create(), Rcpp::IntegerVector perm_slots = Rcpp::IntegerVector::create()) {
+namespace cacoa {
+
+FitResult fitAndRandomize(const arma::mat& X, const arma::mat& Y, const arma::vec& contrast, const arma::mat* Z,
+                          const std::vector<arma::uvec>* perm_groups, const arma::umat* perm_matrix,
+                          const std::vector<std::vector<int>>* nn_graph, const FitOptions& o) {
+  // the options by their former argument names
+  int n_randomizations = o.n_randomizations; const std::string& alternative = o.alternative; const std::string& robust = o.robust;
+  const std::string& na_mode = o.na_mode; const std::string& na_center = o.na_center; const std::string& statistic = o.statistic;
+  const bool return_residuals = o.return_residuals, return_sampled_fits = o.return_sampled_fits, return_sampled_stats = o.return_sampled_stats;
+  const double huber_k = o.huber_k, huber_tol = o.huber_tol, na_weight = o.na_weight, illcond_rcond = o.illcond_rcond, pinv_tol = o.pinv_tol;
+  const int huber_maxit = o.huber_maxit, n_cores = o.n_cores;
+  const bool pooled = o.pooled, use_abs = o.use_abs, average = o.average, closed_form = o.closed_form, pooled_standardize = o.pooled_standardize;
+  const arma::vec& z_grid = o.z_grid; const arma::ivec& group = o.group; const double prior_df = o.prior_df; const arma::vec& prior_var = o.prior_var;
+  const std::vector<int>& perm_units = o.perm_units; const std::vector<int>& perm_slots = o.perm_slots;
 
   // whole levels of a grouping variable (see induced_perm()): per row the index of its level (0: none) and its matching slot
-  const std::vector<int> unit_g(perm_units.begin(), perm_units.end()), slot_g(perm_slots.begin(), perm_slots.end());
-  if (!unit_g.empty() && unit_g.size() != (std::size_t)X.n_rows) Rcpp::stop("perm_units must have one entry per row of X");
-  if (!slot_g.empty() && slot_g.size() != (std::size_t)X.n_rows) Rcpp::stop("perm_slots must have one entry per row of X");
+  const std::vector<int>& unit_g = perm_units; const std::vector<int>& slot_g = perm_slots;
+  if (!unit_g.empty() && unit_g.size() != (std::size_t)X.n_rows) cacoa::fail("perm_units must have one entry per row of X");
+  if (!slot_g.empty() && slot_g.size() != (std::size_t)X.n_rows) cacoa::fail("perm_slots must have one entry per row of X");
   const std::vector<int>* pu = unit_g.empty() ? nullptr : &unit_g; const std::vector<int>* ps = slot_g.empty() ? nullptr : &slot_g;
 
   Config cfg;
@@ -187,53 +183,41 @@ Rcpp::List fit_and_randomize(const arma::mat& X, const arma::mat& Y, const arma:
   cfg.na_weight = na_weight; cfg.center_mean = (na_center == "mean"); cfg.pinv_tol = pinv_tol; cfg.illcond_rcond = illcond_rcond;
   cfg.n_randomizations = n_randomizations; cfg.ret_res = return_residuals; cfg.ret_fits = return_sampled_fits; cfg.ret_stats = return_sampled_stats;
   cfg.alt_code = (alternative=="two-sided")?0 : (alternative=="greater")?1 : 2;
-  if (statistic != "t" && statistic != "coef") Rcpp::stop("statistic must be \"t\" or \"coef\"");
+  if (statistic != "t" && statistic != "coef") cacoa::fail("statistic must be \"t\" or \"coef\"");
   const bool use_t = (statistic == "t");
-  if (robust != "none" && robust != "huber" && robust != "winsor") Rcpp::stop("robust must be \"none\", \"huber\" or \"winsor\"");
-  if (na_mode != "drop" && na_mode != "impute_weak") Rcpp::stop("na_mode must be \"drop\" or \"impute_weak\"");
+  if (robust != "none" && robust != "huber" && robust != "winsor") cacoa::fail("robust must be \"none\", \"huber\" or \"winsor\"");
+  if (na_mode != "drop" && na_mode != "impute_weak") cacoa::fail("na_mode must be \"drop\" or \"impute_weak\"");
 
   const arma::uword n = X.n_rows, p = X.n_cols, m = Y.n_cols;
-  if (Y.n_rows != n) stop("X and Y dimension mismatch");
-  if (contrast.n_elem != p) stop("contrast must have one entry per column of X");
+  if (Y.n_rows != n) cacoa::fail("X and Y dimension mismatch");
+  if (contrast.n_elem != p) cacoa::fail("contrast must have one entry per column of X");
 
   // nuisance design
   arma::mat Zm;
-  if (Z.isNotNull()) {
-    Rcpp::NumericMatrix zz(Z);
-    if (zz.ncol() > 0) {
-      Zm = Rcpp::as<arma::mat>(zz);
-      if (Zm.n_rows != n) stop("Z must have one row per row of X");
-      if (!Zm.is_finite()) stop("Z must be complete");
-    }
+  if (Z && Z->n_cols > 0) {
+    Zm = *Z;
+    if (Zm.n_rows != n) cacoa::fail("Z must have one row per row of X");
+    if (!Zm.is_finite()) cacoa::fail("Z must be complete");
   }
   const bool has_Z = Zm.n_cols > 0;
 
   // 1. Permutation cells (1-based row index vectors) in which the R-drawn permutations were drawn
   std::vector<arma::uvec> blocks;
-  if (perm_groups.isNotNull()) {
-    Rcpp::List pg(perm_groups);
-    for (int i=0; i<pg.size(); ++i) {
-      IntegerVector g = pg[i]; arma::uvec ug = as<arma::uvec>(g);
-      if (ug.n_elem && ug.max() > 0) ug -= 1; blocks.push_back(std::move(ug));
-    }
+  if (perm_groups) {
+    blocks = *perm_groups;
   } else {
     blocks.push_back(arma::regspace<arma::uvec>(0, n - 1));   // one cell: every row exchangeable
   }
 
   // Permutations supplied from R: n x B, 1-based, design convention. Every column of Y sees the same relabeling b.
-  const bool has_P = perm_matrix.isNotNull();
+  const bool has_P = perm_matrix != nullptr;
   arma::umat Pm;
   if (has_P) {
-    Rcpp::IntegerMatrix pm(perm_matrix);
-    if ((arma::uword)pm.nrow() != n) Rcpp::stop("perm_matrix must have %d rows (one per unit), got %d", (int)n, pm.nrow());
-    Pm.set_size(pm.nrow(), pm.ncol());
-    for (int b = 0; b < pm.ncol(); ++b) for (int i = 0; i < pm.nrow(); ++i) {
-      int v = pm(i, b) - 1;
-      if (v < 0 || v >= (int)n) Rcpp::stop("perm_matrix has an index outside 1..%d", (int)n);
-      Pm(i, b) = (arma::uword)v;
-    }
+    if (perm_matrix->n_rows != n) cacoa::fail("perm_matrix must have " + std::to_string(n) + " rows (one per unit), got " + std::to_string(perm_matrix->n_rows));
+    if (perm_matrix->n_elem && perm_matrix->max() >= n) cacoa::fail("perm_matrix has an index outside 1.." + std::to_string(n));
+    Pm = *perm_matrix;
     n_randomizations = (int)Pm.n_cols; cfg.n_randomizations = n_randomizations;
-  } else if (n_randomizations > 0) Rcpp::stop("perm_matrix is required for permutations (draw it with drawPermutations())");
+  } else if (n_randomizations > 0) cacoa::fail("perm_matrix is required for permutations (draw it with drawPermutations())");
 
   // 2. Group columns by NA pattern
   std::unordered_map<std::uint64_t, std::vector<arma::uword>> map_mask;
@@ -331,11 +315,11 @@ Rcpp::List fit_and_randomize(const arma::mat& X, const arma::mat& Y, const arma:
   // the shared accumulator of the cluster-free maps: exact p, standardized z, pooled histograms, group sums, extremes,
   // optional neighbour averaging; nothing cells x permutations is kept unless the matrix is requested
   std::vector<std::vector<int>> nn_lists;
-  if (pooled && average) { if (nn_graph.isNull()) Rcpp::stop("average needs nn_graph"); nn_lists = cacoa_cf::neighbour_lists(Rcpp::List(nn_graph), false, (int)m, true); }
-  arma::ivec grp(group.begin(), group.size()); const int n_groups = grp.n_elem ? (int)grp.max() + 1 : 0;
-  if (grp.n_elem && grp.n_elem != m) Rcpp::stop("group must have one entry per column of Y");
+  if (pooled && average) { if (!nn_graph) cacoa::fail("average needs nn_graph"); nn_lists = *nn_graph; }
+  const arma::ivec& grp = group; const int n_groups = grp.n_elem ? (int)grp.max() + 1 : 0;
+  if (grp.n_elem && grp.n_elem != m) cacoa::fail("group must have one entry per column of Y");
   std::unique_ptr<cacoa_cf::Accum> acc;
-  if (pooled && n_randomizations > 0) acc.reset(new cacoa_cf::Accum(m, (arma::uword)n_randomizations, arma::vec(z_grid.begin(), z_grid.size()), use_abs, cfg.alt_code, grp, n_groups,
+  if (pooled && n_randomizations > 0) acc.reset(new cacoa_cf::Accum(m, (arma::uword)n_randomizations, z_grid, use_abs, cfg.alt_code, grp, n_groups,
                                                                      cfg.ret_stats, average, average ? &nn_lists : nullptr, pooled_standardize));
   const arma::vec no_w;
 
@@ -348,12 +332,12 @@ Rcpp::List fit_and_randomize(const arma::mat& X, const arma::mat& Y, const arma:
   // moderated statistic (label-free prior per column: variance prior_var[j] with prior_df degrees of freedom): the residual
   // variance of the observed and of every permuted fit is shrunk the same way, (rss + d0 s0^2) / (df + d0), so the test stays exact
   const bool moderated = prior_df > 0;
-  if (moderated && (int)prior_var.size() != (int)m) Rcpp::stop("prior_var must have one value per column of Y");
+  if (moderated && (int)prior_var.n_elem != (int)m) cacoa::fail("prior_var must have one value per column of Y");
   if (fast) {
     const DesignGroup& grp0 = designs[0];
     arma::mat Yw = has_Z ? project_out_Q(grp0.Qz, Y) : Y;
     const arma::vec alpha = grp0.B.t() * contrast; const double cXc = arma::as_scalar(contrast.t() * grp0.invXtX * contrast);
-    arma::mat Q; if (!qr_basis(grp0.X_sub, Q)) Rcpp::stop("closed form: design factorization failed");
+    arma::mat Q; if (!qr_basis(grp0.X_sub, Q)) cacoa::fail("closed form: design factorization failed");
     const arma::uword pq0 = Q.n_cols, qz0 = has_Z ? grp0.Qz.n_cols : 0, pq = pq0 + qz0; const int B_ = n_randomizations;   // Freedman-Lane: the relabeled fit includes Z again
     const double kap = grp0.kappa, skap = std::sqrt(kap);
     // permuted contrast weights (columns of AlphaP) and permuted design bases (pq columns per randomization in QstackT), built in
@@ -534,13 +518,14 @@ Rcpp::List fit_and_randomize(const arma::mat& X, const arma::mat& Y, const arma:
 
   if (cfg.ret_fits) for (uword j = 0; j < m; ++j) if (SampledFits[j].n_elem == 0) { SampledFits[j].set_size(std::max(n_randomizations, 0), p); SampledFits[j].fill(datum::nan); }   // failed / unpermuted columns
 
-  Rcpp::List out = Rcpp::List::create(_["coef"]=Coef, _["effect"]=Effect, _["se"]=Se, _["df"]=Df, _["stat"]=Stat, _["p_value"]=Pval, _["effect_perm_mean"]=EffMean, _["closed_form"]=fast);
-  if (cfg.ret_res) out["residuals"] = Resid;
-  if (cfg.ret_stats && n_randomizations > 0 && !pooled) { out["sampled_stats"] = SampledStats; if (use_t) out["sampled_effects"] = SampledEffects; }
-  if (acc) out["pooled"] = cacoa_cf::accumResult(*acc);
-  if (cfg.ret_fits) {
-    Rcpp::List L(m); for(uword j=0; j<m; ++j) L[j]=Rcpp::wrap(SampledFits[j]);
-    out["sampled_fits"] = L;
-  }
+  FitResult out;
+  out.coef = Coef; out.effect = Effect; out.se = Se; out.df = Df; out.stat = Stat; out.p_value = Pval; out.effect_perm_mean = EffMean; out.closed_form = fast;
+  out.has_residuals = cfg.ret_res; if (cfg.ret_res) out.residuals = Resid;
+  out.has_sampled_stats = cfg.ret_stats && n_randomizations > 0 && !pooled; out.has_sampled_effects = out.has_sampled_stats && use_t;
+  if (out.has_sampled_stats) { out.sampled_stats = SampledStats; if (use_t) out.sampled_effects = SampledEffects; }
+  out.has_pooled = (bool)acc; if (acc) out.pooled = acc->result();
+  out.has_sampled_fits = cfg.ret_fits; if (cfg.ret_fits) out.sampled_fits = SampledFits;
   return out;
 }
+
+} // namespace cacoa

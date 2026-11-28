@@ -4,7 +4,15 @@
 \alias{randomInterceptContrast}
 \title{Contrast test with a random intercept per group, by relabeling}
 \usage{
-randomInterceptContrast(Y, Fm, cvec, g, P)
+randomInterceptContrast(
+  Y,
+  Fm,
+  cvec,
+  g,
+  P,
+  n.cores = 1,
+  grid = c(0, 10^seq(-2, 2, length.out = 25))
+)
 }
 \arguments{
 \item{Y}{samples x features matrix}
@@ -16,6 +24,10 @@ randomInterceptContrast(Y, Fm, cvec, g, P)
 \item{g}{grouping variable (one value per sample)}
 
 \item{P}{samples x B matrix of permutation indices (free permutations of the samples)}
+
+\item{n.cores}{threads of the compiled fit (the result does not depend on it)}
+
+\item{grid}{the values of the variance ratio over which the restricted likelihood is profiled}
 }
 \value{
 list: \code{est}, \code{se}, \code{t}, \code{theta} (per feature), \code{est.perm}, \code{t.perm} (features x B), \code{df}

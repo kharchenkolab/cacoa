@@ -562,3 +562,12 @@ pseudobulkFromCounts <- function(cm, cells.are.rows, cell.groups, sample.per.cel
   det.frac <- det / pmax(1, as.numeric(rowSums(n.cells)[types]))
   list(cm.per.type = cm.per.type, n.cells = n.cells, genes = genes, det.frac = det.frac, scale = scale, normalization = normalization)
 }
+
+# genes x cells counts (a dgCMatrix) of the given cells and genes from a cells x genes matrix, with the cells' library sizes over
+# all genes: the transpose, subset and column extension (genes absent from the matrix as empty rows) in one compiled pass
+transposeCountsSubset <- function(cm, cells, genes) {
+  cm <- methods::as(methods::as(methods::as(cm, "CsparseMatrix"), "generalMatrix"), "dMatrix")
+  r <- sparse_transpose_subset(cm, match(cells, rownames(cm)), match(genes, colnames(cm)))
+  out <- methods::new("dgCMatrix", i = r$i, p = r$p, x = r$x, Dim = c(r$nrow, r$ncol), Dimnames = list(genes, cells))
+  list(cm = out, lib = stats::setNames(r$lib, cells))
+}

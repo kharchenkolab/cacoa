@@ -26,3 +26,12 @@ PseudobulkSums pseudobulkSums(const CscView &cm, bool cells_are_rows, const std:
 }
 
 #endif
+
+namespace cacoa {
+// A genes x cells column-compressed matrix from a cells x genes one (the transpose), restricted to the given cells (0-based
+// rows of cm, in the order of the output columns) and genes (0-based columns of cm in the order of the output rows; -1 for a
+// gene absent from cm, which gives an empty row). Row indices of every output column come out sorted. lib: per selected cell
+// its summed counts over all genes of cm.
+struct SparseTransposed { int nrow = 0, ncol = 0; std::vector<int> indptr, indices; std::vector<double> values; std::vector<double> lib; };
+SparseTransposed transposeSubset(const CscView &cm, const std::vector<int> &cells, const std::vector<int> &genes);
+}

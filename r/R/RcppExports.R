@@ -125,3 +125,7 @@ pseudobulk_sums <- function(cm, cells_are_rows, sample_of_cell, type_of_cell, n_
     .Call(`_cacoa_pseudobulk_sums`, cm, cells_are_rows, sample_of_cell, type_of_cell, n_samples, n_types)
 }
 
+sparse_transpose_subset <- function(cm, cells, genes) {
+    .Call(`_cacoa_sparse_transpose_subset`, cm, cells, genes)
+}
+

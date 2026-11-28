@@ -439,3 +439,13 @@ Rcpp::List pseudobulk_sums(SEXP cm, bool cells_are_rows, IntegerVector sample_of
   const cacoa::PseudobulkSums r = cacoa::pseudobulkSums(cscView(cm), cells_are_rows, soc, toc, n_samples, n_types);
   return List::create(_["sums"] = r.sums, _["det_sample"] = r.det_sample, _["det_type"] = r.det_type, _["lib"] = r.lib, _["ncells"] = r.ncells, _["N"] = r.N, _["n_sample"] = r.n_sample);
 }
+
+// [[Rcpp::export]]
+Rcpp::List sparse_transpose_subset(SEXP cm, IntegerVector cells, IntegerVector genes) {
+  std::vector<int> ci(cells.size()), gi(genes.size());   // 1-based from R; NA gene -> absent
+  for (int i = 0; i < cells.size(); ++i) { if (IntegerVector::is_na(cells[i])) stop("cells must be indices"); ci[i] = cells[i] - 1; }
+  for (int i = 0; i < genes.size(); ++i) gi[i] = IntegerVector::is_na(genes[i]) ? -1 : genes[i] - 1;
+  const cacoa::SparseTransposed t = cacoa::transposeSubset(cscView(cm), ci, gi);
+  return List::create(_["p"] = IntegerVector(t.indptr.begin(), t.indptr.end()), _["i"] = IntegerVector(t.indices.begin(), t.indices.end()),
+                      _["x"] = NumericVector(t.values.begin(), t.values.end()), _["nrow"] = t.nrow, _["ncol"] = t.ncol, _["lib"] = NumericVector(t.lib.begin(), t.lib.end()));
+}

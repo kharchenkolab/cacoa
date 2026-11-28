@@ -78,3 +78,14 @@ test_that("pseudobulkFromCounts equals pseudobulkPerCellType on the split matric
   g2 <- c("g5", "g7", "absent"); a2 <- pseudobulkPerCellType(cms, cg, spc, genes = g2); b2 <- pseudobulkFromCounts(cm, TRUE, cg, spc, samples, genes = g2)
   for (ct in names(a2$cm.per.type)) expect_identical(b2$cm.per.type[[ct]], a2$cm.per.type[[ct]])
 })
+
+test_that("transposeCountsSubset equals the transpose, subset and extension of the matrix", {
+  set.seed(12); cells <- paste0("c", 1:80); genes <- paste0("g", 1:50)
+  cm <- Matrix::rsparsematrix(80, 50, density = 0.2, rand.x = function(k) rpois(k, 2) + 1); dimnames(cm) <- list(cells, genes)
+  sel.cells <- sample(cells, 30); sel.genes <- c(sample(genes, 20), "absent1", "absent2")
+  a <- cacoa:::transposeCountsSubset(cm, sel.cells, sel.genes)
+  b <- methods::as(Matrix::t(sccore::extendMatrix(cm[sel.cells, intersect(sel.genes, genes), drop = FALSE], sel.genes)[, sel.genes, drop = FALSE]), "CsparseMatrix")
+  expect_identical(a$cm@p, b@p); expect_identical(a$cm@i, b@i); expect_identical(a$cm@x, b@x); expect_identical(dimnames(a$cm), dimnames(b))
+  expect_identical(a$lib, Matrix::rowSums(cm)[sel.cells])
+  expect_error(cacoa:::transposeCountsSubset(cm, c(sel.cells, "nope"), sel.genes))
+})

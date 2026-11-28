@@ -30,3 +30,27 @@ PseudobulkSums pseudobulkSums(const CscView &cm, bool cells_are_rows, const std:
 }
 
 } // namespace cacoa
+
+namespace cacoa {
+
+SparseTransposed transposeSubset(const CscView &cm, const std::vector<int> &cells, const std::vector<int> &genes) {
+  SparseTransposed out; out.nrow = (int)genes.size(); out.ncol = (int)cells.size();
+  std::vector<int> pos(cm.nrow, -1);
+  for (size_t c = 0; c < cells.size(); ++c) { require(cells[c] >= 0 && cells[c] < cm.nrow, "cell index outside the matrix"); require(pos[cells[c]] < 0, "duplicate cell"); pos[cells[c]] = (int)c; }
+  for (int g : genes) require(g < cm.ncol, "gene index outside the matrix");
+  out.lib.assign(cells.size(), 0.0);
+  for (int j = 0; j < cm.ncol; ++j) for (int k = cm.indptr[j]; k < cm.indptr[j + 1]; ++k) { const int p = pos[cm.indices[k]]; if (p >= 0) out.lib[p] += cm.values[k]; }
+  std::vector<int> count(cells.size(), 0);
+  for (int g : genes) { if (g < 0) continue; for (int k = cm.indptr[g]; k < cm.indptr[g + 1]; ++k) { const int p = pos[cm.indices[k]]; if (p >= 0) ++count[p]; } }
+  out.indptr.assign(cells.size() + 1, 0);
+  for (size_t c = 0; c < cells.size(); ++c) out.indptr[c + 1] = out.indptr[c] + count[c];
+  out.indices.resize(out.indptr.back()); out.values.resize(out.indptr.back());
+  std::vector<int> fill(out.indptr.begin(), out.indptr.end() - 1);
+  for (size_t r = 0; r < genes.size(); ++r) {   // rows in increasing order: every column's indices come out sorted
+    const int g = genes[r]; if (g < 0) continue;
+    for (int k = cm.indptr[g]; k < cm.indptr[g + 1]; ++k) { const int p = pos[cm.indices[k]]; if (p < 0) continue; out.indices[fill[p]] = (int)r; out.values[fill[p]] = cm.values[k]; ++fill[p]; }
+  }
+  return out;
+}
+
+} // namespace cacoa

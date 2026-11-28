@@ -5092,9 +5092,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         keep <- !is.na(spc) & as.character(spc) %in% rownames(self$sample.meta)
         f <- factor(as.character(spc[keep]), levels = intersect(levels(as.factor(spc)), rownames(self$sample.meta)))
         cells <- rownames(obj)[keep][order(as.integer(f), seq_len(sum(keep)))]
-        sub <- obj[cells, , drop = FALSE]; lib <- setNames(Matrix::rowSums(sub), cells)
-        cm <- Matrix::t(sccore::extendMatrix(sub[, intersect(genes, colnames(sub)), drop = FALSE], genes)[, genes, drop = FALSE])
-        cm <- methods::as(cm, "CsparseMatrix")
+        ts <- transposeCountsSubset(obj, cells, genes); cm <- ts$cm; lib <- ts$lib
       } else {
       cms <- extractRawCountMatrices(self$data.object, transposed = TRUE)
       cms <- cms[intersect(names(cms), rownames(self$sample.meta))]

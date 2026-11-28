@@ -613,6 +613,19 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// sparse_transpose_subset
+Rcpp::List sparse_transpose_subset(SEXP cm, IntegerVector cells, IntegerVector genes);
+RcppExport SEXP _cacoa_sparse_transpose_subset(SEXP cmSEXP, SEXP cellsSEXP, SEXP genesSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type cm(cmSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type cells(cellsSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type genes(genesSEXP);
+    rcpp_result_gen = Rcpp::wrap(sparse_transpose_subset(cm, cells, genes));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_cacoa_colwiseBinaryDistance", (DL_FUNC) &_cacoa_colwiseBinaryDistance, 1},
@@ -646,6 +659,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_cacoa_cluster_free_shift_stream", (DL_FUNC) &_cacoa_cluster_free_shift_stream, 32},
     {"_cacoa_random_intercept_contrast", (DL_FUNC) &_cacoa_random_intercept_contrast, 7},
     {"_cacoa_pseudobulk_sums", (DL_FUNC) &_cacoa_pseudobulk_sums, 6},
+    {"_cacoa_sparse_transpose_subset", (DL_FUNC) &_cacoa_sparse_transpose_subset, 3},
     {NULL, NULL, 0}
 };
 

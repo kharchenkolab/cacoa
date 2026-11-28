@@ -25,3 +25,17 @@ TEST_CASE("pseudobulkSums: sums, detection counts, library sizes and cell counts
   REQUIRE(arma::approx_equal(q.lib, r.lib, "absdiff", 0.0)); REQUIRE(arma::approx_equal(q.N, r.N, "absdiff", 0.0));
   REQUIRE_THROWS(cacoa::pseudobulkSums(gxc, false, sample, type, 1, 2));
 }
+
+TEST_CASE("transposeSubset: the transpose of a cells x genes matrix restricted to cells and genes, sorted indices, absent genes empty") {
+  // cells x genes CSC (4 cells x 3 genes): gene0 cells 0,2,3 (2,1,4); gene1 cells 1,2 (3,1); gene2 cell 0 (1)
+  std::vector<int> ip = {0, 3, 5, 6}, ix = {0, 2, 3, 1, 2, 0}; std::vector<double> v = {2, 1, 4, 3, 1, 1};
+  cacoa::CscView cxg; cxg.nrow = 4; cxg.ncol = 3; cxg.indptr = ip.data(); cxg.indices = ix.data(); cxg.values = v.data();
+  const std::vector<int> cells = {2, 0}, genes = {1, -1, 0};   // output columns: cell2, cell0; output rows: gene1, absent, gene0
+  const cacoa::SparseTransposed t = cacoa::transposeSubset(cxg, cells, genes);
+  REQUIRE_EQ(t.nrow, 3); REQUIRE_EQ(t.ncol, 2);
+  const std::vector<int> p = {0, 2, 3}, i = {0, 2, 2}; const std::vector<double> x = {1, 1, 2};   // cell2: gene1 = 1, gene0 = 1; cell0: gene0 = 2
+  REQUIRE(t.indptr == p); REQUIRE(t.indices == i); REQUIRE(t.values == x);
+  REQUIRE_NEAR(t.lib[0], 2, 0); REQUIRE_NEAR(t.lib[1], 3, 0);   // over all genes: cell2 = 1 + 1, cell0 = 2 + 1
+  REQUIRE_THROWS(cacoa::transposeSubset(cxg, {2, 2}, genes));
+  REQUIRE_THROWS(cacoa::transposeSubset(cxg, {5}, genes));
+}

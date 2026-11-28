@@ -137,3 +137,7 @@ enumerate_permutations_core <- function(in_set, stratum, label, unit, slot, unit
     .Call(`_cacoa_enumerate_permutations_core`, in_set, stratum, label, unit, slot, unit_key)
 }
 
+local_quadratic_fit <- function(x, y, w, span, xout) {
+    .Call(`_cacoa_local_quadratic_fit`, x, y, w, span, xout)
+}
+

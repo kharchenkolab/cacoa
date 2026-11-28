@@ -52,7 +52,9 @@ clusterFreeExpressionShifts(
   gsd.d0 = 3,
   winsor.k = 3,
   gsd.symmetric = TRUE,
-  residual.scale = NULL
+  residual.scale = NULL,
+  noise.smoother = c("loess", "core"),
+  draws = c("r", "core")
 )
 }
 \arguments{
@@ -203,6 +205,11 @@ genes, and of a neighborhood's statistic) include the observed data set, so that
 
 \item{gsd.symmetric, residual.scale}{see \code{gsd.gamma}; \code{residual.scale = NULL} (default) is \code{"independent"}, or \code{"average"} when the residuals leave the
 levels of a fitted factor (\code{residuals.within = FALSE} in \code{\link[=permutationPlan]{permutationPlan()}})}
+
+\item{noise.smoother}{smoother of the noise curves (see \code{\link[=fitShiftNoiseCurves]{fitShiftNoiseCurves()}}): \code{"loess"} (default) or \code{"core"}, the core's exact
+local quadratic fit, shared with the Python interface}
+
+\item{draws}{generator of the relabelings (see \code{\link[=permutationPlan]{permutationPlan()}}): \code{"r"} (default) or \code{"core"}}
 }
 \value{
 list: \code{stat} (the neighbourhood statistic per cell: the shift F, or the gsd combination), \code{p.value} (exact permutation p), \code{p.pooled} (pooled-null p, no floor), \code{p.param} (NA for gsd),

@@ -33,7 +33,8 @@ shiftPoissonTable <- function() {
 # per bin of mu (width 0.1) the mean of the values capped at the bin's 99.9 % quantile (the moment estimates of low genes
 # are zero-inflated and heavy-tailed), loess over the bin centres (weights sqrt(bin size)), evaluated on mu.grid and held
 # flat outside the fitted range
-binnedNoiseCurve <- function(mu, val, mu.grid, cap = 0.999, min.bin = 20) {
+binnedNoiseCurve <- function(mu, val, mu.grid, cap = 0.999, min.bin = 20, smoother = c("loess", "core")) {
+  smoother <- match.arg(smoother)
   ok <- is.finite(mu) & is.finite(val); key <- floor(mu[ok] / 0.1); v <- val[ok]
   # values grouped by bin through integer codes and a stable order (split() on the numeric bin would convert every value to a
   # string); bins, their order and the centres (via the same character round-trip as split's names) are those of split(v, b)
@@ -43,9 +44,14 @@ binnedNoiseCurve <- function(mu, val, mu.grid, cap = 0.999, min.bin = 20) {
   d <- data.frame(b = as.numeric(as.character(uk * 0.1 + 0.05)), m = m, n = cnt)
   d <- d[d$n >= min.bin, , drop = FALSE]
   if (nrow(d) < 4) stop("too few expressed genes to fit the noise curves")
-  lo <- withCallingHandlers(stats::loess(m ~ b, data = d, weights = sqrt(d$n), span = 0.5),   # few bins: loess's residual scale is NaN (harmless), its fit is not
-    warning = function(w) if (grepl("NaNs produced", conditionMessage(w))) invokeRestart("muffleWarning"))
-  pr <- stats::predict(lo, data.frame(b = pmin(pmax(mu.grid, min(d$b)), max(d$b))))
+  at <- pmin(pmax(mu.grid, min(d$b)), max(d$b))
+  if (smoother == "core") {   # the core's exact local quadratic fit (shared with the Python interface); loess's default surface is interpolated
+    pr <- local_quadratic_fit(d$b, d$m, sqrt(d$n), 0.5, at)
+  } else {
+    lo <- withCallingHandlers(stats::loess(m ~ b, data = d, weights = sqrt(d$n), span = 0.5),   # few bins: loess's residual scale is NaN (harmless), its fit is not
+      warning = function(w) if (grepl("NaNs produced", conditionMessage(w))) invokeRestart("muffleWarning"))
+    pr <- stats::predict(lo, data.frame(b = at))
+  }
   list(curve = pmax(as.numeric(pr), 0), bins = d)
 }
 
@@ -66,9 +72,12 @@ binnedNoiseCurve <- function(mu, val, mu.grid, cap = 0.999, min.bin = 20) {
 #' @param n.units units used for the fit (default 200)
 #' @param min.n.obs.per.samp minimum cells of a sample in a unit (default 3)
 #' @param seed seed of the unit draw
-#' @return list: `mu.grid`, `phi`, `tau2`, `scale`, `n.units`, `bins`
+#' @param smoother `"loess"` (default: `stats::loess` over the bin centres, its interpolated surface) or `"core"` (the core's exact
+#'   local quadratic fit, the one the Python interface uses; the two differ by up to a few percent, see `plans/PHASE1_PLAN.md`)
+#' @return list: `mu.grid`, `phi`, `tau2`, `scale`, `n.units`, `bins`, `smoother`
 #' @keywords internal
-fitShiftNoiseCurves <- function(cm, lib, sample.per.cell, nns.per.cell, scale, n.units = 200, min.n.obs.per.samp = 3, seed = 1) {
+fitShiftNoiseCurves <- function(cm, lib, sample.per.cell, nns.per.cell, scale, n.units = 200, min.n.obs.per.samp = 3, seed = 1, smoother = c("loess", "core")) {
+  smoother <- match.arg(smoother)
   spc <- as.factor(sample.per.cell); spcI <- as.integer(spc); n.s <- nlevels(spc)
   mu.grid <- seq(-7, -1, by = 0.05)
   sizes <- lengths(nns.per.cell)
@@ -82,7 +91,7 @@ fitShiftNoiseCurves <- function(cm, lib, sample.per.cell, nns.per.cell, scale, n
   nns.per.cell <- lapply(nns.per.cell[units], function(v) remap[as.integer(v) + 1L]); units <- seq_along(units)
   ph <- cf_phi_moments(cm, spcI, lapply(nns.per.cell[units], as.integer), as.numeric(lib), n.s, as.integer(min.n.obs.per.samp))   # one C++ pass per unit
   if (ph$n_units == 0) stop("no unit has 3 samples with enough cells to fit the noise curves")
-  fphi <- binnedNoiseCurve(ph$mu, ph$v, mu.grid)
+  fphi <- binnedNoiseCurve(ph$mu, ph$v, mu.grid, smoother = smoother)
   m1 <- shiftPoissonTable()
   opts <- list(scale = scale, dist = 2L, noise = TRUE, tau = FALSE, correct = FALSE, mu_grid = mu.grid, phi = fphi$curve, tau2 = rep(0, length(mu.grid)),
                lam_grid = m1$lam.grid, s_grid = m1$s.grid, V1 = m1$V1)
@@ -97,6 +106,6 @@ fitShiftNoiseCurves <- function(cm, lib, sample.per.cell, nns.per.cell, scale, n
       td[[length(td) + 1]] <- cbind(as.numeric(r$mu), matrixStats::rowVars(x) - rowMeans(v))
     }
   }
-  td <- do.call(rbind, td); ftau <- binnedNoiseCurve(td[, 1], td[, 2], mu.grid)
-  list(mu.grid = mu.grid, phi = fphi$curve, tau2 = ftau$curve, scale = scale, n.units = length(units), bins = list(phi = fphi$bins, tau2 = ftau$bins))
+  td <- do.call(rbind, td); ftau <- binnedNoiseCurve(td[, 1], td[, 2], mu.grid, smoother = smoother)
+  list(mu.grid = mu.grid, phi = fphi$curve, tau2 = ftau$curve, scale = scale, n.units = length(units), bins = list(phi = fphi$bins, tau2 = ftau$bins), smoother = smoother)
 }

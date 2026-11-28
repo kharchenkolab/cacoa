@@ -138,6 +138,9 @@ gsdResidualScale <- function(crosses.levels = FALSE, residual.scale = NULL) as.i
 #' @param gsd.d0 prior degrees of freedom of the model variance in the moderated variance (default 3)
 #' @param gsd.symmetric,residual.scale see `gsd.gamma`; `residual.scale = NULL` (default) is `"independent"`, or `"average"` when the residuals leave the
 #'   levels of a fitted factor (`residuals.within = FALSE` in [permutationPlan()])
+#' @param noise.smoother smoother of the noise curves (see [fitShiftNoiseCurves()]): `"loess"` (default) or `"core"`, the core's exact
+#'   local quadratic fit, shared with the Python interface
+#' @param draws generator of the relabelings (see [permutationPlan()]): `"r"` (default) or `"core"`
 #' @param winsor.k winsorization threshold of `robust = "winsor"` with gsd, in robust sd units (default 3)
 #' @return list: `stat` (the neighbourhood statistic per cell: the shift F, or the gsd combination), `p.value` (exact permutation p), `p.pooled` (pooled-null p, no floor), `p.param` (NA for gsd),
 #'   `z.pooled` (the tail z of `p.pooled`, `qnorm(1 - p)`), `z.std` (the permutation-standardized
@@ -153,8 +156,9 @@ clusterFreeExpressionShifts <- function(cm, sample.per.cell, nns.per.cell, desig
                                         robust = c("none", "huber", "winsor"), robust.k = 1.345,
                                         adjust.method = NULL, p.source = NULL,
                                         z.grid = seq(-6, 25, by = 0.02), groups = NULL, return.perm = FALSE, post = NULL, nns.graph = NULL, vectorize = TRUE, pooled.statistic = c("standardized", "raw"),
-                                        neighbourhood.gene.frac = 0.05, centres.per.cell = 2, centres = NULL, gsd.variance = c("moderated", "model"), gsd.gamma = 0, gsd.d0 = 3, winsor.k = 3, gsd.symmetric = TRUE, residual.scale = NULL) {
-  statistic <- match.arg(statistic); gsd <- statistic == "gsd"
+                                        neighbourhood.gene.frac = 0.05, centres.per.cell = 2, centres = NULL, gsd.variance = c("moderated", "model"), gsd.gamma = 0, gsd.d0 = 3, winsor.k = 3, gsd.symmetric = TRUE, residual.scale = NULL,
+                                        noise.smoother = c("loess", "core"), draws = c("r", "core")) {
+  statistic <- match.arg(statistic); gsd <- statistic == "gsd"; noise.smoother <- match.arg(noise.smoother); draws <- match.arg(draws)
   dist <- match.arg(dist); robust <- match.arg(robust); pooled.statistic <- match.arg(pooled.statistic); gsd.variance <- match.arg(gsd.variance)
   # statistic-dependent defaults: gsd = per-cell calls by BH on the pooled p of the neighbour-averaged statistic; the distance map keeps its previous ones
   adjust.method <- match.arg(adjust.method %||% (if (gsd) "bh" else "perm-fdr"), c("perm-fdr", "bh", "spatial-fdr", "neighbourhood", "max-t"))
@@ -199,7 +203,7 @@ clusterFreeExpressionShifts <- function(cm, sample.per.cell, nns.per.cell, desig
   # global permutations over all samples; neighbourhood profiles, distances and the test per cell run in C++
   meta <- meta[samples, , drop = FALSE]
   des <- design; des$F <- design$F[samples, , drop = FALSE]
-  gplan <- permutationPlan(des, meta, samples, scheme = permutation, block.vars = block.vars, n.permutations = n.permutations, max.enumerate = max.enumerate)
+  gplan <- permutationPlan(des, meta, samples, scheme = permutation, block.vars = block.vars, n.permutations = n.permutations, max.enumerate = max.enumerate, draws = draws)
   P.global <- withSeed(seed, drawPermutations(gplan, n.permutations)); storage.mode(P.global) <- "integer"
   B <- ncol(P.global)
   cF <- design$contrast.F[colnames(des$F)]
@@ -222,7 +226,7 @@ clusterFreeExpressionShifts <- function(cm, sample.per.cell, nns.per.cell, desig
     if (weighting == "noise") {
       if (is.null(noise.curves)) {
         if (verbose) message(sprintf("Fitting the noise curves on %d units...", min(n.fit.units, m)))
-        noise.curves <- fitShiftNoiseCurves(cm, lib, spc, nn.list, scale.value, n.units = n.fit.units, min.n.obs.per.samp = min.n.obs.per.samp, seed = seed)
+        noise.curves <- fitShiftNoiseCurves(cm, lib, spc, nn.list, scale.value, n.units = n.fit.units, min.n.obs.per.samp = min.n.obs.per.samp, seed = seed, smoother = noise.smoother)
       } else if (!isTRUE(all.equal(noise.curves$scale, scale.value))) stop("noise.curves were fitted at a different scale")
       m1 <- shiftPoissonTable()
       prof.opts <- c(prof.opts, list(mu_grid = noise.curves$mu.grid, phi = noise.curves$phi, tau2 = noise.curves$tau2, lam_grid = m1$lam.grid, s_grid = m1$s.grid, V1 = m1$V1))

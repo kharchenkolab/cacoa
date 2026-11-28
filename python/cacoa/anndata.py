@@ -78,15 +78,28 @@ def sample_distances(adata, sample_key: str = "sample", group_key: str = "cell_t
 
 
 def expression_shifts(adata, formula: str, test: str, sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,
-                      dist: str = "cor", n_permutations: int = 999, seed: int | None = None, min_cells_per_sample: int = 10, type_gene_frac: float = 0.05,
-                      layer: str | None = None, use_raw: bool = False, **options):
-    """Cell-type expression shifts (the distance model) on an AnnData object: pseudobulk profiles per cell type and sample, their
-    distances, and the test of `formula` / `test` on the sample table (see cacoa.shifts.expression_shifts for the options)."""
+                      statistic: str = "distance", dist: str = "cor", n_permutations: int = 999, seed: int | None = None, min_cells_per_sample: int | None = None,
+                      type_gene_frac: float = 0.05, layer: str | None = None, use_raw: bool = False, **options):
+    """Cell-type expression shifts on an AnnData object: the pseudobulk profiles per cell type and sample and the test of
+    `formula` / `test` on the sample table. `statistic = "distance"`: the distance model on the profiles' distances (see
+    cacoa.shifts.expression_shifts; min_cells_per_sample defaults to 10); `"gsd"`: the per-gene statistic on the normalized
+    profiles with the sampling-noise model (see cacoa.gsd.gsd_shifts_per_cell_type; default 5 cells per sample)."""
     from .model import build_design
-    from .pseudobulk import sample_distances as _sample_distances
-    from .shifts import expression_shifts as _expression_shifts
     meta = sample_table(adata, sample_key) if sample_meta is None else sample_meta
+    if statistic not in ("distance", "gsd"):
+        raise ValueError("statistic must be 'distance' or 'gsd'")
+    if min_cells_per_sample is None:
+        min_cells_per_sample = 10 if statistic == "distance" else 5
     pb = pseudobulk(adata, sample_key, group_key, layer=layer, use_raw=use_raw, min_cells_per_sample=min_cells_per_sample)
-    D = _sample_distances(pb, dist=dist, type_gene_frac=type_gene_frac)
     design = build_design(meta.loc[[s for s in meta.index if s in pb.n_cells.columns]], formula, test)
-    return _expression_shifts(D, design, meta, dist=dist, n_permutations=n_permutations, seed=seed, n_cells=pb.n_cells, **options)
+    if statistic == "distance":
+        from .pseudobulk import sample_distances as _sample_distances
+        from .shifts import expression_shifts as _expression_shifts
+        D = _sample_distances(pb, dist=dist, type_gene_frac=type_gene_frac)
+        return _expression_shifts(D, design, meta, dist=dist, n_permutations=n_permutations, seed=seed, n_cells=pb.n_cells, **options)
+    from .gsd import gsd_shifts_per_cell_type
+    counts = raw_counts(adata, layer=layer, use_raw=use_raw)
+    genes = list(adata.var_names); gi = np.array([genes.index(g) for g in pb.genes])
+    lib = np.asarray(counts.sum(axis=0)).ravel()
+    return gsd_shifts_per_cell_type(counts[gi], pb.genes, _obs_column(adata, sample_key).to_numpy(), _obs_column(adata, group_key).to_numpy(), design, meta, lib,
+                                    min_cells_per_sample=min_cells_per_sample, neighbourhood_gene_frac=type_gene_frac, n_permutations=n_permutations, seed=seed, **options)

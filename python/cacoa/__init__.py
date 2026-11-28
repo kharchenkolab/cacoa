@@ -15,8 +15,10 @@ from .composition import Composition, composition
 from . import anndata, tl
 from .pseudobulk import Pseudobulk, pseudobulk, sample_distances, type_gene_sets
 from .shifts import ExpressionShifts, expression_shifts, test_pairwise_effects
+from .gsd import GsdShifts, gsd_shifts_per_cell_type
+from .noise import NoiseCurves, fit_noise_curves
 
-__all__ = ["qnorm", "pseudobulk_sums", "fit_and_randomize", "random_intercept_contrast", "build_design", "Design", "build_plan", "Plan", "composition", "Composition", "anndata", "tl", "pseudobulk", "Pseudobulk", "sample_distances", "type_gene_sets", "expression_shifts", "ExpressionShifts", "test_pairwise_effects"]
+__all__ = ["qnorm", "pseudobulk_sums", "fit_and_randomize", "random_intercept_contrast", "build_design", "Design", "build_plan", "Plan", "composition", "Composition", "anndata", "tl", "pseudobulk", "Pseudobulk", "sample_distances", "type_gene_sets", "expression_shifts", "ExpressionShifts", "test_pairwise_effects", "gsd_shifts_per_cell_type", "GsdShifts", "fit_noise_curves", "NoiseCurves"]
 
 
 def qnorm(p):

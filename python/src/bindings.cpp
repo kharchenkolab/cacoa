@@ -12,6 +12,7 @@
 
 #include "cacoa/arma.hpp"
 #include "cacoa/lm_fit.hpp"
+#include "cacoa/local_fit.hpp"
 #include "cacoa/pseudobulk.hpp"
 #include "cacoa/random_intercept.hpp"
 #include "cacoa/types.hpp"
@@ -249,6 +250,33 @@ NB_MODULE(_core, m) {
     nb::dict d = pooledDict(r.pooled); d["shift"] = toNumpy(r.shift); d["n"] = toNumpy(r.n); return d; },
     "data"_a, "indices"_a, "indptr"_a, "n_genes"_a, "n_cells"_a, "sample_of_cell"_a, "nn"_a, "min_n_obs_per_samp"_a, "dist"_a, "log_vecs"_a, "pairs"_a, "n_samples"_a, "X"_a, "cvec"_a,
     "level_code"_a, "min_samp_per_level"_a, "stratum"_a, "inset"_a, "P"_a, "options"_a = nb::dict(), "avg_nn"_a = nb::none(), "prof_opts"_a = nb::none(), "lib"_a = Vec(), "gsd_opts"_a = nb::none(), "avg_count"_a = false);
+
+  // ---- noise curves: the exact local quadratic smoother, the profile moments and the unit profiles (R: fitShiftNoiseCurves()) ----
+  m.def("local_quadratic_fit", [](const Vec& x, const Vec& y, const Vec& w, double span, const Vec& xout) {
+    std::vector<double> r; { nb::gil_scoped_release rel; r = cacoa::localQuadraticFit(std::vector<double>(x.data(), x.data() + x.shape(0)), std::vector<double>(y.data(), y.data() + y.shape(0)),
+                                                                                        std::vector<double>(w.data(), w.data() + w.shape(0)), span, std::vector<double>(xout.data(), xout.data() + xout.shape(0))); }
+    return toNumpy(r); }, "x"_a, "y"_a, "w"_a, "span"_a = 0.5, "xout"_a,
+    "Local quadratic regression with tricube weights (R: loess(degree = 2, surface = 'direct')), evaluated at xout.");
+  m.def("cf_phi_moments", [](const Vec& data, const IVec& indices, const IVec& indptr, int n_genes, int n_cells, const IVec& sample_of_cell, nb::list units, const Vec& lib, int n_samples, int min_n_obs_per_samp) {
+    const std::vector<int> soc(sample_of_cell.data(), sample_of_cell.data() + sample_of_cell.shape(0)); const std::vector<double> lb(lib.data(), lib.data() + lib.shape(0));
+    const cacoa::IndexLists ul = indexLists(units);
+    cacoa::PhiMoments r; { nb::gil_scoped_release rel; r = cacoa::cfPhiMoments(cscView(data, indices, indptr, n_genes, n_cells), soc, ul, lb, n_samples, min_n_obs_per_samp); }
+    nb::dict d; d["mu"] = toNumpy(r.mu); d["v"] = toNumpy(r.v); d["n_units"] = r.n_units; return d; },
+    "data"_a, "indices"_a, "indptr"_a, "n_genes"_a, "n_cells"_a, "sample_of_cell"_a, "units"_a, "lib"_a, "n_samples"_a, "min_n_obs_per_samp"_a = 3);
+  m.def("cf_unit_profiles", [](const Vec& data, const IVec& indices, const IVec& indptr, int n_genes, int n_cells, const IVec& sample_of_cell, nb::list units, const Vec& lib, int n_samples,
+                               int min_n_obs_per_samp, const IMat& pairs, nb::dict prof_opts) {
+    const std::vector<int> soc(sample_of_cell.data(), sample_of_cell.data() + sample_of_cell.shape(0)); const std::vector<double> lb(lib.data(), lib.data() + lib.shape(0));
+    const cacoa::IndexLists ul = indexLists(units); const cacoa_prof::ProfOpts po = profOpts(prof_opts);
+    std::vector<cacoa::UnitProfileResult> res; { nb::gil_scoped_release rel; res = cacoa::cfUnitProfiles(cscView(data, indices, indptr, n_genes, n_cells), soc, ul, lb, n_samples, min_n_obs_per_samp, imatView(pairs), po); }
+    nb::list out;
+    for (const cacoa::UnitProfileResult& r : res) {
+      const cacoa_prof::Unit& u = r.unit; nb::dict d;
+      d["genes"] = toNumpy(arma::conv_to<arma::ivec>::from(u.genes)); d["present"] = toNumpy(arma::conv_to<arma::ivec>::from(u.present));
+      d["x"] = toNumpy(u.x); d["v"] = toNumpy(u.v); d["w"] = toNumpy(u.w); d["mu"] = toNumpy(u.mu); d["c"] = toNumpy(u.c); d["tau2"] = toNumpy(u.t2); d["y"] = toNumpy(r.y);
+      d["nobs"] = toNumpy(std::vector<int>(u.nobs.begin(), u.nobs.end())); out.append(d);
+    }
+    return out; },
+    "data"_a, "indices"_a, "indptr"_a, "n_genes"_a, "n_cells"_a, "sample_of_cell"_a, "units"_a, "lib"_a, "n_samples"_a, "min_n_obs_per_samp"_a, "pairs"_a, "prof_opts"_a);
 
   // ---- relabelings from plan codes (0-based output; the plan is decided by the host) ----
   m.def("draw_permutations", [](const IVec& in_set, const IVec& stratum, const IVec& label, nb::object unit, nb::object slot, nb::object unit_key, int B, uint64_t seed) {

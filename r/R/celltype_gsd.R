@@ -87,6 +87,7 @@ gsdWinsorize <- function(x, v, tau2, k) {
 #' @param n.null relabelings at which the magnitudes are also computed, for the null band of the plots (default 99; 0 skips)
 #' @param n.cores threads
 #' @param verbose progress
+#' @param noise.smoother,draws the smoother of the noise curves and the generator of the relabelings (see [clusterFreeExpressionShifts()])
 #' @param return.profiles also return, per test, the profiles the test was computed from (`profiles`: per cell type the genes x samples
 #'   matrix `x` of normalized expression, its sampling variance `v`, the gene-wise extra variance `tau2`, the samples and genes; the
 #'   design `F` and the contrast), for evaluations of the statistic outside the compiled kernel (default FALSE)
@@ -98,8 +99,9 @@ gsdWinsorize <- function(x, v, tau2, k) {
 #' @export
 gsdShiftsPerCellType <- function(cm, sample.per.cell, cell.groups, model, lib, min.cells.per.sample = 5, min.samp.per.level = 2,
                                  neighbourhood.gene.frac = 0.05, permutation = "auto", n.permutations = 999, block.vars = model$block.vars,
-                                 seed = NULL, robust = c("none", "winsor"), winsor.k = 3, gsd.d0 = 3, influence = TRUE, n.null = 99, n.cores = 1, verbose = FALSE, return.profiles = FALSE) {
-  robust <- match.arg(robust); prof.out <- list()
+                                 seed = NULL, robust = c("none", "winsor"), winsor.k = 3, gsd.d0 = 3, influence = TRUE, n.null = 99, n.cores = 1, verbose = FALSE, return.profiles = FALSE,
+                                 noise.smoother = c("loess", "core"), draws = c("r", "core")) {
+  robust <- match.arg(robust); prof.out <- list(); noise.smoother <- match.arg(noise.smoother); draws <- match.arg(draws)
   if (is.null(seed)) seed <- sample.int(.Machine$integer.max, 1L)
   meta <- model$meta
   samples <- intersect(rownames(meta), levels(droplevels(as.factor(sample.per.cell))))
@@ -122,7 +124,7 @@ gsdShiftsPerCellType <- function(cm, sample.per.cell, cell.groups, model, lib, m
                                      n.fit.units = length(units), min.n.obs.per.samp = min.cells.per.sample, min.samp.per.level = min.samp.per.level,
                                      permutation = permutation, n.permutations = B, block.vars = block.vars, seed = seed, adjust = FALSE, smooth = FALSE,
                                      post = "none", return.perm = TRUE, n.cores = n.cores, neighbourhood.gene.frac = neighbourhood.gene.frac,
-                                     robust = robust, winsor.k = winsor.k, gsd.d0 = gsd.d0, max.enumerate = B)
+                                     robust = robust, winsor.k = winsor.k, gsd.d0 = gsd.d0, max.enumerate = B, noise.smoother = noise.smoother, draws = draws)
     curves <- r$noise.curves; ex <- isTRUE(r$settings$exhaustive)
     stat <- setNames(as.numeric(r$stat), types); p <- setNames(as.numeric(r$p.value), types)
     tested <- is.finite(stat) & is.finite(p)
@@ -159,7 +161,7 @@ gsdShiftsPerCellType <- function(cm, sample.per.cell, cell.groups, model, lib, m
     P0 <- NULL
     if (n.null > 0) {
       des0 <- t$design; des0$F <- Fd
-      pl0 <- permutationPlan(des0, meta[samples, , drop = FALSE], samples, scheme = "block", block.vars = block.vars, n.permutations = n.null, max.enumerate = 0)
+      pl0 <- permutationPlan(des0, meta[samples, , drop = FALSE], samples, scheme = "block", block.vars = block.vars, n.permutations = n.null, max.enumerate = 0, draws = draws)
       P0 <- withSeed(as.integer(seed %% 1e9) + 1L, drawPermutations(pl0, n.null))
     }
     null.mag <- list(total = matrix(NA_real_, ncol(P0) %||% 0, length(types), dimnames = list(NULL, types))); null.mag$std <- null.mag$total
@@ -170,7 +172,7 @@ gsdShiftsPerCellType <- function(cm, sample.per.cell, cell.groups, model, lib, m
     # the relabelings that reproduce the observed arrangement, and n.perm.distinct the number of distinct arrangements among them (the cell
     # type's own plan counts differently when samples are missing, e.g. a pair with one sample left)
     if (ex) { des.g <- t$design; des.g$F <- Fd
-      gpl <- permutationPlan(des.g, meta[samples, , drop = FALSE], samples, scheme = permutation, block.vars = block.vars, n.permutations = B, max.enumerate = B)
+      gpl <- permutationPlan(des.g, meta[samples, , drop = FALSE], samples, scheme = permutation, block.vars = block.vars, n.permutations = B, max.enumerate = B, draws = draws)
       Pg <- withSeed(seed, drawPermutations(gpl, B)) }
     floors <- rep(NA_real_, length(types)); swaps <- rep(FALSE, length(types))
     n.dist <- vapply(seq_along(types), function(k) { pres <- prof[[k]]$present + 1L; if (!tested[k] || length(pres) < 2) return(NA_real_)

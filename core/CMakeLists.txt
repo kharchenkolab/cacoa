@@ -43,6 +43,7 @@ add_library(cacoa_core
   src/expression_shifts.cpp
   src/heat_smooth.cpp
   src/lm_fit.cpp
+  src/local_fit.cpp
   src/neighbourhoods.cpp
   src/parallel.cpp
   src/perm_stats.cpp
@@ -63,6 +64,7 @@ add_executable(cacoa_core_tests
   tests/test_pooled_stats.cpp
   tests/test_neighbourhoods.cpp
   tests/test_smooth.cpp
+  tests/test_local_fit.cpp
   tests/test_perm_stats.cpp
   tests/test_lm_fit.cpp
   tests/test_shift_kernel.cpp

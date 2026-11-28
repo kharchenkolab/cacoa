@@ -16,6 +16,13 @@
 - `permutationPlan(..., draws = "core")` and `modelPermutations(..., draws = "core")` draw the relabelings in the core (PCG32, the same
   draws in R and Python); the default `"r"` keeps R's RNG and the published p-values.
 - `testPairwiseEffects()`, `testTermEffects()` and `expressionShiftsForModel()` take `draws = "core"` as well.
+- `clusterFreeExpressionShifts()`, `gsdShiftsPerCellType()` and `fitShiftNoiseCurves()` take `noise.smoother = "core"`: the noise
+  curves smoothed by the core's exact local quadratic fit (`localQuadraticFit()`, checked against `loess(surface = "direct")`)
+  instead of `stats::loess` with its interpolated surface (up to 2 % apart); the default `"loess"` keeps every result. They also
+  take `draws = "core"`.
+- `python/`: `cacoa.noise` (the sampling-noise model: Poisson table, binned curves, the core's smoother) and `cacoa.gsd` (the
+  per-cell-type gsd test through the core's stream kernel, with magnitudes, jackknife errors, per-gene z-scores, null bands);
+  with `draws = "core"` and `noise.smoother = "core"` R gives the same results (tested on the sim fixture).
 - `python/`: `cacoa.shifts` ports the distance model of the cell-type expression shifts (estimator, jackknife, relabelings with
   the core's kernels, family-wise p-values, noise bands); `cacoa.tl.expression_shifts(adata, formula, test)` runs it from an
   AnnData object. With `draws = "core"` and the same seed R and Python give the same p-values (tested on the sim fixture).

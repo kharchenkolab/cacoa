@@ -14,6 +14,7 @@ CORE_SOURCES = \
 	$(CORE_DIR)/expression_shifts.cpp \
 	$(CORE_DIR)/heat_smooth.cpp \
 	$(CORE_DIR)/lm_fit.cpp \
+	$(CORE_DIR)/local_fit.cpp \
 	$(CORE_DIR)/neighbourhoods.cpp \
 	$(CORE_DIR)/parallel.cpp \
 	$(CORE_DIR)/perm_stats.cpp \

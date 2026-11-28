@@ -660,6 +660,21 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// local_quadratic_fit
+Rcpp::NumericVector local_quadratic_fit(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector w, double span, Rcpp::NumericVector xout);
+RcppExport SEXP _cacoa_local_quadratic_fit(SEXP xSEXP, SEXP ySEXP, SEXP wSEXP, SEXP spanSEXP, SEXP xoutSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type w(wSEXP);
+    Rcpp::traits::input_parameter< double >::type span(spanSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type xout(xoutSEXP);
+    rcpp_result_gen = Rcpp::wrap(local_quadratic_fit(x, y, w, span, xout));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_cacoa_colwiseBinaryDistance", (DL_FUNC) &_cacoa_colwiseBinaryDistance, 1},
@@ -696,6 +711,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_cacoa_sparse_transpose_subset", (DL_FUNC) &_cacoa_sparse_transpose_subset, 3},
     {"_cacoa_draw_permutations_core", (DL_FUNC) &_cacoa_draw_permutations_core, 8},
     {"_cacoa_enumerate_permutations_core", (DL_FUNC) &_cacoa_enumerate_permutations_core, 6},
+    {"_cacoa_local_quadratic_fit", (DL_FUNC) &_cacoa_local_quadratic_fit, 5},
     {NULL, NULL, 0}
 };
 

@@ -24,6 +24,7 @@
 #include "cacoa/permutations.hpp"
 #include "cf_accum_rcpp.h"
 #include <RcppEigen.h>
+#include "cacoa/local_fit.hpp"
 #include "cf_common.h"
 #include "parallel.h"
 
@@ -469,4 +470,11 @@ Rcpp::IntegerMatrix enumerate_permutations_core(IntegerVector in_set, IntegerVec
   const arma::umat P = cacoa::enumeratePermutations(planCodes(in_set, stratum, label, unit, slot, unit_key));
   Rcpp::IntegerMatrix out(P.n_rows, P.n_cols); for (arma::uword b = 0; b < P.n_cols; ++b) for (arma::uword i = 0; i < P.n_rows; ++i) out(i, b) = (int)P(i, b) + 1;
   return out;
+}
+
+// [[Rcpp::export]]
+Rcpp::NumericVector local_quadratic_fit(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector w, double span, Rcpp::NumericVector xout) {
+  const std::vector<double> r = cacoa::localQuadraticFit(std::vector<double>(x.begin(), x.end()), std::vector<double>(y.begin(), y.end()),
+                                                         std::vector<double>(w.begin(), w.end()), span, std::vector<double>(xout.begin(), xout.end()));
+  return Rcpp::NumericVector(r.begin(), r.end());
 }

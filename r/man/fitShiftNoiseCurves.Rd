@@ -12,7 +12,8 @@ fitShiftNoiseCurves(
   scale,
   n.units = 200,
   min.n.obs.per.samp = 3,
-  seed = 1
+  seed = 1,
+  smoother = c("loess", "core")
 )
 }
 \arguments{
@@ -31,9 +32,12 @@ fitShiftNoiseCurves(
 \item{min.n.obs.per.samp}{minimum cells of a sample in a unit (default 3)}
 
 \item{seed}{seed of the unit draw}
+
+\item{smoother}{\code{"loess"} (default: \code{stats::loess} over the bin centres, its interpolated surface) or \code{"core"} (the core's exact
+local quadratic fit, the one the Python interface uses; the two differ by up to a few percent, see \code{plans/PHASE1_PLAN.md})}
 }
 \value{
-list: \code{mu.grid}, \code{phi}, \code{tau2}, \code{scale}, \code{n.units}, \code{bins}
+list: \code{mu.grid}, \code{phi}, \code{tau2}, \code{scale}, \code{n.units}, \code{bins}, \code{smoother}
 }
 \description{
 Label-free: uses the counts, library sizes and sample of each cell in a random subset of the neighbourhood units,

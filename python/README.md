@@ -6,7 +6,9 @@ scikit-build-core. Today it exposes the fitter (`fit_and_randomize`), the random
 designs of the phase-0 fixtures) and the composition test (`composition`: observed results equal to R's on the phase-0 models,
 p-values from Python's own relabelings); the other analyses and the AnnData adapter follow.
 
-Build and test on cbe.next (host BLAS; the wheel route is decided in phase 3):
+Build and test on cbe.next with the host's BLAS (`BLA_VENDOR=FlexiBLAS`), or against the OpenBLAS of the scipy-openblas32 wheel
+(`-C cmake.define.CACOA_BLAS_VENDOR=scipy`, the wheel route: the standard BLAS/LAPACK names are mapped onto the wheel's
+`scipy_`-prefixed exports by a generated header):
 
 ```sh
 source env/activate.sh

@@ -1,0 +1,90 @@
+"""The composition test (R: lmCoda()): cell-type counts per sample on the centered log-ratio scale, fitted on the sample design
+with the contrast and tested by relabeling in the core. The observed loadings, standard errors and statistics are those of the
+R package; the relabelings are drawn here (free permutations of the samples, or within the levels of `strata`), so p-values
+agree with R's within Monte Carlo error.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+from . import _core
+from .model import Design
+
+
+@dataclass
+class Composition:
+    loadings: pd.Series        # clr contrast effect per cell type
+    se: pd.Series
+    stat: pd.Series            # studentized loading
+    p_value: pd.Series         # relabeling p-value per cell type (add-one)
+    p_adjusted: pd.Series      # Benjamini-Hochberg over cell types
+    df: int
+    global_stat: float         # sum of the squared statistics
+    global_p: float
+    clr: pd.DataFrame          # samples x cell types
+    n_randomizations: int
+
+
+def clr_coordinates(counts: pd.DataFrame, zero_pseudocount: float = 0.5, scale_pseudocount: bool = True) -> pd.DataFrame:
+    """Centered log ratios of the cell-type counts per sample, with the pseudocount scaled by the sample's cell number
+    (R: computeILRMatrix() mapped back through the basis)."""
+    x = counts.to_numpy(dtype=float)
+    n_s = x.sum(axis=1)
+    if np.any(n_s <= 0):
+        raise ValueError("some samples have zero total count")
+    x = x + (zero_pseudocount * n_s / np.median(n_s))[:, None] if scale_pseudocount else x + zero_pseudocount
+    freqs = x / x.sum(axis=1, keepdims=True)
+    lg = np.log(freqs)
+    return pd.DataFrame(lg - lg.mean(axis=1, keepdims=True), index=counts.index, columns=counts.columns)
+
+
+def draw_permutations(n: int, n_randomizations: int, strata=None, seed: int | None = None) -> np.ndarray:
+    """n x B matrix of 0-based permutations of the samples, within the levels of `strata` when given."""
+    rng = np.random.default_rng(seed)
+    P = np.empty((n, n_randomizations), dtype=np.int32)
+    cells = [np.arange(n)] if strata is None else [np.flatnonzero(np.asarray(strata) == s) for s in pd.unique(np.asarray(strata))]
+    for b in range(n_randomizations):
+        p = np.arange(n)
+        for idx in cells:
+            if len(idx) > 1:
+                p[idx] = idx[rng.permutation(len(idx))]
+        P[:, b] = p
+    return P
+
+
+def bh_adjust(p: np.ndarray) -> np.ndarray:
+    p = np.asarray(p, dtype=float); n = len(p); o = np.argsort(-p); q = np.empty(n)
+    q[o] = np.minimum.accumulate(n / np.arange(n, 0, -1) * p[o])
+    return np.minimum(q, 1.0)
+
+
+def composition(counts: pd.DataFrame, design: Design, n_randomizations: int = 999, seed: int | None = None, strata=None,
+                scheme: str = "freedman-lane", zero_pseudocount: float = 0.5, scale_pseudocount: bool = True, n_cores: int = 1) -> Composition:
+    """Composition test of `design` on the cell-type counts per sample (rows = samples of the design, columns = cell types)."""
+    counts = counts.loc[design.F.index]
+    Yc = clr_coordinates(counts, zero_pseudocount, scale_pseudocount)
+    n = len(Yc)
+    if scheme == "freedman-lane":
+        X, Z, cvec = design.X.to_numpy(), (None if design.Z is None else design.Z.to_numpy()), np.array([1.0])
+    elif scheme == "block":
+        X, Z, cvec = design.F.to_numpy(), None, design.contrast.to_numpy()
+    else:
+        raise ValueError("scheme must be 'freedman-lane' or 'block'")
+    if strata is not None:
+        strata = np.asarray(pd.Series(strata).loc[design.F.index] if isinstance(strata, pd.Series) else strata)
+    P = draw_permutations(n, n_randomizations, strata, seed) if n_randomizations > 0 else None
+    r = _core.fit_and_randomize(np.asfortranarray(X), np.asfortranarray(Yc.to_numpy()), np.ascontiguousarray(cvec),
+                                None if Z is None else np.asfortranarray(Z), None if P is None else np.asfortranarray(P),
+                                n_randomizations, "two-sided", False, n_randomizations > 0, "none", "drop", "t", int(n_cores), True)
+    types = Yc.columns
+    stat = pd.Series(r["stat"], index=types); p = pd.Series(r["p_value"], index=types)
+    gstat = float(np.sum(stat.to_numpy() ** 2)); gp = float("nan")
+    if n_randomizations > 0:
+        T = np.nansum(r["sampled_stats"] ** 2, axis=1)   # per relabeling, over the cell types
+        gp = (np.sum(T >= gstat - 1e-12) + 1.0) / (n_randomizations + 1.0)
+    return Composition(loadings=pd.Series(r["effect"], index=types), se=pd.Series(r["se"], index=types), stat=stat, p_value=p,
+                       p_adjusted=pd.Series(bh_adjust(p.to_numpy()), index=types), df=int(r["df"][0]), global_stat=gstat, global_p=gp,
+                       clr=Yc, n_randomizations=n_randomizations)

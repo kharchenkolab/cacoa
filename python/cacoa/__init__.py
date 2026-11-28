@@ -10,8 +10,9 @@ import scipy.sparse as sp
 
 from . import _core
 from .model import Design, build_design
+from .composition import Composition, composition
 
-__all__ = ["qnorm", "pseudobulk_sums", "fit_and_randomize", "random_intercept_contrast", "build_design", "Design"]
+__all__ = ["qnorm", "pseudobulk_sums", "fit_and_randomize", "random_intercept_contrast", "build_design", "Design", "composition", "Composition"]
 
 
 def qnorm(p):

@@ -2,8 +2,9 @@
 
 The Python interface of the cacoa core (phase 3 of lm2, in progress): a nanobind extension built from `core/` with
 scikit-build-core. Today it exposes the fitter (`fit_and_randomize`), the random-intercept contrast, the pseudobulk sums and
-`qnorm`, and the model layer (`build_design`: formulaic with the R package's design conventions, checked against the R
-designs of the phase-0 fixtures); the analyses and the AnnData adapter follow.
+`qnorm`, the model layer (`build_design`: formulaic with the R package's design conventions, checked against the R
+designs of the phase-0 fixtures) and the composition test (`composition`: observed results equal to R's on the phase-0 models,
+p-values from Python's own relabelings); the other analyses and the AnnData adapter follow.
 
 Build and test on cbe.next (host BLAS; the wheel route is decided in phase 3):
 

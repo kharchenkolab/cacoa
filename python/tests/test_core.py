@@ -65,3 +65,51 @@ def test_random_intercept_contrast_reduces_to_ols_with_theta_zero():
         assert abs(r["est"][j] - est) < 1e-10 and abs(r["se"][j] - se) < 1e-10
         assert np.allclose(r["est_perm"][j], est, atol=1e-10)
     assert r["df"] == n - 3
+
+
+def test_perm_stats_identity_relabeling_and_pooled_counts():
+    rng = np.random.default_rng(5); n = 16
+    X = np.asfortranarray(np.column_stack([np.ones(n), np.arange(n) >= n // 2, rng.normal(size=n)]).astype(float))
+    D = rng.normal(size=(n, 6)); S = D @ D.T; C = np.eye(n) - np.ones((n, n)) / n; G = np.asfortranarray(C @ S @ C)
+    XtXi = np.linalg.pinv(X.T @ X); A = np.asfortranarray(XtXi @ X.T); H = np.asfortranarray(X @ A); c = np.array([0.0, 1.0, 0.0]); a = X @ XtXi @ c; cXc = float(c @ XtXi @ c)
+    P = np.asfortranarray(np.tile(np.arange(1, n + 1, dtype=np.int32)[:, None], (1, 3)))
+    F = cacoa._core.permuted_contrast_F(G, a, H, cXc, 3, P)
+    num = a @ G @ a / cXc; den = (np.trace(G) - np.sum(H * G)) / (n - 3)
+    assert np.allclose(F, num / den, rtol=1e-10)
+    Z = np.asfortranarray(np.column_stack([np.ones(n), np.arange(n) >= n // 2]).astype(float))
+    st = cacoa._core.permuted_contrast_stats(G, X, Z, A, H, a, c, cXc, 3, np.array([1.0, 1.0]), np.array([1.0, 0.0]), P, np.zeros(0, dtype=np.int32))
+    assert st.shape[0] == 3 and np.allclose(st[:, 0], F, rtol=1e-10)
+    # pooled counts: ten planted values above everything are called
+    S = np.asfortranarray(np.round(rng.normal(size=(21, 300)) * 4) / 4); S[0, :10] += 8
+    calls = cacoa._core.scan_call_counts(S, 0.1, 2)
+    assert calls.shape == (21,) and calls[0] >= 10
+
+
+def test_knn_units_smoothing_and_transpose():
+    import scipy.sparse as sp
+    n = 12; rows = np.concatenate([np.arange(n), np.arange(n)]); cols = np.concatenate([(np.arange(n) + 1) % n, (np.arange(n) - 1) % n])
+    adj = sp.csc_matrix((np.ones(2 * n), (rows, cols)), shape=(n, n))
+    units = cacoa._core.knn_neighbourhoods(adj.data, adj.indices.astype(np.int32), adj.indptr.astype(np.int32), n, 5, 2)
+    assert len(units) == n and all(len(u) == 5 and u[0] == i for i, u in enumerate(units))
+    cnt = cacoa._core.neighbourhood_counts(units, (np.arange(n) % 3).astype(np.int32), 3)
+    assert cnt.shape == (n, 3) and np.all(cnt.sum(axis=1) == 5)
+    lap = sp.csc_matrix(sp.diags(np.full(n, 2.0)) - adj)
+    X = np.asfortranarray(np.random.default_rng(1).normal(size=(n, 2)))
+    Y = cacoa._core.chebyshev_smooth(lap.data, lap.indices.astype(np.int32), lap.indptr.astype(np.int32), n, X, 4.0, np.array([2.0, 0.0]), 1, 2)
+    assert np.allclose(Y, X)   # 0.5 c0 T0 with c0 = 2 is the signal itself
+    cm = sp.csc_matrix(np.array([[2, 0, 1], [0, 3, 0], [1, 1, 0], [4, 0, 0]], dtype=float))   # cells x genes
+    t = cacoa._core.transpose_subset(cm.data, cm.indices.astype(np.int32), cm.indptr.astype(np.int32), 4, 3, np.array([2, 0], dtype=np.int32), np.array([1, -1, 0], dtype=np.int32))
+    out = sp.csc_matrix((t["data"], t["indices"], t["indptr"]), shape=t["shape"]).toarray()
+    assert np.array_equal(out, np.array([[1, 0], [0, 0], [1, 2]])) and np.array_equal(t["lib"], [2, 3])
+
+
+def test_shift_kernel_batch_runs_deterministically():
+    rng = np.random.default_rng(21); n, B, m = 10, 49, 30
+    pairs = np.asfortranarray(np.array([(a, b) for a in range(n) for b in range(a + 1, n)], dtype=np.int32))
+    Y = np.asfortranarray(np.abs(rng.normal(size=(len(pairs), m))) + 0.1)
+    X = np.asfortranarray(np.column_stack([np.ones(n), np.arange(n) >= n // 2]).astype(float)); c = np.array([0.0, 1.0])
+    level = np.full(n, -1, dtype=np.int32); stratum = np.zeros(n, dtype=np.int32); inset = np.ones(n, dtype=np.int32)
+    P = np.asfortranarray(np.column_stack([rng.permutation(n) + 1 for _ in range(B)]).astype(np.int32))
+    r1 = cacoa._core.cluster_free_shift_batch(Y, pairs, n, X, c, level, 2, stratum, inset, P, {"freedman_lane": False, "n_cores": 1})
+    r4 = cacoa._core.cluster_free_shift_batch(Y, pairs, n, X, c, level, 2, stratum, inset, P, {"freedman_lane": False, "n_cores": 4})
+    assert np.all((r1["p"] > 0) & (r1["p"] <= 1)) and np.all(r1["n_perm"] == B) and np.array_equal(r1["stat"], r4["stat"]) and np.array_equal(r1["p"], r4["p"])

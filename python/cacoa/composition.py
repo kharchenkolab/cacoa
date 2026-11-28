@@ -56,11 +56,21 @@ def bh_adjust(p: np.ndarray) -> np.ndarray:
 
 
 def composition(counts: pd.DataFrame, design: Design, n_randomizations: int = 999, seed: int | None = None, strata=None,
-                scheme: str = "freedman-lane", zero_pseudocount: float = 0.5, scale_pseudocount: bool = True, n_cores: int = 1) -> Composition:
-    """Composition test of `design` on the cell-type counts per sample (rows = samples of the design, columns = cell types)."""
+                scheme: str = "auto", meta: pd.DataFrame | None = None, zero_pseudocount: float = 0.5, scale_pseudocount: bool = True,
+                n_cores: int = 1) -> Composition:
+    """Composition test of `design` on the cell-type counts per sample (rows = samples of the design, columns = cell types).
+    With `meta` (the sample table) the relabelings follow the model's plan (R: permutationPlan(); the scheme "auto" as there);
+    otherwise free permutations, or within `strata`."""
     counts = counts.loc[design.F.index]
     Yc = clr_coordinates(counts, zero_pseudocount, scale_pseudocount)
     n = len(Yc)
+    plan = None
+    if meta is not None:
+        from .plan import build_plan
+        plan = build_plan(design, meta, scheme=scheme, n_permutations=n_randomizations)
+        scheme = plan.scheme
+    elif scheme == "auto":
+        scheme = "freedman-lane"
     if scheme == "freedman-lane":
         X, Z, cvec = design.X.to_numpy(), (None if design.Z is None else design.Z.to_numpy()), np.array([1.0])
     elif scheme == "block":
@@ -69,16 +79,23 @@ def composition(counts: pd.DataFrame, design: Design, n_randomizations: int = 99
         raise ValueError("scheme must be 'freedman-lane' or 'block'")
     if strata is not None:
         strata = np.asarray(pd.Series(strata).loc[design.F.index] if isinstance(strata, pd.Series) else strata)
-    P = draw_permutations(n, n_randomizations, strata, seed) if n_randomizations > 0 else None
+    if plan is not None and n_randomizations > 0:
+        P = plan.draw(1 if seed is None else int(seed)); n_randomizations = P.shape[1]
+    else:
+        P = draw_permutations(n, n_randomizations, strata, seed) if n_randomizations > 0 else None
     r = _core.fit_and_randomize(np.asfortranarray(X), np.asfortranarray(Yc.to_numpy()), np.ascontiguousarray(cvec),
                                 None if Z is None else np.asfortranarray(Z), None if P is None else np.asfortranarray(P),
                                 n_randomizations, "two-sided", False, n_randomizations > 0, "none", "drop", "t", int(n_cores), True)
     types = Yc.columns
     stat = pd.Series(r["stat"], index=types); p = pd.Series(r["p_value"], index=types)
     gstat = float(np.sum(stat.to_numpy() ** 2)); gp = float("nan")
+    exhaustive = plan is not None and plan.exhaustive
+    if exhaustive:   # the identity is among the enumerated relabelings: count over the set itself (R: relabelingPValue())
+        p = pd.Series(np.minimum(1.0, np.maximum(np.round(p.to_numpy() * (n_randomizations + 1) - 1), 1.0) / n_randomizations), index=types)
     if n_randomizations > 0:
         T = np.nansum(r["sampled_stats"] ** 2, axis=1)   # per relabeling, over the cell types
-        gp = (np.sum(T >= gstat - 1e-12) + 1.0) / (n_randomizations + 1.0)
+        add1 = 0.0 if exhaustive else 1.0
+        gp = (np.sum(T >= gstat - 1e-12) + add1) / (n_randomizations + add1)
     return Composition(loadings=pd.Series(r["effect"], index=types), se=pd.Series(r["se"], index=types), stat=stat, p_value=p,
                        p_adjusted=pd.Series(bh_adjust(p.to_numpy()), index=types), df=int(r["df"][0]), global_stat=gstat, global_p=gp,
                        clr=Yc, n_randomizations=n_randomizations)

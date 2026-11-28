@@ -10,11 +10,12 @@ import scipy.sparse as sp
 
 from . import _core
 from .model import Design, build_design
+from .plan import Plan, build_plan
 from .composition import Composition, composition
 from . import anndata
 from .pseudobulk import Pseudobulk, pseudobulk, sample_distances, type_gene_sets
 
-__all__ = ["qnorm", "pseudobulk_sums", "fit_and_randomize", "random_intercept_contrast", "build_design", "Design", "composition", "Composition", "anndata", "pseudobulk", "Pseudobulk", "sample_distances", "type_gene_sets"]
+__all__ = ["qnorm", "pseudobulk_sums", "fit_and_randomize", "random_intercept_contrast", "build_design", "Design", "build_plan", "Plan", "composition", "Composition", "anndata", "pseudobulk", "Pseudobulk", "sample_distances", "type_gene_sets"]
 
 
 def qnorm(p):

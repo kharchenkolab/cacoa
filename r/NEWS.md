@@ -1,5 +1,19 @@
 # cacoa (development, branch lm2)
 
+## Faster composition with a random baseline, pseudobulk in one pass, reproducible maps; a Python interface (phase 2 and 3 of lm2, 2026-11-28)
+
+- `estimateCellLoadings(random.baseline = TRUE)`: the random-intercept contrast test (`randomInterceptContrast()`) runs in the
+  core, with the REML grid re-estimated on every relabeling as before: 411 s to 1 s on a 17-sample cohort; results within 1e-14.
+  The former R code stays as `randomInterceptContrastR()` for the tests. The composition fit uses the object's thread count.
+- The pseudobulk profiles (`pseudobulkFromCounts()`, used by `cao$...` for matrix and Seurat objects) are summed in one pass over
+  the joint count matrix instead of per-sample slices, and the gsd input is built by one compiled transpose-and-subset
+  (`transposeCountsSubset()`); identical results, cell-type expression shifts about twice as fast, the covariate screen five times.
+- The cluster-free maps are exactly reproducible between runs and thread counts: the neighbour-averaged statistics are gathered in
+  unit order in double precision and the per-group sums added in cell order. Map statistics change at the 1e-8 level against the
+  previous float32 accumulation; calls are unchanged.
+- `python/`: a Python interface to the core (nanobind) with the fitter, the random-intercept contrast, the pseudobulk sums and
+  `qnorm`, and a model layer on formulaic that builds the same design matrices as the R package (checked on the phase-0 designs).
+
 ## A C++ core without R dependencies; the R package compiles it (phase 1 of lm2, 2026-11-28)
 
 - Layout: the numerical C++ code is the core (`core/`, with CMake and C++ tests); the R package lives in `r/` and compiles the

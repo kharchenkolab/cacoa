@@ -167,9 +167,9 @@ wholeUnitCells <- function(design, meta, samples, info, block.vars, strata) {
 #' @param n.permutations requested number of permutations; when fewer distinct relabelings exist they are
 #'   enumerated exhaustively
 #' @param max.enumerate largest number of relabelings that is enumerated
-#' @param draws `"r"` (default): the relabelings are drawn with `sample.int()`; `"core"`: by the core's portable generator, which the
-#'   Python interface shares, so that both languages draw the same relabelings from the same seed. The choice is kept in the plan
-#'   and read by [drawPermutations()]
+#' @param draws `"core"` (default): the relabelings are drawn by the core's portable generator, which the Python interface
+#'   shares, so that both languages draw the same relabelings from the same seed (seeded from R's stream, so `set.seed()` fixes
+#'   them); `"r"`: with `sample.int()`, the generator before 2026-11-28. The choice is kept in the plan and read by [drawPermutations()]
 #' @return list with `scheme`, `in.set` (logical over `samples`), `strata` (factor), `labels`, `unit` and `slot` (whole levels: per
 #'   sample the index of its level, 0 when it is exchanged on its own, and the cell by which samples of two levels are matched), `info`,
 #'   `n.distinct` (may be `Inf`-like large; see `log.n.distinct`), `exhaustive`, `p.floor`, `label.swap`, `notes`. `label.swap`: the
@@ -180,7 +180,7 @@ wholeUnitCells <- function(design, meta, samples, info, block.vars, strata) {
 permutationPlan <- function(design, meta, samples = rownames(design$F),
                             scheme = c("auto", "block", "freedman-lane"),
                             block.vars = NULL, n.permutations = 999, max.enumerate = 20000,
-                            residuals.within = TRUE, whole.levels = TRUE, draws = c("r", "core")) {
+                            residuals.within = TRUE, whole.levels = TRUE, draws = c("core", "r")) {
   scheme <- match.arg(scheme); draws <- match.arg(draws)
   info <- contrastSampleInfo(design, meta, samples)
   dv <- designVariables(design, meta[samples, , drop = FALSE])
@@ -287,7 +287,7 @@ distinctLabelPermutations <- function(labels) {
 #' @return list: `plan`, `P` (n x B integer matrix), `cells` (list of integer vectors, row indices), `unit` and `slot` (whole levels of
 #'   a grouping variable, see [permutationPlan()]), `samples`
 #' @export
-modelPermutations <- function(model, scheme = "auto", n.permutations = 999, block.vars = NULL, seed = NULL, samples = rownames(model$F), draws = c("r", "core")) {
+modelPermutations <- function(model, scheme = "auto", n.permutations = 999, block.vars = NULL, seed = NULL, samples = rownames(model$F), draws = c("core", "r")) {
   if (is.null(model$meta)) stop("the model carries no sample metadata; cannot build a permutation plan")
   plan <- permutationPlan(model, model$meta, samples, scheme = scheme, block.vars = block.vars %||% model$block.vars, n.permutations = n.permutations, draws = match.arg(draws))
   P <- if (is.null(seed)) drawPermutations(plan) else withSeed(seed, drawPermutations(plan))
@@ -304,13 +304,13 @@ modelPermutations <- function(model, scheme = "auto", n.permutations = 999, bloc
 #'
 #' @param plan output of [permutationPlan()]
 #' @param B number of permutations (ignored when the plan is exhaustive)
-#' @param engine `"r"` (R's `sample.int`, the default of the plan) or `"core"` (the core's portable generator, shared with the
+#' @param engine `"core"` (the core's portable generator, the default of the plan, shared with the
 #'   Python interface: the same `seed` gives the same relabelings there)
 #' @param seed seed of the core's generator (`engine = "core"`); taken from R's stream when `NULL`
 #' @return integer matrix (n x B); column b is `p` such that sample i takes the labels of sample `p[i]`
 #'   (i.e. the permuted design is `X[p, ]`); identity for samples outside the permuted set
 #' @export
-drawPermutations <- function(plan, B = plan$n.permutations, engine = plan$draws %||% "r", seed = NULL) {
+drawPermutations <- function(plan, B = plan$n.permutations, engine = plan$draws %||% "core", seed = NULL) {
   if (identical(engine, "core")) {   # the core's portable generator: the same seed gives the same relabelings in R and Python
     cd <- planCodes(plan)
     if (plan$exhaustive) return(enumerate_permutations_core(cd$in.set, cd$stratum, cd$label, cd$unit, cd$slot, cd$ukey))
@@ -581,7 +581,7 @@ permutationPValue <- function(obs, perm, alternative = c("greater", "two.sided")
 #'   every relabeled data set is put on the scale of the observed one (`residual.scale = "average"` restores the single average factor)
 #' @param residual.scale scale of the relabeled shift F under the exchange of residuals: `NULL` (default) is `"independent"`, or `"average"`
 #'   when the residuals leave the levels of a fitted factor; also `"relabeling"`
-#' @param draws `"r"` (default) or `"core"`: the generator of the relabelings (see [permutationPlan()]); with `"core"` the Python
+#' @param draws `"core"` (default) or `"r"`: the generator of the relabelings (see [permutationPlan()]); with `"core"` the Python
 #'   interface draws the same relabelings from the same seed
 #' @param n.permutations number of permutations
 #' @param block.vars metadata columns defining additional permutation strata
@@ -603,7 +603,7 @@ testPairwiseEffects <- function(D.list, design, meta, dispersion.formula = NULL,
                                 block.vars = NULL, bias.correct = TRUE, influence = FALSE, min.samp.per.level = 3,
                                 seed = NULL, alpha = 0.05, n.cores = 1, return.perm.stats = FALSE, verbose = FALSE,
                                 robust = c("none", "huber", "winsor"), na.mode = c("drop", "impute_weak"), robust.k = 1.345, cell.number.adjust = TRUE,
-                                residual.scale = NULL, draws = c("r", "core")) {
+                                residual.scale = NULL, draws = c("core", "r")) {
   dist <- match.arg(dist); permutation <- match.arg(permutation); robust <- match.arg(robust); na.mode <- match.arg(na.mode); draws <- match.arg(draws)
   block.vars <- block.vars %||% design$block.vars   # the model's permutation strata unless overridden
   if (is.null(names(D.list))) names(D.list) <- paste0("CT", seq_along(D.list))

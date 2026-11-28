@@ -11,7 +11,7 @@ modelPermutations(
   block.vars = NULL,
   seed = NULL,
   samples = rownames(model$F),
-  draws = c("r", "core")
+  draws = c("core", "r")
 )
 }
 \arguments{

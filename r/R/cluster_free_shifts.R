@@ -138,9 +138,9 @@ gsdResidualScale <- function(crosses.levels = FALSE, residual.scale = NULL) as.i
 #' @param gsd.d0 prior degrees of freedom of the model variance in the moderated variance (default 3)
 #' @param gsd.symmetric,residual.scale see `gsd.gamma`; `residual.scale = NULL` (default) is `"independent"`, or `"average"` when the residuals leave the
 #'   levels of a fitted factor (`residuals.within = FALSE` in [permutationPlan()])
-#' @param noise.smoother smoother of the noise curves (see [fitShiftNoiseCurves()]): `"loess"` (default) or `"core"`, the core's exact
+#' @param noise.smoother smoother of the noise curves (see [fitShiftNoiseCurves()]): `"core"` (default), the core's exact
 #'   local quadratic fit, shared with the Python interface
-#' @param draws generator of the relabelings (see [permutationPlan()]): `"r"` (default) or `"core"`
+#' @param draws generator of the relabelings (see [permutationPlan()]): `"core"` (default) or `"r"`
 #' @param winsor.k winsorization threshold of `robust = "winsor"` with gsd, in robust sd units (default 3)
 #' @return list: `stat` (the neighbourhood statistic per cell: the shift F, or the gsd combination), `p.value` (exact permutation p), `p.pooled` (pooled-null p, no floor), `p.param` (NA for gsd),
 #'   `z.pooled` (the tail z of `p.pooled`, `qnorm(1 - p)`), `z.std` (the permutation-standardized
@@ -157,7 +157,7 @@ clusterFreeExpressionShifts <- function(cm, sample.per.cell, nns.per.cell, desig
                                         adjust.method = NULL, p.source = NULL,
                                         z.grid = seq(-6, 25, by = 0.02), groups = NULL, return.perm = FALSE, post = NULL, nns.graph = NULL, vectorize = TRUE, pooled.statistic = c("standardized", "raw"),
                                         neighbourhood.gene.frac = 0.05, centres.per.cell = 2, centres = NULL, gsd.variance = c("moderated", "model"), gsd.gamma = 0, gsd.d0 = 3, winsor.k = 3, gsd.symmetric = TRUE, residual.scale = NULL,
-                                        noise.smoother = c("loess", "core"), draws = c("r", "core")) {
+                                        noise.smoother = c("core", "loess"), draws = c("core", "r")) {
   statistic <- match.arg(statistic); gsd <- statistic == "gsd"; noise.smoother <- match.arg(noise.smoother); draws <- match.arg(draws)
   dist <- match.arg(dist); robust <- match.arg(robust); pooled.statistic <- match.arg(pooled.statistic); gsd.variance <- match.arg(gsd.variance)
   # statistic-dependent defaults: gsd = per-cell calls by BH on the pooled p of the neighbour-averaged statistic; the distance map keeps its previous ones

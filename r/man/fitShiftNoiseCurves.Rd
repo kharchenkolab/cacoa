@@ -13,7 +13,7 @@ fitShiftNoiseCurves(
   n.units = 200,
   min.n.obs.per.samp = 3,
   seed = 1,
-  smoother = c("loess", "core")
+  smoother = c("core", "loess")
 )
 }
 \arguments{
@@ -33,8 +33,8 @@ fitShiftNoiseCurves(
 
 \item{seed}{seed of the unit draw}
 
-\item{smoother}{\code{"loess"} (default: \code{stats::loess} over the bin centres, its interpolated surface) or \code{"core"} (the core's exact
-local quadratic fit, the one the Python interface uses; the two differ by up to a few percent, see \code{plans/PHASE1_PLAN.md})}
+\item{smoother}{\code{"core"} (default): the core's exact local quadratic fit over the bin centres, the one the Python interface uses;
+\code{"loess"}: \code{stats::loess} with its interpolated surface, the smoother before 2026-11-28 (the two differ by up to a few percent)}
 }
 \value{
 list: \code{mu.grid}, \code{phi}, \code{tau2}, \code{scale}, \code{n.units}, \code{bins}, \code{smoother}

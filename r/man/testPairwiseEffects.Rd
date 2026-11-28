@@ -26,7 +26,7 @@ testPairwiseEffects(
   robust.k = 1.345,
   cell.number.adjust = TRUE,
   residual.scale = NULL,
-  draws = c("r", "core")
+  draws = c("core", "r")
 )
 }
 \arguments{
@@ -64,7 +64,7 @@ every relabeled data set is put on the scale of the observed one (\code{residual
 \item{residual.scale}{scale of the relabeled shift F under the exchange of residuals: \code{NULL} (default) is \code{"independent"}, or \code{"average"}
 when the residuals leave the levels of a fitted factor; also \code{"relabeling"}}
 
-\item{draws}{\code{"r"} (default) or \code{"core"}: the generator of the relabelings (see \code{\link[=permutationPlan]{permutationPlan()}}); with \code{"core"} the Python
+\item{draws}{\code{"core"} (default) or \code{"r"}: the generator of the relabelings (see \code{\link[=permutationPlan]{permutationPlan()}}); with \code{"core"} the Python
 interface draws the same relabelings from the same seed}
 }
 \value{

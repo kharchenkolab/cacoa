@@ -100,7 +100,7 @@ gsdWinsorize <- function(x, v, tau2, k) {
 gsdShiftsPerCellType <- function(cm, sample.per.cell, cell.groups, model, lib, min.cells.per.sample = 5, min.samp.per.level = 2,
                                  neighbourhood.gene.frac = 0.05, permutation = "auto", n.permutations = 999, block.vars = model$block.vars,
                                  seed = NULL, robust = c("none", "winsor"), winsor.k = 3, gsd.d0 = 3, influence = TRUE, n.null = 99, n.cores = 1, verbose = FALSE, return.profiles = FALSE,
-                                 noise.smoother = c("loess", "core"), draws = c("r", "core")) {
+                                 noise.smoother = c("core", "loess"), draws = c("core", "r")) {
   robust <- match.arg(robust); prof.out <- list(); noise.smoother <- match.arg(noise.smoother); draws <- match.arg(draws)
   if (is.null(seed)) seed <- sample.int(.Machine$integer.max, 1L)
   meta <- model$meta

@@ -219,7 +219,7 @@ testTermEffects <- function(D.list, design, meta, dispersion.formula = NULL, dis
                             permutation = c("auto", "block", "freedman-lane"), n.permutations = 999,
                             block.vars = NULL, min.samp.per.level = 3, seed = NULL, alpha = 0.05, n.cores = 1,
                             return.perm.stats = FALSE, verbose = FALSE, robust = c("none", "huber", "winsor"), na.mode = c("drop", "impute_weak"), robust.k = 1.345,
-                            draws = c("r", "core")) {
+                            draws = c("core", "r")) {
   dist <- match.arg(dist); permutation <- match.arg(permutation); robust <- match.arg(robust); na.mode <- match.arg(na.mode); draws <- match.arg(draws)
   block.vars <- block.vars %||% design$block.vars   # the model's permutation strata unless overridden
   if (is.null(names(D.list))) names(D.list) <- paste0("CT", seq_along(D.list))
@@ -364,7 +364,7 @@ effectRowsTerm <- function(res, test.label, test.id) {
 expressionShiftsForModel <- function(D.list, model, dist = "cor", permutation = "auto", n.permutations = 999, block.vars = model$block.vars,
                                      bias.correct = TRUE, influence = TRUE, min.samp.per.level = 3, seed = NULL, alpha = 0.05,
                                      n.cores = 1, verbose = FALSE, n.cells = NULL, robust = "none", na.mode = "drop", robust.k = 1.345, cell.number.adjust = TRUE,
-                                     residual.scale = NULL, draws = c("r", "core")) {
+                                     residual.scale = NULL, draws = c("core", "r")) {
   draws <- match.arg(draws)
   meta <- model$meta
   if (is.null(seed)) seed <- sample.int(.Machine$integer.max, 1L)

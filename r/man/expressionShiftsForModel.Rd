@@ -24,7 +24,7 @@ expressionShiftsForModel(
   robust.k = 1.345,
   cell.number.adjust = TRUE,
   residual.scale = NULL,
-  draws = c("r", "core")
+  draws = c("core", "r")
 )
 }
 \arguments{

@@ -7,7 +7,7 @@
 drawPermutations(
   plan,
   B = plan$n.permutations,
-  engine = plan$draws \%||\% "r",
+  engine = plan$draws \%||\% "core",
   seed = NULL
 )
 }
@@ -16,7 +16,7 @@ drawPermutations(
 
 \item{B}{number of permutations (ignored when the plan is exhaustive)}
 
-\item{engine}{\code{"r"} (R's \code{sample.int}, the default of the plan) or \code{"core"} (the core's portable generator, shared with the
+\item{engine}{\code{"core"} (the core's portable generator, the default of the plan, shared with the
 Python interface: the same \code{seed} gives the same relabelings there)}
 
 \item{seed}{seed of the core's generator (\code{engine = "core"}); taken from R's stream when \code{NULL}}

@@ -33,7 +33,7 @@ shiftPoissonTable <- function() {
 # per bin of mu (width 0.1) the mean of the values capped at the bin's 99.9 % quantile (the moment estimates of low genes
 # are zero-inflated and heavy-tailed), loess over the bin centres (weights sqrt(bin size)), evaluated on mu.grid and held
 # flat outside the fitted range
-binnedNoiseCurve <- function(mu, val, mu.grid, cap = 0.999, min.bin = 20, smoother = c("loess", "core")) {
+binnedNoiseCurve <- function(mu, val, mu.grid, cap = 0.999, min.bin = 20, smoother = c("core", "loess")) {
   smoother <- match.arg(smoother)
   ok <- is.finite(mu) & is.finite(val); key <- floor(mu[ok] / 0.1); v <- val[ok]
   # values grouped by bin through integer codes and a stable order (split() on the numeric bin would convert every value to a
@@ -72,11 +72,11 @@ binnedNoiseCurve <- function(mu, val, mu.grid, cap = 0.999, min.bin = 20, smooth
 #' @param n.units units used for the fit (default 200)
 #' @param min.n.obs.per.samp minimum cells of a sample in a unit (default 3)
 #' @param seed seed of the unit draw
-#' @param smoother `"loess"` (default: `stats::loess` over the bin centres, its interpolated surface) or `"core"` (the core's exact
-#'   local quadratic fit, the one the Python interface uses; the two differ by up to a few percent, see `plans/PHASE1_PLAN.md`)
+#' @param smoother `"core"` (default): the core's exact local quadratic fit over the bin centres, the one the Python interface uses;
+#'   `"loess"`: `stats::loess` with its interpolated surface, the smoother before 2026-11-28 (the two differ by up to a few percent)
 #' @return list: `mu.grid`, `phi`, `tau2`, `scale`, `n.units`, `bins`, `smoother`
 #' @keywords internal
-fitShiftNoiseCurves <- function(cm, lib, sample.per.cell, nns.per.cell, scale, n.units = 200, min.n.obs.per.samp = 3, seed = 1, smoother = c("loess", "core")) {
+fitShiftNoiseCurves <- function(cm, lib, sample.per.cell, nns.per.cell, scale, n.units = 200, min.n.obs.per.samp = 3, seed = 1, smoother = c("core", "loess")) {
   smoother <- match.arg(smoother)
   spc <- as.factor(sample.per.cell); spcI <- as.integer(spc); n.s <- nlevels(spc)
   mu.grid <- seq(-7, -1, by = 0.05)

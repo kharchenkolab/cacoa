@@ -1,5 +1,18 @@
 # cacoa (development, branch lm2)
 
+## The core draws the relabelings and smooths the noise curves by default (2026-11-28)
+
+- `draws = "core"` is now the default of `permutationPlan()`, `modelPermutations()`, `drawPermutations()`, the shift tests and the
+  cluster-free functions, and so of every class method: the relabelings come from the core's portable generator (seeded from
+  R's stream, so `set.seed()` still fixes them), the same ones the Python interface draws from the same seed. Every
+  randomization p-value changes once, within Monte Carlo error; the observed statistics do not change. `draws = "r"` restores
+  `sample.int()`.
+- `noise.smoother = "core"` (and `smoother = "core"` in `fitShiftNoiseCurves()`) is the default: the noise curves of the shift
+  map are smoothed by the core's exact local quadratic fit instead of `stats::loess` with its interpolated surface. The map's
+  statistics change by up to a few percent of the noise curves; `"loess"` restores the former curves.
+- The check against the phase-0 reference (`phase0/R/compare_mc.R`) accepts p-value tables that differ within the Monte
+  Carlo error of two independent runs and requires every other column within 1e-8.
+
 ## Method names, containers, a functional interface, core draws (naming review of 2026-11-28)
 
 - The `Cacoa` methods are named by analysis: `estimateComposition()` / `plotComposition*()` (formerly `estimateCellLoadings()`,

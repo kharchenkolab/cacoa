@@ -25,8 +25,8 @@ gsdShiftsPerCellType(
   n.cores = 1,
   verbose = FALSE,
   return.profiles = FALSE,
-  noise.smoother = c("loess", "core"),
-  draws = c("r", "core")
+  noise.smoother = c("core", "loess"),
+  draws = c("core", "r")
 )
 }
 \arguments{

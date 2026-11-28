@@ -11,8 +11,9 @@ import scipy.sparse as sp
 from . import _core
 from .model import Design, build_design
 from .composition import Composition, composition
+from . import anndata
 
-__all__ = ["qnorm", "pseudobulk_sums", "fit_and_randomize", "random_intercept_contrast", "build_design", "Design", "composition", "Composition"]
+__all__ = ["qnorm", "pseudobulk_sums", "fit_and_randomize", "random_intercept_contrast", "build_design", "Design", "composition", "Composition", "anndata"]
 
 
 def qnorm(p):

@@ -4,12 +4,22 @@
 \alias{drawPermutations}
 \title{Draw permutations according to a plan}
 \usage{
-drawPermutations(plan, B = plan$n.permutations)
+drawPermutations(
+  plan,
+  B = plan$n.permutations,
+  engine = plan$draws \%||\% "r",
+  seed = NULL
+)
 }
 \arguments{
 \item{plan}{output of \code{\link[=permutationPlan]{permutationPlan()}}}
 
 \item{B}{number of permutations (ignored when the plan is exhaustive)}
+
+\item{engine}{\code{"r"} (R's \code{sample.int}, the default of the plan) or \code{"core"} (the core's portable generator, shared with the
+Python interface: the same \code{seed} gives the same relabelings there)}
+
+\item{seed}{seed of the core's generator (\code{engine = "core"}); taken from R's stream when \code{NULL}}
 }
 \value{
 integer matrix (n x B); column b is \code{p} such that sample i takes the labels of sample \code{p[i]}

@@ -1683,7 +1683,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
       if (is.null(saveprefix)) saveprefix <- ""
 
-      sccore::saveDEAsJson(de.raw=de.raw, saveprefix=saveprefix, dir.name=dir.name, gene.metadata=gene.metadata,
+      sccore::saveDeAsJson(de.raw=de.raw, saveprefix=saveprefix, dir.name=dir.name, gene.metadata=gene.metadata,
                    sample.groups=sample.groups, verbose=verbose)
     },
 
@@ -1814,7 +1814,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
           if (nrow(tmp) > 0) return(tmp)
         }) %>% lapply(plyr::compact)
       }
-      self$test.results[[name]]$families <- estimateEnrichmentFamilies(ont.list=ont.list, type=ont.res$type)
+      self$test.results[[name]]$families <- estimateOntologyFamilies(ont.list=ont.list, type=ont.res$type)
       return(invisible(self$test.results[[name]]))
     },
 
@@ -2453,7 +2453,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       if (!all(fam.names %in% names(ont.fam.res$families))) stop("Not all families are found in 'ont.fam.res'.")
       families <- lapply(fam.names, function(n) ont.fam.res$families[[n]]) %>% unlist() %>% unique()
 
-      plotEnrichmentFamily(fam=families, data=ont.fam.res$data, plot.type=plot.type, show.ids=show.ids,
+      plotOntologyFamily(fam=families, data=ont.fam.res$data, plot.type=plot.type, show.ids=show.ids,
                          string.length=string.length, legend.label.size=legend.label.size,
                          legend.position=legend.position, verbose=verbose, n.cores=n.cores, ...)
     },
@@ -2661,7 +2661,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       return(gg + gg.labs + self$plot.theme)
     },
 
-    #' @description Plot the contrast tree of the compositional result (see [contrastTree()] and [plotCompositionTree()]): the
+    #' @description Plot the contrast tree of the compositional result (see [contrastTree()] and [plotContrastTree()]): the
     #'   sequential binary partition of the cell types that explains the compositional shift of the contrast with the fewest
     #'   balances, each node labeled with the log2 ratio of its two sides between the contrast's endpoints, the significance
     #'   code of its permutation p-value and the share of the shift it explains; the samples' own ratios at the significant
@@ -2672,7 +2672,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param show.samples show the samples' balances at the significant nodes (default TRUE)
     #' @param leaf.values tiles under the leaves: `"reference-centered"` (default), `"clr"` or `"none"`
     #' @param palette colors of the two sides of the contrast (default: `sample.groups.palette`)
-    #' @param ... passed to [plotCompositionTree()] (`show.text`, `min.share`, `font.size`, `label.angle`, `legend.position`)
+    #' @param ... passed to [plotContrastTree()] (`show.text`, `min.share`, `font.size`, `label.angle`, `legend.position`)
     #' @return ggplot2 object
     #' @examples
     #' \dontrun{
@@ -2685,7 +2685,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       res <- private$getResults(name, 'estimateComposition()')
       if (identical(res$kind, "term")) stop("the whole-factor composition test has no contrast; the contrast tree needs a contrast result")
       tree <- if (split == "effect" && !is.null(res$tree)) res$tree else contrastTree(res, split = split, alpha = alpha)
-      plotCompositionTree(res, tree = tree, alpha = alpha, show.samples = show.samples, leaf.values = leaf.values, palette = palette, plot.theme = self$plot.theme, ...)
+      plotContrastTree(res, tree = tree, alpha = alpha, show.samples = show.samples, leaf.values = leaf.values, palette = palette, plot.theme = self$plot.theme, ...)
     },
 
     #' @description The contrast tree (the former name of `plotCompositionTree()`)
@@ -2851,7 +2851,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param fdr.threshold numeric FDR threshold for marking significance (default=0.05)
     #' @param drop.intercept logical Drop "(Intercept)" from coefficient list (default=TRUE)
     #' @param use.contrast.title logical Use contrast label as plot title (default=FALSE)
-    #' @param ... passed to plotCompositionGlobal()
+    #' @param ... passed to plotCodaGlobal()
     #' @return A ggplot2 object
     plotCompositionGlobal = function(name = "coda", style = c("bar", "violin"), fdr.threshold = 0.05,
                               drop.intercept = TRUE, use.contrast.title = FALSE, ...) {
@@ -2865,7 +2865,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
              "Run estimateComposition() first.")
       }
 
-      p <- plotCompositionGlobal(x, style = style, fdr.threshold = fdr.threshold, drop.intercept = drop.intercept,
+      p <- plotCodaGlobal(x, style = style, fdr.threshold = fdr.threshold, drop.intercept = drop.intercept,
                           use.contrast.title = use.contrast.title, ...)
       return(p)
     },
@@ -2874,7 +2874,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param name character Results slot name (default='coda')
     #' @param coef.names character vector of coefficient names to include (default=NULL = all)
     #' @param fdr.threshold numeric FDR threshold for marking significance (default=0.05)
-    #' @param ... passed to plotCompositionHeatmap()
+    #' @param ... passed to plotCodaHeatmap()
     #' @return A ggplot2 object
     plotCompositionHeatmap = function(name = "coda", coef.names = NULL, fdr.threshold = 0.05, ...) {
 
@@ -2885,7 +2885,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
               "Run estimateComposition() first.")
       }
 
-      plotCompositionHeatmap(x, coef.names = coef.names, fdr.threshold = fdr.threshold, ...)
+      plotCodaHeatmap(x, coef.names = coef.names, fdr.threshold = fdr.threshold, ...)
     },
 
     #' @description Plot cell-type–level effects from lmCoda (contrast or coefficient)
@@ -2974,19 +2974,19 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description The samples behind the composition result: per cell type the samples' proportions by level of the tested variable,
-    #'   the fitted proportions with their intervals, and the samples that carry the result named (see [plotCompositionSamples()])
+    #'   the fitted proportions with their intervals, and the samples that carry the result named (see [plotCodaSamples()])
     #' @param name result name (default 'coda')
     #' @param cell.types cell types to show (default: the `n.top` with the smallest p-values)
     #' @param n.top number of cell types shown by default
     #' @param pair.by optional column of the sample metadata joining samples of the same unit (e.g. patient)
     #' @param palette colours of the levels of the tested variable
-    #' @param ... passed to [plotCompositionSamples()] (`influence.se`, `resid.thresh`, `label.samples`, `ncol`)
+    #' @param ... passed to [plotCodaSamples()] (`influence.se`, `resid.thresh`, `label.samples`, `ncol`)
     #' @return A ggplot2 object
     plotCompositionSamples = function(name = "coda", cell.types = NULL, n.top = 12, pair.by = NULL, palette = self$sample.groups.palette, ...) {
       res <- private$getResults(name, "estimateComposition()")
       if (identical(res$kind, "term")) stop("the whole-factor composition test has no per-cell-type fit to show")
       if (!is.null(pair.by) && !pair.by %in% names(res$model$meta) && pair.by %in% names(self$sample.meta)) res$model$meta[[pair.by]] <- self$sample.meta[rownames(res$model$meta), pair.by]
-      plotCompositionSamples(res, cell.types = cell.types, n.top = n.top, pair.by = pair.by, palette = palette, plot.theme = self$plot.theme, ...)
+      plotCodaSamples(res, cell.types = cell.types, n.top = n.top, pair.by = pair.by, palette = palette, plot.theme = self$plot.theme, ...)
     },
 
     ### Cluster-free cell density
@@ -4175,7 +4175,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
                                    name="cluster.free.de", ...){
       statistic <- match.arg(statistic); n.permutations <- private$opt("n.permutations", n.permutations)
       if (is.null(genes)) {
-        genes <- private$getTopGenes(n.top.genes, gene.selection="expression", min.expr.frac=min.expr.frac)
+        genes <- private$selectGenes(n.top.genes, gene.selection="expression", min.expr.frac=min.expr.frac)
       }
 
       sample.model <- private$resolveModel(formula = formula, test = test, contrast = contrast, block.vars = block.vars, verbose = verbose, what = "estimateClusterFreeDE()")
@@ -4364,8 +4364,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
                                     what = "estimateShiftMap()")
       # both statistics: every gene detected in >= min.gene.frac of the cells (optionally the top n.top.genes); per neighbourhood,
       # those detected in >= neighbourhood.gene.frac of its cells (the rule of the per-cell-type analyses)
-      if (is.null(genes)) genes <- if (is.null(n.top.genes)) private$getTopGenes(Inf, gene.selection="expression", min.expr.frac=max(min.gene.frac, min.expr.frac))
-        else private$getTopGenes(n.top.genes, gene.selection=gene.selection, min.expr.frac=max(min.gene.frac, min.expr.frac))
+      if (is.null(genes)) genes <- if (is.null(n.top.genes)) private$selectGenes(Inf, gene.selection="expression", min.expr.frac=max(min.gene.frac, min.expr.frac))
+        else private$selectGenes(n.top.genes, gene.selection=gene.selection, min.expr.frac=max(min.gene.frac, min.expr.frac))
       if (verbose) message(sprintf("%d genes%s", length(genes), if (neighbourhood.gene.frac > 0) sprintf(" (per neighborhood: those detected in >= %g %% of its cells)", 100 * neighbourhood.gene.frac) else ""))
       if (identical(k, "1-hop")) k <- NULL else if (is.null(k)) k <- defaultNeighbourhoodSize(length(self$sample.per.cell), nlevels(droplevels(as.factor(self$sample.per.cell))))
       inp <- private$getClusterFreeDEInput(genes, raw=TRUE, min.edge.weight=min.edge.weight, k=k)
@@ -4509,7 +4509,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       z.scores <- private$getResults(name, "estimateClusterFreeDE")
       z.scores <- if (z.adj) z.scores$z.adj else z.scores$z
 
-      genes <- private$getTopGenes(n.top.genes, gene.selection=gene.selection,
+      genes <- private$selectGenes(n.top.genes, gene.selection=gene.selection,
                                    excluded.genes=excluded.genes, included.genes=colnames(z.scores))
       z.scores <- z.scores[,genes]
 
@@ -4585,7 +4585,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       if (!is.null(genes)) {
         z.scores <- z.scores[,genes]
       } else if (!is.infinite(n.top.genes)) {
-        genes <- private$getTopGenes(n.top.genes, gene.selection=gene.selection, included.genes=colnames(z.scores),
+        genes <- private$selectGenes(n.top.genes, gene.selection=gene.selection, included.genes=colnames(z.scores),
                                      cell.subset=cell.subset)
         z.scores <- z.scores[,genes]
       }
@@ -5456,7 +5456,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       invisible(NULL)
     },
 
-    getTopGenes = function(n, gene.selection=c("expression", "od"), cm.joint=NULL,
+    selectGenes = function(n, gene.selection=c("expression", "od"), cm.joint=NULL,
                            min.expr.frac=0.0, excluded.genes=NULL, included.genes=NULL, name="cluster.free.de", ...) {
       gene.selection <- match.arg(gene.selection)
 

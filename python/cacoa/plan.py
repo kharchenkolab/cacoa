@@ -34,6 +34,7 @@ class Plan:
     n_permutations: int
     crosses_levels: bool = False
     notes: list = field(default_factory=list)
+    samples: list = field(default_factory=list)
 
     def draw(self, seed: int = 1) -> np.ndarray:
         """n x B matrix of 0-based relabelings (enumerated when exhaustive)."""
@@ -56,8 +57,9 @@ def _strata(meta: pd.DataFrame, svars: list) -> np.ndarray:
 
 
 def build_plan(design: Design, meta: pd.DataFrame, scheme: str = "auto", block_vars=None, n_permutations: int = 999, max_enumerate: int = 20000,
-               residuals_within: bool = True, whole_levels: bool = True) -> Plan:
-    samples = list(design.F.index)
+               residuals_within: bool = True, whole_levels: bool = True, samples=None) -> Plan:
+    """The plan of `design` over `samples` (default: the rows of the design; a subset for the samples present in a cell type)."""
+    samples = list(design.F.index) if samples is None else list(samples)
     m = meta.loc[samples]
     n = len(samples)
     fixed_vars = [v for v in _formula_vars(design.formula) if v in m.columns]
@@ -102,7 +104,7 @@ def build_plan(design: Design, meta: pd.DataFrame, scheme: str = "auto", block_v
     cells = [c for c in cells if len(c) >= 2]
     return Plan(scheme=scheme, in_set=in_set_i, stratum=stratum, label=label, unit=unit, slot=slot, unit_key=unit_key, cells=cells,
                 n_distinct=n_distinct, exhaustive=exhaustive, label_swap=label_swap, p_floor=p_floor,
-                n_permutations=int(round(n_distinct)) if exhaustive else n_permutations, crosses_levels=crosses, notes=notes)
+                n_permutations=int(round(n_distinct)) if exhaustive else n_permutations, crosses_levels=crosses, notes=notes, samples=samples)
 
 
 def _formula_vars(formula: str) -> list:

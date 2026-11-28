@@ -13,7 +13,8 @@ permutationPlan(
   n.permutations = 999,
   max.enumerate = 20000,
   residuals.within = TRUE,
-  whole.levels = TRUE
+  whole.levels = TRUE,
+  draws = c("r", "core")
 )
 }
 \arguments{
@@ -49,6 +50,10 @@ are none (the behavior before 2026-11; of use when the levels are so small that 
 variable (a condition per donor, several samples per donor) are exchanged as wholes among the levels with the same make-up
 (the same number of samples in every cell of the other discrete covariates): the label, with every covariate, moves with the
 level. The test then rests on the levels as the independent units. \code{FALSE}: such levels keep their value in every relabeling}
+
+\item{draws}{\code{"r"} (default): the relabelings are drawn with \code{sample.int()}; \code{"core"}: by the core's portable generator, which the
+Python interface shares, so that both languages draw the same relabelings from the same seed. The choice is kept in the plan
+and read by \code{\link[=drawPermutations]{drawPermutations()}}}
 }
 \value{
 list with \code{scheme}, \code{in.set} (logical over \code{samples}), \code{strata} (factor), \code{labels}, \code{unit} and \code{slot} (whole levels: per

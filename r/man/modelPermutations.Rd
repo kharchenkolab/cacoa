@@ -10,7 +10,8 @@ modelPermutations(
   n.permutations = 999,
   block.vars = NULL,
   seed = NULL,
-  samples = rownames(model$F)
+  samples = rownames(model$F),
+  draws = c("r", "core")
 )
 }
 \arguments{
@@ -21,6 +22,8 @@ modelPermutations(
 \item{seed}{seed for the draws (\code{NULL}: current RNG state)}
 
 \item{samples}{sample set (default: rows of the design)}
+
+\item{draws}{see \code{\link[=permutationPlan]{permutationPlan()}}}
 }
 \value{
 list: \code{plan}, \code{P} (n x B integer matrix), \code{cells} (list of integer vectors, row indices), \code{unit} and \code{slot} (whole levels of

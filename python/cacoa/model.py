@@ -37,6 +37,8 @@ class Design:
     block_vars: list[str] = field(default_factory=list)
     formula: str = ""
     notes: list[str] = field(default_factory=list)
+    numeric_ref: dict = field(default_factory=dict)        # anchors of the numeric covariates interacting with the tested factor (their means)
+    numeric_endpoints: tuple | None = None                 # a numeric test: the values compared (mean, mean + step)
 
 
 def split_grouping(formula: str) -> tuple[str, list[str]]:
@@ -147,10 +149,21 @@ def build_design(meta: pd.DataFrame, formula: str, test: str, reference: str | N
                     raise ValueError(f"interaction {col} of the tested factor with a factor is outside the supported subset")
     if np.all(np.abs(c.values) < 1e-12):
         raise ValueError("the contrast is zero on this design")
+    numeric_ref = {}
+    numeric_endpoints = None
+    if numeric_test:
+        mean = float(data[tested].dropna().mean()); numeric_endpoints = (mean, mean + 1.0)   # R: resolveTests(), numeric.step = 1
+    else:
+        for col in F.columns:
+            parts = col.split(":")
+            if len(parts) > 1 and any(p == tested + target or p == tested + ref_level for p in parts):
+                for p in parts:
+                    if p in data.columns and pd.api.types.is_numeric_dtype(data[p]):
+                        numeric_ref[p] = float(data[p].mean())
     cv = c.values
     X = pd.DataFrame(F.values @ (cv / np.sum(cv ** 2)), index=F.index, columns=["contrast"])
     Q = np.linalg.qr(cv[:, None], mode="complete")[0]
     N = Q[:, 1:]
     Z = pd.DataFrame(F.values @ N, index=F.index, columns=[f"nuisance{i + 1}" for i in range(N.shape[1])]) if N.shape[1] else None
     return Design(F=F, contrast=c, X=X, Z=Z, tested=tested, reference=ref_level, target=target if not numeric_test else None,
-                  block_vars=block_vars, formula=fixed, notes=notes)
+                  block_vars=block_vars, formula=fixed, notes=notes, numeric_ref=numeric_ref, numeric_endpoints=numeric_endpoints)

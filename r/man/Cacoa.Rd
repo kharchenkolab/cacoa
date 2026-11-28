@@ -66,18 +66,18 @@ cao$screenCovariates(); cao$plotCovariateScreen(); cao$plotCovariateSummary()
 ## ------------------------------------------------
 
 \dontrun{
-cao$estimateDiffCellDensity(return.residuals = TRUE); cao$screenResiduals("cell.density")
+cao$estimateDensityMap(return.residuals = TRUE); cao$screenResiduals("cell.density")
 cao$plotCovariateScreen(name = "cell.density.residual.screen")
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$estimateExpressionShiftMagnitudes()`
+## Method `Cacoa$estimateExpressionShifts()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$setModel(~ condition + batch, test = "condition")
-cao$estimateExpressionShiftMagnitudes()
-cao$plotExpressionShiftMagnitudes()
+cao$estimateExpressionShifts()
+cao$plotExpressionShifts()
 }
 
 ## ------------------------------------------------
@@ -135,12 +135,12 @@ cao$plotDEStabilityPerGene()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotNumberOfDEGenes()`
+## Method `Cacoa$plotDECounts()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$estimateDEPerCellType()
-cao$plotNumberOfDEGenes()
+cao$plotDECounts()
 }
 
 ## ------------------------------------------------
@@ -153,12 +153,12 @@ cao$plotVolcano()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$saveDeAsJson()`
+## Method `Cacoa$saveDEAsJson()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$estimateDEPerCellType()
-cao$saveDeAsJson()
+cao$saveDEAsJson()
 }
 
 ## ------------------------------------------------
@@ -170,67 +170,67 @@ cao$plotEmbedding()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$estimateOntology()`
+## Method `Cacoa$estimateEnrichment()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$estimateDEPerCellType()
 library(org.Hs.eg.db)
-cao$estimateOntology(type = "GSEA", org.db = org.Hs.eg.db)
+cao$estimateEnrichment(type = "GSEA", org.db = org.Hs.eg.db)
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$estimateOntologyFamilies()`
+## Method `Cacoa$estimateEnrichmentFamilies()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$estimateDEPerCellType()
-cao$estimateOntology(name = "GSEA")
-cao$estimateOntologyFamilies(name = "GSEA")
+cao$estimateEnrichment(name = "GSEA")
+cao$estimateEnrichmentFamilies(name = "GSEA")
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$getFamiliesPerGO()`
+## Method `Cacoa$getEnrichmentFamilies()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$estimateDEPerCellType()
-cao$estimateOntology(name = "GSEA")
-cao$estimateOntologyFamilies(name = "GSEA")
-cao$getFamiliesPerGO(name = "GSEA", go.term = "antigen presentation") # Either go.term og go.id has to be specified
+cao$estimateEnrichment(name = "GSEA")
+cao$estimateEnrichmentFamilies(name = "GSEA")
+cao$getEnrichmentFamilies(name = "GSEA", go.term = "antigen presentation") # Either go.term og go.id has to be specified
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotNumOntologyTermsPerType()`
+## Method `Cacoa$plotEnrichmentCounts()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$estimateDEPerCellType()
-cao$estimateOntology(name = "GSEA")
-cao$plotNumOntologyTermsPerType()
+cao$estimateEnrichment(name = "GSEA")
+cao$plotEnrichmentCounts()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotOntology()`
+## Method `Cacoa$plotEnrichment()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$estimateDEPerCellType()
-cao$estimateOntology(name = "GSEA")
-cao$plotOntology(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
+cao$estimateEnrichment(name = "GSEA")
+cao$plotEnrichment(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotOntologyHeatmap()`
+## Method `Cacoa$plotEnrichmentHeatmap()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$estimateDEPerCellType()
-cao$estimateOntology(name = "GSEA")
-cao$plotOntologyHeatmap()
+cao$estimateEnrichment(name = "GSEA")
+cao$plotEnrichmentHeatmap()
 
-cao$estimateOntologyFamilies(name = "GSEA")
-cao$plotOntologyHeatmap(name = "GSEA", only.family.children = TRUE)
+cao$estimateEnrichmentFamilies(name = "GSEA")
+cao$plotEnrichmentHeatmap(name = "GSEA", only.family.children = TRUE)
 }
 
 ## ------------------------------------------------
@@ -239,79 +239,79 @@ cao$plotOntologyHeatmap(name = "GSEA", only.family.children = TRUE)
 
 \dontrun{
 cao$estimateDEPerCellType()
-cao$estimateOntology(name = "GSEA")
+cao$estimateEnrichment(name = "GSEA")
 cao$plotOntologyHeatmapCollapsed(name = "GSEA")
 
-cao$estimateOntologyFamilies(name = "GSEA")
+cao$estimateEnrichmentFamilies(name = "GSEA")
 cao$plotOntologyHeatmapCollapsed(name = "GSEA", only.family.children = TRUE)
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotOntologySimilarities()`
+## Method `Cacoa$plotEnrichmentSimilarity()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$estimateDEPerCellType()
-cao$estimateOntology()
-cao$plotOntologySimilarities()
+cao$estimateEnrichment()
+cao$plotEnrichmentSimilarity()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotOntologyFamily()`
+## Method `Cacoa$plotEnrichmentFamily()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$estimateDEPerCellType()
-cao$estimateOntology(name = "GSEA")
-cao$estimateOntologyFamilies(name = "GSEA")
-cao$plotOntologyFamily(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
+cao$estimateEnrichment(name = "GSEA")
+cao$estimateEnrichmentFamilies(name = "GSEA")
+cao$plotEnrichmentFamily(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$saveOntologyAsTable()`
+## Method `Cacoa$saveEnrichmentTable()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$estimateDEPerCellType()
-cao$estimateOntology(name = "GSEA")
-cao$saveOntologyAsTable(name = "GSEA", file = "Ontologies.tsv")
+cao$estimateEnrichment(name = "GSEA")
+cao$saveEnrichmentTable(name = "GSEA", file = "Ontologies.tsv")
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$saveFamiliesAsTable()`
+## Method `Cacoa$saveEnrichmentFamiliesTable()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$estimateDEPerCellType()
-cao$estimateOntology(name = "GSEA")
-cao$estimateOntologyFamilies(name = "GSEA")
-cao$saveFamiliesAsTable(name = "GSEA", file = "Families.tsv")
+cao$estimateEnrichment(name = "GSEA")
+cao$estimateEnrichmentFamilies(name = "GSEA")
+cao$saveEnrichmentFamiliesTable(name = "GSEA", file = "Families.tsv")
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotCellGroupAbundanceVariation()`
+## Method `Cacoa$plotCellTypeAbundanceVariation()`
 ## ------------------------------------------------
 
 \dontrun{
-cao$plotCellGroupAbundanceVariation()
+cao$plotCellTypeAbundanceVariation()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotCodaSpace()`
+## Method `Cacoa$plotCompositionSpace()`
 ## ------------------------------------------------
 
 \dontrun{
-cao$estimateCellLoadings()
-cao$plotCodaSpace()
+cao$estimateComposition()
+cao$plotCompositionSpace()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotContrastTree()`
+## Method `Cacoa$plotCompositionTree()`
 ## ------------------------------------------------
 
 \dontrun{
-cao$estimateCellLoadings()
-cao$plotContrastTree()
+cao$estimateComposition()
+cao$plotCompositionTree()
 }
 
 ## ------------------------------------------------
@@ -319,34 +319,34 @@ cao$plotContrastTree()
 ## ------------------------------------------------
 
 \dontrun{
-cao$estimateCellLoadings()
+cao$estimateComposition()
 cao$plotCompositionSimilarity()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$estimateCellLoadings()`
+## Method `Cacoa$estimateComposition()`
 ## ------------------------------------------------
 
 \dontrun{
-cao$estimateCellLoadings()
+cao$estimateComposition()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotCellLoadings()`
+## Method `Cacoa$plotComposition()`
 ## ------------------------------------------------
 
 \dontrun{
-cao$estimateCellLoadings()
-cao$plotCellLoadings()
-cao$plotCellLoadings(center = "both")
+cao$estimateComposition()
+cao$plotComposition()
+cao$plotComposition(center = "both")
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$checkNeighbourhoods()`
+## Method `Cacoa$checkNeighborhoods()`
 ## ------------------------------------------------
 
 \dontrun{
-cao$checkNeighbourhoods()
+cao$checkNeighborhoods()
 }
 
 ## ------------------------------------------------
@@ -376,22 +376,22 @@ cao$plotCellDensityVariation()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$estimateDiffCellDensity()`
+## Method `Cacoa$estimateDensityMap()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$estimateCellDensity()
-cao$estimateDiffCellDensity()
+cao$estimateDensityMap()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotDiffCellDensity()`
+## Method `Cacoa$plotDensityMap()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$estimateCellDensity()
-cao$estimateDiffCellDensity()
-cao$plotDiffCellDensity()
+cao$estimateDensityMap()
+cao$plotDensityMap()
 }
 
 ## ------------------------------------------------
@@ -420,21 +420,21 @@ cao$estimateClusterFreeDE()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$getMostChangedGenes()`
+## Method `Cacoa$getTopGenes()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$estimateClusterFreeDE()
-cao$getMostChangedGenes(n = 10) # n can be any number of genes to extract
+cao$getTopGenes(n = 10) # n can be any number of genes to extract
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$estimateClusterFreeSummary()`
+## Method `Cacoa$estimateMapSummary()`
 ## ------------------------------------------------
 
 \dontrun{
-cao$estimateDiffCellDensity(); cao$estimateClusterFreeSummary("cell.density")
-cao$estimateClusterFreeExpressionShifts(); cao$estimateClusterFreeSummary("cluster.free.expr.shifts")
+cao$estimateDensityMap(); cao$estimateMapSummary("cell.density")
+cao$estimateShiftMap(); cao$estimateMapSummary("cluster.free.expr.shifts")
 }
 
 ## ------------------------------------------------
@@ -476,31 +476,31 @@ cao$plotGeneProgramGenes(program.id = 1) # program.id is any gene program ID in 
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotClusterFreeExpressionShifts()`
+## Method `Cacoa$plotShiftMap()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$estimateClusterFreeDE()
-cao$estimateClusterFreeExpressionShifts()
-cao$plotClusterFreeExpressionShifts()
+cao$estimateShiftMap()
+cao$plotShiftMap()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotMostChangedGenes()`
+## Method `Cacoa$plotTopGenes()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$estimateClusterFreeDE()
-cao$plotMostChangedGenes(n.top.genes = 10) # n.top.genes is any number of genes to plot
+cao$plotTopGenes(n.top.genes = 10) # n.top.genes is any number of genes to plot
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotGeneExpressionComparison()`
+## Method `Cacoa$plotGeneShifts()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$estimateClusterFreeDE()
-cao$plotGeneExpressionComparison()
+cao$plotGeneShifts()
 }
 
 ## ------------------------------------------------
@@ -512,11 +512,11 @@ cao$getConditionPerCell()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$getJointCountMatrix()`
+## Method `Cacoa$getCountMatrix()`
 ## ------------------------------------------------
 
 \dontrun{
-cao$getJointCountMatrix()
+cao$getCountMatrix()
 }
 
 ## ------------------------------------------------
@@ -602,10 +602,10 @@ cao$getGOEnvironment(org.db = org.Hs.eg.db::org.Hs.eg.db)
     \item \href{#method-Cacoa-plotCovariateScreen}{\code{Cacoa$plotCovariateScreen()}}
     \item \href{#method-Cacoa-plotCovariateSummary}{\code{Cacoa$plotCovariateSummary()}}
     \item \href{#method-Cacoa-plotVariancePartition}{\code{Cacoa$plotVariancePartition()}}
-    \item \href{#method-Cacoa-plotShiftDetail}{\code{Cacoa$plotShiftDetail()}}
-    \item \href{#method-Cacoa-estimateExpressionShiftMagnitudes}{\code{Cacoa$estimateExpressionShiftMagnitudes()}}
+    \item \href{#method-Cacoa-plotExpressionShiftDetail}{\code{Cacoa$plotExpressionShiftDetail()}}
+    \item \href{#method-Cacoa-estimateExpressionShifts}{\code{Cacoa$estimateExpressionShifts()}}
     \item \href{#method-Cacoa-plotExpressionShiftGenes}{\code{Cacoa$plotExpressionShiftGenes()}}
-    \item \href{#method-Cacoa-plotExpressionShiftMagnitudes}{\code{Cacoa$plotExpressionShiftMagnitudes()}}
+    \item \href{#method-Cacoa-plotExpressionShifts}{\code{Cacoa$plotExpressionShifts()}}
     \item \href{#method-Cacoa-plotSampleInfluence}{\code{Cacoa$plotSampleInfluence()}}
     \item \href{#method-Cacoa-plotFitDiagnostics}{\code{Cacoa$plotFitDiagnostics()}}
     \item \href{#method-Cacoa-plotExpressionShiftResiduals}{\code{Cacoa$plotExpressionShiftResiduals()}}
@@ -615,60 +615,97 @@ cao$getGOEnvironment(org.db = org.Hs.eg.db::org.Hs.eg.db)
     \item \href{#method-Cacoa-estimateDEStabilityPerGene}{\code{Cacoa$estimateDEStabilityPerGene()}}
     \item \href{#method-Cacoa-plotDEStabilityPerCellType}{\code{Cacoa$plotDEStabilityPerCellType()}}
     \item \href{#method-Cacoa-plotDEStabilityPerGene}{\code{Cacoa$plotDEStabilityPerGene()}}
-    \item \href{#method-Cacoa-plotNumberOfDEGenes}{\code{Cacoa$plotNumberOfDEGenes()}}
+    \item \href{#method-Cacoa-plotDECounts}{\code{Cacoa$plotDECounts()}}
     \item \href{#method-Cacoa-plotVolcano}{\code{Cacoa$plotVolcano()}}
-    \item \href{#method-Cacoa-saveDeAsJson}{\code{Cacoa$saveDeAsJson()}}
+    \item \href{#method-Cacoa-saveDEAsJson}{\code{Cacoa$saveDEAsJson()}}
     \item \href{#method-Cacoa-plotEmbedding}{\code{Cacoa$plotEmbedding()}}
+    \item \href{#method-Cacoa-estimateEnrichment}{\code{Cacoa$estimateEnrichment()}}
+    \item \href{#method-Cacoa-estimateEnrichmentFamilies}{\code{Cacoa$estimateEnrichmentFamilies()}}
+    \item \href{#method-Cacoa-getEnrichmentFamilies}{\code{Cacoa$getEnrichmentFamilies()}}
+    \item \href{#method-Cacoa-plotEnrichmentCounts}{\code{Cacoa$plotEnrichmentCounts()}}
+    \item \href{#method-Cacoa-plotEnrichment}{\code{Cacoa$plotEnrichment()}}
+    \item \href{#method-Cacoa-plotEnrichmentHeatmap}{\code{Cacoa$plotEnrichmentHeatmap()}}
+    \item \href{#method-Cacoa-plotOntologyHeatmapCollapsed}{\code{Cacoa$plotOntologyHeatmapCollapsed()}}
+    \item \href{#method-Cacoa-plotEnrichmentSimilarity}{\code{Cacoa$plotEnrichmentSimilarity()}}
+    \item \href{#method-Cacoa-plotEnrichmentFamily}{\code{Cacoa$plotEnrichmentFamily()}}
+    \item \href{#method-Cacoa-saveEnrichmentTable}{\code{Cacoa$saveEnrichmentTable()}}
+    \item \href{#method-Cacoa-saveEnrichmentFamiliesTable}{\code{Cacoa$saveEnrichmentFamiliesTable()}}
+    \item \href{#method-Cacoa-plotCellTypeAbundance}{\code{Cacoa$plotCellTypeAbundance()}}
+    \item \href{#method-Cacoa-plotCellTypeAbundanceVariation}{\code{Cacoa$plotCellTypeAbundanceVariation()}}
+    \item \href{#method-Cacoa-plotCompositionSpace}{\code{Cacoa$plotCompositionSpace()}}
+    \item \href{#method-Cacoa-plotCompositionTree}{\code{Cacoa$plotCompositionTree()}}
+    \item \href{#method-Cacoa-plotCodaContrastTree}{\code{Cacoa$plotCodaContrastTree()}}
+    \item \href{#method-Cacoa-plotCompositionSimilarity}{\code{Cacoa$plotCompositionSimilarity()}}
+    \item \href{#method-Cacoa-estimateComposition}{\code{Cacoa$estimateComposition()}}
+    \item \href{#method-Cacoa-plotCompositionGlobal}{\code{Cacoa$plotCompositionGlobal()}}
+    \item \href{#method-Cacoa-plotCompositionHeatmap}{\code{Cacoa$plotCompositionHeatmap()}}
+    \item \href{#method-Cacoa-plotCodaCellTypes}{\code{Cacoa$plotCodaCellTypes()}}
+    \item \href{#method-Cacoa-plotComposition}{\code{Cacoa$plotComposition()}}
+    \item \href{#method-Cacoa-plotCompositionSamples}{\code{Cacoa$plotCompositionSamples()}}
+    \item \href{#method-Cacoa-checkNeighborhoods}{\code{Cacoa$checkNeighborhoods()}}
+    \item \href{#method-Cacoa-estimateCellDensity}{\code{Cacoa$estimateCellDensity()}}
+    \item \href{#method-Cacoa-plotCellDensity}{\code{Cacoa$plotCellDensity()}}
+    \item \href{#method-Cacoa-plotCellDensityVariation}{\code{Cacoa$plotCellDensityVariation()}}
+    \item \href{#method-Cacoa-estimateDensityMap}{\code{Cacoa$estimateDensityMap()}}
+    \item \href{#method-Cacoa-plotDensityMap}{\code{Cacoa$plotDensityMap()}}
+    \item \href{#method-Cacoa-plotDensityMapResiduals}{\code{Cacoa$plotDensityMapResiduals()}}
+    \item \href{#method-Cacoa-plotExpressionShiftDistances}{\code{Cacoa$plotExpressionShiftDistances()}}
+    \item \href{#method-Cacoa-getSampleDistanceMatrix}{\code{Cacoa$getSampleDistanceMatrix()}}
+    \item \href{#method-Cacoa-plotSampleDistances}{\code{Cacoa$plotSampleDistances()}}
+    \item \href{#method-Cacoa-estimateMetadataSeparation}{\code{Cacoa$estimateMetadataSeparation()}}
+    \item \href{#method-Cacoa-plotMetadataSeparation}{\code{Cacoa$plotMetadataSeparation()}}
+    \item \href{#method-Cacoa-estimateClusterFreeDE}{\code{Cacoa$estimateClusterFreeDE()}}
+    \item \href{#method-Cacoa-getTopGenes}{\code{Cacoa$getTopGenes()}}
+    \item \href{#method-Cacoa-estimateShiftMap}{\code{Cacoa$estimateShiftMap()}}
+    \item \href{#method-Cacoa-estimateMapSummary}{\code{Cacoa$estimateMapSummary()}}
+    \item \href{#method-Cacoa-plotMapSummary}{\code{Cacoa$plotMapSummary()}}
+    \item \href{#method-Cacoa-smoothClusterFreeZScores}{\code{Cacoa$smoothClusterFreeZScores()}}
+    \item \href{#method-Cacoa-estimateGenePrograms}{\code{Cacoa$estimateGenePrograms()}}
+    \item \href{#method-Cacoa-plotGeneProgramScores}{\code{Cacoa$plotGeneProgramScores()}}
+    \item \href{#method-Cacoa-plotGeneProgramGenes}{\code{Cacoa$plotGeneProgramGenes()}}
+    \item \href{#method-Cacoa-plotShiftMap}{\code{Cacoa$plotShiftMap()}}
+    \item \href{#method-Cacoa-plotTopGenes}{\code{Cacoa$plotTopGenes()}}
+    \item \href{#method-Cacoa-plotGeneShifts}{\code{Cacoa$plotGeneShifts()}}
+    \item \href{#method-Cacoa-getConditionPerCell}{\code{Cacoa$getConditionPerCell()}}
+    \item \href{#method-Cacoa-getCountMatrix}{\code{Cacoa$getCountMatrix()}}
+    \item \href{#method-Cacoa-getGOEnvironment}{\code{Cacoa$getGOEnvironment()}}
+    \item \href{#method-Cacoa-getJointCountMatrix}{\code{Cacoa$getJointCountMatrix()}}
+    \item \href{#method-Cacoa-estimateCellLoadings}{\code{Cacoa$estimateCellLoadings()}}
+    \item \href{#method-Cacoa-plotCellLoadings}{\code{Cacoa$plotCellLoadings()}}
+    \item \href{#method-Cacoa-plotCodaGlobal}{\code{Cacoa$plotCodaGlobal()}}
+    \item \href{#method-Cacoa-plotCodaHeatmap}{\code{Cacoa$plotCodaHeatmap()}}
+    \item \href{#method-Cacoa-plotCodaSamples}{\code{Cacoa$plotCodaSamples()}}
+    \item \href{#method-Cacoa-plotCodaSpace}{\code{Cacoa$plotCodaSpace()}}
+    \item \href{#method-Cacoa-plotContrastTree}{\code{Cacoa$plotContrastTree()}}
+    \item \href{#method-Cacoa-plotCellGroupSizes}{\code{Cacoa$plotCellGroupSizes()}}
+    \item \href{#method-Cacoa-plotCellGroupAbundanceVariation}{\code{Cacoa$plotCellGroupAbundanceVariation()}}
+    \item \href{#method-Cacoa-estimateExpressionShiftMagnitudes}{\code{Cacoa$estimateExpressionShiftMagnitudes()}}
+    \item \href{#method-Cacoa-plotExpressionShiftMagnitudes}{\code{Cacoa$plotExpressionShiftMagnitudes()}}
+    \item \href{#method-Cacoa-plotShiftDetail}{\code{Cacoa$plotShiftDetail()}}
+    \item \href{#method-Cacoa-plotExpressionDistance}{\code{Cacoa$plotExpressionDistance()}}
+    \item \href{#method-Cacoa-estimateDiffCellDensity}{\code{Cacoa$estimateDiffCellDensity()}}
+    \item \href{#method-Cacoa-plotDiffCellDensity}{\code{Cacoa$plotDiffCellDensity()}}
+    \item \href{#method-Cacoa-plotDiffCellDensityResiduals}{\code{Cacoa$plotDiffCellDensityResiduals()}}
+    \item \href{#method-Cacoa-checkNeighbourhoods}{\code{Cacoa$checkNeighbourhoods()}}
+    \item \href{#method-Cacoa-estimateClusterFreeExpressionShifts}{\code{Cacoa$estimateClusterFreeExpressionShifts()}}
+    \item \href{#method-Cacoa-plotClusterFreeExpressionShifts}{\code{Cacoa$plotClusterFreeExpressionShifts()}}
+    \item \href{#method-Cacoa-estimateClusterFreeSummary}{\code{Cacoa$estimateClusterFreeSummary()}}
+    \item \href{#method-Cacoa-plotClusterFreeSummary}{\code{Cacoa$plotClusterFreeSummary()}}
+    \item \href{#method-Cacoa-getMostChangedGenes}{\code{Cacoa$getMostChangedGenes()}}
+    \item \href{#method-Cacoa-plotMostChangedGenes}{\code{Cacoa$plotMostChangedGenes()}}
+    \item \href{#method-Cacoa-plotGeneExpressionComparison}{\code{Cacoa$plotGeneExpressionComparison()}}
+    \item \href{#method-Cacoa-plotNumberOfDEGenes}{\code{Cacoa$plotNumberOfDEGenes()}}
+    \item \href{#method-Cacoa-saveDeAsJson}{\code{Cacoa$saveDeAsJson()}}
     \item \href{#method-Cacoa-estimateOntology}{\code{Cacoa$estimateOntology()}}
     \item \href{#method-Cacoa-estimateOntologyFamilies}{\code{Cacoa$estimateOntologyFamilies()}}
     \item \href{#method-Cacoa-getFamiliesPerGO}{\code{Cacoa$getFamiliesPerGO()}}
     \item \href{#method-Cacoa-plotNumOntologyTermsPerType}{\code{Cacoa$plotNumOntologyTermsPerType()}}
     \item \href{#method-Cacoa-plotOntology}{\code{Cacoa$plotOntology()}}
     \item \href{#method-Cacoa-plotOntologyHeatmap}{\code{Cacoa$plotOntologyHeatmap()}}
-    \item \href{#method-Cacoa-plotOntologyHeatmapCollapsed}{\code{Cacoa$plotOntologyHeatmapCollapsed()}}
     \item \href{#method-Cacoa-plotOntologySimilarities}{\code{Cacoa$plotOntologySimilarities()}}
     \item \href{#method-Cacoa-plotOntologyFamily}{\code{Cacoa$plotOntologyFamily()}}
     \item \href{#method-Cacoa-saveOntologyAsTable}{\code{Cacoa$saveOntologyAsTable()}}
     \item \href{#method-Cacoa-saveFamiliesAsTable}{\code{Cacoa$saveFamiliesAsTable()}}
-    \item \href{#method-Cacoa-plotCellGroupSizes}{\code{Cacoa$plotCellGroupSizes()}}
-    \item \href{#method-Cacoa-plotCellGroupAbundanceVariation}{\code{Cacoa$plotCellGroupAbundanceVariation()}}
-    \item \href{#method-Cacoa-plotCodaSpace}{\code{Cacoa$plotCodaSpace()}}
-    \item \href{#method-Cacoa-plotContrastTree}{\code{Cacoa$plotContrastTree()}}
-    \item \href{#method-Cacoa-plotCodaContrastTree}{\code{Cacoa$plotCodaContrastTree()}}
-    \item \href{#method-Cacoa-plotCompositionSimilarity}{\code{Cacoa$plotCompositionSimilarity()}}
-    \item \href{#method-Cacoa-estimateCellLoadings}{\code{Cacoa$estimateCellLoadings()}}
-    \item \href{#method-Cacoa-plotCodaGlobal}{\code{Cacoa$plotCodaGlobal()}}
-    \item \href{#method-Cacoa-plotCodaHeatmap}{\code{Cacoa$plotCodaHeatmap()}}
-    \item \href{#method-Cacoa-plotCodaCellTypes}{\code{Cacoa$plotCodaCellTypes()}}
-    \item \href{#method-Cacoa-plotCellLoadings}{\code{Cacoa$plotCellLoadings()}}
-    \item \href{#method-Cacoa-plotCodaSamples}{\code{Cacoa$plotCodaSamples()}}
-    \item \href{#method-Cacoa-checkNeighbourhoods}{\code{Cacoa$checkNeighbourhoods()}}
-    \item \href{#method-Cacoa-estimateCellDensity}{\code{Cacoa$estimateCellDensity()}}
-    \item \href{#method-Cacoa-plotCellDensity}{\code{Cacoa$plotCellDensity()}}
-    \item \href{#method-Cacoa-plotCellDensityVariation}{\code{Cacoa$plotCellDensityVariation()}}
-    \item \href{#method-Cacoa-estimateDiffCellDensity}{\code{Cacoa$estimateDiffCellDensity()}}
-    \item \href{#method-Cacoa-plotDiffCellDensity}{\code{Cacoa$plotDiffCellDensity()}}
-    \item \href{#method-Cacoa-plotDiffCellDensityResiduals}{\code{Cacoa$plotDiffCellDensityResiduals()}}
-    \item \href{#method-Cacoa-plotExpressionDistance}{\code{Cacoa$plotExpressionDistance()}}
-    \item \href{#method-Cacoa-getSampleDistanceMatrix}{\code{Cacoa$getSampleDistanceMatrix()}}
-    \item \href{#method-Cacoa-plotSampleDistances}{\code{Cacoa$plotSampleDistances()}}
-    \item \href{#method-Cacoa-estimateMetadataSeparation}{\code{Cacoa$estimateMetadataSeparation()}}
-    \item \href{#method-Cacoa-plotMetadataSeparation}{\code{Cacoa$plotMetadataSeparation()}}
-    \item \href{#method-Cacoa-estimateClusterFreeDE}{\code{Cacoa$estimateClusterFreeDE()}}
-    \item \href{#method-Cacoa-getMostChangedGenes}{\code{Cacoa$getMostChangedGenes()}}
-    \item \href{#method-Cacoa-estimateClusterFreeExpressionShifts}{\code{Cacoa$estimateClusterFreeExpressionShifts()}}
-    \item \href{#method-Cacoa-estimateClusterFreeSummary}{\code{Cacoa$estimateClusterFreeSummary()}}
-    \item \href{#method-Cacoa-plotClusterFreeSummary}{\code{Cacoa$plotClusterFreeSummary()}}
-    \item \href{#method-Cacoa-smoothClusterFreeZScores}{\code{Cacoa$smoothClusterFreeZScores()}}
-    \item \href{#method-Cacoa-estimateGenePrograms}{\code{Cacoa$estimateGenePrograms()}}
-    \item \href{#method-Cacoa-plotGeneProgramScores}{\code{Cacoa$plotGeneProgramScores()}}
-    \item \href{#method-Cacoa-plotGeneProgramGenes}{\code{Cacoa$plotGeneProgramGenes()}}
-    \item \href{#method-Cacoa-plotClusterFreeExpressionShifts}{\code{Cacoa$plotClusterFreeExpressionShifts()}}
-    \item \href{#method-Cacoa-plotMostChangedGenes}{\code{Cacoa$plotMostChangedGenes()}}
-    \item \href{#method-Cacoa-plotGeneExpressionComparison}{\code{Cacoa$plotGeneExpressionComparison()}}
-    \item \href{#method-Cacoa-getConditionPerCell}{\code{Cacoa$getConditionPerCell()}}
-    \item \href{#method-Cacoa-getJointCountMatrix}{\code{Cacoa$getJointCountMatrix()}}
-    \item \href{#method-Cacoa-getGOEnvironment}{\code{Cacoa$getGOEnvironment()}}
     \item \href{#method-Cacoa-clone}{\code{Cacoa$clone()}}
   }
 }
@@ -698,7 +735,7 @@ cao$getGOEnvironment(org.db = org.Hs.eg.db::org.Hs.eg.db)
   verbose = TRUE,
   graph.name = NULL,
   assay.name = "RNA",
-  data.layer = "scale.data",
+  data.layer = "data",
   plot.theme = ggplot2::theme_bw(),
   plot.params = NULL,
   sample.groups = NULL,
@@ -731,7 +768,7 @@ explored (\code{checkDesign()}, \code{screenCovariates()}); set the model later 
       \item{\code{verbose}}{boolean Whether to provide verbose output with diagnostic messages (default=TRUE)}
       \item{\code{graph.name}}{graph name for Seurat object, ignored otherwise (default=NULL)}
       \item{\code{assay.name}}{assay name for Seurat object, ignored otherwise (default="RNA")}
-      \item{\code{data.layer}}{Seurat data layer to use for normalized expression (default='scale.data'; 'data' is usually better)}
+      \item{\code{data.layer}}{Seurat data layer to use for normalized expression (default \code{'data'}; \code{'scale.data'} usually holds the variable genes only)}
       \item{\code{plot.theme}}{ggplot2 plot theme (default=ggplot2::theme_bw())}
       \item{\code{plot.params}}{list with parameters, replacing defaults from \link[sccore:embeddingPlot]{embeddingPlot} (default=NULL)}
       \item{\code{sample.groups}}{deprecated: named vector of group per sample (old two-group API); becomes a \code{condition} metadata column and \code{test = "condition"}.}
@@ -1158,12 +1195,12 @@ across cell types; a dispersion association is reported alongside. Ends with a s
 row); \code{"expression.shifts"} is accepted as the earlier name}
       \item{\code{mode}}{\code{"both"} (default), \code{"partial"} or \code{"marginal"}}
       \item{\code{adjust.for}}{optional formula of covariates always adjusted for}
-      \item{\code{dist}}{as in \code{estimateExpressionShiftMagnitudes()}}
-      \item{\code{n.pcs}}{as in \code{estimateExpressionShiftMagnitudes()}}
-      \item{\code{cell.groups}}{as in \code{estimateExpressionShiftMagnitudes()}}
-      \item{\code{min.cells.per.sample}}{as in \code{estimateExpressionShiftMagnitudes()}}
-      \item{\code{min.gene.frac}}{as in \code{estimateExpressionShiftMagnitudes()}}
-      \item{\code{genes}}{as in \code{estimateExpressionShiftMagnitudes()}}
+      \item{\code{dist}}{as in \code{estimateExpressionShifts()}}
+      \item{\code{n.pcs}}{as in \code{estimateExpressionShifts()}}
+      \item{\code{cell.groups}}{as in \code{estimateExpressionShifts()}}
+      \item{\code{min.cells.per.sample}}{as in \code{estimateExpressionShifts()}}
+      \item{\code{min.gene.frac}}{as in \code{estimateExpressionShifts()}}
+      \item{\code{genes}}{as in \code{estimateExpressionShifts()}}
       \item{\code{min.samples.per.type}}{cell types with fewer samples are skipped (default 6)}
       \item{\code{summary.rows}}{with \code{space = "expression"}, rows screened next to the cell types on the combined sample spaces
 (see \code{getSampleDistanceMatrix()}): any of \code{"expression"} (all cell types, weighted by cells), \code{"expression.equal"}
@@ -1233,7 +1270,7 @@ and screened marginally for every usable covariate that is not in the model (see
   }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
-    \preformatted{cao$estimateDiffCellDensity(return.residuals = TRUE); cao$screenResiduals("cell.density")
+    \preformatted{cao$estimateDensityMap(return.residuals = TRUE); cao$screenResiduals("cell.density")
 cao$plotCovariateScreen(name = "cell.density.residual.screen")
 }
     \if{html}{\out{</div>}}
@@ -1310,8 +1347,8 @@ of the between-sample variation (chance-corrected). For questions like "is this 
       \item{\code{covariates}}{2-4 covariates}
       \item{\code{space}}{\code{"expression.shifts"} (default) or \code{"composition"}}
       \item{\code{cell.types}}{optional subset}
-      \item{\code{dist}}{as in \code{estimateExpressionShiftMagnitudes()}}
-      \item{\code{n.pcs}}{as in \code{estimateExpressionShiftMagnitudes()}}
+      \item{\code{dist}}{as in \code{estimateExpressionShifts()}}
+      \item{\code{n.pcs}}{as in \code{estimateExpressionShifts()}}
       \item{\code{return.table}}{return the partition table instead of the plot}
     }
     \if{html}{\out{</div>}}
@@ -1322,14 +1359,14 @@ of the between-sample variation (chance-corrected). For questions like "is this 
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotShiftDetail"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotShiftDetail}{}}}
-\subsection{\code{Cacoa$plotShiftDetail()}}{
+\if{html}{\out{<a id="method-Cacoa-plotExpressionShiftDetail"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotExpressionShiftDetail}{}}}
+\subsection{\code{Cacoa$plotExpressionShiftDetail()}}{
   Drill-down for one cell type: MDS of the adjusted distances, the pair-distance boxplots that
 define shift / var / total, per-sample dispersion by group, and the level x level table for term tests
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotShiftDetail(
+    \preformatted{Cacoa$plotExpressionShiftDetail(
   cell.type,
   test = NULL,
   name = "expression.shifts",
@@ -1353,9 +1390,9 @@ define shift / var / total, per-sample dispersion by group, and the level x leve
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-estimateExpressionShiftMagnitudes"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-estimateExpressionShiftMagnitudes}{}}}
-\subsection{\code{Cacoa$estimateExpressionShiftMagnitudes()}}{
+\if{html}{\out{<a id="method-Cacoa-estimateExpressionShifts"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-estimateExpressionShifts}{}}}
+\subsection{\code{Cacoa$estimateExpressionShifts()}}{
   Expression shift magnitudes per cell type
 
 With \code{statistic = "gsd"} (default), every gene of a cell type is tested by a per-sample linear model of its
@@ -1364,7 +1401,7 @@ the gene z-scores are combined adaptively into one statistic per cell type (see 
 by relabeling the samples. The magnitude of the shift is reported separately: \code{estimate} is the bias-corrected mean
 squared change in log10 expression over the type's genes (independent of the numbers of cells), \code{estimate.norm}
 the same change relative to the donor-level variance; per-gene changes and z-scores are in \code{genes}. Whole-factor
-(term) tests use the distance test below; \code{plotShiftDetail()} and \code{checkSensitivity()} need the distance test.
+(term) tests use the distance test below; \code{plotExpressionShiftDetail()} and \code{checkSensitivity()} need the distance test.
 
 With \code{statistic = "distance"}, pseudobulk profiles per sample are compared through sample-sample distances
 (gene-centred cosine by default). An individual-level model (location: the design formula; dispersion:
@@ -1381,7 +1418,7 @@ Term tests (a factor with more than two levels) report \code{location} and \code
 a pairwise table over the levels. Unset arguments fall back to the stored options (\code{cao$getOptions()}).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$estimateExpressionShiftMagnitudes(
+    \preformatted{Cacoa$estimateExpressionShifts(
   test = NULL,
   formula = NULL,
   contrast = NULL,
@@ -1478,8 +1515,8 @@ accepted with a message and otherwise ignored}
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$setModel(~ condition + batch, test = "condition")
-cao$estimateExpressionShiftMagnitudes()
-cao$plotExpressionShiftMagnitudes()
+cao$estimateExpressionShifts()
+cao$plotExpressionShifts()
 }
     \if{html}{\out{</div>}}
   }
@@ -1523,21 +1560,21 @@ gene-level FDR \code{gene.fdr} as dots sized by |z| and coloured by the log2 fol
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotExpressionShiftMagnitudes"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotExpressionShiftMagnitudes}{}}}
-\subsection{\code{Cacoa$plotExpressionShiftMagnitudes()}}{
+\if{html}{\out{<a id="method-Cacoa-plotExpressionShifts"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotExpressionShifts}{}}}
+\subsection{\code{Cacoa$plotExpressionShifts()}}{
   Plot the expression-shift magnitudes per cell type
 
 For a contrast test: one row per cell type, ordered by the size of the effect. The point is the normalized effect of
 the distance model (\code{effect = "shift"}: the squared distance between the condition means relative to the summed
 within-group dispersions; \code{effect = "var"}: the dispersion change log2(s.alt / s.ref)), in the cell-type colour, filled
-when significant. With \code{statistic = "gsd"} (the default of \link{Cacoa} \code{estimateExpressionShiftMagnitudes()}) the
+when significant. With \code{statistic = "gsd"} (the default of \link{Cacoa} \code{estimateExpressionShifts()}) the
 significance of the shift is the gsd test's; the dispersion change is tested by the distance model. The grey band is the
 95 \% range of the effect over the test's relabelings (the size noise alone gives); the optional bar is the jackknife 95 \%
 interval (how firmly the samples determine the size, not a test).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotExpressionShiftMagnitudes(
+    \preformatted{Cacoa$plotExpressionShifts(
   name = "expression.shifts",
   test = NULL,
   effect = c("shift", "var"),
@@ -1949,13 +1986,13 @@ cao$plotDEStabilityPerGene()
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotNumberOfDEGenes"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotNumberOfDEGenes}{}}}
-\subsection{\code{Cacoa$plotNumberOfDEGenes()}}{
+\if{html}{\out{<a id="method-Cacoa-plotDECounts"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotDECounts}{}}}
+\subsection{\code{Cacoa$plotDECounts()}}{
   Plot number of significant DE genes
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotNumberOfDEGenes(
+    \preformatted{Cacoa$plotDECounts(
   name = "de",
   p.adjust = TRUE,
   pvalue.cutoff = 0.05,
@@ -1989,7 +2026,7 @@ cao$plotDEStabilityPerGene()
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateDEPerCellType()
-cao$plotNumberOfDEGenes()
+cao$plotDECounts()
 }
     \if{html}{\out{</div>}}
   }
@@ -2039,13 +2076,13 @@ cao$plotVolcano()
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-saveDeAsJson"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-saveDeAsJson}{}}}
-\subsection{\code{Cacoa$saveDeAsJson()}}{
+\if{html}{\out{<a id="method-Cacoa-saveDEAsJson"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-saveDEAsJson}{}}}
+\subsection{\code{Cacoa$saveDEAsJson()}}{
   Save DE results as JSON files
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$saveDeAsJson(
+    \preformatted{Cacoa$saveDEAsJson(
   saveprefix = NULL,
   dir.name = "JSON",
   de.raw = NULL,
@@ -2077,7 +2114,7 @@ cao$plotVolcano()
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateDEPerCellType()
-cao$saveDeAsJson()
+cao$saveDEAsJson()
 }
     \if{html}{\out{</div>}}
   }
@@ -2120,13 +2157,13 @@ cao$saveDeAsJson()
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-estimateOntology"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-estimateOntology}{}}}
-\subsection{\code{Cacoa$estimateOntology()}}{
+\if{html}{\out{<a id="method-Cacoa-estimateEnrichment"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-estimateEnrichment}{}}}
+\subsection{\code{Cacoa$estimateEnrichment()}}{
   Estimate ontology terms based on DEs
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$estimateOntology(
+    \preformatted{Cacoa$estimateEnrichment(
   type = c("GO", "DO", "GSEA"),
   name = NULL,
   de.name = "de",
@@ -2175,20 +2212,20 @@ cao$saveDeAsJson()
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateDEPerCellType()
 library(org.Hs.eg.db)
-cao$estimateOntology(type = "GSEA", org.db = org.Hs.eg.db)
+cao$estimateEnrichment(type = "GSEA", org.db = org.Hs.eg.db)
 }
     \if{html}{\out{</div>}}
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-estimateOntologyFamilies"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-estimateOntologyFamilies}{}}}
-\subsection{\code{Cacoa$estimateOntologyFamilies()}}{
+\if{html}{\out{<a id="method-Cacoa-estimateEnrichmentFamilies"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-estimateEnrichmentFamilies}{}}}
+\subsection{\code{Cacoa$estimateEnrichmentFamilies()}}{
   Estimate ontology families based on ontology results
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$estimateOntologyFamilies(name = "GO", p.adj = 0.05)}
+    \preformatted{Cacoa$estimateEnrichmentFamilies(name = "GO", p.adj = 0.05)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -2205,21 +2242,21 @@ cao$estimateOntology(type = "GSEA", org.db = org.Hs.eg.db)
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateDEPerCellType()
-cao$estimateOntology(name = "GSEA")
-cao$estimateOntologyFamilies(name = "GSEA")
+cao$estimateEnrichment(name = "GSEA")
+cao$estimateEnrichmentFamilies(name = "GSEA")
 }
     \if{html}{\out{</div>}}
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-getFamiliesPerGO"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-getFamiliesPerGO}{}}}
-\subsection{\code{Cacoa$getFamiliesPerGO()}}{
+\if{html}{\out{<a id="method-Cacoa-getEnrichmentFamilies"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-getEnrichmentFamilies}{}}}
+\subsection{\code{Cacoa$getEnrichmentFamilies()}}{
   Identify families containing a specific ontology term or ID
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$getFamiliesPerGO(
+    \preformatted{Cacoa$getEnrichmentFamilies(
   name = "GO",
   go.term = NULL,
   go.id = NULL,
@@ -2243,22 +2280,22 @@ cao$estimateOntologyFamilies(name = "GSEA")
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateDEPerCellType()
-cao$estimateOntology(name = "GSEA")
-cao$estimateOntologyFamilies(name = "GSEA")
-cao$getFamiliesPerGO(name = "GSEA", go.term = "antigen presentation") # Either go.term og go.id has to be specified
+cao$estimateEnrichment(name = "GSEA")
+cao$estimateEnrichmentFamilies(name = "GSEA")
+cao$getEnrichmentFamilies(name = "GSEA", go.term = "antigen presentation") # Either go.term og go.id has to be specified
 }
     \if{html}{\out{</div>}}
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotNumOntologyTermsPerType"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotNumOntologyTermsPerType}{}}}
-\subsection{\code{Cacoa$plotNumOntologyTermsPerType()}}{
+\if{html}{\out{<a id="method-Cacoa-plotEnrichmentCounts"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotEnrichmentCounts}{}}}
+\subsection{\code{Cacoa$plotEnrichmentCounts()}}{
   Bar plot of ontology terms per cell type
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotNumOntologyTermsPerType(
+    \preformatted{Cacoa$plotEnrichmentCounts(
   name = "GO",
   genes = "up",
   p.adj = 0.05,
@@ -2286,21 +2323,21 @@ cao$getFamiliesPerGO(name = "GSEA", go.term = "antigen presentation") # Either g
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateDEPerCellType()
-cao$estimateOntology(name = "GSEA")
-cao$plotNumOntologyTermsPerType()
+cao$estimateEnrichment(name = "GSEA")
+cao$plotEnrichmentCounts()
 }
     \if{html}{\out{</div>}}
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotOntology"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotOntology}{}}}
-\subsection{\code{Cacoa$plotOntology()}}{
+\if{html}{\out{<a id="method-Cacoa-plotEnrichment"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotEnrichment}{}}}
+\subsection{\code{Cacoa$plotEnrichment()}}{
   Plot a dotplot of ontology terms with adj. P values for a specific cell subgroup
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotOntology(
+    \preformatted{Cacoa$plotEnrichment(
   cell.type,
   name = "GO",
   plot = "dot",
@@ -2334,21 +2371,21 @@ cao$plotNumOntologyTermsPerType()
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateDEPerCellType()
-cao$estimateOntology(name = "GSEA")
-cao$plotOntology(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
+cao$estimateEnrichment(name = "GSEA")
+cao$plotEnrichment(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
 }
     \if{html}{\out{</div>}}
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotOntologyHeatmap"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotOntologyHeatmap}{}}}
-\subsection{\code{Cacoa$plotOntologyHeatmap()}}{
+\if{html}{\out{<a id="method-Cacoa-plotEnrichmentHeatmap"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotEnrichmentHeatmap}{}}}
+\subsection{\code{Cacoa$plotEnrichmentHeatmap()}}{
   Plot a heatmap of ontology P values per cell type
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotOntologyHeatmap(
+    \preformatted{Cacoa$plotEnrichmentHeatmap(
   name = "GO",
   genes = "up",
   subtype = "BP",
@@ -2415,11 +2452,11 @@ cao$plotOntology(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell t
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateDEPerCellType()
-cao$estimateOntology(name = "GSEA")
-cao$plotOntologyHeatmap()
+cao$estimateEnrichment(name = "GSEA")
+cao$plotEnrichmentHeatmap()
 
-cao$estimateOntologyFamilies(name = "GSEA")
-cao$plotOntologyHeatmap(name = "GSEA", only.family.children = TRUE)
+cao$estimateEnrichmentFamilies(name = "GSEA")
+cao$plotEnrichmentHeatmap(name = "GSEA", only.family.children = TRUE)
 }
     \if{html}{\out{</div>}}
   }
@@ -2505,10 +2542,10 @@ cao$plotOntologyHeatmap(name = "GSEA", only.family.children = TRUE)
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateDEPerCellType()
-cao$estimateOntology(name = "GSEA")
+cao$estimateEnrichment(name = "GSEA")
 cao$plotOntologyHeatmapCollapsed(name = "GSEA")
 
-cao$estimateOntologyFamilies(name = "GSEA")
+cao$estimateEnrichmentFamilies(name = "GSEA")
 cao$plotOntologyHeatmapCollapsed(name = "GSEA", only.family.children = TRUE)
 }
     \if{html}{\out{</div>}}
@@ -2516,13 +2553,13 @@ cao$plotOntologyHeatmapCollapsed(name = "GSEA", only.family.children = TRUE)
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotOntologySimilarities"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotOntologySimilarities}{}}}
-\subsection{\code{Cacoa$plotOntologySimilarities()}}{
+\if{html}{\out{<a id="method-Cacoa-plotEnrichmentSimilarity"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotEnrichmentSimilarity}{}}}
+\subsection{\code{Cacoa$plotEnrichmentSimilarity()}}{
   Plot correlation matrix for ontology terms between cell types
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotOntologySimilarities(
+    \preformatted{Cacoa$plotEnrichmentSimilarity(
   name = "GO",
   subtype = c("BP", "MF", "CC"),
   genes = "up",
@@ -2552,21 +2589,21 @@ cao$plotOntologyHeatmapCollapsed(name = "GSEA", only.family.children = TRUE)
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateDEPerCellType()
-cao$estimateOntology()
-cao$plotOntologySimilarities()
+cao$estimateEnrichment()
+cao$plotEnrichmentSimilarity()
 }
     \if{html}{\out{</div>}}
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotOntologyFamily"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotOntologyFamily}{}}}
-\subsection{\code{Cacoa$plotOntologyFamily()}}{
+\if{html}{\out{<a id="method-Cacoa-plotEnrichmentFamily"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotEnrichmentFamily}{}}}
+\subsection{\code{Cacoa$plotEnrichmentFamily()}}{
   Plot related ontologies in one hierarchical network plot
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotOntologyFamily(
+    \preformatted{Cacoa$plotEnrichmentFamily(
   name = "GO",
   cell.type,
   family = NULL,
@@ -2598,7 +2635,7 @@ cao$plotOntologySimilarities()
       \item{\code{legend.position}}{numeric Position of legend (default: topright)}
       \item{\code{verbose}}{boolean Print messages (default=self$verbose)}
       \item{\code{n.cores}}{integer Number of cores to use for parallelization (default=self$n.cores)}
-      \item{\code{...}}{additional parameters passed to plotOntologyFamily}
+      \item{\code{...}}{additional parameters passed to plotEnrichmentFamily}
     }
     \if{html}{\out{</div>}}
   }
@@ -2608,22 +2645,22 @@ cao$plotOntologySimilarities()
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateDEPerCellType()
-cao$estimateOntology(name = "GSEA")
-cao$estimateOntologyFamilies(name = "GSEA")
-cao$plotOntologyFamily(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
+cao$estimateEnrichment(name = "GSEA")
+cao$estimateEnrichmentFamilies(name = "GSEA")
+cao$plotEnrichmentFamily(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
 }
     \if{html}{\out{</div>}}
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-saveOntologyAsTable"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-saveOntologyAsTable}{}}}
-\subsection{\code{Cacoa$saveOntologyAsTable()}}{
+\if{html}{\out{<a id="method-Cacoa-saveEnrichmentTable"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-saveEnrichmentTable}{}}}
+\subsection{\code{Cacoa$saveEnrichmentTable()}}{
   Save ontology results as a table
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$saveOntologyAsTable(
+    \preformatted{Cacoa$saveEnrichmentTable(
   file,
   name = "GO",
   subtype = NULL,
@@ -2653,21 +2690,21 @@ cao$plotOntologyFamily(name = "GSEA", cell.type = "Neurons") # "cell.type" is a 
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateDEPerCellType()
-cao$estimateOntology(name = "GSEA")
-cao$saveOntologyAsTable(name = "GSEA", file = "Ontologies.tsv")
+cao$estimateEnrichment(name = "GSEA")
+cao$saveEnrichmentTable(name = "GSEA", file = "Ontologies.tsv")
 }
     \if{html}{\out{</div>}}
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-saveFamiliesAsTable"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-saveFamiliesAsTable}{}}}
-\subsection{\code{Cacoa$saveFamiliesAsTable()}}{
+\if{html}{\out{<a id="method-Cacoa-saveEnrichmentFamiliesTable"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-saveEnrichmentFamiliesTable}{}}}
+\subsection{\code{Cacoa$saveEnrichmentFamiliesTable()}}{
   Save family results as a table
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$saveFamiliesAsTable(
+    \preformatted{Cacoa$saveEnrichmentFamiliesTable(
   file,
   name = "GO",
   subtype = NULL,
@@ -2697,22 +2734,22 @@ cao$saveOntologyAsTable(name = "GSEA", file = "Ontologies.tsv")
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateDEPerCellType()
-cao$estimateOntology(name = "GSEA")
-cao$estimateOntologyFamilies(name = "GSEA")
-cao$saveFamiliesAsTable(name = "GSEA", file = "Families.tsv")
+cao$estimateEnrichment(name = "GSEA")
+cao$estimateEnrichmentFamilies(name = "GSEA")
+cao$saveEnrichmentFamiliesTable(name = "GSEA", file = "Families.tsv")
 }
     \if{html}{\out{</div>}}
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotCellGroupSizes"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotCellGroupSizes}{}}}
-\subsection{\code{Cacoa$plotCellGroupSizes()}}{
+\if{html}{\out{<a id="method-Cacoa-plotCellTypeAbundance"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotCellTypeAbundance}{}}}
+\subsection{\code{Cacoa$plotCellTypeAbundance()}}{
   Plot the cell group sizes or proportions per sample
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotCellGroupSizes(
+    \preformatted{Cacoa$plotCellTypeAbundance(
   cell.groups = self$cell.groups,
   condition = NULL,
   show.significance = FALSE,
@@ -2742,13 +2779,13 @@ cao$saveFamiliesAsTable(name = "GSEA", file = "Families.tsv")
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotCellGroupAbundanceVariation"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotCellGroupAbundanceVariation}{}}}
-\subsection{\code{Cacoa$plotCellGroupAbundanceVariation()}}{
+\if{html}{\out{<a id="method-Cacoa-plotCellTypeAbundanceVariation"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotCellTypeAbundanceVariation}{}}}
+\subsection{\code{Cacoa$plotCellTypeAbundanceVariation()}}{
   Plot the cell group sizes or proportions per sample
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotCellGroupAbundanceVariation(
+    \preformatted{Cacoa$plotCellTypeAbundanceVariation(
   cell.groups = self$cell.groups,
   type = "mad",
   rotate.xticks = TRUE,
@@ -2771,20 +2808,20 @@ cao$saveFamiliesAsTable(name = "GSEA", file = "Families.tsv")
   }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
-    \preformatted{cao$plotCellGroupAbundanceVariation()
+    \preformatted{cao$plotCellTypeAbundanceVariation()
 }
     \if{html}{\out{</div>}}
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotCodaSpace"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotCodaSpace}{}}}
-\subsection{\code{Cacoa$plotCodaSpace()}}{
+\if{html}{\out{<a id="method-Cacoa-plotCompositionSpace"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotCompositionSpace}{}}}
+\subsection{\code{Cacoa$plotCompositionSpace()}}{
   Plot compositions in CoDA space (PCA or CDA)
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotCodaSpace(
+    \preformatted{Cacoa$plotCompositionSpace(
   space = "CDA",
   cell.groups = self$cell.groups,
   font.size = 3,
@@ -2813,17 +2850,17 @@ cao$saveFamiliesAsTable(name = "GSEA", file = "Families.tsv")
   }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
-    \preformatted{cao$estimateCellLoadings()
-cao$plotCodaSpace()
+    \preformatted{cao$estimateComposition()
+cao$plotCompositionSpace()
 }
     \if{html}{\out{</div>}}
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotContrastTree"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotContrastTree}{}}}
-\subsection{\code{Cacoa$plotContrastTree()}}{
+\if{html}{\out{<a id="method-Cacoa-plotCompositionTree"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotCompositionTree}{}}}
+\subsection{\code{Cacoa$plotCompositionTree()}}{
   Plot the contrast tree of the compositional result (see \code{\link[=contrastTree]{contrastTree()}} and \code{\link[=plotContrastTree]{plotContrastTree()}}): the
 sequential binary partition of the cell types that explains the compositional shift of the contrast with the fewest
 balances, each node labeled with the log2 ratio of its two sides between the contrast's endpoints, the significance
@@ -2831,7 +2868,7 @@ code of its permutation p-value and the share of the shift it explains; the samp
 nodes; the reference-centered loadings under the leaves.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotContrastTree(
+    \preformatted{Cacoa$plotCompositionTree(
   name = "coda",
   alpha = NULL,
   split = c("effect", "evidence"),
@@ -2845,7 +2882,7 @@ nodes; the reference-centered loadings under the leaves.
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{name}}{name of the \code{estimateCellLoadings()} result (default: \code{"coda"})}
+      \item{\code{name}}{name of the \code{estimateComposition()} result (default: \code{"coda"})}
       \item{\code{alpha}}{significance level on the adjusted node p-values (default: option \code{alpha})}
       \item{\code{split}}{how the tree is built: \code{"effect"} (default) or \code{"evidence"}, see \code{\link[=contrastTree]{contrastTree()}}}
       \item{\code{show.samples}}{show the samples' balances at the significant nodes (default TRUE)}
@@ -2860,8 +2897,8 @@ nodes; the reference-centered loadings under the leaves.
   }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
-    \preformatted{cao$estimateCellLoadings()
-cao$plotContrastTree()
+    \preformatted{cao$estimateComposition()
+cao$plotCompositionTree()
 }
     \if{html}{\out{</div>}}
   }
@@ -2871,7 +2908,7 @@ cao$plotContrastTree()
 \if{html}{\out{<a id="method-Cacoa-plotCodaContrastTree"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotCodaContrastTree}{}}}
 \subsection{\code{Cacoa$plotCodaContrastTree()}}{
-  The contrast tree (the former name of \code{plotContrastTree()})
+  The contrast tree (the former name of \code{plotCompositionTree()})
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Cacoa$plotCodaContrastTree(name = "coda", ...)}
@@ -2880,8 +2917,8 @@ cao$plotContrastTree()
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{name}}{name of the \code{estimateCellLoadings()} result (default: \code{"coda"})}
-      \item{\code{...}}{passed to \code{plotContrastTree()}}
+      \item{\code{name}}{name of the \code{estimateComposition()} result (default: \code{"coda"})}
+      \item{\code{...}}{passed to \code{plotCompositionTree()}}
     }
     \if{html}{\out{</div>}}
   }
@@ -2922,7 +2959,7 @@ cao$plotContrastTree()
   }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
-    \preformatted{cao$estimateCellLoadings()
+    \preformatted{cao$estimateComposition()
 cao$plotCompositionSimilarity()
 }
     \if{html}{\out{</div>}}
@@ -2930,13 +2967,13 @@ cao$plotCompositionSimilarity()
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-estimateCellLoadings"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-estimateCellLoadings}{}}}
-\subsection{\code{Cacoa$estimateCellLoadings()}}{
+\if{html}{\out{<a id="method-Cacoa-estimateComposition"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-estimateComposition}{}}}
+\subsection{\code{Cacoa$estimateComposition()}}{
   Estimate cell loadings
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$estimateCellLoadings(
+    \preformatted{Cacoa$estimateComposition(
   n.permutations = NULL,
   name = "coda",
   n.seed = 239,
@@ -2981,7 +3018,7 @@ per-type test to that of the parametric tests at an unchanged false-call rate; a
       \item{\code{n.cores}}{integer Number of cores to use for parallelization (default=self$n.cores)}
       \item{\code{verbose}}{boolean Print messages (default=self$verbose)}
       \item{\code{method}}{character One of 'lda', svm', 'cda', or 'cda.std' (default=lda)}
-      \item{\code{formula}}{optional location formula for a temporary model (see \code{estimateExpressionShiftMagnitudes()})}
+      \item{\code{formula}}{optional location formula for a temporary model (see \code{estimateExpressionShifts()})}
       \item{\code{contrast}}{optional contrast for a temporary model (expert synonym of \code{test})}
       \item{\code{test}}{optional test for a temporary model (see \code{Cacoa$new()})}
       \item{\code{perm.method}}{relabeling scheme: \code{"auto"} (default: the scheme of the model's test, as for the other analyses: the tested
@@ -3014,20 +3051,20 @@ the center of the composition winning (default 0.5)}
   }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
-    \preformatted{cao$estimateCellLoadings()
+    \preformatted{cao$estimateComposition()
 }
     \if{html}{\out{</div>}}
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotCodaGlobal"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotCodaGlobal}{}}}
-\subsection{\code{Cacoa$plotCodaGlobal()}}{
+\if{html}{\out{<a id="method-Cacoa-plotCompositionGlobal"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotCompositionGlobal}{}}}
+\subsection{\code{Cacoa$plotCompositionGlobal()}}{
   Plot global (composition-level) effects from lmCoda
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotCodaGlobal(
+    \preformatted{Cacoa$plotCompositionGlobal(
   name = "coda",
   style = c("bar", "violin"),
   fdr.threshold = 0.05,
@@ -3055,13 +3092,13 @@ the center of the composition winning (default 0.5)}
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotCodaHeatmap"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotCodaHeatmap}{}}}
-\subsection{\code{Cacoa$plotCodaHeatmap()}}{
+\if{html}{\out{<a id="method-Cacoa-plotCompositionHeatmap"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotCompositionHeatmap}{}}}
+\subsection{\code{Cacoa$plotCompositionHeatmap()}}{
   Plot a heatmap of cell-type effects for contrast and coefficients (lmCoda)
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotCodaHeatmap(
+    \preformatted{Cacoa$plotCompositionHeatmap(
   name = "coda",
   coef.names = NULL,
   fdr.threshold = 0.05,
@@ -3131,13 +3168,13 @@ data-driven choice of the reference, see \code{\link[=plotCodaLoadings]{plotCoda
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotCellLoadings"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotCellLoadings}{}}}
-\subsection{\code{Cacoa$plotCellLoadings()}}{
+\if{html}{\out{<a id="method-Cacoa-plotComposition"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotComposition}{}}}
+\subsection{\code{Cacoa$plotComposition()}}{
   Plot the compositional loadings of the contrast per cell type (see \code{\link[=plotCodaLoadings]{plotCodaLoadings()}})
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotCellLoadings(
+    \preformatted{Cacoa$plotComposition(
   alpha = NULL,
   palette = self$cell.groups.palette,
   name = "coda",
@@ -3156,7 +3193,7 @@ data-driven choice of the reference, see \code{\link[=plotCodaLoadings]{plotCoda
     \describe{
       \item{\code{alpha}}{significance threshold on the adjusted per-cell-type p-values (default: option \code{alpha})}
       \item{\code{palette}}{named colours per cell type (default: \code{cell.groups.palette})}
-      \item{\code{name}}{name of the \code{estimateCellLoadings()} result (default: \code{"coda"})}
+      \item{\code{name}}{name of the \code{estimateComposition()} result (default: \code{"coda"})}
       \item{\code{ordering}}{\code{"loading"} (default) or \code{"pvalue"}}
       \item{\code{show.pvals}}{print the adjusted p-values next to the points (default TRUE)}
       \item{\code{show.null}}{show the 95 \% permutation range of each loading as a grey band (default TRUE)}
@@ -3175,23 +3212,23 @@ geometric mean of all cell types); \code{"both"}: the two side by side (cowplot)
   }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
-    \preformatted{cao$estimateCellLoadings()
-cao$plotCellLoadings()
-cao$plotCellLoadings(center = "both")
+    \preformatted{cao$estimateComposition()
+cao$plotComposition()
+cao$plotComposition(center = "both")
 }
     \if{html}{\out{</div>}}
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotCodaSamples"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotCodaSamples}{}}}
-\subsection{\code{Cacoa$plotCodaSamples()}}{
+\if{html}{\out{<a id="method-Cacoa-plotCompositionSamples"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotCompositionSamples}{}}}
+\subsection{\code{Cacoa$plotCompositionSamples()}}{
   The samples behind the composition result: per cell type the samples' proportions by level of the tested variable,
 the fitted proportions with their intervals, and the samples that carry the result named (see \code{\link[=plotCodaSamples]{plotCodaSamples()}})
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotCodaSamples(
+    \preformatted{Cacoa$plotCompositionSamples(
   name = "coda",
   cell.types = NULL,
   n.top = 12,
@@ -3219,14 +3256,14 @@ the fitted proportions with their intervals, and the samples that carry the resu
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-checkNeighbourhoods"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-checkNeighbourhoods}{}}}
-\subsection{\code{Cacoa$checkNeighbourhoods()}}{
+\if{html}{\out{<a id="method-Cacoa-checkNeighborhoods"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-checkNeighborhoods}{}}}
+\subsection{\code{Cacoa$checkNeighborhoods()}}{
   Diagnostics of the kNN neighbourhood units used by the cluster-free maps: cells per sample per
 unit (power), unit sizes, and purity against the cell annotation (resolution), for a size \code{k}; no test is run.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$checkNeighbourhoods(k = NULL, min.cells = 3, verbose = self$verbose)}
+    \preformatted{Cacoa$checkNeighborhoods(k = NULL, min.cells = 3, verbose = self$verbose)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -3243,7 +3280,7 @@ unit (power), unit sizes, and purity against the cell annotation (resolution), f
   }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
-    \preformatted{cao$checkNeighbourhoods()
+    \preformatted{cao$checkNeighborhoods()
 }
     \if{html}{\out{</div>}}
   }
@@ -3298,7 +3335,7 @@ of the corresponding embedding dimension. Set it to NULL to use \link[MASS:bandw
       \item{\code{smoothing}}{graph method only: \code{"knn"} (default): per-sample counts in each cell's kNN neighbourhood of
 \code{k} cells (the unit with the best power at matched error in the benchmark, \code{misc/benchmark/README.md});
 \code{"heat"}: the heat-kernel smooth, width set by \code{beta} or by \code{target.size}; \code{"neighbourhood"}: counts within
-\code{n.hops} graph hops. The count units are tested on the log scale by default (\code{estimateDiffCellDensity(transform)})}
+\code{n.hops} graph hops. The count units are tested on the log scale by default (\code{estimateDensityMap(transform)})}
       \item{\code{k}}{neighbourhood size for \code{smoothing = "knn"} (default: the larger of 100 and 10 cells per sample, capped
 at 1 \% of the cells; \code{\link[=defaultNeighbourhoodSize]{defaultNeighbourhoodSize()}})}
       \item{\code{target.size}}{heat kernel: median effective neighbourhood size in cells, from which \code{beta} is solved
@@ -3421,13 +3458,13 @@ cao$plotCellDensityVariation()
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-estimateDiffCellDensity"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-estimateDiffCellDensity}{}}}
-\subsection{\code{Cacoa$estimateDiffCellDensity()}}{
+\if{html}{\out{<a id="method-Cacoa-estimateDensityMap"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-estimateDensityMap}{}}}
+\subsection{\code{Cacoa$estimateDensityMap()}}{
   Estimate differential cell density
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$estimateDiffCellDensity(
+    \preformatted{Cacoa$estimateDensityMap(
   type = "permutation",
   auto.scale.test = TRUE,
   adjust = NULL,
@@ -3568,20 +3605,20 @@ with \code{scale}: \code{scale}, \code{scale.mode} and \code{scales} (the per-sc
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateCellDensity()
-cao$estimateDiffCellDensity()
+cao$estimateDensityMap()
 }
     \if{html}{\out{</div>}}
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotDiffCellDensity"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotDiffCellDensity}{}}}
-\subsection{\code{Cacoa$plotDiffCellDensity()}}{
+\if{html}{\out{<a id="method-Cacoa-plotDensityMap"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotDensityMap}{}}}
+\subsection{\code{Cacoa$plotDensityMap()}}{
   Estimate differential cell density
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotDiffCellDensity(
+    \preformatted{Cacoa$plotDensityMap(
   name = "cell.density",
   size = 0.2,
   palette = NULL,
@@ -3641,21 +3678,21 @@ not distinguishable and would wash out the map); a numeric \code{color.range} is
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateCellDensity()
-cao$estimateDiffCellDensity()
-cao$plotDiffCellDensity()
+cao$estimateDensityMap()
+cao$plotDensityMap()
 }
     \if{html}{\out{</div>}}
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotDiffCellDensityResiduals"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotDiffCellDensityResiduals}{}}}
-\subsection{\code{Cacoa$plotDiffCellDensityResiduals()}}{
+\if{html}{\out{<a id="method-Cacoa-plotDensityMapResiduals"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotDensityMapResiduals}{}}}
+\subsection{\code{Cacoa$plotDensityMapResiduals()}}{
   Plot residual diagnostics for differential cell density
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotDiffCellDensityResiduals(
+    \preformatted{Cacoa$plotDensityMapResiduals(
   name = "cell.density",
   type = "permutation",
   size = 0.2,
@@ -3703,13 +3740,13 @@ sample-level residual metrics (default = NULL, meaning no sample-covariate plots
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotExpressionDistance"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotExpressionDistance}{}}}
-\subsection{\code{Cacoa$plotExpressionDistance()}}{
-  Plot inter-sample expression distance. The inputs to this function are the results from cao$estimateExpressionShiftMagnitudes()
+\if{html}{\out{<a id="method-Cacoa-plotExpressionShiftDistances"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotExpressionShiftDistances}{}}}
+\subsection{\code{Cacoa$plotExpressionShiftDistances()}}{
+  Plot inter-sample expression distance. The inputs to this function are the results from cao$estimateExpressionShifts()
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotExpressionDistance(
+    \preformatted{Cacoa$plotExpressionShiftDistances(
   name = "expression.shifts",
   joint = FALSE,
   condition = NULL,
@@ -3747,7 +3784,7 @@ sample-level residual metrics (default = NULL, meaning no sample-covariate plots
 The spaces: \code{"expression"} (pseudobulk expression of one cell type, \code{cell.type = "X"}, or, with \code{cell.type = NULL},
 all cell types combined: the average of the per-type distances, each type weighted by its cells, \code{joint.weighting = "cells"}, or equally, \code{"equal"}); \code{"pseudobulk"} (one pseudobulk of all cells per sample, so differences in
 composition enter the distance); \code{"composition"} (Euclidean distance of the ILR coordinates of the cell-type
-counts). Expression distances are taken from the stored results of \code{estimateExpressionShiftMagnitudes()} when there
+counts). Expression distances are taken from the stored results of \code{estimateExpressionShifts()} when there
 are any (\code{name}), so that they are the distances behind the shift estimates; otherwise they are computed with the
 same defaults. Nothing requires a model, except \code{values = "adjusted"}.
   \subsection{Usage}{
@@ -3778,7 +3815,7 @@ model other than the tested variable; for stored expression-shift results, the a
       \item{\code{cell.type}}{cell type for \code{space = "expression"} (default NULL: all cell types combined)}
       \item{\code{joint.weighting}}{\code{"cells"} (default) or \code{"equal"}: weights of the cell types in the combined expression distance}
       \item{\code{dist}}{distance of the expression profiles (\code{"cor"}, \code{"l1"}, \code{"l2"}; default: the object option)}
-      \item{\code{name}}{results of \code{estimateExpressionShiftMagnitudes()} to take the expression distances from (default
+      \item{\code{name}}{results of \code{estimateExpressionShifts()} to take the expression distances from (default
 "expression.shifts" when present)}
       \item{\code{verbose}}{print messages (default: the object option)}
       \item{\code{sample.subset}}{optional subset of samples}
@@ -3845,7 +3882,7 @@ exactly these distances: the chance-corrected R2 and permutation p-value of the 
       \item{\code{method}}{\code{"MDS"} (default), \code{"tSNE"}, \code{"UMAP"} or \code{"heatmap"}}
       \item{\code{values}}{\code{"unadjusted"} (default), \code{"adjusted"} (covariates removed), \code{"residual"} (the whole fixed part of the model removed, tested variable included) or \code{"both"} (unadjusted and adjusted side by side)}
       \item{\code{dist}}{distance of the expression profiles (default: the object option)}
-      \item{\code{name}}{results of \code{estimateExpressionShiftMagnitudes()} to take the expression distances from}
+      \item{\code{name}}{results of \code{estimateExpressionShifts()} to take the expression distances from}
       \item{\code{cell.type}}{cell type (\code{space = "expression"}; default NULL: all cell types combined)}
       \item{\code{joint.weighting}}{\code{"cells"} (default) or \code{"equal"} (see \code{getSampleDistanceMatrix()})}
       \item{\code{sample.meta}}{sample metadata (default: the object's)}
@@ -4007,7 +4044,7 @@ covariate screen of one matrix).
       \item{\code{min.expr.frac}}{minimal fraction of cell expressing a gene for estimating z-scores for it. Default: 0.001.}
       \item{\code{min.n.samp.per.cond}}{minimal number of samples per condition for estimating z-scores (default: 2)}
       \item{\code{sample.per.cell}}{named factor of sample per cell (default: stored)}
-      \item{\code{formula}}{optional location formula for a temporary model (see \code{estimateExpressionShiftMagnitudes()})}
+      \item{\code{formula}}{optional location formula for a temporary model (see \code{estimateExpressionShifts()})}
       \item{\code{test}}{optional test for a temporary model (see \code{Cacoa$new()}); the test must be a contrast (two groups or a numeric step)}
       \item{\code{contrast}}{optional contrast for a temporary model (expert synonym of \code{test})}
       \item{\code{perm.method}}{relabeling scheme: \code{"auto"} (default: the scheme of the model's test, as for the other analyses), \code{"block"} or
@@ -4054,13 +4091,13 @@ Results are also stored in the \code{cluster.free.de} field.
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-getMostChangedGenes"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-getMostChangedGenes}{}}}
-\subsection{\code{Cacoa$getMostChangedGenes()}}{
+\if{html}{\out{<a id="method-Cacoa-getTopGenes"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-getTopGenes}{}}}
+\subsection{\code{Cacoa$getTopGenes()}}{
   Get most changed genes
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$getMostChangedGenes(
+    \preformatted{Cacoa$getTopGenes(
   n,
   method = c("z", "z.adj", "lfc"),
   min.z = 0.5,
@@ -4094,25 +4131,25 @@ Results are also stored in the \code{cluster.free.de} field.
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateClusterFreeDE()
-cao$getMostChangedGenes(n = 10) # n can be any number of genes to extract
+cao$getTopGenes(n = 10) # n can be any number of genes to extract
 }
     \if{html}{\out{</div>}}
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-estimateClusterFreeExpressionShifts"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-estimateClusterFreeExpressionShifts}{}}}
-\subsection{\code{Cacoa$estimateClusterFreeExpressionShifts()}}{
+\if{html}{\out{<a id="method-Cacoa-estimateShiftMap"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-estimateShiftMap}{}}}
+\subsection{\code{Cacoa$estimateShiftMap()}}{
   Cluster-free expression shifts: for every cell, the contrast's shift between samples' mean
 expression over the cell's neighbourhood, with permutation z-scores adjusted across cells
 
-Uses the stored model (or a temporary one) and the same engine as \code{estimateExpressionShiftMagnitudes()}:
+Uses the stored model (or a temporary one) and the same engine as \code{estimateExpressionShifts()}:
 one set of sample permutations shared by all cells, the max-statistic adjustment of the z-scores, and
 median smoothing over the graph.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$estimateClusterFreeExpressionShifts(
+    \preformatted{Cacoa$estimateShiftMap(
   statistic = c("gsd", "distance"),
   auto.scale.test = TRUE,
   gsd.symmetric = TRUE,
@@ -4170,10 +4207,10 @@ median smoothing over the graph.
 restriction; the distance map used the 3000 most expressed genes, with no per-neighbourhood selection, before 2026-10)}
       \item{\code{gene.selection}}{ranking used with \code{n.top.genes} (\code{"expression"} or \code{"od"})}
       \item{\code{name}}{results slot (default "cluster.free.expr.shifts")}
-      \item{\code{test}}{optional temporary model (see \code{estimateExpressionShiftMagnitudes()})}
-      \item{\code{formula}}{optional temporary model (see \code{estimateExpressionShiftMagnitudes()})}
-      \item{\code{contrast}}{optional temporary model (see \code{estimateExpressionShiftMagnitudes()})}
-      \item{\code{block.vars}}{optional temporary model (see \code{estimateExpressionShiftMagnitudes()})}
+      \item{\code{test}}{optional temporary model (see \code{estimateExpressionShifts()})}
+      \item{\code{formula}}{optional temporary model (see \code{estimateExpressionShifts()})}
+      \item{\code{contrast}}{optional temporary model (see \code{estimateExpressionShifts()})}
+      \item{\code{block.vars}}{optional temporary model (see \code{estimateExpressionShifts()})}
       \item{\code{min.n.obs.per.samp}}{minimum cells of a sample in a neighbourhood (default 3)}
       \item{\code{min.samp.per.level}}{minimum samples per compared level in a neighbourhood (default 2)}
       \item{\code{permutation}}{defaults from options (permutations capped at 499)}
@@ -4227,7 +4264,7 @@ scale under the same relabelings, a cell's statistic its smallest p over the sca
 permutation false discovery rate of that statistic; no Bonferroni factor). \code{statistic = "gsd"} only. A scale below the floor of
 \code{\link[=defaultNeighbourhoodSize]{defaultNeighbourhoodSize()}} cells is raised to it (enough cells per sample). The result records \code{scale}, \code{scale.mode}
 (\code{"single"}, \code{"scan"}, \code{"auto"}) and \code{scales} (per scale: strength, median size, centres, and per cell the pooled
-p, the shift, the single-scale q, the best scale); as for the density map, \code{estimateDiffCellDensity()}}
+p, the shift, the single-scale q, the best scale); as for the density map, \code{estimateDensityMap()}}
       \item{\code{auto.scales}}{the scales \code{scale = "auto"} chooses from (default 1, 3 and 5 \% of the cells, as for the density map: at 10 \% the
 scale-sized neighbourhoods of this map take in the halo around a changed population and call it; ignored otherwise)}
       \item{\code{effect.scale}}{under the scan, the scale whose shift estimate is reported as \code{shifts}: \code{"finest"} (default) or
@@ -4248,9 +4285,9 @@ nominal threshold above the nominal rate) or \code{"none"}; see \code{\link[=clu
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-estimateClusterFreeSummary"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-estimateClusterFreeSummary}{}}}
-\subsection{\code{Cacoa$estimateClusterFreeSummary()}}{
+\if{html}{\out{<a id="method-Cacoa-estimateMapSummary"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-estimateMapSummary}{}}}
+\subsection{\code{Cacoa$estimateMapSummary()}}{
   Group-level summary of a cluster-free test: one Cauchy-combined p-value per cell group
 (see \code{\link[=summarizeCellScoresByGroup]{summarizeCellScoresByGroup()}}) from the per-cell p-values of the differential density or of the
 cluster-free expression shifts, BH-adjusted across groups, next to the median effect and the fraction of
@@ -4258,7 +4295,7 @@ cells significant after the per-cell adjustment. The combination holds under the
 neighbouring cells and needs no per-cell adjustment, so it gives a group verdict where the per-cell map is empty.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$estimateClusterFreeSummary(
+    \preformatted{Cacoa$estimateMapSummary(
   name = c("cell.density", "cluster.free.expr.shifts"),
   cell.groups = self$cell.groups,
   alpha = 0.05,
@@ -4271,7 +4308,7 @@ neighbouring cells and needs no per-cell adjustment, so it gives a group verdict
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{name}}{results slot: \code{"cell.density"} (after \code{estimateDiffCellDensity()}) or \code{"cluster.free.expr.shifts"}}
+      \item{\code{name}}{results slot: \code{"cell.density"} (after \code{estimateDensityMap()}) or \code{"cluster.free.expr.shifts"}}
       \item{\code{cell.groups}}{cell groups (default: stored annotation)}
       \item{\code{alpha}}{significance level (default 0.05)}
       \item{\code{min.cells}}{groups with fewer tested cells are not combined (default 10)}
@@ -4286,24 +4323,24 @@ estimators when cell groups are stored) or \code{"cauchy"} (Cauchy combination o
   }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
-    \preformatted{cao$estimateDiffCellDensity(); cao$estimateClusterFreeSummary("cell.density")
-cao$estimateClusterFreeExpressionShifts(); cao$estimateClusterFreeSummary("cluster.free.expr.shifts")
+    \preformatted{cao$estimateDensityMap(); cao$estimateMapSummary("cell.density")
+cao$estimateShiftMap(); cao$estimateMapSummary("cluster.free.expr.shifts")
 }
     \if{html}{\out{</div>}}
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotClusterFreeSummary"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotClusterFreeSummary}{}}}
-\subsection{\code{Cacoa$plotClusterFreeSummary()}}{
-  Plot the group-level summary of a cluster-free test (see \code{estimateClusterFreeSummary()}): bars of
+\if{html}{\out{<a id="method-Cacoa-plotMapSummary"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotMapSummary}{}}}
+\subsection{\code{Cacoa$plotMapSummary()}}{
+  Plot the group-level summary of a cluster-free test (see \code{estimateMapSummary()}): bars of
 -log10 of the group p-value per cell group, signed by the direction of the median effect for the
 density, filled by significance after BH across groups, labelled with the fraction of cells significant in the
 per-cell map
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotClusterFreeSummary(
+    \preformatted{Cacoa$plotMapSummary(
   name = c("cell.density", "cluster.free.expr.shifts"),
   alpha = 0.05,
   show.frac = TRUE,
@@ -4314,7 +4351,7 @@ per-cell map
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{name}}{results slot (see \code{estimateClusterFreeSummary()})}
+      \item{\code{name}}{results slot (see \code{estimateMapSummary()})}
       \item{\code{alpha}}{significance level for the fill (default 0.05)}
       \item{\code{show.frac}}{label the bars with the fraction of significant cells (default TRUE)}
       \item{\code{palette}}{two colours: not significant, significant (default grey and blue)}
@@ -4529,12 +4566,12 @@ cao$plotGeneProgramScores()
       \item{\code{build.panel}}{boolean Plot in a grid (default=TRUE)}
       \item{\code{ncol}}{numeric Number of columns for build.panel (default=3)}
       \item{\code{plots}}{character string (default="z.adj")}
-      \item{\code{...}}{additional parameters passed to plotGeneExpressionComparison()}
+      \item{\code{...}}{additional parameters passed to plotGeneShifts()}
     }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    plotGeneExpressionComparison
+    plotGeneShifts
   }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
@@ -4547,13 +4584,13 @@ cao$plotGeneProgramGenes(program.id = 1) # program.id is any gene program ID in 
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotClusterFreeExpressionShifts"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotClusterFreeExpressionShifts}{}}}
-\subsection{\code{Cacoa$plotClusterFreeExpressionShifts()}}{
+\if{html}{\out{<a id="method-Cacoa-plotShiftMap"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotShiftMap}{}}}
+\subsection{\code{Cacoa$plotShiftMap()}}{
   Plot the cluster-free expression shifts: the shift magnitude next to the signed z-scores
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotClusterFreeExpressionShifts(
+    \preformatted{Cacoa$plotShiftMap(
   cell.groups = self$cell.groups,
   smooth = TRUE,
   plot.na = FALSE,
@@ -4619,21 +4656,21 @@ on every panel (default FALSE; see \code{\link[=significanceContours]{significan
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateClusterFreeDE()
-cao$estimateClusterFreeExpressionShifts()
-cao$plotClusterFreeExpressionShifts()
+cao$estimateShiftMap()
+cao$plotShiftMap()
 }
     \if{html}{\out{</div>}}
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotMostChangedGenes"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotMostChangedGenes}{}}}
-\subsection{\code{Cacoa$plotMostChangedGenes()}}{
+\if{html}{\out{<a id="method-Cacoa-plotTopGenes"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotTopGenes}{}}}
+\subsection{\code{Cacoa$plotTopGenes()}}{
   Plot most changed genes
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotMostChangedGenes(
+    \preformatted{Cacoa$plotTopGenes(
   n.top.genes,
   method = "z",
   min.z = 0.5,
@@ -4659,30 +4696,30 @@ cao$plotClusterFreeExpressionShifts()
       \item{\code{excluded.genes}}{(default=NULL)}
       \item{\code{build.panel}}{boolean Plot in grid (default=TRUE)}
       \item{\code{ncol}}{numeric Number of columns for build.panel (default=1)}
-      \item{\code{...}}{additional parameters input to self$plotGeneExpressionComparison()}
+      \item{\code{...}}{additional parameters input to self$plotGeneShifts()}
     }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    plot of the most changed genes via plotGeneExpressionComparison()
+    plot of the most changed genes via plotGeneShifts()
   }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateClusterFreeDE()
-cao$plotMostChangedGenes(n.top.genes = 10) # n.top.genes is any number of genes to plot
+cao$plotTopGenes(n.top.genes = 10) # n.top.genes is any number of genes to plot
 }
     \if{html}{\out{</div>}}
   }
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotGeneExpressionComparison"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotGeneExpressionComparison}{}}}
-\subsection{\code{Cacoa$plotGeneExpressionComparison()}}{
+\if{html}{\out{<a id="method-Cacoa-plotGeneShifts"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotGeneShifts}{}}}
+\subsection{\code{Cacoa$plotGeneShifts()}}{
   Plot gene expression comparison
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotGeneExpressionComparison(
+    \preformatted{Cacoa$plotGeneShifts(
   genes = NULL,
   scores = NULL,
   max.expr = "97.5\%",
@@ -4748,7 +4785,7 @@ cao$plotMostChangedGenes(n.top.genes = 10) # n.top.genes is any number of genes 
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateClusterFreeDE()
-cao$plotGeneExpressionComparison()
+cao$plotGeneShifts()
 }
     \if{html}{\out{</div>}}
   }
@@ -4776,13 +4813,13 @@ cao$plotGeneExpressionComparison()
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-getJointCountMatrix"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-getJointCountMatrix}{}}}
-\subsection{\code{Cacoa$getJointCountMatrix()}}{
+\if{html}{\out{<a id="method-Cacoa-getCountMatrix"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-getCountMatrix}{}}}
+\subsection{\code{Cacoa$getCountMatrix()}}{
   Get joint count matrix
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$getJointCountMatrix(force = FALSE, raw = TRUE)}
+    \preformatted{Cacoa$getCountMatrix(force = FALSE, raw = TRUE)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -4798,7 +4835,7 @@ cao$plotGeneExpressionComparison()
   }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
-    \preformatted{cao$getJointCountMatrix()
+    \preformatted{cao$getCountMatrix()
 }
     \if{html}{\out{</div>}}
   }
@@ -4830,6 +4867,709 @@ cao$plotGeneExpressionComparison()
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$getGOEnvironment(org.db = org.Hs.eg.db::org.Hs.eg.db)
 }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-getJointCountMatrix"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-getJointCountMatrix}{}}}
+\subsection{\code{Cacoa$getJointCountMatrix()}}{
+  The former name of \verb{$getCountMatrix()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$getJointCountMatrix(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$getCountMatrix()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-estimateCellLoadings"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-estimateCellLoadings}{}}}
+\subsection{\code{Cacoa$estimateCellLoadings()}}{
+  The former name of \verb{$estimateComposition()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateCellLoadings(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$estimateComposition()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotCellLoadings"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotCellLoadings}{}}}
+\subsection{\code{Cacoa$plotCellLoadings()}}{
+  The former name of \verb{$plotComposition()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCellLoadings(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotComposition()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotCodaGlobal"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotCodaGlobal}{}}}
+\subsection{\code{Cacoa$plotCodaGlobal()}}{
+  The former name of \verb{$plotCompositionGlobal()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCodaGlobal(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotCompositionGlobal()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotCodaHeatmap"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotCodaHeatmap}{}}}
+\subsection{\code{Cacoa$plotCodaHeatmap()}}{
+  The former name of \verb{$plotCompositionHeatmap()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCodaHeatmap(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotCompositionHeatmap()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotCodaSamples"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotCodaSamples}{}}}
+\subsection{\code{Cacoa$plotCodaSamples()}}{
+  The former name of \verb{$plotCompositionSamples()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCodaSamples(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotCompositionSamples()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotCodaSpace"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotCodaSpace}{}}}
+\subsection{\code{Cacoa$plotCodaSpace()}}{
+  The former name of \verb{$plotCompositionSpace()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCodaSpace(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotCompositionSpace()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotContrastTree"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotContrastTree}{}}}
+\subsection{\code{Cacoa$plotContrastTree()}}{
+  The former name of \verb{$plotCompositionTree()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotContrastTree(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotCompositionTree()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotCellGroupSizes"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotCellGroupSizes}{}}}
+\subsection{\code{Cacoa$plotCellGroupSizes()}}{
+  The former name of \verb{$plotCellTypeAbundance()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCellGroupSizes(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotCellTypeAbundance()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotCellGroupAbundanceVariation"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotCellGroupAbundanceVariation}{}}}
+\subsection{\code{Cacoa$plotCellGroupAbundanceVariation()}}{
+  The former name of \verb{$plotCellTypeAbundanceVariation()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotCellGroupAbundanceVariation(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotCellTypeAbundanceVariation()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-estimateExpressionShiftMagnitudes"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-estimateExpressionShiftMagnitudes}{}}}
+\subsection{\code{Cacoa$estimateExpressionShiftMagnitudes()}}{
+  The former name of \verb{$estimateExpressionShifts()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateExpressionShiftMagnitudes(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$estimateExpressionShifts()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotExpressionShiftMagnitudes"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotExpressionShiftMagnitudes}{}}}
+\subsection{\code{Cacoa$plotExpressionShiftMagnitudes()}}{
+  The former name of \verb{$plotExpressionShifts()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotExpressionShiftMagnitudes(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotExpressionShifts()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotShiftDetail"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotShiftDetail}{}}}
+\subsection{\code{Cacoa$plotShiftDetail()}}{
+  The former name of \verb{$plotExpressionShiftDetail()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotShiftDetail(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotExpressionShiftDetail()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotExpressionDistance"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotExpressionDistance}{}}}
+\subsection{\code{Cacoa$plotExpressionDistance()}}{
+  The former name of \verb{$plotExpressionShiftDistances()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotExpressionDistance(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotExpressionShiftDistances()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-estimateDiffCellDensity"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-estimateDiffCellDensity}{}}}
+\subsection{\code{Cacoa$estimateDiffCellDensity()}}{
+  The former name of \verb{$estimateDensityMap()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateDiffCellDensity(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$estimateDensityMap()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotDiffCellDensity"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotDiffCellDensity}{}}}
+\subsection{\code{Cacoa$plotDiffCellDensity()}}{
+  The former name of \verb{$plotDensityMap()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotDiffCellDensity(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotDensityMap()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotDiffCellDensityResiduals"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotDiffCellDensityResiduals}{}}}
+\subsection{\code{Cacoa$plotDiffCellDensityResiduals()}}{
+  The former name of \verb{$plotDensityMapResiduals()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotDiffCellDensityResiduals(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotDensityMapResiduals()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-checkNeighbourhoods"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-checkNeighbourhoods}{}}}
+\subsection{\code{Cacoa$checkNeighbourhoods()}}{
+  The former name of \verb{$checkNeighborhoods()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$checkNeighbourhoods(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$checkNeighborhoods()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-estimateClusterFreeExpressionShifts"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-estimateClusterFreeExpressionShifts}{}}}
+\subsection{\code{Cacoa$estimateClusterFreeExpressionShifts()}}{
+  The former name of \verb{$estimateShiftMap()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateClusterFreeExpressionShifts(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$estimateShiftMap()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotClusterFreeExpressionShifts"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotClusterFreeExpressionShifts}{}}}
+\subsection{\code{Cacoa$plotClusterFreeExpressionShifts()}}{
+  The former name of \verb{$plotShiftMap()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotClusterFreeExpressionShifts(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotShiftMap()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-estimateClusterFreeSummary"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-estimateClusterFreeSummary}{}}}
+\subsection{\code{Cacoa$estimateClusterFreeSummary()}}{
+  The former name of \verb{$estimateMapSummary()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateClusterFreeSummary(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$estimateMapSummary()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotClusterFreeSummary"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotClusterFreeSummary}{}}}
+\subsection{\code{Cacoa$plotClusterFreeSummary()}}{
+  The former name of \verb{$plotMapSummary()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotClusterFreeSummary(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotMapSummary()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-getMostChangedGenes"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-getMostChangedGenes}{}}}
+\subsection{\code{Cacoa$getMostChangedGenes()}}{
+  The former name of \verb{$getTopGenes()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$getMostChangedGenes(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$getTopGenes()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotMostChangedGenes"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotMostChangedGenes}{}}}
+\subsection{\code{Cacoa$plotMostChangedGenes()}}{
+  The former name of \verb{$plotTopGenes()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotMostChangedGenes(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotTopGenes()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotGeneExpressionComparison"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotGeneExpressionComparison}{}}}
+\subsection{\code{Cacoa$plotGeneExpressionComparison()}}{
+  The former name of \verb{$plotGeneShifts()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotGeneExpressionComparison(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotGeneShifts()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotNumberOfDEGenes"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotNumberOfDEGenes}{}}}
+\subsection{\code{Cacoa$plotNumberOfDEGenes()}}{
+  The former name of \verb{$plotDECounts()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotNumberOfDEGenes(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotDECounts()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-saveDeAsJson"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-saveDeAsJson}{}}}
+\subsection{\code{Cacoa$saveDeAsJson()}}{
+  The former name of \verb{$saveDEAsJson()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$saveDeAsJson(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$saveDEAsJson()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-estimateOntology"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-estimateOntology}{}}}
+\subsection{\code{Cacoa$estimateOntology()}}{
+  The former name of \verb{$estimateEnrichment()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateOntology(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$estimateEnrichment()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-estimateOntologyFamilies"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-estimateOntologyFamilies}{}}}
+\subsection{\code{Cacoa$estimateOntologyFamilies()}}{
+  The former name of \verb{$estimateEnrichmentFamilies()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$estimateOntologyFamilies(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$estimateEnrichmentFamilies()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-getFamiliesPerGO"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-getFamiliesPerGO}{}}}
+\subsection{\code{Cacoa$getFamiliesPerGO()}}{
+  The former name of \verb{$getEnrichmentFamilies()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$getFamiliesPerGO(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$getEnrichmentFamilies()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotNumOntologyTermsPerType"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotNumOntologyTermsPerType}{}}}
+\subsection{\code{Cacoa$plotNumOntologyTermsPerType()}}{
+  The former name of \verb{$plotEnrichmentCounts()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotNumOntologyTermsPerType(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotEnrichmentCounts()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotOntology"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotOntology}{}}}
+\subsection{\code{Cacoa$plotOntology()}}{
+  The former name of \verb{$plotEnrichment()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotOntology(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotEnrichment()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotOntologyHeatmap"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotOntologyHeatmap}{}}}
+\subsection{\code{Cacoa$plotOntologyHeatmap()}}{
+  The former name of \verb{$plotEnrichmentHeatmap()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotOntologyHeatmap(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotEnrichmentHeatmap()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotOntologySimilarities"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotOntologySimilarities}{}}}
+\subsection{\code{Cacoa$plotOntologySimilarities()}}{
+  The former name of \verb{$plotEnrichmentSimilarity()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotOntologySimilarities(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotEnrichmentSimilarity()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-plotOntologyFamily"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-plotOntologyFamily}{}}}
+\subsection{\code{Cacoa$plotOntologyFamily()}}{
+  The former name of \verb{$plotEnrichmentFamily()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$plotOntologyFamily(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$plotEnrichmentFamily()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-saveOntologyAsTable"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-saveOntologyAsTable}{}}}
+\subsection{\code{Cacoa$saveOntologyAsTable()}}{
+  The former name of \verb{$saveEnrichmentTable()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$saveOntologyAsTable(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$saveEnrichmentTable()}}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-saveFamiliesAsTable"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-saveFamiliesAsTable}{}}}
+\subsection{\code{Cacoa$saveFamiliesAsTable()}}{
+  The former name of \verb{$saveEnrichmentFamiliesTable()}, kept for compatibility: calls it with the same arguments
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$saveFamiliesAsTable(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{arguments of \verb{$saveEnrichmentFamiliesTable()}}
+    }
     \if{html}{\out{</div>}}
   }
 }

@@ -26,3 +26,7 @@ python/build/
 # Python bytecode
 __pycache__/
 *.pyc
+
+# testthat artifacts
+r/tests/testthat/_problems/
+r/tests/testthat/testthat-problems.rds

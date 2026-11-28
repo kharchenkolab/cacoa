@@ -1,5 +1,25 @@
 # cacoa (development, branch lm2)
 
+## Method names, containers, a functional interface, core draws (naming review of 2026-11-28)
+
+- The `Cacoa` methods are named by analysis: `estimateComposition()` / `plotComposition*()` (formerly `estimateCellLoadings()`,
+  `plotCellLoadings()`, `plotCoda*()`), `estimateExpressionShifts()` / `plotExpressionShifts()` (formerly `...Magnitudes()`),
+  `estimateDensityMap()` / `plotDensityMap()` (formerly `estimateDiffCellDensity()`), `estimateShiftMap()` / `plotShiftMap()` and
+  `estimateMapSummary()` (formerly `estimateClusterFreeExpressionShifts()` / `...Summary()`), `getTopGenes()`, `plotGeneShifts()`,
+  `plotDECounts()`, `estimateEnrichment*()` / `plotEnrichment*()` (formerly `...Ontology...`), `getCountMatrix()`, `checkNeighborhoods()`.
+  The former names remain as aliases (see `plans/NAMING_REVIEW.md` in the project for the table); they will warn at a later release.
+- A functional interface: `estimateComposition(x, ...)`, `estimateExpressionShifts()`, `estimateDensityMap()`, `estimateShiftMap()` and
+  `estimateDEPerCellType()` are S3 generics that run the method on a `Cacoa` object or on a container (a count matrix, a Seurat or
+  Conos object), which `asCacoa()` turns into a `Cacoa` object with the constructor's arguments taken from `...`.
+- Seurat v5 objects with split layers (`counts.sample1`, ...) are joined when read; variable genes come from `HVFInfo()`; the
+  pseudobulk and gsd inputs are taken from the joint count matrix of a Seurat or matrix object directly (normalized matrices are refused).
+- `permutationPlan(..., draws = "core")` and `modelPermutations(..., draws = "core")` draw the relabelings in the core (PCG32, the same
+  draws in R and Python); the default `"r"` keeps R's RNG and the published p-values.
+- `testPairwiseEffects()`, `testTermEffects()` and `expressionShiftsForModel()` take `draws = "core"` as well.
+- `python/`: `cacoa.shifts` ports the distance model of the cell-type expression shifts (estimator, jackknife, relabelings with
+  the core's kernels, family-wise p-values, noise bands); `cacoa.tl.expression_shifts(adata, formula, test)` runs it from an
+  AnnData object. With `draws = "core"` and the same seed R and Python give the same p-values (tested on the sim fixture).
+
 ## Faster composition with a random baseline, pseudobulk in one pass, reproducible maps; a Python interface (phase 2 and 3 of lm2, 2026-11-28)
 
 - `estimateCellLoadings(random.baseline = TRUE)`: the random-intercept contrast test (`randomInterceptContrast()`) runs in the

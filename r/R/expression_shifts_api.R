@@ -218,13 +218,14 @@ termPermutationStats <- function(eff, plan, P) {
 testTermEffects <- function(D.list, design, meta, dispersion.formula = NULL, dist = c("cor", "l2", "l1"),
                             permutation = c("auto", "block", "freedman-lane"), n.permutations = 999,
                             block.vars = NULL, min.samp.per.level = 3, seed = NULL, alpha = 0.05, n.cores = 1,
-                            return.perm.stats = FALSE, verbose = FALSE, robust = c("none", "huber", "winsor"), na.mode = c("drop", "impute_weak"), robust.k = 1.345) {
-  dist <- match.arg(dist); permutation <- match.arg(permutation); robust <- match.arg(robust); na.mode <- match.arg(na.mode)
+                            return.perm.stats = FALSE, verbose = FALSE, robust = c("none", "huber", "winsor"), na.mode = c("drop", "impute_weak"), robust.k = 1.345,
+                            draws = c("r", "core")) {
+  dist <- match.arg(dist); permutation <- match.arg(permutation); robust <- match.arg(robust); na.mode <- match.arg(na.mode); draws <- match.arg(draws)
   block.vars <- block.vars %||% design$block.vars   # the model's permutation strata unless overridden
   if (is.null(names(D.list))) names(D.list) <- paste0("CT", seq_along(D.list))
   all.samples <- intersect(rownames(design$F), rownames(meta))
   if (is.null(seed)) seed <- sample.int(.Machine$integer.max, 1L)
-  gplan <- permutationPlan(design, meta, all.samples, scheme = permutation, block.vars = block.vars, n.permutations = n.permutations)   # enumerated when small
+  gplan <- permutationPlan(design, meta, all.samples, scheme = permutation, block.vars = block.vars, n.permutations = n.permutations, draws = draws)   # enumerated when small
   P.global <- withSeed(seed, drawPermutations(gplan, n.permutations))
   fits <- lapply(D.list, function(D) termEffectsFromDesign(D, design, meta, dispersion.formula = dispersion.formula, dist = dist,
                                                           min.samp.per.level = min.samp.per.level, robust = robust, na.mode = na.mode, robust.k = robust.k))
@@ -358,12 +359,13 @@ effectRowsTerm <- function(res, test.label, test.id) {
 #' @param robust,na.mode,robust.k robust fit (`"none"`, `"huber"`, `"winsor"`), treatment of samples absent from a cell type
 #' @param cell.number.adjust per-sample 1 / n.cells term in the dispersion design, `var` at equal cell numbers (default TRUE; needs the
 #'   `n.cells` attribute of the distance matrices)
-#' @param residual.scale see [testPairwiseEffects()]
+#' @param residual.scale,draws see [testPairwiseEffects()]
 #'   (`"drop"`, `"impute_weak"`) and robust tuning constant; recorded in `settings`
 expressionShiftsForModel <- function(D.list, model, dist = "cor", permutation = "auto", n.permutations = 999, block.vars = model$block.vars,
                                      bias.correct = TRUE, influence = TRUE, min.samp.per.level = 3, seed = NULL, alpha = 0.05,
                                      n.cores = 1, verbose = FALSE, n.cells = NULL, robust = "none", na.mode = "drop", robust.k = 1.345, cell.number.adjust = TRUE,
-                                     residual.scale = NULL) {
+                                     residual.scale = NULL, draws = c("r", "core")) {
+  draws <- match.arg(draws)
   meta <- model$meta
   if (is.null(seed)) seed <- sample.int(.Machine$integer.max, 1L)
   per.test <- lapply(model$tests, function(t) {
@@ -371,12 +373,12 @@ expressionShiftsForModel <- function(D.list, model, dist = "cor", permutation = 
       r <- testPairwiseEffects(D.list, t$design, meta, dispersion.formula = model$dispersion.formula, dist = dist, permutation = permutation,
                                n.permutations = n.permutations, block.vars = block.vars, bias.correct = bias.correct, influence = influence,
                                min.samp.per.level = min.samp.per.level, seed = seed, alpha = alpha, n.cores = n.cores, verbose = verbose,
-                               robust = robust, na.mode = na.mode, robust.k = robust.k, cell.number.adjust = cell.number.adjust, residual.scale = residual.scale)
+                               robust = robust, na.mode = na.mode, robust.k = robust.k, cell.number.adjust = cell.number.adjust, residual.scale = residual.scale, draws = draws)
       r$rows <- effectRowsContrast(r, t$label, t$id)
     } else {
       r <- testTermEffects(D.list, t$design, meta, dispersion.formula = model$dispersion.formula, dist = dist, permutation = permutation,
                            n.permutations = n.permutations, block.vars = block.vars, min.samp.per.level = min.samp.per.level, seed = seed,
-                           alpha = alpha, n.cores = n.cores, verbose = verbose, robust = robust, na.mode = na.mode, robust.k = robust.k)
+                           alpha = alpha, n.cores = n.cores, verbose = verbose, robust = robust, na.mode = na.mode, robust.k = robust.k, draws = draws)
       r$rows <- effectRowsTerm(r, t$label, t$id)
     }
     r$global$test <- t$label; r$global$test.id <- t$id

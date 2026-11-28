@@ -75,3 +75,18 @@ def sample_distances(adata, sample_key: str = "sample", group_key: str = "cell_t
     from .pseudobulk import sample_distances as _sample_distances
     pb = pseudobulk(adata, sample_key, group_key, min_cells_per_sample=min_cells_per_sample, **options)
     return _sample_distances(pb, dist=dist, type_gene_frac=type_gene_frac)
+
+
+def expression_shifts(adata, formula: str, test: str, sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,
+                      dist: str = "cor", n_permutations: int = 999, seed: int | None = None, min_cells_per_sample: int = 10, type_gene_frac: float = 0.05,
+                      layer: str | None = None, use_raw: bool = False, **options):
+    """Cell-type expression shifts (the distance model) on an AnnData object: pseudobulk profiles per cell type and sample, their
+    distances, and the test of `formula` / `test` on the sample table (see cacoa.shifts.expression_shifts for the options)."""
+    from .model import build_design
+    from .pseudobulk import sample_distances as _sample_distances
+    from .shifts import expression_shifts as _expression_shifts
+    meta = sample_table(adata, sample_key) if sample_meta is None else sample_meta
+    pb = pseudobulk(adata, sample_key, group_key, layer=layer, use_raw=use_raw, min_cells_per_sample=min_cells_per_sample)
+    D = _sample_distances(pb, dist=dist, type_gene_frac=type_gene_frac)
+    design = build_design(meta.loc[[s for s in meta.index if s in pb.n_cells.columns]], formula, test)
+    return _expression_shifts(D, design, meta, dist=dist, n_permutations=n_permutations, seed=seed, n_cells=pb.n_cells, **options)

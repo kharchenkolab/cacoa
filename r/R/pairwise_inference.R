@@ -581,6 +581,8 @@ permutationPValue <- function(obs, perm, alternative = c("greater", "two.sided")
 #'   every relabeled data set is put on the scale of the observed one (`residual.scale = "average"` restores the single average factor)
 #' @param residual.scale scale of the relabeled shift F under the exchange of residuals: `NULL` (default) is `"independent"`, or `"average"`
 #'   when the residuals leave the levels of a fitted factor; also `"relabeling"`
+#' @param draws `"r"` (default) or `"core"`: the generator of the relabelings (see [permutationPlan()]); with `"core"` the Python
+#'   interface draws the same relabelings from the same seed
 #' @param n.permutations number of permutations
 #' @param block.vars metadata columns defining additional permutation strata
 #' @param seed integer seed (default: drawn from R's RNG, so `set.seed()` applies)
@@ -601,8 +603,8 @@ testPairwiseEffects <- function(D.list, design, meta, dispersion.formula = NULL,
                                 block.vars = NULL, bias.correct = TRUE, influence = FALSE, min.samp.per.level = 3,
                                 seed = NULL, alpha = 0.05, n.cores = 1, return.perm.stats = FALSE, verbose = FALSE,
                                 robust = c("none", "huber", "winsor"), na.mode = c("drop", "impute_weak"), robust.k = 1.345, cell.number.adjust = TRUE,
-                                residual.scale = NULL) {
-  dist <- match.arg(dist); permutation <- match.arg(permutation); robust <- match.arg(robust); na.mode <- match.arg(na.mode)
+                                residual.scale = NULL, draws = c("r", "core")) {
+  dist <- match.arg(dist); permutation <- match.arg(permutation); robust <- match.arg(robust); na.mode <- match.arg(na.mode); draws <- match.arg(draws)
   block.vars <- block.vars %||% design$block.vars   # the model's permutation strata unless overridden
   if (is.null(names(D.list))) names(D.list) <- paste0("CT", seq_along(D.list))
   all.samples <- intersect(rownames(design$F), rownames(meta))
@@ -611,7 +613,7 @@ testPairwiseEffects <- function(D.list, design, meta, dispersion.formula = NULL,
   # global plan and permutations shared by all cell types (enumerated exactly when the design is small, so the
   # max-statistic p-values rest on the same relabelings as the per-cell-type p-values)
   gplan <- permutationPlan(design, meta, all.samples, scheme = permutation, block.vars = block.vars,
-                           n.permutations = n.permutations)
+                           n.permutations = n.permutations, draws = draws)
   if (verbose && length(gplan$notes)) message(paste(gplan$notes, collapse = "\n"))
   P.global <- withSeed(seed, drawPermutations(gplan, n.permutations))
 
@@ -641,6 +643,7 @@ testPairwiseEffects <- function(D.list, design, meta, dispersion.formula = NULL,
     band <- rep(TRUE, ncol(Pp))
     if (!is.null(a) && stats::sd(a) > 0 && ncol(Pp) >= 20) {
       assoc <- abs(apply(Pp, 2, function(q) suppressWarnings(stats::cor(a[q], a)))); assoc[!is.finite(assoc)] <- 1
+      assoc <- round(assoc, 10)   # discrete labels give tied associations: rounding keeps the ties exact (the Python interface selects the same half)
       band <- assoc <= stats::median(assoc)
     }
     disp.rand <- dispersionRandomizable(eff$X, eff$contrast, plan)

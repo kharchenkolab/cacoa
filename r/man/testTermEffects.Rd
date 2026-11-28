@@ -21,7 +21,8 @@ testTermEffects(
   verbose = FALSE,
   robust = c("none", "huber", "winsor"),
   na.mode = c("drop", "impute_weak"),
-  robust.k = 1.345
+  robust.k = 1.345,
+  draws = c("r", "core")
 )
 }
 \arguments{
@@ -56,6 +57,9 @@ every relabeled data set is put on the scale of the observed one (\code{residual
 
 \item{robust, na.mode, robust.k}{robust fit (\code{"none"}, \code{"huber"}, \code{"winsor"}), treatment of samples absent from a cell type
 (\code{"drop"}, \code{"impute_weak"}) and robust tuning constant}
+
+\item{draws}{\code{"r"} (default) or \code{"core"}: the generator of the relabelings (see \code{\link[=permutationPlan]{permutationPlan()}}); with \code{"core"} the Python
+interface draws the same relabelings from the same seed}
 }
 \value{
 list like \code{\link[=testPairwiseEffects]{testPairwiseEffects()}}: \code{results} (one row per cell type: \code{R2}, \code{R2.adj}, \code{R2.partial},

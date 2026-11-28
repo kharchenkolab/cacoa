@@ -14,8 +14,9 @@ from .plan import Plan, build_plan
 from .composition import Composition, composition
 from . import anndata, tl
 from .pseudobulk import Pseudobulk, pseudobulk, sample_distances, type_gene_sets
+from .shifts import ExpressionShifts, expression_shifts, test_pairwise_effects
 
-__all__ = ["qnorm", "pseudobulk_sums", "fit_and_randomize", "random_intercept_contrast", "build_design", "Design", "build_plan", "Plan", "composition", "Composition", "anndata", "tl", "pseudobulk", "Pseudobulk", "sample_distances", "type_gene_sets"]
+__all__ = ["qnorm", "pseudobulk_sums", "fit_and_randomize", "random_intercept_contrast", "build_design", "Design", "build_plan", "Plan", "composition", "Composition", "anndata", "tl", "pseudobulk", "Pseudobulk", "sample_distances", "type_gene_sets", "expression_shifts", "ExpressionShifts", "test_pairwise_effects"]
 
 
 def qnorm(p):

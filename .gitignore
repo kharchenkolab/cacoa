@@ -22,3 +22,7 @@ r/src/core/
 
 # Python build directories
 python/build/
+
+# Python bytecode
+__pycache__/
+*.pyc

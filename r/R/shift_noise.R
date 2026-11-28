@@ -72,18 +72,19 @@ binnedNoiseCurve <- function(mu, val, mu.grid, cap = 0.999, min.bin = 20, smooth
 #' @param n.units units used for the fit (default 200)
 #' @param min.n.obs.per.samp minimum cells of a sample in a unit (default 3)
 #' @param seed seed of the unit draw
+#' @param draws `"core"` (default): the unit subset from the core's generator (as Python); `"r"`: `sample.int()`
 #' @param smoother `"core"` (default): the core's exact local quadratic fit over the bin centres, the one the Python interface uses;
 #'   `"loess"`: `stats::loess` with its interpolated surface, the smoother before 2026-11-28 (the two differ by up to a few percent)
 #' @return list: `mu.grid`, `phi`, `tau2`, `scale`, `n.units`, `bins`, `smoother`
 #' @keywords internal
-fitShiftNoiseCurves <- function(cm, lib, sample.per.cell, nns.per.cell, scale, n.units = 200, min.n.obs.per.samp = 3, seed = 1, smoother = c("core", "loess")) {
-  smoother <- match.arg(smoother)
+fitShiftNoiseCurves <- function(cm, lib, sample.per.cell, nns.per.cell, scale, n.units = 200, min.n.obs.per.samp = 3, seed = 1, smoother = c("core", "loess"), draws = c("core", "r")) {
+  smoother <- match.arg(smoother); draws <- match.arg(draws)
   spc <- as.factor(sample.per.cell); spcI <- as.integer(spc); n.s <- nlevels(spc)
   mu.grid <- seq(-7, -1, by = 0.05)
   sizes <- lengths(nns.per.cell)
   cand <- which(sizes >= 3 * min.n.obs.per.samp)
   if (!length(cand)) stop("no neighborhood unit is large enough to fit the noise curves")
-  units <- withSeed(seed, cand[sample.int(length(cand), min(n.units, length(cand)))])
+  units <- cand[randomOrder(length(cand), seed, draws)[seq_len(min(n.units, length(cand)))]]
   # only the cells of the drawn units: the C++ calls below convert the matrix they get
   cells <- sort(unique(unlist(lapply(nns.per.cell[units], as.integer)))) + 1L
   remap <- integer(ncol(cm)); remap[cells] <- seq_along(cells) - 1L

@@ -69,6 +69,12 @@ def test_scan_equals_r():
     d = build_design(meta, js["formula"], js["test"]); samples = js["samples"]; assert list(d.F.index) == samples
     codes = np.array([samples.index(s) for s in cells["sample"].astype(str)])
     gl = laplacian(A)
+    # the kernel strengths and probe summaries computed here equal R's (the probes come from the core's generator)
+    from cacoa.graph import solve_kernel_beta
+    for s, beta_r, self_r, off_r in zip(js["scales"], js["beta"], js["self"], js["off_size"]):
+        sb = solve_kernel_beta(gl, round(float(s) * gl.n), n_vec=16)
+        assert abs(sb["beta"] / beta_r - 1) < 1e-6, (s, sb["beta"], beta_r)
+        assert np.allclose(sb["self"], np.asarray(self_r, dtype=float), rtol=1e-6, atol=1e-10) and np.allclose(sb["off_size"], np.asarray(off_r, dtype=float), rtol=1e-6, atol=1e-8), s
     sc = scan_density_scales(gl, A, codes, len(samples), d, meta, samples, js["scales"], beta=js["beta"], self_=[np.asarray(v, dtype=float) for v in js["self"]],
                              off_size=[np.asarray(v, dtype=float) for v in js["off_size"]], alpha=0.3, post="averaged", alternative="two-sided", n_permutations=js["n_permutations"],
                              seed=js["core_seed"], groups=cells["cell_type"].astype(str).to_numpy(), n_cores=4, perm_method=js["perm_method"], moderate_perm="trend", moderate_d0_max=4)

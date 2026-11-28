@@ -197,9 +197,9 @@ chebyshevSmooth <- function(X, lap, l.max, coeffs) {
 #' @param seed seed of the probe
 #' @return list with `size`, `row.sum`, `self` and `off.size` (per cell) and `beta`
 #' @export
-kernelEffectiveSize <- function(graph, beta, n.vec = 24, m = 50, n.cores = 1, seed = 7) {
-  cells <- igraph::V(graph)$name
-  R <- withSeed(seed, cbind(1, matrix(sample(c(-1, 1), length(cells) * n.vec, replace = TRUE), length(cells), n.vec)))
+kernelEffectiveSize <- function(graph, beta, n.vec = 24, m = 50, n.cores = 1, seed = 7, draws = c("core", "r")) {
+  draws <- match.arg(draws); cells <- igraph::V(graph)$name
+  R <- cbind(1, probeSigns(length(cells), n.vec, seed, draws))
   rownames(R) <- cells
   KR <- as.matrix(heatSmooth(R, beta, graph = graph, m = m, n.cores = n.cores))
   c(probeSummaries(R, KR, cells), list(beta = beta))
@@ -230,15 +230,16 @@ probeSummaries <- function(R, KR, cells) {
 #' so the width is better stated in cells.
 #' @inheritParams kernelEffectiveSize
 #' @param target.size target median effective size in cells
+#' @param draws see [diffusionNeighbourhoodLists()]
 #' @param range search interval for beta (default c(0.5, 5000))
 #' @param start first strength evaluated; the target is bracketed from there in steps of 4x (default 30)
 #' @param tol relative tolerance on the size (default 0.1)
 #' @param max.iter bisection steps (default 12)
 #' @return list with `beta`, `size`, `self` and `off.size` (per cell at that beta, [kernelEffectiveSize()]) and the search `trace`
 #' @export
-solveKernelBeta <- function(graph, target.size, range = c(0.5, 5000), tol = 0.1, max.iter = 12, n.vec = 24, m = 50, n.cores = 1, verbose = FALSE, start = 30) {
-  trace <- NULL; best <- NULL; L <- log(range)
-  f <- function(lb) { e <- kernelEffectiveSize(graph, exp(lb), n.vec = n.vec, m = m, n.cores = n.cores); e$median <- stats::median(e$size)
+solveKernelBeta <- function(graph, target.size, range = c(0.5, 5000), tol = 0.1, max.iter = 12, n.vec = 24, m = 50, n.cores = 1, verbose = FALSE, start = 30, draws = c("core", "r")) {
+  draws <- match.arg(draws); trace <- NULL; best <- NULL; L <- log(range)
+  f <- function(lb) { e <- kernelEffectiveSize(graph, exp(lb), n.vec = n.vec, m = m, n.cores = n.cores, draws = draws); e$median <- stats::median(e$size)
     trace <<- rbind(trace, data.frame(beta = exp(lb), median.size = e$median)); e }
   # bracket the target from `start` in steps of 4x (a strong kernel costs more smoothing steps, so it is evaluated only when needed)
   lb <- min(max(log(start), L[1]), L[2]); e <- f(lb)
@@ -307,6 +308,8 @@ resolveScales <- function(scale, n.cells, floor.cells, verbose = FALSE) {
 #' @param scale share of the cells a neighbourhood holds
 #' @param cover neighbourhoods per cell the joins aim at (default 2)
 #' @param seed seed of the centre order
+#' @param draws `"core"` (default): the centre order and the kernel probes from the core's generator, the same as the Python
+#'   interface draws; `"r"`: R's `sample()` (the behavior before 2026-11-28)
 #' @param beta kernel strength (default NULL: solved for the scale)
 #' @param pool candidate centres per smoothing (default 100)
 #' @param min.size smallest neighbourhood (default 10; the shift scan passes the kNN unit size)
@@ -317,13 +320,13 @@ resolveScales <- function(scale, n.cells, floor.cells, verbose = FALSE) {
 #'   by the centre's 1-based index), `centres` (1-based indices), `beta`, `size` (cells of each centre's own
 #'   neighbourhood before the joins), `cover` (neighbourhoods per cell), `cells`, `n.smooth` (smoothings run)
 #' @export
-diffusionNeighbourhoodLists <- function(graph, scale, cover = 2L, seed = 1, beta = NULL, pool = 100L, min.size = 10L, min.reach = 1/3, m = 50, n.cores = 1) {
-  cells <- igraph::V(graph)$name; N <- length(cells); target <- round(scale * N)
-  if (is.null(beta)) { sb <- solveKernelBeta(graph, target.size = target, n.vec = 16, m = m, n.cores = n.cores); beta <- sb$beta; reach <- sb$size }
-  else reach <- kernelEffectiveSize(graph, beta, n.vec = 16, m = m, n.cores = n.cores)$size
+diffusionNeighbourhoodLists <- function(graph, scale, cover = 2L, seed = 1, beta = NULL, pool = 100L, min.size = 10L, min.reach = 1/3, m = 50, n.cores = 1, draws = c("core", "r")) {
+  draws <- match.arg(draws); cells <- igraph::V(graph)$name; N <- length(cells); target <- round(scale * N)
+  if (is.null(beta)) { sb <- solveKernelBeta(graph, target.size = target, n.vec = 16, m = m, n.cores = n.cores, draws = draws); beta <- sb$beta; reach <- sb$size }
+  else reach <- kernelEffectiveSize(graph, beta, n.vec = 16, m = m, n.cores = n.cores, draws = draws)$size
   gl <- cachedLaplacian(graph); lap <- gl$lap; l.max <- gl$l.max; sym <- gl$symmetric
   wide <- reach >= min.reach * target   # may become a centre
-  cov <- integer(N); units <- list(); centres <- integer(0); sizes <- numeric(0); thr <- numeric(N); todo <- withSeed(seed, sample.int(N))
+  cov <- integer(N); units <- list(); centres <- integer(0); sizes <- numeric(0); thr <- numeric(N); todo <- randomOrder(N, seed, draws)
   best.w <- matrix(0, N, 2); best.c <- matrix(0L, N, 2); n.smooth <- 0L   # the two centres reaching each cell most, and their weights there
   while (length(todo)) {
     cand <- todo[seq_len(min(pool, length(todo)))]; todo <- todo[-seq_len(length(cand))]
@@ -466,4 +469,20 @@ neighbourhoodDiagnostics <- function(nn, sample.per.cell, cell.groups = NULL, mi
                   summary$k, as.integer(summary$median.size), as.integer(summary$median.cells.per.sample), 100 * summary$frac.below.min, min.cells,
                   if (is.na(med.purity)) "" else sprintf("; median purity %.2f against the annotation (lowest: %s)", med.purity, paste(utils::head(purity$group[order(purity$median.purity)], 3), collapse = ", ")))
   list(size = size, per.sample = per.sample, purity = purity, summary = summary, text = text)
+}
+
+
+# ---- the label-free draws of the maps: the core's generator (shared with Python) or R's ----
+
+# a random order of 1..n (R: sample.int(n) under the seed; "core": the core's generator, the same order in Python)
+randomOrder <- function(n, seed, draws = c("core", "r")) {
+  draws <- match.arg(draws)
+  if (draws == "core") random_order_core(as.integer(n), as.numeric(seed)) else withSeed(seed, sample.int(n))
+}
+
+# the probe matrix of the heat kernel: n x n.vec random signs (one draw of n * n.vec signs, filled by column as R's matrix() does)
+probeSigns <- function(n, n.vec, seed, draws = c("core", "r")) {
+  draws <- match.arg(draws)
+  v <- if (draws == "core") random_signs_core(as.integer(n * n.vec), as.numeric(seed)) else withSeed(seed, sample(c(-1, 1), n * n.vec, replace = TRUE))
+  matrix(as.numeric(v), n, n.vec)
 }

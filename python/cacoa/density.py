@@ -14,7 +14,7 @@ import scipy.sparse as sp
 from scipy.special import digamma, polygamma
 
 from . import _core
-from .graph import GraphLaplacian, check_auto_scales, heat_smooth, laplacian, probe_summaries, resolve_scales, solve_kernel_beta
+from .graph import GraphLaplacian, check_auto_scales, heat_smooth, laplacian, probe_signs, probe_summaries, resolve_scales, solve_kernel_beta
 from .model import Design
 from .plan import build_plan
 from .shifts import bh_adjust
@@ -37,8 +37,7 @@ def heat_log_density(gl: GraphLaplacian, sample_codes, n_samples: int, beta: flo
     si = np.asarray(sample_codes, dtype=int); N = gl.n
     sig = np.zeros((N, n_samples)); sig[np.arange(N), si] = 1
     if self_ is None or off_size is None:
-        rng = np.random.default_rng(seed)
-        R = np.column_stack([np.ones(N), rng.choice([-1.0, 1.0], size=(N, n_vec))])
+        R = np.column_stack([np.ones(N), probe_signs(N, n_vec, seed)])
         KR = heat_smooth(np.column_stack([R, sig]), beta, gl, m=m, n_cores=n_cores)
         ps = probe_summaries(R, KR[:, :n_vec + 1]); self_ = ps["self"]; off_size = ps["off_size"]; d = KR[:, n_vec + 1:]
     else:

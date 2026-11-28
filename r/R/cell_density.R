@@ -199,14 +199,15 @@ ownCellDensity <- function(d, si, self, off.size) {
 #' @param n.vec probe vectors when `self` and `off.size` are estimated here (default 16, the strength search's, so that a given strength gives the same map as a solved one)
 #' @return cells x samples matrix of `log2` densities (the graph's cells that have a sample)
 #' @keywords internal
-heatLogDensity <- function(graph, sample.per.cell, beta = 120, alpha = 0.3, m = 50, n.cores = 1, self = NULL, off.size = NULL, n.vec = 16) {
+heatLogDensity <- function(graph, sample.per.cell, beta = 120, alpha = 0.3, m = 50, n.cores = 1, self = NULL, off.size = NULL, n.vec = 16, draws = c("core", "r")) {
+  draws <- match.arg(draws)
   cells <- intersect(igraph::V(graph)$name, names(sample.per.cell)[!is.na(sample.per.cell)])
   if (length(cells) < 2) stop("fewer than two graph cells have a sample")
   if (length(cells) < igraph::vcount(graph)) graph <- igraph::induced_subgraph(graph, cells)
   cells <- igraph::V(graph)$name; spc <- droplevels(as.factor(sample.per.cell[cells])); si <- as.integer(spc)
   sig <- matrix(0, length(cells), nlevels(spc), dimnames = list(cells, levels(spc))); sig[cbind(seq_along(cells), si)] <- 1
   if (is.null(self) || is.null(off.size) || !all(cells %in% names(self)) || !all(cells %in% names(off.size))) {   # the probes and the indicators in one smoothing
-    R <- withSeed(7, cbind(1, matrix(sample(c(-1, 1), length(cells) * n.vec, replace = TRUE), length(cells), n.vec))); rownames(R) <- cells
+    R <- cbind(1, probeSigns(length(cells), n.vec, 7, draws)); rownames(R) <- cells
     KR <- as.matrix(heatSmooth(cbind(R, sig), beta, graph = graph, m = m, n.cores = n.cores))[cells, , drop = FALSE]
     ps <- probeSummaries(R, KR[, seq_len(n.vec + 1), drop = FALSE], cells); self <- ps$self; off.size <- ps$off.size
     d <- KR[, -seq_len(n.vec + 1), drop = FALSE]
@@ -253,8 +254,8 @@ heatLogDensity <- function(graph, sample.per.cell, beta = 120, alpha = 0.3, m = 
 #'   `group.test` (list per scale), `cells`, `B` (relabelings)
 #' @export
 scanDensityScales <- function(graph, sample.per.cell, sample.model, scale, beta = NULL, self = NULL, off.size = NULL, alpha = 0.3, post = c("averaged", "none"), alternative = c("two-sided", "greater", "less"),
-                              n.permutations = 499, seed = 1, groups = NULL, n.cores = 1, verbose = FALSE, ...) {
-  post <- match.arg(post); alternative <- match.arg(alternative)
+                              n.permutations = 499, seed = 1, groups = NULL, n.cores = 1, verbose = FALSE, draws = c("core", "r"), ...) {
+  post <- match.arg(post); alternative <- match.arg(alternative); draws <- match.arg(draws)
   if (!is.numeric(scale) || !length(scale) || any(!is.finite(scale) | scale <= 0 | scale >= 1)) stop("scale must be shares of the cells in (0, 1)")
   cells <- intersect(igraph::V(graph)$name, names(sample.per.cell)[!is.na(sample.per.cell)])
   if (length(cells) < 2) stop("fewer than two graph cells have a sample")
@@ -265,9 +266,9 @@ scanDensityScales <- function(graph, sample.per.cell, sample.model, scale, beta 
   P <- matrix(NA_real_, N, K, dimnames = list(cells, NULL)); E <- P; Q <- P; m.perm <- NULL; gt <- vector("list", K); B <- NULL; n.all <- NULL
   info <- data.frame(scale = scale, beta = beta, size = NA_real_); t0 <- Sys.time()
   for (j in seq_len(K)) {
-    if (!is.finite(info$beta[j])) { sb <- solveKernelBeta(graph, target.size = round(scale[j] * N), n.vec = 16, n.cores = n.cores); info$beta[j] <- sb$beta; info$size[j] <- stats::median(sb$size); sj <- sb$self; oj <- sb$off.size }
+    if (!is.finite(info$beta[j])) { sb <- solveKernelBeta(graph, target.size = round(scale[j] * N), n.vec = 16, n.cores = n.cores, draws = draws); info$beta[j] <- sb$beta; info$size[j] <- stats::median(sb$size); sj <- sb$self; oj <- sb$off.size }
     else { sj <- if (is.null(self)) NULL else self[[j]]; oj <- if (is.null(off.size)) NULL else off.size[[j]] }
-    y <- heatLogDensity(graph, spc, beta = info$beta[j], alpha = alpha, n.cores = n.cores, self = sj, off.size = oj)[cells, , drop = FALSE]
+    y <- heatLogDensity(graph, spc, beta = info$beta[j], alpha = alpha, n.cores = n.cores, self = sj, off.size = oj, draws = draws)[cells, , drop = FALSE]
     if (verbose) message(sprintf("scale %g: heat kernel beta %.3g%s", scale[j], info$beta[j], if (is.finite(info$size[j])) sprintf(" (median %.0f cells)", info$size[j]) else ""))
     d <- diffCellDensityPermutations(y, sample.model, n.permutations = n.permutations, seed = seed, alternative = alternative, pooled = FALSE, average = FALSE,
                                      return.sampled.stats = TRUE, n.cores = n.cores, verbose = FALSE, ...)

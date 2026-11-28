@@ -45,6 +45,13 @@ def test_scan_equals_r_on_the_same_neighbourhoods():
     gl = laplacian(A)
     nbs = [Neighbourhoods(units={int(c): np.asarray(u, dtype=np.int32) for c, u in zip(nb["centres"], nb["units"])}, centres=np.asarray(nb["centres"], dtype=int), beta=float(nb["beta"]),
                           size=np.asarray(nb["size"], dtype=float), cover=np.zeros(gl.n, dtype=int), scale=float(s)) for nb, s in zip(js["neighbourhoods"], js["scales"])]
+    # the neighborhoods built here from the same seed are R's (the core's generator draws the center order and the probes)
+    for nb, s, beta_r in zip(nbs, js["scales"], js["beta"]):
+        own = diffusion_neighbourhood_lists(gl, float(s), cover=2, seed=js["seed"], beta=beta_r, min_size=js["k"])
+        assert list(own.centres) == list(nb.centres), s
+        assert all(np.array_equal(own.units[c], nb.units[c]) for c in nb.centres), s
+        sb = solve_kernel_beta(gl, round(float(s) * gl.n), n_vec=16)
+        assert abs(sb["beta"] / beta_r - 1) < 1e-6, (s, sb["beta"], beta_r)
     lib = np.asarray(counts.sum(axis=0)).ravel()
     sc = scan_shift_scales(counts[gi], codes, gl, A, d, meta, samples, lib, js["scales"], beta=js["beta"], min_size=js["k"], neighbourhoods=nbs, n_permutations=js["n_permutations"],
                            seed=js["core_seed"], groups=cells["cell_type"].astype(str).to_numpy(), n_cores=4)

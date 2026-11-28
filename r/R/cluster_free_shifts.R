@@ -140,7 +140,8 @@ gsdResidualScale <- function(crosses.levels = FALSE, residual.scale = NULL) as.i
 #'   levels of a fitted factor (`residuals.within = FALSE` in [permutationPlan()])
 #' @param noise.smoother smoother of the noise curves (see [fitShiftNoiseCurves()]): `"core"` (default), the core's exact
 #'   local quadratic fit, shared with the Python interface
-#' @param draws generator of the relabelings (see [permutationPlan()]): `"core"` (default) or `"r"`
+#' @param draws generator of the relabelings (see [permutationPlan()]) and of the label-free choices (the centre order, the unit subset
+#'   of the noise fit): `"core"` (default) or `"r"`
 #' @param winsor.k winsorization threshold of `robust = "winsor"` with gsd, in robust sd units (default 3)
 #' @return list: `stat` (the neighbourhood statistic per cell: the shift F, or the gsd combination), `p.value` (exact permutation p), `p.pooled` (pooled-null p, no floor), `p.param` (NA for gsd),
 #'   `z.pooled` (the tail z of `p.pooled`, `qnorm(1 - p)`), `z.std` (the permutation-standardized
@@ -226,7 +227,7 @@ clusterFreeExpressionShifts <- function(cm, sample.per.cell, nns.per.cell, desig
     if (weighting == "noise") {
       if (is.null(noise.curves)) {
         if (verbose) message(sprintf("Fitting the noise curves on %d units...", min(n.fit.units, m)))
-        noise.curves <- fitShiftNoiseCurves(cm, lib, spc, nn.list, scale.value, n.units = n.fit.units, min.n.obs.per.samp = min.n.obs.per.samp, seed = seed, smoother = noise.smoother)
+        noise.curves <- fitShiftNoiseCurves(cm, lib, spc, nn.list, scale.value, n.units = n.fit.units, min.n.obs.per.samp = min.n.obs.per.samp, seed = seed, smoother = noise.smoother, draws = draws)
       } else if (!isTRUE(all.equal(noise.curves$scale, scale.value))) stop("noise.curves were fitted at a different scale")
       m1 <- shiftPoissonTable()
       prof.opts <- c(prof.opts, list(mu_grid = noise.curves$mu.grid, phi = noise.curves$phi, tau2 = noise.curves$tau2, lam_grid = m1$lam.grid, s_grid = m1$s.grid, V1 = m1$V1))
@@ -244,7 +245,7 @@ clusterFreeExpressionShifts <- function(cm, sample.per.cell, nns.per.cell, desig
     avg.lists <- lapply(seq_len(m), function(i) if (is.idx[i]) sort(unique(c(i - 1L, nn.list[[i]]))) else integer(0)); nn.test[!is.idx] <- list(integer(0))
     if (verbose) message(sprintf("Testing the neighborhoods of %d given centers", length(index.units)))
   } else if (gsd && post == "averaged" && !is.null(centres.per.cell) && is.finite(centres.per.cell)) {
-    cover <- integer(m); is.idx <- logical(m); ord <- withSeed(seed, sample.int(m))
+    cover <- integer(m); is.idx <- logical(m); ord <- randomOrder(m, seed, draws)
     for (i in ord) if (cover[i] < centres.per.cell) { is.idx[i] <- TRUE; j <- nn.graph[[i]] + 1L; cover[j] <- cover[j] + 1L }
     index.units <- which(is.idx)
     avg.lists <- lapply(seq_len(m), function(i) if (is.idx[i]) sort(unique(c(i - 1L, nn.list[[i]]))) else integer(0))
@@ -375,7 +376,7 @@ scanShiftScales <- function(cm, sample.per.cell, graph, design, meta, scale, bet
   info <- data.frame(scale = scale, beta = beta, size = NA_real_, n.centres = NA_integer_); nn1 <- graphNeighbourLists0(graph, cells); t0 <- Sys.time(); nbs <- vector("list", K)
   if (!is.null(neighbourhoods) && length(neighbourhoods) != K) stop("neighbourhoods must have one entry per scale")
   for (j in seq_len(K)) {
-    nb <- if (is.null(neighbourhoods)) diffusionNeighbourhoodLists(graph, scale[j], cover = cover, seed = seed, beta = if (is.finite(beta[j])) beta[j] else NULL, min.size = min.size, n.cores = n.cores) else neighbourhoods[[j]]
+    nb <- if (is.null(neighbourhoods)) diffusionNeighbourhoodLists(graph, scale[j], cover = cover, seed = seed, beta = if (is.finite(beta[j])) beta[j] else NULL, min.size = min.size, n.cores = n.cores, draws = list(...)$draws %||% "core") else neighbourhoods[[j]]
     if (!identical(nb$cells, cells)) stop("the neighborhoods were built on another graph or cell order")
     info$beta[j] <- nb$beta; info$size[j] <- stats::median(nb$size); info$n.centres[j] <- length(nb$centres); nbs[[j]] <- nb
     if (verbose) message(sprintf("scale %g: heat kernel beta %.3g, %d centers, neighborhoods of %.0f cells (median, %d smallest)", scale[j], nb$beta, length(nb$centres), stats::median(lengths(nb$units)), min(lengths(nb$units))))

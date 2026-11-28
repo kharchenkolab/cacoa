@@ -10,6 +10,11 @@
 - `noise.smoother = "core"` (and `smoother = "core"` in `fitShiftNoiseCurves()`) is the default: the noise curves of the shift
   map are smoothed by the core's exact local quadratic fit instead of `stats::loess` with its interpolated surface. The map's
   statistics change by up to a few percent of the noise curves; `"loess"` restores the former curves.
+- The label-free random choices of the maps come from the core's generator too (`draws = "core"`, the default of
+  `diffusionNeighbourhoodLists()`, `solveKernelBeta()`, `kernelEffectiveSize()`, `heatLogDensity()`, `fitShiftNoiseCurves()` and
+  the cluster-free functions): the order in which candidate centers are taken, the unit subset of the noise fit and the probe
+  vectors of the heat kernel. The Python interface draws the same, so its neighborhoods, kernel strengths and maps are the ones
+  R builds from the same seed. `draws = "r"` restores R's `sample()`.
 - The check against the phase-0 reference (`phase0/R/compare_mc.R`) accepts p-value tables that differ within the Monte
   Carlo error of two independent runs and requires every other column within 1e-8.
 

@@ -297,6 +297,8 @@ NB_MODULE(_core, m) {
     return out; },
     "data"_a, "indices"_a, "indptr"_a, "n_genes"_a, "n_cells"_a, "sample_of_cell"_a, "units"_a, "lib"_a, "n_samples"_a, "min_n_obs_per_samp"_a, "pairs"_a, "prof_opts"_a);
 
+  m.def("random_order", [](int n, uint64_t seed) { return toNumpy(cacoa::randomOrder(n, seed)); }, "n"_a, "seed"_a = 1, "A random order of 0..n-1 fixed by the seed (the core's generator, shared with R).");
+  m.def("random_signs", [](int n, uint64_t seed) { return toNumpy(cacoa::randomSigns(n, seed)); }, "n"_a, "seed"_a = 7, "n random signs +-1 fixed by the seed (the kernel probes, shared with R).");
   // ---- relabelings from plan codes (0-based output; the plan is decided by the host) ----
   m.def("draw_permutations", [](const IVec& in_set, const IVec& stratum, const IVec& label, nb::object unit, nb::object slot, nb::object unit_key, int B, uint64_t seed) {
     cacoa::PlanCodes plan; plan.in_set = ivec(in_set); plan.stratum = ivec(stratum); plan.label = ivec(label);

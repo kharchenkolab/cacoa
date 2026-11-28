@@ -83,13 +83,12 @@ def fit_noise_curves(counts: sp.spmatrix, lib, sample_codes, units: list, scale:
                      mu_grid=MU_GRID) -> NoiseCurves:
     """phi(mu) and tau2(mu) on a random subset of the units (R: fitShiftNoiseCurves(smoother = "core")): counts genes x cells (sparse),
     lib the library size per cell, sample_codes 0-based sample per cell (-1: none), units lists of 0-based cell indices. The unit
-    draw uses numpy's generator (R's draws with sample.int() are not reproduced); with n_units >= the number of eligible units all
-    of them enter, in order, as in R."""
+    draw and its order come from the core's generator, as in R."""
     sizes = np.array([len(u) for u in units]); cand = np.flatnonzero(sizes >= 3 * min_n_obs_per_samp)
     if len(cand) == 0:
         raise ValueError("no neighborhood unit is large enough to fit the noise curves")
-    if n_units < len(cand):
-        cand = np.sort(np.random.default_rng(seed).choice(cand, n_units, replace=False))
+    order = np.asarray(_core.random_order(int(len(cand)), int(seed)), dtype=int)   # R: cand[randomOrder(...)][1:n.units], the core's generator
+    cand = cand[order[:min(n_units, len(cand))]]
     use = [np.ascontiguousarray(np.asarray(units[i], dtype=np.int32)) for i in cand]
     data, indices, indptr, n_genes, n_cells = _csc_parts(counts)
     soc = np.ascontiguousarray(np.asarray(sample_codes, dtype=np.int32)); lb = np.ascontiguousarray(np.asarray(lib, dtype=np.float64))

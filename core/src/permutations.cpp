@@ -137,3 +137,17 @@ double logDistinctPermutations(const PlanCodes &plan) {
 }
 
 } // namespace cacoa
+
+namespace cacoa {
+std::vector<int> randomOrder(int n, uint64_t seed) {
+  require(n >= 0, "randomOrder: n must be non-negative");
+  std::vector<int> v(n); for (int i = 0; i < n; ++i) v[i] = i;
+  Rng rng(seed, 55u); rng.shuffle(v); return v;
+}
+std::vector<int> randomSigns(int n, uint64_t seed) {
+  require(n >= 0, "randomSigns: n must be non-negative");
+  std::vector<int> v(n); Rng rng(seed, 56u);
+  for (int i = 0; i < n; ++i) v[i] = (rng.next() & 1u) ? 1 : -1;
+  return v;
+}
+}  // namespace cacoa

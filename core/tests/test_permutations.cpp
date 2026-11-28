@@ -1,4 +1,5 @@
 // Draws and enumerations from plan codes: within cells, identity outside the set, whole levels moved as wholes, seed reproducible.
+#include <algorithm>
 #include <set>
 #include <vector>
 
@@ -47,4 +48,14 @@ TEST_CASE("enumeratePermutations: distinct arrangements of the labels, one per c
   for (arma::uword b = 0; b < 6; ++b) { std::vector<int> arr; for (int i = 0; i < 4; ++i) arr.push_back(plan.label[E(i, b)]); seen.insert(arr); }
   REQUIRE_EQ(seen.size(), 6u);
   REQUIRE_NEAR(cacoa::logDistinctPermutations(plan), std::log(6.0), 1e-12);
+}
+
+TEST_CASE("randomOrder is a permutation and randomSigns are signs, both fixed by the seed") {
+  const std::vector<int> a = cacoa::randomOrder(100, 3), b = cacoa::randomOrder(100, 3), c = cacoa::randomOrder(100, 4);
+  REQUIRE(a == b); REQUIRE(a != c);
+  std::vector<int> s = a; std::sort(s.begin(), s.end()); for (int i = 0; i < 100; ++i) REQUIRE_EQ(s[i], i);
+  const std::vector<int> g = cacoa::randomSigns(1000, 7); int plus = 0; for (int v : g) { REQUIRE(v == 1 || v == -1); plus += v == 1; }
+  REQUIRE(plus > 400 && plus < 600);
+  REQUIRE(cacoa::randomSigns(1000, 7) == g); REQUIRE(cacoa::randomSigns(1000, 8) != g);
+  REQUIRE_THROWS(cacoa::randomOrder(-1, 1));
 }

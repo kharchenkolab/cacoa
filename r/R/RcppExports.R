@@ -141,3 +141,11 @@ local_quadratic_fit <- function(x, y, w, span, xout) {
     .Call(`_cacoa_local_quadratic_fit`, x, y, w, span, xout)
 }
 
+random_order_core <- function(n, seed) {
+    .Call(`_cacoa_random_order_core`, n, seed)
+}
+
+random_signs_core <- function(n, seed) {
+    .Call(`_cacoa_random_signs_core`, n, seed)
+}
+

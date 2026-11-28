@@ -40,6 +40,13 @@ arma::umat enumeratePermutations(const PlanCodes &plan);
 
 // The number of distinct relabelings of a plan, as a logarithm (sum over cells of log multinomial coefficients).
 double logDistinctPermutations(const PlanCodes &plan);
+
+// Label-free draws of the maps, shared by R and Python so that the neighborhoods and the kernel probes are the same in both:
+// a uniformly random order of 0..n-1 (the order in which candidate centers are taken, the subset of units of the noise fit) and
+// random signs +-1 (the probe vectors of the heat kernel). Own streams of the generator, so that they do not interfere with the
+// relabelings drawn from the same seed.
+std::vector<int> randomOrder(int n, uint64_t seed);
+std::vector<int> randomSigns(int n, uint64_t seed);
 }
 
 #endif

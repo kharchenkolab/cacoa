@@ -142,7 +142,7 @@ test_that("tested centres: each cell's statistic is the mean over the tested nei
   args <- list(ty$cm, cao$sample.per.cell, ty$units, cao$model, cao$sample.meta, lib = ty$lib, noise.curves = ty$cv, n.permutations = 19, seed = 3, smooth = FALSE, nns.graph = graph)
   full <- do.call(clusterFreeExpressionShifts, c(args, list(post = "none", adjust = FALSE, return.perm = TRUE)))   # every unit's own statistic
   thin <- do.call(clusterFreeExpressionShifts, c(args, list(centres.per.cell = 2, return.perm = TRUE)))
-  cover <- integer(m); idx <- logical(m); ord <- withSeed(3, sample.int(m))
+  cover <- integer(m); idx <- logical(m); ord <- randomOrder(m, 3)   # the order the function takes (the core's generator by default)
   for (i in ord) if (cover[i] < 2) { idx[i] <- TRUE; j <- graph[[i]] + 1L; cover[j] <- cover[j] + 1L }
   expect_equal(thin$settings$n.neighbourhoods.tested, sum(idx)); expect_lt(sum(idx), m)
   memb <- lapply(which(idx), function(i) unique(c(i, ty$units[[i]] + 1L)))

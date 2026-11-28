@@ -14,7 +14,7 @@ import pandas as pd
 import scipy.sparse as sp
 
 from . import _core
-from .graph import GraphLaplacian, Neighbourhoods, check_auto_scales, default_neighbourhood_size, diffusion_neighbourhood_lists, graph_neighbour_lists0, laplacian, resolve_scales, solve_kernel_beta
+from .graph import GraphLaplacian, Neighbourhoods, check_auto_scales, default_neighbourhood_size, diffusion_neighbourhood_lists, graph_neighbour_lists0, laplacian, random_order, resolve_scales, solve_kernel_beta
 from .model import Design
 from .noise import NoiseCurves, fit_noise_curves
 from .plan import build_plan
@@ -165,7 +165,7 @@ def cluster_free_shifts(counts, sample_codes, nn: list, design: Design, meta: pd
         nn_test = [nn[i] if is_idx[i] else np.zeros(0, dtype=np.int32) for i in range(n_cells)]
     elif post == "averaged" and centres_per_cell is not None and np.isfinite(centres_per_cell):
         cover = np.zeros(n_cells, dtype=int); is_idx = np.zeros(n_cells, dtype=bool)
-        for i in np.random.default_rng(seed).permutation(n_cells):
+        for i in random_order(n_cells, seed):
             if cover[i] < centres_per_cell:
                 is_idx[i] = True; cover[nn_graph[i]] += 1
         index_units = np.flatnonzero(is_idx)

@@ -675,6 +675,30 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// random_order_core
+Rcpp::IntegerVector random_order_core(int n, double seed);
+RcppExport SEXP _cacoa_random_order_core(SEXP nSEXP, SEXP seedSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< double >::type seed(seedSEXP);
+    rcpp_result_gen = Rcpp::wrap(random_order_core(n, seed));
+    return rcpp_result_gen;
+END_RCPP
+}
+// random_signs_core
+Rcpp::IntegerVector random_signs_core(int n, double seed);
+RcppExport SEXP _cacoa_random_signs_core(SEXP nSEXP, SEXP seedSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< double >::type seed(seedSEXP);
+    rcpp_result_gen = Rcpp::wrap(random_signs_core(n, seed));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_cacoa_colwiseBinaryDistance", (DL_FUNC) &_cacoa_colwiseBinaryDistance, 1},
@@ -712,6 +736,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_cacoa_draw_permutations_core", (DL_FUNC) &_cacoa_draw_permutations_core, 8},
     {"_cacoa_enumerate_permutations_core", (DL_FUNC) &_cacoa_enumerate_permutations_core, 6},
     {"_cacoa_local_quadratic_fit", (DL_FUNC) &_cacoa_local_quadratic_fit, 5},
+    {"_cacoa_random_order_core", (DL_FUNC) &_cacoa_random_order_core, 2},
+    {"_cacoa_random_signs_core", (DL_FUNC) &_cacoa_random_signs_core, 2},
     {NULL, NULL, 0}
 };
 

@@ -478,3 +478,9 @@ Rcpp::NumericVector local_quadratic_fit(Rcpp::NumericVector x, Rcpp::NumericVect
                                                          std::vector<double>(w.begin(), w.end()), span, std::vector<double>(xout.begin(), xout.end()));
   return Rcpp::NumericVector(r.begin(), r.end());
 }
+
+// [[Rcpp::export]]
+Rcpp::IntegerVector random_order_core(int n, double seed) { const std::vector<int> v = cacoa::randomOrder(n, (uint64_t)seed); Rcpp::IntegerVector out(v.size()); for (size_t i = 0; i < v.size(); ++i) out[i] = v[i] + 1; return out; }
+
+// [[Rcpp::export]]
+Rcpp::IntegerVector random_signs_core(int n, double seed) { const std::vector<int> v = cacoa::randomSigns(n, (uint64_t)seed); return Rcpp::IntegerVector(v.begin(), v.end()); }

@@ -1,8 +1,7 @@
 """Cell-graph neighborhoods (R: cell_neighbourhoods.R): the kNN units, the 1-hop lists, the heat kernel of the graph Laplacian
 (Chebyshev polynomial, computed in the core), its effective neighborhood size, the kernel strength of a scale and the
-diffusion neighborhoods of the shift map. The random choices (probe vectors, the order of the candidate centers) use numpy's
-generator, so a neighborhood set built here is statistically but not bitwise the one R builds; the tests of the map take the
-neighborhoods as given.
+diffusion neighborhoods of the shift map. The random choices (probe vectors, the order of the candidate centers) come from the
+core's generator, as in R, so the neighborhoods built here from the same seed are the ones R builds.
 """
 from __future__ import annotations
 
@@ -115,9 +114,18 @@ def probe_summaries(R, KR) -> dict:
     return dict(size=size, row_sum=r, self=self_, off_size=np.maximum(r - self_, 1e-8) ** 2 / off2)
 
 
+def probe_signs(n: int, n_vec: int, seed: int = 7) -> np.ndarray:
+    """The n x n_vec probe matrix of random signs from the core's generator (the same as R's probeSigns(); filled by column)."""
+    return np.asarray(_core.random_signs(int(n * n_vec), int(seed)), dtype=float).reshape(n, n_vec, order="F")
+
+
+def random_order(n: int, seed: int) -> np.ndarray:
+    """A random order of 0..n-1 from the core's generator (R's randomOrder(), 1-based there)."""
+    return np.asarray(_core.random_order(int(n), int(seed)), dtype=int)
+
+
 def kernel_effective_size(gl: GraphLaplacian, beta: float, n_vec: int = 24, m: int = 50, n_cores: int = 1, seed: int = 7) -> dict:
-    rng = np.random.default_rng(seed)
-    R = np.column_stack([np.ones(gl.n), rng.choice([-1.0, 1.0], size=(gl.n, n_vec))])
+    R = np.column_stack([np.ones(gl.n), probe_signs(gl.n, n_vec, seed)])
     KR = heat_smooth(R, beta, gl, m=m, n_cores=n_cores)
     out = probe_summaries(R, KR); out["beta"] = beta
     return out
@@ -195,7 +203,7 @@ def diffusion_neighbourhood_lists(gl: GraphLaplacian, scale: float, cover: int =
         reach = kernel_effective_size(gl, beta, n_vec=16, m=m, n_cores=n_cores)["size"]
     wide = reach >= min_reach * target
     cov = np.zeros(N, dtype=int); units = {}; centres = []; sizes = []; thr = np.zeros(N)
-    todo = list(np.random.default_rng(seed).permutation(N))
+    todo = list(random_order(N, seed))
     best_w = np.zeros((N, 2)); best_c = np.zeros((N, 2), dtype=int); n_smooth = 0
     while todo:
         cand = todo[:pool]; todo = todo[len(cand):]

@@ -1,20 +1,45 @@
 # cacoa (Python)
 
-The Python interface of the cacoa core (phase 3 of lm2, in progress): a nanobind extension built from `core/` with
-scikit-build-core. `cacoa._core` exposes every entry point of the core (the fitter, the random-intercept contrast, the pseudobulk sums, the
-permutation statistics, the pooled counts, kNN units, smoothing, the shift kernel, `qnorm`); on top of it: the model layer (`build_design`: formulaic with the R package's design conventions, checked against the R
-designs of the phase-0 fixtures) the relabeling plan (`build_plan`: R's cells and schemes on the phase-0 models, draws from the core's
-portable generator) and the composition test (`composition`: observed results equal to R's on the phase-0 models, p-values
-within Monte Carlo error of R's); the other analyses and the AnnData adapter follow.
+The Python interface of the cacoa core: a nanobind extension built from `core/` with scikit-build-core, and a thin layer of
+numpy, pandas, scipy and formulaic on top of it. The core receives numbers only (design matrices, contrasts, integer codes,
+relabelings); the model layer, the relabeling plan, the tables and the AnnData adapter live here. R and Python share the core's
+random generator, so the same seed gives the same relabelings, neighborhoods and kernel probes in both.
 
-Build and test on cbe.next with the host's BLAS (`BLA_VENDOR=FlexiBLAS`), or against the OpenBLAS of the scipy-openblas32 wheel
-(`-C cmake.define.CACOA_BLAS_VENDOR=scipy`, the wheel route: the standard BLAS/LAPACK names are mapped onto the wheel's
-`scipy_`-prefixed exports by a generated header):
+## The analyses (`cacoa.tl`, on an AnnData object)
+
+| function | what it does | R |
+|---|---|---|
+| `tl.composition(adata, formula, test)` | the cell-type composition test (clr / ilr, the per-column fitter with relabelings) | `estimateComposition()` |
+| `tl.expression_shifts(adata, formula, test, statistic="distance")` | cell-type expression shifts, the distance model on pseudobulk profiles: shift / var / total, jackknife errors, relabeling p-values, family-wise p-values | `estimateExpressionShifts(statistic = "distance")` |
+| `tl.expression_shifts(adata, formula, test, statistic="gsd")` | the per-gene statistic gsd per cell type: magnitudes, per-gene z-scores, exact p-values | `estimateExpressionShifts(statistic = "gsd")` |
+| `tl.shift_map(adata, formula, test)` | the cluster-free expression-shift map on diffusion neighborhoods of the cell graph, with the scale scan | `estimateShiftMap()` |
+| `tl.density_map(adata, formula, test)` | the cell-density map (heat-kernel densities, the moderated per-cell test, the scale scan) | `estimateDensityMap()` |
+| `tl.pseudobulk()`, `tl.sample_distances()`, `tl.sample_table()`, `tl.cell_type_counts()` | the inputs of the analyses | `getPseudobulk()`, ... |
+
+`formula` and `test` follow the R package: `"~ treatment + age"`, `test = "treatment"` (two levels, or `"treatment: B vs A"`), a
+numeric variable's slope, one grouping term `(1 | donor)`. The sample table comes from `adata.obs` (the columns constant within
+a sample) or from `sample_meta`; the cell graph from `adata.obsp["connectivities"]`; the counts from `adata.X`, a layer or
+`adata.raw`.
+
+Modules below `tl`: `model` (designs), `plan` (relabeling plans and draws), `composition`, `pseudobulk`, `shifts` (the distance
+model), `noise` (the sampling-noise model), `gsd`, `graph` (kNN units, heat kernel, diffusion neighborhoods), `shiftmap`,
+`density`, `anndata`; `cacoa._core` is the extension itself.
+
+## Build and test
+
+On cbe.next with the host's BLAS (`BLA_VENDOR=FlexiBLAS`), or against the OpenBLAS of the scipy-openblas32 wheel
+(`-C cmake.define.CACOA_BLAS_VENDOR=scipy`, the wheel route):
 
 ```sh
 source env/activate.sh
 cd python && uv pip install --no-build-isolation \
   -C cmake.define.CACOA_ARMADILLO_INCLUDE=$HOME/R/cacoa451/RcppArmadillo/include \
   -C cmake.define.CACOA_EIGEN_INCLUDE=$HOME/R/cacoa451/RcppEigen/include -C cmake.define.BLA_VENDOR=FlexiBLAS .
-python -m pytest tests                      # CACOA_PHASE0=<phase0 dir> adds the design conformance tests
+python -m pytest tests                      # CACOA_PHASE0=<phase0 dir> adds the conformance tests against R
 ```
+
+The tests check every analysis against R on the phase-0 fixtures: the designs and plans of ten models, the composition (observed
+results equal, p-values within Monte Carlo error), the distance model, gsd, the shift map and the density map (results equal to
+R's from the same seed on the sim fixture; `tests/data/*` holds R's results, written by the `env/dump_*.R` scripts of the
+project). Not ported: the robust and weighted fits of the distance model, the imputation of absent samples, the whole-factor
+term tests, the differential-expression wrappers (delegated to existing frameworks) and the gene programs.

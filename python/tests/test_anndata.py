@@ -49,5 +49,9 @@ def test_tables_and_composition_from_anndata():
     with gzip.open(ref / "coda__fit__effect.csv.gz", "rt") as f:
         eff = pd.read_csv(f, index_col=0)["value"]
     assert np.allclose(r.loadings[eff.index].to_numpy(), eff.to_numpy(), rtol=1e-9, atol=1e-10)
+    D = cacoa.tl.sample_distances(adata)
+    with gzip.open(ref / "shifts__distances__AST-FB.csv.gz", "rt") as f:
+        rd = pd.read_csv(f, index_col=0)
+    assert list(D["AST-FB"].index) == list(rd.index) and np.allclose(D["AST-FB"].to_numpy(), rd.to_numpy(), atol=1e-10)
     with pytest.raises(ValueError):
         cad.raw_counts(anndata.AnnData(X=sp.csr_matrix(np.array([[0.5, 1.0]]))))

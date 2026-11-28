@@ -60,3 +60,18 @@ def composition(adata, formula: str, test: str, sample_key: str = "sample", grou
         strata = meta.loc[design.F.index, strata_key].to_numpy()
         return _composition(counts, design, n_randomizations=n_randomizations, seed=seed, strata=strata, scheme="freedman-lane", **options)
     return _composition(counts, design, n_randomizations=n_randomizations, seed=seed, meta=meta, **options)
+
+
+def pseudobulk(adata, sample_key: str = "sample", group_key: str = "cell_type", layer: str | None = None, use_raw: bool = False, **options):
+    """Pseudobulk profiles per cell type and sample from an AnnData object (see cacoa.pseudobulk.pseudobulk)."""
+    from .pseudobulk import pseudobulk as _pseudobulk
+    counts = raw_counts(adata, layer=layer, use_raw=use_raw)
+    return _pseudobulk(counts, list(adata.var_names), _obs_column(adata, group_key).to_numpy(), _obs_column(adata, sample_key).to_numpy(), **options)
+
+
+def sample_distances(adata, sample_key: str = "sample", group_key: str = "cell_type", dist: str = "cor", type_gene_frac: float = 0.05,
+                     min_cells_per_sample: int = 10, **options):
+    """Per cell type the sample x sample distances of the pseudobulk profiles (see cacoa.pseudobulk.sample_distances)."""
+    from .pseudobulk import sample_distances as _sample_distances
+    pb = pseudobulk(adata, sample_key, group_key, min_cells_per_sample=min_cells_per_sample, **options)
+    return _sample_distances(pb, dist=dist, type_gene_frac=type_gene_frac)

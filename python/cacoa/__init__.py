@@ -12,8 +12,9 @@ from . import _core
 from .model import Design, build_design
 from .composition import Composition, composition
 from . import anndata
+from .pseudobulk import Pseudobulk, pseudobulk
 
-__all__ = ["qnorm", "pseudobulk_sums", "fit_and_randomize", "random_intercept_contrast", "build_design", "Design", "composition", "Composition", "anndata"]
+__all__ = ["qnorm", "pseudobulk_sums", "fit_and_randomize", "random_intercept_contrast", "build_design", "Design", "composition", "Composition", "anndata", "pseudobulk", "Pseudobulk"]
 
 
 def qnorm(p):

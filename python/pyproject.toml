@@ -14,3 +14,6 @@ license = {text = "MIT"}
 wheel.packages = ["cacoa"]
 cmake.version = ">=3.18"
 build-dir = "build/{wheel_tag}"
+
+[tool.scikit-build.sdist]
+include = ["tests/data/**"]

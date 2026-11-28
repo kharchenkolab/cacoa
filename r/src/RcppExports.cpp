@@ -597,6 +597,22 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// pseudobulk_sums
+Rcpp::List pseudobulk_sums(SEXP cm, bool cells_are_rows, IntegerVector sample_of_cell, IntegerVector type_of_cell, int n_samples, int n_types);
+RcppExport SEXP _cacoa_pseudobulk_sums(SEXP cmSEXP, SEXP cells_are_rowsSEXP, SEXP sample_of_cellSEXP, SEXP type_of_cellSEXP, SEXP n_samplesSEXP, SEXP n_typesSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type cm(cmSEXP);
+    Rcpp::traits::input_parameter< bool >::type cells_are_rows(cells_are_rowsSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type sample_of_cell(sample_of_cellSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type type_of_cell(type_of_cellSEXP);
+    Rcpp::traits::input_parameter< int >::type n_samples(n_samplesSEXP);
+    Rcpp::traits::input_parameter< int >::type n_types(n_typesSEXP);
+    rcpp_result_gen = Rcpp::wrap(pseudobulk_sums(cm, cells_are_rows, sample_of_cell, type_of_cell, n_samples, n_types));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_cacoa_colwiseBinaryDistance", (DL_FUNC) &_cacoa_colwiseBinaryDistance, 1},
@@ -629,6 +645,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_cacoa_cf_phi_moments", (DL_FUNC) &_cacoa_cf_phi_moments, 6},
     {"_cacoa_cluster_free_shift_stream", (DL_FUNC) &_cacoa_cluster_free_shift_stream, 32},
     {"_cacoa_random_intercept_contrast", (DL_FUNC) &_cacoa_random_intercept_contrast, 7},
+    {"_cacoa_pseudobulk_sums", (DL_FUNC) &_cacoa_pseudobulk_sums, 6},
     {NULL, NULL, 0}
 };
 

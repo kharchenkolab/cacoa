@@ -47,6 +47,7 @@ add_library(cacoa_core
   src/parallel.cpp
   src/perm_stats.cpp
   src/pooled_stats.cpp
+  src/pseudobulk.cpp
   src/random_intercept.cpp
   src/utils.cpp
 )
@@ -65,6 +66,7 @@ add_executable(cacoa_core_tests
   tests/test_lm_fit.cpp
   tests/test_shift_kernel.cpp
   tests/test_random_intercept.cpp
+  tests/test_pseudobulk.cpp
 )
 target_include_directories(cacoa_core_tests PRIVATE src)
 target_compile_definitions(cacoa_core_tests PRIVATE CACOA_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")

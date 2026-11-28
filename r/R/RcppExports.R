@@ -121,3 +121,7 @@ random_intercept_contrast <- function(Y, Fm, cvec, g, P, grid, n_cores = 1L) {
     .Call(`_cacoa_random_intercept_contrast`, Y, Fm, cvec, g, P, grid, n_cores)
 }
 
+pseudobulk_sums <- function(cm, cells_are_rows, sample_of_cell, type_of_cell, n_samples, n_types) {
+    .Call(`_cacoa_pseudobulk_sums`, cm, cells_are_rows, sample_of_cell, type_of_cell, n_samples, n_types)
+}
+

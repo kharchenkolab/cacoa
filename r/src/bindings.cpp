@@ -20,6 +20,7 @@
 #include "cacoa/lm_fit.hpp"
 #include "cacoa/shift_kernel.hpp"
 #include "cacoa/random_intercept.hpp"
+#include "cacoa/pseudobulk.hpp"
 #include "cf_accum_rcpp.h"
 #include <RcppEigen.h>
 #include "cf_common.h"
@@ -427,4 +428,14 @@ Rcpp::List random_intercept_contrast(const arma::mat& Y, const arma::mat& Fm, co
   for (arma::uword b = 0; b < P.n_cols; ++b) for (arma::uword i = 0; i < P.n_rows; ++i) { const int v = P(i, b) - 1; if (v < 0 || (arma::uword)v >= P.n_rows) stop("P has an index outside the samples"); Pm(i, b) = (arma::uword)v; }
   const cacoa::RandomInterceptResult r = cacoa::randomInterceptContrast(Y, Fm, cvec, group, Pm, grid, n_cores);
   return List::create(_["est"] = r.est, _["se"] = r.se, _["theta"] = r.theta, _["est.perm"] = r.est_perm, _["t.perm"] = r.t_perm, _["df"] = r.df);
+}
+
+// ---- pseudobulk sums ----
+// [[Rcpp::export]]
+Rcpp::List pseudobulk_sums(SEXP cm, bool cells_are_rows, IntegerVector sample_of_cell, IntegerVector type_of_cell, int n_samples, int n_types) {
+  std::vector<int> soc(sample_of_cell.size()), toc(type_of_cell.size());   // 0-based; NA or 0 -> -1 (R passes 1-based codes)
+  for (int i = 0; i < sample_of_cell.size(); ++i) soc[i] = IntegerVector::is_na(sample_of_cell[i]) ? -1 : sample_of_cell[i] - 1;
+  for (int i = 0; i < type_of_cell.size(); ++i) toc[i] = IntegerVector::is_na(type_of_cell[i]) ? -1 : type_of_cell[i] - 1;
+  const cacoa::PseudobulkSums r = cacoa::pseudobulkSums(cscView(cm), cells_are_rows, soc, toc, n_samples, n_types);
+  return List::create(_["sums"] = r.sums, _["det_sample"] = r.det_sample, _["det_type"] = r.det_type, _["lib"] = r.lib, _["ncells"] = r.ncells, _["N"] = r.N, _["n_sample"] = r.n_sample);
 }

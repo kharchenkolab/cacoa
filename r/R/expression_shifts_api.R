@@ -513,3 +513,52 @@ groupNotes <- function(x) {
     sprintf("%s (%d cell types): %s", paste(cts, collapse = ", "), length(cts), body)
   }, character(1), USE.NAMES = FALSE)
 }
+
+#' Pseudobulk expression per cell type and sample from one count matrix
+#'
+#' The same result as [pseudobulkPerCellType()] (the same gene filter, transform and tables), computed in one pass over the joint
+#' count matrix in compiled code instead of per-sample slices: the counts are summed per (cell type, sample, gene) with the
+#' detection counts, library sizes and cell counts, and the R code only filters and transforms them.
+#'
+#' @param cm count matrix, genes x cells or cells x genes (`cells.are.rows`), a `dgCMatrix` with cell and gene names
+#' @param cells.are.rows whether the cells are the rows of `cm`
+#' @param samples the samples to use, in order (the samples of the metadata)
+#' @inheritParams pseudobulkPerCellType
+#' @return as [pseudobulkPerCellType()]
+#' @export
+pseudobulkFromCounts <- function(cm, cells.are.rows, cell.groups, sample.per.cell, samples, min.cells.per.sample = 10, min.gene.frac = 0.01, genes = NULL,
+                                 normalization = c("library", "selected"), scale = if (match.arg(normalization) == "library") "median" else 1e3) {
+  normalization <- match.arg(normalization)
+  cell.groups <- droplevels(as.factor(cell.groups)); types <- levels(cell.groups); all.samples <- samples
+  cells <- if (cells.are.rows) rownames(cm) else colnames(cm); gene.names <- if (cells.are.rows) colnames(cm) else rownames(cm)
+  if (is.null(cells) || is.null(gene.names)) stop("cm needs cell and gene names")
+  in.groups <- cells %in% names(cell.groups)
+  sc <- match(as.character(sample.per.cell[cells]), all.samples); sc[!in.groups] <- NA     # cells of the pseudobulk: in cell.groups and in a used sample
+  tc <- match(as.character(cell.groups[cells]), types)
+  cm <- methods::as(methods::as(methods::as(cm, "CsparseMatrix"), "generalMatrix"), "dMatrix")
+  r <- pseudobulk_sums(cm, cells.are.rows, as.integer(sc), as.integer(tc), length(all.samples), length(types))
+  used <- !is.na(sc)
+  if (identical(scale, "median")) scale <- stats::median(r$lib[used])
+  scale <- as.numeric(scale); if (length(scale) != 1 || !is.finite(scale) || scale <= 0) stop("scale must be 'median' or a positive number")
+  if (is.null(genes)) {
+    genes <- lapply(seq_along(all.samples), function(j) if (r$n_sample[j] > 0) gene.names[r$det_sample[, j] / r$n_sample[j] > min.gene.frac] else character(0)) %>%
+      unlist() %>% table() %>% {. / length(all.samples) > 0.1} %>% which() %>% names()
+  }
+  if (!length(genes)) stop("no genes pass the expression filter")
+  gi <- match(genes, gene.names)   # genes absent from the matrix count as zero (sccore::extendMatrix())
+  pick <- function(M, cols) { out <- matrix(0, length(genes), length(cols), dimnames = list(genes, NULL)); ok <- !is.na(gi); out[ok, ] <- M[gi[ok], cols, drop = FALSE]; out }
+  nt <- length(types)
+  cm.per.type <- lapply(sccore::sn(types), function(ct) {
+    t <- match(ct, types)
+    mat <- matrix(NA_real_, length(all.samples), length(genes), dimnames = list(all.samples, genes)); N <- setNames(rep(NA_real_, length(all.samples)), all.samples)
+    pres <- which(r$n_sample > 0 & r$ncells[t, ] >= min.cells.per.sample)
+    if (length(pres)) { mat[pres, ] <- t(pick(r$sums, t + (pres - 1) * nt)); N[pres] <- r$N[t, pres] }
+    tot <- if (normalization == "library") N else rowSums(mat, na.rm = TRUE)
+    tot <- pmax(1, tot); tot[rowSums(!is.na(mat)) == 0] <- NA
+    log10(mat / tot * scale + 1)
+  })
+  n.cells <- table(cell.groups, factor(as.character(sample.per.cell[names(cell.groups)]), levels = all.samples))
+  det <- t(pick(r$det_type, seq_len(nt))); dimnames(det) <- list(types, genes)
+  det.frac <- det / pmax(1, as.numeric(rowSums(n.cells)[types]))
+  list(cm.per.type = cm.per.type, n.cells = n.cells, genes = genes, det.frac = det.frac, scale = scale, normalization = normalization)
+}

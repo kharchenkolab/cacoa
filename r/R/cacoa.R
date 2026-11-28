@@ -5087,6 +5087,14 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         lib <- setNames(Matrix::colSums(cnt[, cells, drop = FALSE]), cells)
         cm <- sccore::extendMatrix(Matrix::t(cnt[intersect(genes, rownames(cnt)), cells, drop = FALSE]), genes)[, genes, drop = FALSE]
         cm <- methods::as(Matrix::t(cm), "CsparseMatrix")
+      } else if (inherits(self$data.object, "dgCMatrix")) {   # one subset of the joint matrix, cells ordered by sample as the split would order them
+        obj <- self$data.object; spc <- attr(obj, "sample.per.cell"); spc <- spc[rownames(obj)]
+        keep <- !is.na(spc) & as.character(spc) %in% rownames(self$sample.meta)
+        f <- factor(as.character(spc[keep]), levels = intersect(levels(as.factor(spc)), rownames(self$sample.meta)))
+        cells <- rownames(obj)[keep][order(as.integer(f), seq_len(sum(keep)))]
+        sub <- obj[cells, , drop = FALSE]; lib <- setNames(Matrix::rowSums(sub), cells)
+        cm <- Matrix::t(sccore::extendMatrix(sub[, intersect(genes, colnames(sub)), drop = FALSE], genes)[, genes, drop = FALSE])
+        cm <- methods::as(cm, "CsparseMatrix")
       } else {
       cms <- extractRawCountMatrices(self$data.object, transposed = TRUE)
       cms <- cms[intersect(names(cms), rownames(self$sample.meta))]
@@ -5105,10 +5113,21 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       hit <- self$cache$pseudobulk
       if (!is.null(hit) && identical(hit$key, key)) return(hit$value)
       if (verbose) message("Building pseudobulk profiles per cell type...")
-      cms <- extractRawCountMatrices(self$data.object, transposed = TRUE)
-      cms <- cms[intersect(names(cms), rownames(self$sample.meta))]
-      pb <- pseudobulkPerCellType(cms, cell.groups = cell.groups, sample.per.cell = sample.per.cell,
-                                  min.cells.per.sample = min.cells.per.sample, min.gene.frac = min.gene.frac, genes = genes)
+      if (inherits(self$data.object, "dgCMatrix")) {   # one pass over the joint cells x genes matrix instead of a split per sample
+        spc0 <- attr(self$data.object, "sample.per.cell"); samples <- intersect(levels(as.factor(spc0)), rownames(self$sample.meta))
+        pb <- pseudobulkFromCounts(self$data.object, cells.are.rows = TRUE, cell.groups = cell.groups, sample.per.cell = sample.per.cell, samples = samples,
+                                   min.cells.per.sample = min.cells.per.sample, min.gene.frac = min.gene.frac, genes = genes)
+      } else if (inherits(self$data.object, "Seurat")) {
+        cnt <- seuratAssayData(self$data.object, "counts"); spc0 <- self$data.object$sample.per.cell[colnames(cnt)]
+        samples <- intersect(levels(as.factor(spc0)), rownames(self$sample.meta))
+        pb <- pseudobulkFromCounts(cnt, cells.are.rows = FALSE, cell.groups = cell.groups, sample.per.cell = sample.per.cell, samples = samples,
+                                   min.cells.per.sample = min.cells.per.sample, min.gene.frac = min.gene.frac, genes = genes)
+      } else {
+        cms <- extractRawCountMatrices(self$data.object, transposed = TRUE)
+        cms <- cms[intersect(names(cms), rownames(self$sample.meta))]
+        pb <- pseudobulkPerCellType(cms, cell.groups = cell.groups, sample.per.cell = sample.per.cell,
+                                    min.cells.per.sample = min.cells.per.sample, min.gene.frac = min.gene.frac, genes = genes)
+      }
       self$cache$pseudobulk <- list(key = key, value = pb)
       pb
     },

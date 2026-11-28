@@ -56,3 +56,25 @@ test_that("performLMPermutations honours set.seed through the seed argument", {
   r4 <- cacoa:::performLMPermutations(des, Y, perm.method = "block", n.permutations = 49, seed = 7)
   expect_equal(r3$stats.perm, r4$stats.perm)
 })
+
+test_that("pseudobulkFromCounts equals pseudobulkPerCellType on the split matrices", {
+  set.seed(11); n.cells <- 300; n.genes <- 120
+  cells <- paste0("c", seq_len(n.cells)); genes <- paste0("g", seq_len(n.genes))
+  cm <- Matrix::rsparsematrix(n.cells, n.genes, density = 0.15, rand.x = function(k) rpois(k, 3) + 1); dimnames(cm) <- list(cells, genes)
+  spc <- setNames(factor(sample(paste0("s", 1:6), n.cells, replace = TRUE)), cells)
+  cg <- setNames(factor(sample(c("A", "B", "C"), n.cells, replace = TRUE, prob = c(0.5, 0.3, 0.2))), cells)
+  cg <- cg[-(1:5)]                                   # cells outside cell.groups are not part of the pseudobulk
+  samples <- c("s1", "s2", "s3", "s4", "s6")          # one sample left out, as when it is absent from the sample metadata
+  cms <- lapply(sccore::sn(samples), function(s) cm[names(spc)[spc == s], , drop = FALSE])
+  for (mc in c(10, 1, 0)) {
+    a <- pseudobulkPerCellType(cms, cell.groups = cg, sample.per.cell = spc, min.cells.per.sample = mc, min.gene.frac = 0.05)
+    b <- pseudobulkFromCounts(cm, cells.are.rows = TRUE, cell.groups = cg, sample.per.cell = spc, samples = samples, min.cells.per.sample = mc, min.gene.frac = 0.05)
+    expect_identical(b$genes, a$genes); expect_identical(b$scale, a$scale); expect_equal(b$n.cells, a$n.cells)
+    for (ct in names(a$cm.per.type)) expect_identical(b$cm.per.type[[ct]], a$cm.per.type[[ct]])
+    expect_identical(b$det.frac, a$det.frac)
+    bt <- pseudobulkFromCounts(Matrix::t(cm), cells.are.rows = FALSE, cell.groups = cg, sample.per.cell = spc, samples = samples, min.cells.per.sample = mc, min.gene.frac = 0.05)
+    expect_identical(bt$cm.per.type, b$cm.per.type)
+  }
+  g2 <- c("g5", "g7", "absent"); a2 <- pseudobulkPerCellType(cms, cg, spc, genes = g2); b2 <- pseudobulkFromCounts(cm, TRUE, cg, spc, samples, genes = g2)
+  for (ct in names(a2$cm.per.type)) expect_identical(b2$cm.per.type[[ct]], a2$cm.per.type[[ct]])
+})

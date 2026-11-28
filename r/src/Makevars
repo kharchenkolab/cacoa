@@ -18,6 +18,7 @@ CORE_SOURCES = \
 	$(CORE_DIR)/parallel.cpp \
 	$(CORE_DIR)/perm_stats.cpp \
 	$(CORE_DIR)/pooled_stats.cpp \
+	$(CORE_DIR)/pseudobulk.cpp \
 	$(CORE_DIR)/random_intercept.cpp \
 	$(CORE_DIR)/utils.cpp
 CORE_OBJECTS = $(patsubst $(CORE_DIR)/%.cpp,%.o,$(CORE_SOURCES))

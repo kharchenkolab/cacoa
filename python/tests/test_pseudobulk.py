@@ -40,3 +40,22 @@ def test_pseudobulk_equals_r():
     with gzip.open(DATA / "det_frac.csv.gz", "rt") as f:
         df = pd.read_csv(f, index_col=0)
     assert np.allclose(pb.det_frac.loc[df.index, df.columns].to_numpy(), df.to_numpy(), atol=1e-12)
+
+
+@pytest.mark.skipif(PHASE0 is None, reason="CACOA_PHASE0 not set")
+def test_sample_distances_equal_r():
+    from cacoa.pseudobulk import sample_distances
+    root = Path(PHASE0); fx = root / "fixtures" / "sim"
+    with gzip.open(fx / "counts.mtx.gz", "rb") as f:
+        counts = scipy.io.mmread(f)
+    genes = (fx / "genes.txt").read_text().split("\n")[:counts.shape[0]]
+    cells = pd.read_csv(fx / "cells.csv")
+    pb = pseudobulk(counts, genes, cells["cell_type"], cells["sample"], min_cells_per_sample=10)   # the distance model: min.cells.magnitude
+    D = sample_distances(pb)
+    ref = root / "reference" / "cbe" / "sim__base"
+    for ct in pb.profiles:
+        with gzip.open(ref / f"shifts__distances__{re.sub('[^A-Za-z0-9._-]', '_', ct)}.csv.gz", "rt") as f:
+            r = pd.read_csv(f, index_col=0)
+        got = D[ct]
+        assert list(got.index) == list(r.index), ct
+        assert np.allclose(got.to_numpy(), r.to_numpy(), rtol=1e-10, atol=1e-10), ct

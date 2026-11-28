@@ -70,3 +70,35 @@ def pseudobulk(counts: sp.spmatrix, gene_names, cell_types: pd.Series, sample_of
     det = pick(r["det_type"], np.arange(nt)).T
     det_frac = pd.DataFrame(det / np.maximum(1.0, n_cells.sum(axis=1).to_numpy())[:, None], index=types, columns=genes)
     return Pseudobulk(profiles=profiles, n_cells=n_cells, genes=genes, det_frac=det_frac, scale=scale)
+
+
+def type_gene_sets(pb: Pseudobulk, type_gene_frac: float = 0.05) -> dict:
+    """Per cell type the genes of the common list detected in at least `type_gene_frac` of the type's cells (R: typeGeneSets())."""
+    if not type_gene_frac > 0:
+        return {ct: list(pb.genes) for ct in pb.profiles}
+    return {ct: [g for g, v in zip(pb.det_frac.columns, pb.det_frac.loc[ct].to_numpy()) if v >= type_gene_frac] for ct in pb.profiles}
+
+
+def sample_distances(pb: Pseudobulk, dist: str = "cor", type_gene_frac: float = 0.05, center_genes: bool = True) -> dict:
+    """Per cell type the sample x sample distance matrix of the pseudobulk profiles on the type's genes (R: sampleDistanceMatrices()):
+    samples without a profile are left out; "cor": 1 - correlation (genes centered over the samples), "l2", "l1"."""
+    gs = type_gene_sets(pb, type_gene_frac)
+    out = {}
+    for ct, prof in pb.profiles.items():
+        M = prof[gs[ct]]
+        M = M[M.notna().all(axis=1) & (M.notna().sum(axis=1) > 0)]
+        n = len(M)
+        if n < 2:
+            out[ct] = pd.DataFrame(np.zeros((n, n)), index=M.index, columns=M.index); continue
+        X = M.to_numpy(dtype=float)
+        if dist == "cor":
+            Xc = X - X.mean(axis=0) if center_genes else X
+            nrm = np.sqrt((Xc ** 2).sum(axis=1)); nrm[nrm < 1e-12] = np.nan
+            U = Xc / nrm[:, None]; D = 1 - U @ U.T; np.fill_diagonal(D, 0); D[(D < 0) & (D > -1e-12)] = 0
+        elif dist in ("l2", "l1"):
+            diff = X[:, None, :] - X[None, :, :]
+            D = np.sqrt((diff ** 2).sum(axis=2)) if dist == "l2" else np.abs(diff).sum(axis=2)
+        else:
+            raise ValueError("dist must be 'cor', 'l2' or 'l1'")
+        out[ct] = pd.DataFrame(D, index=M.index, columns=M.index)
+    return out

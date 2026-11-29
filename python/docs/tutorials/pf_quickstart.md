@@ -21,17 +21,15 @@ An AnnData object: raw counts in `X`, the sample and the cell type of each cell 
 
 ```python
 adata = load_example_data("pf")
+adata.obs["Diagnosis"] = adata.obs["sample"].map(adata.uns["sample_meta"]["Diagnosis"]).astype(str).to_numpy()
 adata
 ```
-
-    downloading https://zenodo.org/records/24652982/files/pf_tutorial.h5ad to /users/peter.kharchenko/.cache/cacoa/pf_tutorial.h5ad
-
 
 
 
 
     AnnData object with n_obs × n_vars = 14077 × 2000
-        obs: 'sample', 'cell_type'
+        obs: 'sample', 'cell_type', 'Diagnosis'
         uns: 'sample_meta', 'source'
         obsm: 'X_umap'
         obsp: 'connectivities'
@@ -123,20 +121,13 @@ meta[["Diagnosis", "Gender", "Age", "Tobacco"]].head()
 
 
 ```python
-pl.embedding(adata, "cell_type", title="cell type")
+pl.embeddings(adata, ["cell_type", "Diagnosis"], titles=["cell type", "diagnosis"]);
 ```
 
 
     
 ![png](pf_quickstart_files/output_5_0.png)
     
-
-
-
-
-
-    <Axes: title={'center': 'cell type'}>
-
 
 
 ## The model
@@ -155,26 +146,20 @@ variable tests its slope.
 
 ## Composition
 
-Which cell types change in abundance: centered log-ratio loadings of the cell-type proportions, with p-values from relabeling
-whole samples.
+Which cell types change in abundance: the loadings of the cell-type proportions relative to a reference block (cell types
+unchanged among themselves, marked "(ref)"), with the grey band of loadings under relabeled samples, the jackknife interval,
+and p-values from relabeling whole samples.
 
 
 ```python
 comp = tl.composition(adata, FORMULA, TEST, sample_meta=meta, seed=1)
-pl.composition(comp)
+pl.composition(comp);
 ```
 
 
     
 ![png](pf_quickstart_files/output_10_0.png)
     
-
-
-
-
-
-    <Axes: xlabel='clr loading (red: padj < 0.05)'>
-
 
 
 
@@ -208,6 +193,7 @@ comp.table().sort_values("padj").head()
       <th>stat</th>
       <th>p</th>
       <th>padj</th>
+      <th>reference</th>
     </tr>
   </thead>
   <tbody>
@@ -218,6 +204,7 @@ comp.table().sort_values("padj").head()
       <td>-5.866135</td>
       <td>0.001</td>
       <td>0.0150</td>
+      <td>False</td>
     </tr>
     <tr>
       <th>SCGB3A2+</th>
@@ -226,6 +213,7 @@ comp.table().sort_values("padj").head()
       <td>6.317719</td>
       <td>0.001</td>
       <td>0.0150</td>
+      <td>False</td>
     </tr>
     <tr>
       <th>Basal</th>
@@ -234,6 +222,7 @@ comp.table().sort_values("padj").head()
       <td>4.879013</td>
       <td>0.002</td>
       <td>0.0200</td>
+      <td>False</td>
     </tr>
     <tr>
       <th>Endothelial Cells</th>
@@ -242,6 +231,7 @@ comp.table().sort_values("padj").head()
       <td>-3.937999</td>
       <td>0.003</td>
       <td>0.0225</td>
+      <td>False</td>
     </tr>
     <tr>
       <th>NK Cells</th>
@@ -250,12 +240,16 @@ comp.table().sort_values("padj").head()
       <td>-2.565256</td>
       <td>0.015</td>
       <td>0.0800</td>
+      <td>False</td>
     </tr>
   </tbody>
 </table>
 </div>
 
 
+
+Key options of the plot: `center="none"` shows the loadings relative to the geometric mean of all cell types, `order="magnitude"`
+puts the largest changes on top.
 
 Key options: `n_randomizations` (default 999) sets the number of relabelings; `strata_key` names a column whose levels are
 relabeled separately.
@@ -268,7 +262,7 @@ The default statistic, gsd, sums per-gene changes against a sampling-noise model
 
 ```python
 gs = tl.expression_shifts(adata, FORMULA, TEST, sample_meta=meta, n_permutations=N_PERM, seed=1)
-pl.expression_shifts(gs)
+gs.results.sort_values("p")[["celltype", "statistic", "p", "padj"]].head()
 ```
 
     /scratch/users/peter.kharchenko/cacoa-dev/env/py/lib/python3.13/site-packages/cacoa/gsd.py:198: RuntimeWarning: Mean of empty slice
@@ -276,24 +270,6 @@ pl.expression_shifts(gs)
     /scratch/users/peter.kharchenko/cacoa-dev/env/py/lib/python3.13/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
       var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
 
-
-
-    
-![png](pf_quickstart_files/output_14_1.png)
-    
-
-
-
-
-
-    <Axes: xlabel='gsd statistic (red: padj < 0.05)'>
-
-
-
-
-```python
-gs.results.sort_values("p")[["celltype", "statistic", "p", "padj"]].head()
-```
 
 
 
@@ -362,6 +338,21 @@ gs.results.sort_values("p")[["celltype", "statistic", "p", "padj"]].head()
 </table>
 </div>
 
+
+
+The size of each shift comes from the distance model on the sample-to-sample distances of the pseudobulk profiles (the
+normalized shift, with the noise band of the relabelings and a jackknife interval); the plot takes the significance from gsd.
+
+
+```python
+sh = tl.expression_shifts(adata, FORMULA, TEST, sample_meta=meta, statistic="distance", n_permutations=N_PERM, seed=1)
+pl.expression_shifts(sh, gsd=gs);
+```
+
+
+    
+![png](pf_quickstart_files/output_17_0.png)
+    
 
 
 The genes behind a cell type's shift: the per-gene estimates and z-scores of the statistic.
@@ -441,13 +432,11 @@ gs.genes[top].sort_values("z", key=abs, ascending=False).head()
 
 
 
-Key option: `statistic="distance"` fits the sample-to-sample distances of the pseudobulk profiles instead (a shift of the
-condition's samples and a change of their spread, each with its p-value).
+The distance model also tests a change of the spread of the condition's samples (`effect="var"` in the plot).
 
 
 ```python
-sh = tl.expression_shifts(adata, FORMULA, TEST, sample_meta=meta, statistic="distance", n_permutations=N_PERM, seed=1)
-sh.wide.set_index("celltype")[["shift.norm", "p.shift", "var", "p.var"]].sort_values("p.shift").head()
+sh.wide.set_index("celltype")[["shift.norm", "p.shift", "var.norm", "p.var"]].sort_values("p.shift").head()
 ```
 
 
@@ -473,7 +462,7 @@ sh.wide.set_index("celltype")[["shift.norm", "p.shift", "var", "p.var"]].sort_va
       <th></th>
       <th>shift.norm</th>
       <th>p.shift</th>
-      <th>var</th>
+      <th>var.norm</th>
       <th>p.var</th>
     </tr>
     <tr>
@@ -489,35 +478,35 @@ sh.wide.set_index("celltype")[["shift.norm", "p.shift", "var", "p.var"]].sort_va
       <th>AT2</th>
       <td>0.232503</td>
       <td>0.005</td>
-      <td>0.112322</td>
+      <td>0.170892</td>
       <td>0.07</td>
     </tr>
     <tr>
       <th>Macrophages</th>
       <td>0.175729</td>
       <td>0.015</td>
-      <td>0.084816</td>
+      <td>0.128880</td>
       <td>0.05</td>
     </tr>
     <tr>
       <th>Ciliated</th>
       <td>0.045895</td>
       <td>0.100</td>
-      <td>0.071517</td>
+      <td>0.101874</td>
       <td>0.15</td>
     </tr>
     <tr>
       <th>Monocytes</th>
       <td>0.063001</td>
       <td>0.125</td>
-      <td>0.030771</td>
+      <td>0.041829</td>
       <td>0.59</td>
     </tr>
     <tr>
       <th>T Cells</th>
       <td>0.066809</td>
       <td>0.170</td>
-      <td>0.022589</td>
+      <td>0.030807</td>
       <td>0.65</td>
     </tr>
   </tbody>
@@ -723,46 +712,18 @@ candidate scales chooses. The density map asks where cells of one condition are 
 
 ```python
 dm = tl.density_map(adata, FORMULA, TEST, sample_meta=meta, n_permutations=N_PERM, seed=1, n_cores=N_CORES)
-pl.density_map(adata, dm)
+pl.density_map(adata, dm);
 ```
 
 
     
-![png](pf_quickstart_files/output_24_0.png)
+![png](pf_quickstart_files/output_26_0.png)
     
 
 
 
-
-
-    array([<Axes: title={'center': 'density shift (signed effect)'}>,
-           <Axes: title={'center': 'cells at q < 0.1'}>], dtype=object)
-
-
-
-
 ```python
-pl.map_summary(adata, dm).head()
-```
-
-
-
-
-    Basal                0.898413
-    SCGB3A2+ SCGB1A1+    0.760870
-    MUC5B+               0.692810
-    cDCs                 0.660287
-    SCGB3A2+             0.385390
-    Name: q, dtype: float64
-
-
-
-The expression-shift map asks where expression moves.
-
-
-```python
-sm = tl.shift_map(adata, FORMULA, TEST, sample_meta=meta, n_permutations=N_PERM, seed=1, n_cores=N_CORES)
-pl.shift_map(adata, sm)
+pl.map_summary_plot(adata, dm);
 ```
 
 
@@ -771,33 +732,78 @@ pl.shift_map(adata, sm)
     
 
 
+The expression-shift map asks where expression moves.
 
 
+```python
+sm = tl.shift_map(adata, FORMULA, TEST, sample_meta=meta, n_permutations=N_PERM, seed=1, n_cores=N_CORES)
+pl.shift_map(adata, sm);
+```
 
-    array([<Axes: title={'center': 'expression shift (z)'}>,
-           <Axes: title={'center': 'cells at q < 0.1'}>], dtype=object)
 
+    
+![png](pf_quickstart_files/output_29_0.png)
+    
 
 
 
 ```python
-pl.map_summary(adata, sm).head()
+pl.map_summary_plot(adata, sm);
 ```
 
 
-
-
-    AT1                      1.0
-    AT2                      1.0
-    KRT5-/KRT17+             1.0
-    HAS1 High Fibroblasts    1.0
-    Fibroblasts              1.0
-    Name: q, dtype: float64
-
+    
+![png](pf_quickstart_files/output_30_0.png)
+    
 
 
 Key options: `scale` fixes the neighborhood scale (a share of the cells, default `"auto"` among 0.01, 0.03 and 0.05) and
 `keep_genes=True` keeps the per-gene evidence of the shift map for the gene programs (`tl.gene_programs`).
+
+## Robustness
+
+Which covariates explain expression differences between samples, and whether the results depend on adjusting for them or on
+single samples.
+
+
+```python
+screen = tl.screen_covariates(adata, covariates=["Gender", "Age", "Tobacco", "Processing_site"], sample_meta=meta, test=TEST, seed=1)
+pl.covariate_screen(screen);
+```
+
+
+    
+![png](pf_quickstart_files/output_33_0.png)
+    
+
+
+
+```python
+models = {"current": FORMULA, "plus Processing_site": "~ Diagnosis + Processing_site", "plus Age": "~ Diagnosis + Age"}
+sens = tl.check_sensitivity(adata, FORMULA, TEST, meta, formulas=models, seed=1, current=sh, current_gsd=gs)
+pl.sensitivity(sens);
+```
+
+    /scratch/users/peter.kharchenko/cacoa-dev/env/py/lib/python3.13/site-packages/cacoa/gsd.py:198: RuntimeWarning: Mean of empty slice
+      mu = np.nanmean(P, axis=0); sdv = np.nanstd(P, axis=0, ddof=1)
+    /scratch/users/peter.kharchenko/cacoa-dev/env/py/lib/python3.13/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+      var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+
+
+    /scratch/users/peter.kharchenko/cacoa-dev/env/py/lib/python3.13/site-packages/cacoa/gsd.py:198: RuntimeWarning: Mean of empty slice
+      mu = np.nanmean(P, axis=0); sdv = np.nanstd(P, axis=0, ddof=1)
+    /scratch/users/peter.kharchenko/cacoa-dev/env/py/lib/python3.13/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+      var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+
+
+
+    
+![png](pf_quickstart_files/output_34_2.png)
+    
+
+
+Without `formulas`, the alternative models come from the screen (`screen=screen`): the model without each adjusting covariate,
+and with each covariate the screen found in several cell types.
 
 ## Where to go next
 

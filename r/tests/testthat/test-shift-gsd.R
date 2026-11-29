@@ -181,3 +181,29 @@ test_that("gsd argument checks", {
   expect_error(f(gsd.gamma = 3), "gamma")
   expect_silent(f(centres.per.cell = Inf)); expect_silent(f(centres.per.cell = NULL))
 })
+
+
+test_that("keep.genes: the kernel's per-gene estimates equal gsdGeneFit on the cell-type units", {
+  ty <- gsdToy(); cao <- ty$cao; m <- length(ty$units)
+  r <- clusterFreeExpressionShifts(ty$cm, cao$sample.per.cell, ty$units, cao$model, cao$sample.meta, lib = ty$lib, noise.curves = ty$cv, n.permutations = 9, seed = 3,
+                                   post = "none", adjust = FALSE, keep.genes = TRUE)
+  expect_false(is.null(r$genes)); expect_equal(dim(r$genes$z), c(m, nrow(ty$cm)))
+  tr <- r$genes$units; expect_true(all(tr$se > 0))
+  # the same quantities from the unit profiles and the per-type fit
+  m1 <- shiftPoissonTable(); samples <- levels(droplevels(as.factor(cao$sample.per.cell[colnames(ty$cm)])))
+  opts <- list(scale = ty$cv$scale, dist = 2L, noise = TRUE, tau = TRUE, correct = FALSE, unit_detection = 0.05, mu_grid = ty$cv$mu.grid, phi = ty$cv$phi, tau2 = ty$cv$tau2,
+               lam_grid = m1$lam.grid, s_grid = m1$s.grid, V1 = m1$V1)
+  spc <- factor(as.character(cao$sample.per.cell[colnames(ty$cm)]), levels = samples)
+  prof <- cf_unit_profiles(ty$cm, as.integer(spc), lapply(ty$units, as.integer), as.numeric(ty$lib), length(samples), 3L, matrix(c(0L, 1L), 1), opts)
+  des <- cao$model; Fd <- des$F[samples, , drop = FALSE]; cF <- des$contrast.F[colnames(Fd)]
+  checked <- 0
+  for (k in seq_len(m)) {
+    sub <- tr[tr$unit == k, ]; if (!nrow(sub)) next
+    pr <- prof[[k]]; pres <- pr$present + 1L; if (length(pres) < 3) next
+    f <- gsdGeneFit(pr$x[, pres, drop = FALSE], pr$v[, pres, drop = FALSE], as.numeric(pr$tau2), Fd[pres, , drop = FALSE], cF, 3)
+    idx <- match(sub$gene - 1L, pr$genes)
+    expect_equal(sub$beta, f$beta[idx], tolerance = 1e-8); expect_equal(sub$se, f$se[idx], tolerance = 1e-8)
+    checked <- checked + 1
+  }
+  expect_gt(checked, 0)
+})

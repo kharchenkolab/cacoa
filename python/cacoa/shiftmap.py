@@ -107,6 +107,38 @@ class ClusterFreeShifts:
     noise_curves: NoiseCurves
     fdr_curve: pd.DataFrame | None
     settings: dict
+    genes: "GeneEvidence | None" = None
+
+
+@dataclass
+class GeneEvidence:
+    """Per cell and gene the contrast estimate of the shift map's gsd statistic, scattered from the tested neighborhoods to their
+    cells: `beta` (cells x genes, the precision-weighted mean over the neighborhoods containing the cell), `prec` (the summed
+    precision 1 / se^2) and `units` (the per-unit triplets as the kernel returned them)."""
+    beta: sp.csr_matrix
+    prec: sp.csr_matrix
+    units: pd.DataFrame
+
+    def z(self) -> sp.csr_matrix:
+        """beta times the square root of the precision: the cell's z-score of the gene's change."""
+        z = self.beta.copy(); z.data = z.data * np.sqrt(self.prec.data); return z
+
+
+def scatter_gene_evidence(unit, gene, beta, se, cell_lists, n_cells: int, n_genes: int) -> GeneEvidence:
+    """From the kernel's (unit, gene, beta, se) triplets, the cells x genes matrices of the precision-weighted mean change and the
+    summed precision over the tested neighborhoods containing each cell (`cell_lists[u]`: the cells of unit u)."""
+    ok = np.isfinite(se) & (se > 0) & np.isfinite(beta)
+    unit, gene, beta, se = unit[ok], gene[ok], beta[ok], se[ok]
+    prec = 1.0 / (se ** 2)
+    n_units = n_cells
+    Wu = sp.csr_matrix((prec, (unit, gene)), shape=(n_units, n_genes)); Bu = sp.csr_matrix((beta * prec, (unit, gene)), shape=(n_units, n_genes))
+    us = np.unique(unit)
+    rows = np.concatenate([np.asarray(cell_lists[u], dtype=int) for u in us]) if len(us) else np.zeros(0, dtype=int)
+    cols = np.concatenate([np.full(len(cell_lists[u]), u) for u in us]) if len(us) else np.zeros(0, dtype=int)
+    M = sp.csr_matrix((np.ones(len(rows)), (rows, cols)), shape=(n_cells, n_units))   # cells x units membership
+    W = sp.csr_matrix(M @ Wu); BW = sp.csr_matrix(M @ Bu); W.sort_indices(); BW.sort_indices()
+    B = BW.copy(); B.data = BW.data / W.data
+    return GeneEvidence(beta=B, prec=W, units=pd.DataFrame(dict(unit=unit, gene=gene, beta=beta, se=se)))
 
 
 def cluster_free_shifts(counts, sample_codes, nn: list, design: Design, meta: pd.DataFrame, lib, samples: list, centres=None, nns_graph: list | None = None,
@@ -114,7 +146,7 @@ def cluster_free_shifts(counts, sample_codes, nn: list, design: Design, meta: pd
                         noise_curves: NoiseCurves | None = None, n_fit_units: int = 200, min_n_obs_per_samp: int = 3, min_samp_per_level: int = 2,
                         permutation: str = "auto", block_vars=None, neighbourhood_gene_frac: float = 0.05, gsd_d0: float = 3, gsd_symmetric: bool = True,
                         residual_scale: str | None = None, robust: str = "none", winsor_k: float = 3, groups=None, return_perm: bool = False, adjust: bool = True,
-                        adjust_method: str = "perm-fdr", pooled_statistic: str = "standardized", z_grid=Z_GRID, n_cores: int = 1) -> ClusterFreeShifts:
+                        adjust_method: str = "perm-fdr", pooled_statistic: str = "standardized", z_grid=Z_GRID, n_cores: int = 1, keep_genes: bool = False) -> ClusterFreeShifts:
     """The gsd statistic per neighborhood unit (lists of 0-based cell indices; an empty list is not tested) of a genes x cells count
     matrix, under the relabelings of the design (the core's draws from `seed`), with the pooled p-values and the permutation FDR.
     `sample_codes`: 0-based index into `samples` per cell (-1: none); `samples` must be rows of the design; `centres`: test
@@ -172,7 +204,7 @@ def cluster_free_shifts(counts, sample_codes, nn: list, design: Design, meta: pd
         avg_lists = [np.unique(np.concatenate([[i], nn[i]])).astype(np.int32) if is_idx[i] else np.zeros(0, dtype=np.int32) for i in range(n_cells)]
         nn_test = [nn[i] if is_idx[i] else np.zeros(0, dtype=np.int32) for i in range(n_cells)]
     fl_norm = {"average": 0, "relabeling": 1, "observed": 2, "independent": 3}[residual_scale or ("average" if gplan.crosses_levels else "independent")]
-    gsd_opts = dict(mode=2, gamma=0.0, d0=float(gsd_d0), winsor_k=float(winsor_k) if robust == "winsor" else 0.0, fl_norm=fl_norm, symmetric=int(bool(gsd_symmetric)))
+    gsd_opts = dict(mode=2, gamma=0.0, d0=float(gsd_d0), winsor_k=float(winsor_k) if robust == "winsor" else 0.0, fl_norm=fl_norm, symmetric=int(bool(gsd_symmetric)), keep_genes=int(bool(keep_genes)))
     options = dict(freedman_lane=gplan.scheme == "freedman-lane", bias_correct=True, n_cores=int(n_cores), robust=0, robust_k=1.345, z_grid=np.ascontiguousarray(z_grid, dtype=float),
                    keep_perm=bool(return_perm), average=post == "averaged", vectorize=True, standardize=pooled_statistic == "standardized")
     if grp_code is not None:
@@ -215,7 +247,11 @@ def cluster_free_shifts(counts, sample_codes, nn: list, design: Design, meta: pd
             raise ValueError("adjust_method must be 'perm-fdr' or 'bh'")
         z_adj = np.maximum(qnorm_upper(p_adj), 0); z_adj[~np.isfinite(p_adj)] = np.nan
     gt = group_test_from_accum(kr, grp_levels, min_cells=1) if grp_levels else None
-    return ClusterFreeShifts(stat=stat, p_value=pval, p_pooled=p_pooled, z_std=z_std, z_pooled=z_pooled, z_adj=z_adj, p_adj=p_adj, shifts=shifts, n_samples=n_samp, n_perm=n_perm,
+    genes = None
+    if keep_genes and "gene_unit" in kr:   # the per-unit gene evidence scattered to the cells of the tested units (precision-weighted)
+        genes = scatter_gene_evidence(np.asarray(kr["gene_unit"]), np.asarray(kr["gene_index"]), np.asarray(kr["gene_beta"], dtype=float), np.asarray(kr["gene_se"], dtype=float),
+                                      avg_lists if post == "averaged" else [np.array([i]) for i in range(n_cells)], n_cells, cm.shape[0])
+    return ClusterFreeShifts(genes=genes, stat=stat, p_value=pval, p_pooled=p_pooled, z_std=z_std, z_pooled=z_pooled, z_adj=z_adj, p_adj=p_adj, shifts=shifts, n_samples=n_samp, n_perm=n_perm,
                              perm_hist=dict(grid=grid, hist=hist), stats_perm=stats_perm, group_test=gt, noise_curves=noise_curves, fdr_curve=fdr_curve,
                              settings=dict(statistic="gsd", exhaustive=bool(gplan.exhaustive), n_distinct=gplan.n_distinct, neighbourhood_gene_frac=neighbourhood_gene_frac,
                                            n_neighbourhoods_tested=len(index_units) if index_units is not None else int(sum(len(v) >= min_n_obs_per_samp for v in nn)),
@@ -278,6 +314,7 @@ class ScaleScan:
     n_all: np.ndarray
     settings: dict
     B: int
+    genes: list = field(default_factory=list)   # per scale, the GeneEvidence (None unless keep_genes)
 
 
 def scan_shift_scales(counts, sample_codes, gl: GraphLaplacian, A, design: Design, meta: pd.DataFrame, samples: list, lib, scale, beta=None, cover: int = 2, min_size: int | None = None,
@@ -289,7 +326,7 @@ def scan_shift_scales(counts, sample_codes, gl: GraphLaplacian, A, design: Desig
     n_s = len(samples)
     if min_size is None:
         min_size = default_neighbourhood_size(N, n_s)
-    P = np.full((N, K), np.nan); E = P.copy(); Q = P.copy(); Z = P.copy(); m_perm = None; B = None; gt = [None] * K; settings = None; n_all = None
+    P = np.full((N, K), np.nan); E = P.copy(); Q = P.copy(); Z = P.copy(); m_perm = None; B = None; gt = [None] * K; settings = None; n_all = None; genes = [None] * K
     nn1 = graph_neighbour_lists0(A); nbs = []
     info = pd.DataFrame(dict(scale=scale, beta=beta, size=np.nan, n_centres=0))
     for j in range(K):
@@ -309,13 +346,13 @@ def scan_shift_scales(counts, sample_codes, gl: GraphLaplacian, A, design: Desig
         p, pp, q = pooled_scan_step(z_obs, sp_, n_cores)
         P[:, j] = p; Q[:, j] = q; E[:, j] = s.shifts; Z[:, j] = z_obs
         m_perm = pp if m_perm is None else np.minimum(m_perm, pp)
-        gt[j] = s.group_test
+        gt[j] = s.group_test; genes[j] = s.genes
         if j == 0:
             settings = s.settings
     m_obs = np.nanmin(P, axis=1); best = np.argmin(P, axis=1)
     q, p = pooled_min_p_fdr(m_obs, m_perm, B, n_cores)
     auto = auto_scale_test(n_all[0], n_all[1:], int(np.sum(np.any(np.isfinite(Q), axis=1))))
-    return ScaleScan(q=q, p=p, best=best, P=P, E=E, Q=Q, Z=Z, scales=info, neighbourhoods=nbs, group_test=gt, auto=auto, n_all=n_all, settings=settings, B=B)
+    return ScaleScan(q=q, p=p, best=best, P=P, E=E, Q=Q, Z=Z, scales=info, neighbourhoods=nbs, group_test=gt, auto=auto, n_all=n_all, settings=settings, B=B, genes=genes)
 
 
 @dataclass
@@ -325,6 +362,7 @@ class ShiftMap:
     scale: float | None
     scale_mode: str
     settings: dict
+    genes: "GeneEvidence | None" = None   # the per-cell gene evidence at the reported scale (keep_genes)
 
     def __repr__(self):
         n = int(np.sum(self.cells["q"] < 0.1)); t = int(np.sum(np.isfinite(self.cells["q"])))
@@ -368,4 +406,6 @@ def shift_map(counts, gene_names, sample_of_cell, design: Design, meta: pd.DataF
         q = sc.q; p = sc.p; ks = np.zeros(N, dtype=int) if effect_scale == "finest" else sc.best
         eff = sc.E[np.arange(N), ks]; st = sc.Z[np.arange(N), ks]; scale_used = None; mode = "scan"
     cells = pd.DataFrame(dict(stat=st, p=p, q=q, shift=eff, best=scales[sc.best], z_adj=np.maximum(qnorm_upper(q), 0)), index=cell_names if cell_names is not None else np.arange(N))
-    return ShiftMap(cells=cells, scan=sc, scale=scale_used, scale_mode=mode, settings=dict(sc.settings, scales=list(scales), beta=beta, n_permutations=sc.B, seed=seed))
+    jg = (0 if K == 1 else j) if (auto or K == 1) else 0
+    return ShiftMap(cells=cells, scan=sc, scale=scale_used, scale_mode=mode, settings=dict(sc.settings, scales=list(scales), beta=beta, n_permutations=sc.B, seed=seed),
+                    genes=sc.genes[jg] if sc.genes and sc.genes[jg] is not None else None)

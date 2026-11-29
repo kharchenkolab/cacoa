@@ -108,7 +108,7 @@ cacoa_prof::ProfOpts profOpts(const nb::dict& o) {
 }
 cacoa_gsd::GsdOpts gsdOpts(const nb::dict& o) {
   cacoa_gsd::GsdOpts g; g.mode = getOr(o, "mode", g.mode); g.gamma = getOr(o, "gamma", g.gamma); g.d0 = getOr(o, "d0", g.d0); g.winsor_k = getOr(o, "winsor_k", g.winsor_k);
-  g.force_lm = getOr(o, "force_lm", g.force_lm); g.fl_norm = getOr(o, "fl_norm", g.fl_norm); g.sym = getOr(o, "symmetric", g.sym); return g;
+  g.force_lm = getOr(o, "force_lm", g.force_lm); g.fl_norm = getOr(o, "fl_norm", g.fl_norm); g.sym = getOr(o, "symmetric", g.sym); g.keep_genes = getOr(o, "keep_genes", g.keep_genes); return g;
 }
 
 cacoa::CscView cscView(const Vec& data, const IVec& indices, const IVec& indptr, int nrow, int ncol) {
@@ -263,7 +263,14 @@ NB_MODULE(_core, m) {
     const std::vector<double> lb(lib.data(), lib.data() + lib.shape(0));
     cacoa::ShiftResult r;
     { nb::gil_scoped_release rel; r = cacoa::clusterFreeShiftStream(cscView(data, indices, indptr, n_genes, n_cells), soc, lists, min_n_obs_per_samp, dist, log_vecs, imatView(pairs), n_samples, matView(X), vecView(cvec), ivecView(level_code), min_samp_per_level, ivecView(stratum), uvecOf(inset), imatView(P), o, normalized ? &po : nullptr, lb, gsd ? &go : nullptr, avg_count); }
-    nb::dict d = pooledDict(r.pooled); d["shift"] = toNumpy(r.shift); d["n"] = toNumpy(r.n); return d; },
+    nb::dict d = pooledDict(r.pooled); d["shift"] = toNumpy(r.shift); d["n"] = toNumpy(r.n);
+    if (!r.genes.empty()) {   // the per-unit gene vectors as a triplet table (0-based unit and gene indices)
+      size_t nnz = 0; for (const arma::vec& v : r.gene_beta) nnz += v.n_elem;
+      std::vector<int> unit(nnz), gene(nnz); std::vector<double> beta(nnz), se(nnz); size_t t = 0;
+      for (size_t k = 0; k < r.genes.size(); ++k) for (arma::uword g = 0; g < r.gene_beta[k].n_elem; ++g) { unit[t] = (int)k; gene[t] = (int)r.genes[k][g]; beta[t] = r.gene_beta[k][g]; se[t] = r.gene_se[k][g]; ++t; }
+      d["gene_unit"] = toNumpy(unit); d["gene_index"] = toNumpy(gene); d["gene_beta"] = toNumpy(beta); d["gene_se"] = toNumpy(se);
+    }
+    return d; },
     "data"_a, "indices"_a, "indptr"_a, "n_genes"_a, "n_cells"_a, "sample_of_cell"_a, "nn"_a, "min_n_obs_per_samp"_a, "dist"_a, "log_vecs"_a, "pairs"_a, "n_samples"_a, "X"_a, "cvec"_a,
     "level_code"_a, "min_samp_per_level"_a, "stratum"_a, "inset"_a, "P"_a, "options"_a = nb::dict(), "avg_nn"_a = nb::none(), "prof_opts"_a = nb::none(), "lib"_a = Vec(), "gsd_opts"_a = nb::none(), "avg_count"_a = false);
 

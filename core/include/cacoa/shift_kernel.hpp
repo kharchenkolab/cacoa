@@ -47,6 +47,7 @@ struct GsdOpts {
                          // rank p-value, but it raised the far-tail calls of the maps by a third (paired data, 400 null data sets)
   int fl_norm = 3;       // Freedman-Lane, scale of the relabeled statistics: 0 one average factor, 1 per relabeling, 2 per relabeling, to the observed arrangement,
                          // 3 (default) as 1 with the residuals of the relabeled fit made independent of the relabeled contrast estimate
+  int keep_genes = 0;    // 1: keep, per tested unit, the observed contrast estimate and its moderated error of every gene (the gene programs)
 };
 void validate(const GsdOpts &o);
 } // namespace cacoa_gsd
@@ -60,7 +61,12 @@ struct ShiftOptions {
   const std::vector<std::vector<int>> *avg_nn = nullptr;   // 0-based neighbour lists with self, when average
   bool vectorize = true, standardize = true;
 };
-struct ShiftResult { PooledResult pooled; arma::vec shift; arma::ivec n; };
+struct ShiftResult {
+  PooledResult pooled; arma::vec shift; arma::ivec n;
+  // with GsdOpts::keep_genes: per unit (empty where not tested) the genes used (rows of cm), the observed contrast estimate and its
+  // moderated error per gene (beta / se is the gene's z of the observed arrangement)
+  std::vector<arma::uvec> genes; std::vector<arma::vec> gene_beta, gene_se;
+};
 
 // Batched kernel on a precomputed pair-layout distance matrix Y (pairs x cells): the reference for the streaming kernel.
 // P: 1-based sample permutations as columns; level_code, stratum, inset: per sample (see the R model layer).

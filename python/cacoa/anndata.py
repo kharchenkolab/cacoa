@@ -151,3 +151,15 @@ def de_per_cell_type(adata, formula: str, test: str, sample_key: str = "sample",
     spc = _obs_column(adata, sample_key).to_numpy()
     design = build_design(meta.loc[[s for s in meta.index if s in set(spc)]], formula, test)
     return _de(counts, list(adata.var_names), spc, _obs_column(adata, group_key).to_numpy(), design, meta, **options)
+
+
+def gene_programs(adata, formula: str, test: str, n_programs: int | None = None, sample_key: str = "sample", group_key: str | None = "cell_type", graph_key: str = "connectivities",
+                  sample_meta: pd.DataFrame | None = None, min_cell_frac: float = 0.01, z_min: float = 2.0, seed: int = 1, n_cores: int = 1, **map_options):
+    """Gene programs on an AnnData object: the shift map with its per-gene evidence kept (see `shift_map`), then the programs
+    (see cacoa.programs.gene_programs). Returns (GenePrograms, ShiftMap)."""
+    from .programs import gene_programs as _programs
+    sm = shift_map(adata, formula, test, sample_key=sample_key, group_key=group_key, graph_key=graph_key, sample_meta=sample_meta, seed=seed, n_cores=n_cores, keep_genes=True, **map_options)
+    counts = raw_counts(adata)
+    det = np.asarray((counts > 0).mean(axis=1)).ravel(); o = np.argsort(-det, kind="stable"); gi = o[det[o] >= map_options.get("min_gene_frac", 0.01)]
+    genes = [adata.var_names[i] for i in gi]
+    return _programs(sm.genes, genes, cell_names=sm.cells.index, n_programs=n_programs, min_cell_frac=min_cell_frac, z_min=z_min, seed=seed), sm

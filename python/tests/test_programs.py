@@ -1,0 +1,93 @@
+"""Gene programs: the kernel's per-gene export equals the per-cell-type fit (`gsd_gene_fit()`, itself equal to R's) on the sim
+fixture, and a planted program on synthetic counts over a graph is recovered (its genes in one program, scored in its region)."""
+import gzip
+import os
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+import scipy.io
+import scipy.sparse as sp
+
+from cacoa import build_design
+from cacoa.programs import gene_programs, k_medoids
+from cacoa.shiftmap import cluster_free_shifts, shift_map
+
+PHASE0 = os.environ.get("CACOA_PHASE0")
+
+
+def test_k_medoids_separates_two_blocks():
+    rng = np.random.default_rng(0); X = np.vstack([rng.normal(0, 1, (20, 5)), rng.normal(6, 1, (20, 5))])
+    D = np.sqrt(((X[:, None, :] - X[None, :, :]) ** 2).sum(axis=2))
+    lab = k_medoids(D, 2, seed=1)
+    assert len(set(lab[:20])) == 1 and len(set(lab[20:])) == 1 and lab[0] != lab[20]
+
+
+@pytest.mark.skipif(PHASE0 is None, reason="CACOA_PHASE0 not set")
+def test_kernel_gene_export_equals_the_per_type_fit():
+    from cacoa import _core
+    from cacoa.gsd import gsd_gene_fit
+    from cacoa.noise import fit_noise_curves, poisson_table
+    fx = Path(PHASE0) / "fixtures" / "sim"
+    with gzip.open(fx / "counts.mtx.gz", "rb") as f:
+        counts = sp.csc_matrix(scipy.io.mmread(f))
+    cells = pd.read_csv(fx / "cells.csv"); meta = pd.read_csv(fx / "samples.csv", index_col=0); meta.index = meta.index.astype(str)
+    d = build_design(meta, "~ treatment + age", "treatment"); samples = list(d.F.index)
+    codes = np.array([samples.index(s) for s in cells["sample"].astype(str)])
+    types = sorted(cells["cell_type"].unique()); tcode = np.array([types.index(t) for t in cells["cell_type"]])
+    units = [np.flatnonzero(tcode == k).astype(np.int32) for k in range(len(types))]
+    nn = [np.zeros(0, dtype=np.int32)] * counts.shape[1]
+    for u in units:
+        nn[u[0]] = u
+    lib = np.asarray(counts.sum(axis=0)).ravel()
+    r = cluster_free_shifts(counts, codes, nn, d, meta, lib, samples, centres=np.array([u[0] for u in units]), post="averaged", n_permutations=19, seed=3, min_n_obs_per_samp=5,
+                            min_samp_per_level=2, keep_genes=True, max_enumerate=0)
+    assert r.genes is not None and len(r.genes.units) > 0
+    # the same quantities from the unit profiles and the per-type fit (the design restricted to the present samples)
+    t = poisson_table(); nc = r.noise_curves
+    opts = dict(scale=nc.scale, dist=2, noise=True, tau=True, correct=False, unit_detection=0.05, mu_grid=np.ascontiguousarray(nc.mu_grid), phi=np.ascontiguousarray(nc.phi), tau2=np.ascontiguousarray(nc.tau2),
+                lam_grid=np.ascontiguousarray(t["lam_grid"]), s_grid=np.ascontiguousarray(t["s_grid"]), V1=np.asfortranarray(t["V1"]))
+    cm = sp.csc_matrix(counts)
+    prof = _core.cf_unit_profiles(np.ascontiguousarray(cm.data, dtype=float), np.ascontiguousarray(cm.indices, dtype=np.int32), np.ascontiguousarray(cm.indptr, dtype=np.int32), cm.shape[0], cm.shape[1],
+                                  np.ascontiguousarray(codes, dtype=np.int32), [np.ascontiguousarray(u) for u in units], np.ascontiguousarray(lib), len(samples), 5,
+                                  np.asfortranarray(np.array([[0, 1]], dtype=np.int32)), opts)
+    Fd = d.F.loc[samples].to_numpy(dtype=float); cF = d.contrast.reindex(d.F.columns).fillna(0.0).to_numpy(dtype=float)
+    checked = 0
+    for k, u in enumerate(units):
+        sub = r.genes.units[r.genes.units["unit"] == u[0]]
+        if sub.empty:
+            continue
+        pr = prof[k]; pres = np.asarray(pr["present"]); x = np.asarray(pr["x"])[:, pres]; v = np.asarray(pr["v"])[:, pres]; t2 = np.asarray(pr["tau2"], dtype=float)
+        f = gsd_gene_fit(x, v, t2, Fd[pres], cF, 3.0)
+        g = np.asarray(pr["genes"]); idx = {gg: i for i, gg in enumerate(g)}
+        sel = np.array([idx[gg] for gg in sub["gene"]])
+        assert np.allclose(sub["beta"].to_numpy(), f["beta"][sel], rtol=1e-8, atol=1e-10), types[k]
+        assert np.allclose(sub["se"].to_numpy(), f["se"][sel], rtol=1e-8, atol=1e-10), types[k]
+        checked += 1
+    assert checked >= 5
+
+
+def test_planted_program_is_recovered():
+    rng = np.random.default_rng(4)
+    n_cells, n_s, n_genes = 900, 10, 120
+    samples = [f"S{i:02d}" for i in range(n_s)]; meta = pd.DataFrame({"treatment": ["control"] * 5 + ["treated"] * 5}, index=samples)
+    spc = np.array(samples)[rng.integers(0, n_s, n_cells)]
+    xy = rng.normal(size=(n_cells, 2)); region = xy[:, 0] > 0.5
+    base = np.exp(rng.normal(-0.5, 1, n_genes)); mu = np.tile(base, (n_cells, 1))
+    treated = np.isin(spc, samples[5:]); planted = np.arange(n_genes // 4)
+    mu[np.ix_(treated & region, planted)] *= 3
+    counts = sp.csc_matrix(rng.poisson(mu).T)
+    from scipy.spatial import cKDTree
+    _, idx = cKDTree(xy).query(xy, k=11)
+    rows = np.repeat(np.arange(n_cells), 10); cols = idx[:, 1:].ravel()
+    A = sp.csr_matrix((np.ones(len(rows)), (rows, cols)), shape=(n_cells, n_cells)); A = ((A + A.T) > 0).astype(float)
+    d = build_design(meta, "~ treatment", "treatment"); genes = [f"g{i}" for i in range(n_genes)]
+    sm = shift_map(counts, genes, spc, d, meta, A, scale=0.1, n_permutations=49, seed=2, keep_genes=True)
+    assert sm.genes is not None and sm.genes.beta.shape == (n_cells, n_genes)
+    pr = gene_programs(sm.genes, genes, n_programs=2, min_cell_frac=0.05, seed=1)
+    best = max(pr.programs, key=lambda p: len(set(pr.programs[p]) & set(genes[i] for i in planted)))
+    found = set(pr.programs[best]); plant = set(genes[i] for i in planted)
+    assert len(found & plant) / len(plant) > 0.8 and len(found - plant) / max(len(found), 1) < 0.3
+    sc = pr.scores[best].to_numpy(); fin = np.isfinite(sc)   # log10 changes diluted over the neighborhoods: the region scores clearly higher
+    assert np.nanmean(sc[region & fin]) > 0.03 and np.nanmean(sc[region & fin]) > 3 * max(np.nanmean(sc[~region & fin]), 1e-6)

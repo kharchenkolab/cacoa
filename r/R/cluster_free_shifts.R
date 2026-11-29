@@ -142,6 +142,8 @@ gsdResidualScale <- function(crosses.levels = FALSE, residual.scale = NULL) as.i
 #'   local quadratic fit, shared with the Python interface
 #' @param draws generator of the relabelings (see [permutationPlan()]) and of the label-free choices (the centre order, the unit subset
 #'   of the noise fit): `"core"` (default) or `"r"`
+#' @param keep.genes with `statistic = "gsd"`: keep, per tested neighbourhood, the contrast estimate and error of every gene (the
+#'   observed labels), scattered to the cells (`genes`, see [scatterGeneEvidence()]); the input of the gene programs
 #' @param winsor.k winsorization threshold of `robust = "winsor"` with gsd, in robust sd units (default 3)
 #' @return list: `stat` (the neighbourhood statistic per cell: the shift F, or the gsd combination), `p.value` (exact permutation p), `p.pooled` (pooled-null p, no floor), `p.param` (NA for gsd),
 #'   `z.pooled` (the tail z of `p.pooled`, `qnorm(1 - p)`), `z.std` (the permutation-standardized
@@ -158,8 +160,9 @@ clusterFreeExpressionShifts <- function(cm, sample.per.cell, nns.per.cell, desig
                                         adjust.method = NULL, p.source = NULL,
                                         z.grid = seq(-6, 25, by = 0.02), groups = NULL, return.perm = FALSE, post = NULL, nns.graph = NULL, vectorize = TRUE, pooled.statistic = c("standardized", "raw"),
                                         neighbourhood.gene.frac = 0.05, centres.per.cell = 2, centres = NULL, gsd.variance = c("moderated", "model"), gsd.gamma = 0, gsd.d0 = 3, winsor.k = 3, gsd.symmetric = TRUE, residual.scale = NULL,
-                                        noise.smoother = c("core", "loess"), draws = c("core", "r")) {
+                                        noise.smoother = c("core", "loess"), draws = c("core", "r"), keep.genes = FALSE) {
   statistic <- match.arg(statistic); gsd <- statistic == "gsd"; noise.smoother <- match.arg(noise.smoother); draws <- match.arg(draws)
+  if (isTRUE(keep.genes) && !gsd) stop("keep.genes needs statistic = 'gsd'")
   dist <- match.arg(dist); robust <- match.arg(robust); pooled.statistic <- match.arg(pooled.statistic); gsd.variance <- match.arg(gsd.variance)
   # statistic-dependent defaults: gsd = per-cell calls by BH on the pooled p of the neighbour-averaged statistic; the distance map keeps its previous ones
   adjust.method <- match.arg(adjust.method %||% (if (gsd) "bh" else "perm-fdr"), c("perm-fdr", "bh", "spatial-fdr", "neighbourhood", "max-t"))
@@ -253,7 +256,8 @@ clusterFreeExpressionShifts <- function(cm, sample.per.cell, nns.per.cell, desig
     if (verbose) message(sprintf("Testing the neighborhoods of %d of %d cells (centres.per.cell = %d)", length(index.units), m, as.integer(centres.per.cell)))
   }
   gsd.opts <- if (gsd) list(mode = if (gsd.variance == "moderated") 2L else 1L, gamma = as.numeric(gsd.gamma), d0 = as.numeric(gsd.d0),
-                            winsor_k = if (robust == "winsor") as.numeric(winsor.k) else 0, fl_norm = gsdResidualScale(gplan$crosses.levels, residual.scale), symmetric = as.integer(isTRUE(gsd.symmetric))) else NULL
+                            winsor_k = if (robust == "winsor") as.numeric(winsor.k) else 0, fl_norm = gsdResidualScale(gplan$crosses.levels, residual.scale), symmetric = as.integer(isTRUE(gsd.symmetric)),
+                            keep_genes = as.integer(isTRUE(keep.genes))) else NULL
   kr <- cluster_free_shift_stream(cm, as.integer(spc), nn.test, FALSE, as.integer(min.n.obs.per.samp), if (profile == "raw") dist else "cor", log.vectors,
                                   pairs - 1L, n, des$F, cF, as.integer(level.code), as.integer(min.samp.per.level), as.integer(gplan$strata), as.integer(gplan$in.set),
                                   P.global, gplan$scheme == "freedman-lane", TRUE, as.integer(n.cores), if (gsd) 0L else c(none = 0L, huber = 1L, winsor = 2L)[[robust]], robust.k,
@@ -320,10 +324,12 @@ clusterFreeExpressionShifts <- function(cm, sample.per.cell, nns.per.cell, desig
     names(shifts.smoothed) <- cell.names
   }
   out.post <- list(post = post); if (post == "inherit" && exists("p.adj.cell", inherits = FALSE)) out.post$p.adj.cell <- p.adj.cell
+  # the per-gene evidence of the tested neighbourhoods (keep.genes), scattered to their cells
+  genes <- if (isTRUE(keep.genes) && !is.null(kr$genes)) scatterGeneEvidence(kr$genes, if (post == "averaged") avg.lists else lapply(seq_len(m), function(i) i - 1L), m, nrow(cm), rownames(cm), cell.names) else NULL
   list(stat = Fobs, p.value = pval, p.param = p.param, p.pooled = p.pooled, z.pooled = z, z.std = z.std, z.adj = z.adj, p.adj = p.adj, index.cells = index.cells, pooled = z, adj = z.adj, effect = shifts,
        fdr.curve = fdr.curve, perm.hist = perm.hist, group.test = group.test, stats.perm = stats.perm, post = post, p.adj.cell = out.post$p.adj.cell,
        shifts = shifts, shifts.smoothed = shifts.smoothed, n.samples = n.samp, n.perm = n.perm,
-       noise.curves = noise.curves,
+       noise.curves = noise.curves, genes = genes,
        settings = list(statistic = statistic, exhaustive = gplan$exhaustive, n.distinct = gplan$n.distinct, neighbourhood.gene.frac = neighbourhood.gene.frac, centres.per.cell = if (!is.null(index.units)) centres.per.cell else NULL,
                        n.neighbourhoods.tested = if (!is.null(index.units)) length(index.units) else sum(lengths(nn.list) >= min.n.obs.per.samp),
                        gsd = if (gsd) list(variance = gsd.variance, gamma = gsd.gamma, d0 = gsd.d0, winsor.k = if (robust == "winsor") winsor.k else NULL) else NULL,
@@ -372,7 +378,7 @@ scanShiftScales <- function(cm, sample.per.cell, graph, design, meta, scale, bet
   if (!is.numeric(scale) || !length(scale) || any(!is.finite(scale) | scale <= 0 | scale >= 1)) stop("scale must be shares of the cells in (0, 1)")
   N <- length(cells); K <- length(scale); if (is.null(beta)) beta <- rep(NA_real_, K) else if (length(beta) != K) stop("beta must have one strength per scale")
   if (is.null(min.size)) min.size <- defaultNeighbourhoodSize(N, nlevels(droplevels(as.factor(sample.per.cell))))   # the floor of a neighbourhood: the kNN unit size
-  P <- matrix(NA_real_, N, K, dimnames = list(cells, NULL)); E <- P; Q <- P; Z <- P; m.perm <- NULL; B <- NULL; gt <- vector("list", K); settings <- NULL; n.all <- NULL
+  P <- matrix(NA_real_, N, K, dimnames = list(cells, NULL)); E <- P; Q <- P; Z <- P; m.perm <- NULL; B <- NULL; gt <- vector("list", K); genes <- vector("list", K); settings <- NULL; n.all <- NULL
   info <- data.frame(scale = scale, beta = beta, size = NA_real_, n.centres = NA_integer_); nn1 <- graphNeighbourLists0(graph, cells); t0 <- Sys.time(); nbs <- vector("list", K)
   if (!is.null(neighbourhoods) && length(neighbourhoods) != K) stop("neighbourhoods must have one entry per scale")
   for (j in seq_len(K)) {
@@ -390,10 +396,31 @@ scanShiftScales <- function(cm, sample.per.cell, graph, design, meta, scale, bet
     if (is.null(n.all)) n.all <- matrix(0L, B + 1L, K); n.all[, j] <- scanCallCounts(z.obs, sp, standardize = TRUE, n.cores = n.cores)
     ps <- pooledScanStep(z.obs, sp, identity, n.cores = n.cores); rm(sp)
     P[, j] <- ps$p; Q[, j] <- ps$q; E[, j] <- as.numeric(s$shifts[cells]); Z[, j] <- z.obs; m.perm <- if (is.null(m.perm)) ps$pp else pmin(m.perm, ps$pp); rm(ps)
-    gt[j] <- list(s$group.test); if (j == 1L) settings <- s$settings; rm(s); invisible(gc())
+    gt[j] <- list(s$group.test); genes[j] <- list(s$genes); if (j == 1L) settings <- s$settings; rm(s); invisible(gc())
   }
   m.obs <- apply(P, 1, min); best <- max.col(-P, ties.method = "first"); sc <- pooledMinPFDR(m.obs, m.perm, B, n.cores = n.cores); rm(m.perm)
   auto <- autoScaleTest(n.all[1, ], n.all[-1, , drop = FALSE], sum(rowSums(is.finite(Q)) > 0))   # the test of the automatically chosen scale
   list(auto = auto, q = stats::setNames(sc$q, cells), p = stats::setNames(sc$p, cells), best = stats::setNames(best, cells), P = P, E = E, Q = Q, Z = Z, scales = info, neighbourhoods = nbs, group.test = gt, settings = settings,
-       cells = cells, B = B, time = as.numeric(difftime(Sys.time(), t0, units = "secs")))
+       cells = cells, B = B, genes = genes, time = as.numeric(difftime(Sys.time(), t0, units = "secs")))
+}
+
+#' Per-cell gene evidence of the shift map
+#'
+#' The per-gene contrast estimates and errors the gsd kernel keeps per tested neighbourhood (`keep.genes = TRUE`), scattered to
+#' the neighbourhoods' cells: per cell and gene the precision-weighted mean change (`beta`, log10 scale), the summed precision
+#' (`prec`, 1 / se^2) and the z-score `beta * sqrt(prec)`; the input of [estimateGenePrograms()] with `source = "shift.map"`.
+#' @param tr the kernel's triplets (`unit`, `gene`, `beta`, `se`; 1-based unit and gene indices)
+#' @param lists per unit the 0-based cells it is scattered to
+#' @param n.cells,n.genes dimensions
+#' @param gene.names,cell.names dimnames of the matrices
+#' @return list: `beta`, `prec`, `z` (sparse cells x genes), `units` (the triplets)
+#' @keywords internal
+scatterGeneEvidence <- function(tr, lists, n.cells, n.genes, gene.names, cell.names) {
+  tr <- as.data.frame(tr); ok <- is.finite(tr$se) & tr$se > 0 & is.finite(tr$beta); u <- tr$unit[ok]; g <- tr$gene[ok]; b <- tr$beta[ok]; pr <- 1 / tr$se[ok]^2
+  W.u <- Matrix::sparseMatrix(i = u, j = g, x = pr, dims = c(n.cells, n.genes)); B.u <- Matrix::sparseMatrix(i = u, j = g, x = b * pr, dims = c(n.cells, n.genes))
+  us <- unique(u); M <- Matrix::sparseMatrix(i = unlist(lapply(us, function(k) lists[[k]] + 1L)), j = rep(us, lengths(lists[us])), x = 1, dims = c(n.cells, n.cells))
+  W <- methods::as(M %*% W.u, "CsparseMatrix"); BW <- methods::as(M %*% B.u, "CsparseMatrix")
+  B <- BW; B@x <- BW@x / W@x; Z <- B; Z@x <- B@x * sqrt(W@x)
+  dimnames(B) <- dimnames(W) <- dimnames(Z) <- list(cell.names, gene.names)
+  list(beta = B, prec = W, z = Z, units = tr)
 }

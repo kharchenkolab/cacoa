@@ -4184,6 +4184,7 @@ median smoothing over the graph.
   min.edge.weight = 0,
   adjust.method = NULL,
   p.source = NULL,
+  keep.genes = FALSE,
   k = NULL,
   scale = "auto",
   auto.scales = c(0.01, 0.03, 0.05),
@@ -4246,6 +4247,8 @@ distance map): \code{"permutation"} (calibrated, floored at
 1 / (n.permutations + 1)), \code{"pooled"} (pooled permutation null of all cells, see \code{\link[=pooledPermutationP]{pooledPermutationP()}}: no
 floor, calibrated with enough permutations), \code{"z"} (normal tail of the permutation-standardized z: no floor,
 anti-conservative) or \code{"parametric"} (the F of the neighbourhood shift; not calibrated)}
+      \item{\code{keep.genes}}{with \code{statistic = "gsd"}: keep the per-gene contrast estimates of the tested neighbourhoods, scattered to the cells
+(\code{genes}: \code{beta}, \code{prec}, \code{z} as sparse cells x genes matrices), the input of \code{estimateGenePrograms(source = "shift.map")}}
       \item{\code{k}}{neighbourhood unit: NULL (default) uses kNN neighbourhoods sized by \code{\link[=defaultNeighbourhoodSize]{defaultNeighbourhoodSize()}}
 (the larger of 100 and 10 cells per sample, capped at 1 \% of the cells; the unit with the best power at
 matched error in the benchmark, \code{misc/benchmark/README.md}); an integer sets the size
@@ -4436,6 +4439,8 @@ cao$smoothClusterFreeZScores()
   min.z = 0.5,
   min.change.frac = 0.01,
   de.name = "cluster.free.de",
+  source = c("cluster.free.de", "shift.map"),
+  shift.name = "cluster.free.expr.shifts",
   ...
 )}
     \if{html}{\out{</div>}}
@@ -4459,6 +4464,9 @@ cao$smoothClusterFreeZScores()
       \item{\code{min.z}}{numeric (default=0.5)}
       \item{\code{min.change.frac}}{numeric (default=0.01)}
       \item{\code{de.name}}{character string (default="cluster.free.de")}
+      \item{\code{source}}{\code{"cluster.free.de"} (default): the smoothed z-scores of \code{estimateClusterFreeDE()}; \code{"shift.map"}: the per-cell gene
+z-scores of the shift map (\code{estimateShiftMap(keep.genes = TRUE)}), which need no smoothing}
+      \item{\code{shift.name}}{name of the shift-map result (with \code{source = "shift.map"})}
       \item{\code{...}}{keyword arguments forwarded to estimateGenePrograms}
     }
     \if{html}{\out{</div>}}

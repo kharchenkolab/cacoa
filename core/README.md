@@ -25,7 +25,7 @@ configures Armadillo as the R build does (32-bit words, BLAS/LAPACK, no wrapper 
 | header | functions | R entry point (`r/src/bindings.cpp`) | used by (R) |
 |---|---|---|---|
 | `lm_fit.hpp` | `fitAndRandomize` (`FitOptions`, `FitResult`) | `fit_and_randomize` | composition, density map, cluster-free DE, covariate screen |
-| `shift_kernel.hpp` | `clusterFreeShiftStream`, `clusterFreeShiftBatch`, `cfUnitProfiles`, `cfPhiMoments` (`ShiftOptions`, `ProfOpts`, `GsdOpts`) | `cluster_free_shift_stream`, `cluster_free_shift_batch`, `cf_unit_profiles`, `cf_phi_moments` | expression-shift map (gsd and distance), noise curves |
+| `shift_kernel.hpp` | `clusterFreeShiftStream`, `clusterFreeShiftBatch`, `cfUnitProfiles`, `cfPhiMoments` (`ShiftOptions`, `ProfOpts`, `GsdOpts` with `keep_genes`: the per-gene export of the gene programs) | `cluster_free_shift_stream`, `cluster_free_shift_batch`, `cf_unit_profiles`, `cf_phi_moments` | expression-shift map (gsd and distance), noise curves |
 | `perm_stats.hpp` | `permuted_contrast_stats[_fl,_w]`, `permuted_term_stats[_fl,_w]`, `permuted_contrast_F[_fl]`, `weighted_contrast_fit` | the same names | cell-type expression shifts (distance model) |
 | `pooled_stats.hpp` | `scanCallCounts[Raw,Std]`, `pooledScanStep`, `pooledMinCounts` | `scan_call_counts_{cpp,raw_cpp,std_cpp}`, `pooled_scan_step_cpp`, `pooled_min_counts_cpp` | pooled permutation FDR of the maps, scale scans |
 | `smooth.hpp` | `chebyshevSmooth` | `chebyshev_smooth_cpp` | heat smoothing on the graph |
@@ -35,6 +35,9 @@ configures Armadillo as the R build does (32-bit words, BLAS/LAPACK, no wrapper 
 | `utils.hpp` | `colwiseBinaryDistance` | the same name | ontology similarity |
 | `random_intercept.hpp` | `randomInterceptContrast` | `random_intercept_contrast` | composition with a random baseline (`estimateCellLoadings(random.baseline = TRUE)`) |
 | `pseudobulk.hpp` | `pseudobulkSums`, `transposeSubset` | `pseudobulk_sums`, `sparse_transpose_subset` | pseudobulk profiles (`pseudobulkFromCounts()`), the gsd input |
+| `permutations.hpp` | `drawPermutations`, `enumeratePermutations`, `logDistinctPermutations` (plan codes), `randomOrder`, `randomSigns` | `draw_permutations_core`, `enumerate_permutations_core`, `random_order_core`, `random_signs_core` | every relabeling and label-free draw (`draws = "core"`) |
+| `local_fit.hpp` | `localQuadraticFit` (R's `loess(degree = 2, surface = "direct")`) | `local_quadratic_fit` | the noise curves of the shift map (`noise.smoother = "core"`) |
+| `lowess.hpp` | `lowess` (R's `stats::lowess`) | | the moderated-variance prior's trend (Python; R keeps `stats::lowess`) |
 | `src/qnorm.h` | `qnorm` (AS 241, equals R's `qnorm`) | | z-scores from p-values |
 
 Internal headers in `src/`: `lm_common.h` (the fitter's helpers), `cf_common.h` (profiles, distances, median filter),

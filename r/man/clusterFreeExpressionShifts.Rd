@@ -54,7 +54,8 @@ clusterFreeExpressionShifts(
   gsd.symmetric = TRUE,
   residual.scale = NULL,
   noise.smoother = c("core", "loess"),
-  draws = c("core", "r")
+  draws = c("core", "r"),
+  keep.genes = FALSE
 )
 }
 \arguments{
@@ -211,6 +212,9 @@ local quadratic fit, shared with the Python interface}
 
 \item{draws}{generator of the relabelings (see \code{\link[=permutationPlan]{permutationPlan()}}) and of the label-free choices (the centre order, the unit subset
 of the noise fit): \code{"core"} (default) or \code{"r"}}
+
+\item{keep.genes}{with \code{statistic = "gsd"}: keep, per tested neighbourhood, the contrast estimate and error of every gene (the
+observed labels), scattered to the cells (\code{genes}, see \code{\link[=scatterGeneEvidence]{scatterGeneEvidence()}}); the input of the gene programs}
 }
 \value{
 list: \code{stat} (the neighbourhood statistic per cell: the shift F, or the gsd combination), \code{p.value} (exact permutation p), \code{p.pooled} (pooled-null p, no floor), \code{p.param} (NA for gsd),

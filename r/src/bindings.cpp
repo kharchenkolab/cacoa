@@ -327,6 +327,7 @@ cacoa_prof::ProfOpts parseProfOpts(const Rcpp::List& opt) {
 cacoa_gsd::GsdOpts parseGsdOpts(const Rcpp::List& opt) {
   cacoa_gsd::GsdOpts o;
   if (opt.containsElementNamed("mode")) o.mode = Rcpp::as<int>(opt["mode"]);
+  if (opt.containsElementNamed("keep_genes")) o.keep_genes = Rcpp::as<int>(opt["keep_genes"]);
   if (opt.containsElementNamed("gamma")) o.gamma = Rcpp::as<double>(opt["gamma"]);
   if (opt.containsElementNamed("d0")) o.d0 = Rcpp::as<double>(opt["d0"]);
   if (opt.containsElementNamed("winsor_k")) o.winsor_k = Rcpp::as<double>(opt["winsor_k"]);
@@ -347,7 +348,16 @@ cacoa::ShiftOptions shiftOptions(bool freedman_lane, bool bias_correct, int n_co
   o.z_grid = arma::vec(z_grid.begin(), z_grid.size()); o.group = arma::ivec(group.begin(), group.size()); o.keep_perm = keep_perm; o.average = average;
   o.avg_nn = avg_nn; o.vectorize = vectorize; o.standardize = standardize; return o;
 }
-Rcpp::List shiftResult(const cacoa::ShiftResult& r) { Rcpp::List out = cacoa_cf::accumResult(r.pooled); out["shift"] = r.shift; out["n"] = r.n; return out; }
+Rcpp::List shiftResult(const cacoa::ShiftResult& r) {
+  Rcpp::List out = cacoa_cf::accumResult(r.pooled); out["shift"] = r.shift; out["n"] = r.n;
+  if (!r.genes.empty()) {   // the per-unit gene vectors as a triplet table (1-based unit and gene indices)
+    size_t nnz = 0; for (const arma::vec& v : r.gene_beta) nnz += v.n_elem;
+    Rcpp::IntegerVector unit(nnz), gene(nnz); Rcpp::NumericVector beta(nnz), se(nnz); size_t t = 0;
+    for (size_t k = 0; k < r.genes.size(); ++k) for (arma::uword g = 0; g < r.gene_beta[k].n_elem; ++g) { unit[t] = (int)k + 1; gene[t] = (int)r.genes[k][g] + 1; beta[t] = r.gene_beta[k][g]; se[t] = r.gene_se[k][g]; ++t; }
+    out["genes"] = Rcpp::List::create(Rcpp::Named("unit") = unit, Rcpp::Named("gene") = gene, Rcpp::Named("beta") = beta, Rcpp::Named("se") = se);
+  }
+  return out;
+}
 }
 
 // [[Rcpp::export]]

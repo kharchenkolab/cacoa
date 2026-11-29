@@ -1,4 +1,4 @@
 """Tools (scverse convention): one function per analysis, on an AnnData object; results as tables."""
-from .anndata import cell_type_counts, composition, de_per_cell_type, density_map, expression_shifts, pseudobulk, raw_counts, sample_distances, sample_table, shift_map
+from .anndata import cell_type_counts, composition, de_per_cell_type, density_map, expression_shifts, gene_programs, pseudobulk, raw_counts, sample_distances, sample_table, shift_map
 
-__all__ = ["composition", "expression_shifts", "shift_map", "density_map", "de_per_cell_type", "pseudobulk", "sample_distances", "cell_type_counts", "sample_table", "raw_counts"]
+__all__ = ["composition", "expression_shifts", "shift_map", "density_map", "de_per_cell_type", "gene_programs", "pseudobulk", "sample_distances", "cell_type_counts", "sample_table", "raw_counts"]

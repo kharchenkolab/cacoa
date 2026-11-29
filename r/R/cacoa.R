@@ -4339,6 +4339,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   floor, calibrated with enough permutations), `"z"` (normal tail of the permutation-standardized z: no floor,
     #'   anti-conservative) or `"parametric"` (the F of the neighbourhood shift; not calibrated)
     #' @param robust `"none"` (default, option `robust`), `"huber"` or `"winsor"`: robust per-cell shift test
+    #' @param keep.genes with `statistic = "gsd"`: keep the per-gene contrast estimates of the tested neighbourhoods, scattered to the cells
+    #'   (`genes`: `beta`, `prec`, `z` as sparse cells x genes matrices), the input of `estimateGenePrograms(source = "shift.map")`
     estimateShiftMap=function(statistic=c("gsd", "distance"), auto.scale.test=TRUE, gsd.symmetric=TRUE, residual.scale=NULL, n.top.genes=NULL, gene.selection="expression", name="cluster.free.expr.shifts",
                                                  test=NULL, formula=NULL, contrast=NULL, block.vars=NULL,
                                                  min.n.obs.per.samp=3, min.samp.per.level=2, permutation=NULL, n.permutations=NULL, seed=NULL,
@@ -4346,7 +4348,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
                                                  dist=c("cor", "euclidean", "cosine", "js"), profile=c("normalized", "raw"), profile.scale="median", weighting=c("noise", "none"),
                                                  sample.floor=TRUE, noise.correction=FALSE, adjust=TRUE, smooth=TRUE, wins=0.025, genes=NULL, min.expr.frac=0.0,
                                                  min.edge.weight=0.0, adjust.method=NULL, p.source=NULL,
-                                                 k=NULL, scale="auto", auto.scales=c(0.01, 0.03, 0.05), effect.scale=c("finest", "best"), post=c("averaged", "inherit", "none"), verbose=NULL, n.cores=NULL, robust=NULL, ...) {
+                                                 keep.genes=FALSE, k=NULL, scale="auto", auto.scales=c(0.01, 0.03, 0.05), effect.scale=c("finest", "best"), post=c("averaged", "inherit", "none"), verbose=NULL, n.cores=NULL, robust=NULL, ...) {
       clearLaplacianCache()   # the graph's Laplacian is computed once per call and reused within it (cachedLaplacian())
       statistic <- match.arg(statistic); gsd <- statistic == "gsd"
       dist <- match.arg(dist); robust <- private$opt("robust", robust); post <- match.arg(post)
@@ -4380,7 +4382,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         kb <- lapply(scale, function(sc) private$kernelBetaForScale(g.s, sc, n.cores))
         if (verbose) message(sprintf("diffusion neighborhoods at %s of the cells%s, at least %d cells each (%.1f per sample)", paste(sprintf("%g %%", 100 * scale), collapse = ", "), if (auto) " (auto: one scale is chosen)" else if (K > 1) " (scale scan)" else "", k.floor, k.floor / n.s))
         sc <- scanShiftScales(cm = Matrix::t(inp$cm), sample.per.cell = self$sample.per.cell[cells], graph = g.s, design = model, meta = model$meta, scale = scale, beta = sapply(kb, `[[`, "beta"), min.size = k.floor,
-                              n.permutations = n.permutations, seed = seed %||% sample.int(.Machine$integer.max, 1), n.cores = n.cores, verbose = verbose,
+                              n.permutations = n.permutations, seed = seed %||% sample.int(.Machine$integer.max, 1), n.cores = n.cores, verbose = verbose, keep.genes = keep.genes,
                               neighbourhood.gene.frac = neighbourhood.gene.frac, gsd.d0 = gsd.d0, gsd.symmetric = gsd.symmetric, residual.scale = residual.scale, profile = profile, lib = inp$lib, profile.scale = profile.scale, weighting = weighting,
                               sample.floor = sample.floor, noise.correction = noise.correction, min.n.obs.per.samp = min.n.obs.per.samp, min.samp.per.level = min.samp.per.level,
                               permutation = permutation, block.vars = block.vars %||% model$block.vars, robust = robust, robust.k = private$opt("robust.k"), groups = self$cell.groups)
@@ -4394,7 +4396,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         shifts <- list(stat = st, z.std = st, p.value = p, p.adj = q, p.pooled = p, z.pooled = tz(p), z.adj = tz(q), pooled = tz(p), adj = tz(q), shifts = eff, post = "averaged", statistic = "gsd", unit = "diffusion",
                        scale = scale.used, scale.mode = if (auto) "auto" else if (K == 1) "single" else "scan", effect.scale = if (!auto && K > 1) effect.scale else NULL,
                        scales = list(scale = scale, beta = sc$scales$beta, median.size = msize, n.centres = sc$scales$n.centres, best = stats::setNames(scale[sc$best], cells), p = sc$P, q = sc$Q, shifts = sc$E, scan.q = sc$q, scan.p = sc$p, auto = if (K > 1) sc$auto else NULL),
-                       group.test = gt, settings = sc$settings, adjust.method = "perm-fdr", p.source = "permutation", n.permutations = sc$B, model = model)
+                       group.test = gt, settings = sc$settings, adjust.method = "perm-fdr", p.source = "permutation", n.permutations = sc$B, model = model,
+                       genes = if (isTRUE(keep.genes)) sc$genes[[if (auto || K == 1) j else 1L]] else NULL)
         if (post == "inherit") { ih <- inheritNeighbourQ(shifts$p.adj, shifts$shifts, g.s); shifts$p.adj.cell <- shifts$p.adj; shifts$p.adj <- ih$q; shifts$z.adj <- tz(ih$q); shifts$adj <- shifts$z.adj }
         if (verbose) { n.adj <- sum(shifts$z.adj >= stats::qnorm(0.9), na.rm = TRUE)
           message(sprintf("%d of %d cells keep adjusted z >= %.2f%s", n.adj, sum(is.finite(shifts$z.adj)), stats::qnorm(0.9), if (auto) sprintf(" (scale %g %% chosen)", 100 * scale.used) else "")) }
@@ -4402,7 +4405,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         return(invisible(shifts))
       }
       if (verbose && !is.null(k)) message(sprintf("kNN neighborhoods of at least %d cells (%.1f per sample)", k, k / nlevels(droplevels(as.factor(self$sample.per.cell)))))
-      shifts <- clusterFreeExpressionShifts(cm = Matrix::t(inp$cm), sample.per.cell = self$sample.per.cell[rownames(inp$cm)], nns.per.cell = inp$nns.per.cell, nns.graph = inp$nns.graph, post = post,
+      shifts <- clusterFreeExpressionShifts(cm = Matrix::t(inp$cm), sample.per.cell = self$sample.per.cell[rownames(inp$cm)], nns.per.cell = inp$nns.per.cell, nns.graph = inp$nns.graph, post = post, keep.genes = keep.genes,
                                             statistic = statistic, gsd.symmetric = gsd.symmetric, residual.scale = residual.scale, neighbourhood.gene.frac = neighbourhood.gene.frac, centres.per.cell = centres.per.cell, gsd.d0 = gsd.d0,
                                             design = model, meta = model$meta, dist = dist, profile = profile, lib = inp$lib, profile.scale = profile.scale, weighting = weighting,
                                             sample.floor = sample.floor, noise.correction = noise.correction, min.n.obs.per.samp = min.n.obs.per.samp,
@@ -4567,14 +4570,21 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' }
     #' @param gene.selection gene selection method: 'z' or 'z.adj'
     #' @param name results slot name
+    #' @param source `"cluster.free.de"` (default): the smoothed z-scores of `estimateClusterFreeDE()`; `"shift.map"`: the per-cell gene
+    #'   z-scores of the shift map (`estimateShiftMap(keep.genes = TRUE)`), which need no smoothing
+    #' @param shift.name name of the shift-map result (with `source = "shift.map"`)
     estimateGenePrograms = function(method=c("pam", "leiden", "fabia"), n.top.genes=Inf, genes=NULL, n.programs=15,
                                     z.adj=FALSE, gene.selection=ifelse(z.adj, "z.adj", "z"), smooth=TRUE,
                                     abs.scores=FALSE, name="gene.programs", cell.subset=NULL, n.cores=self$n.cores,
                                     verbose=self$verbose, max.z=5, min.z=0.5, min.change.frac=0.01,
-                                    de.name="cluster.free.de", ...) {
-      z.scores <- private$getResults(de.name, "estimateClusterFreeDE")
-      method <- match.arg(method)
-      if (smooth) {
+                                    de.name="cluster.free.de", source=c("cluster.free.de", "shift.map"), shift.name="cluster.free.expr.shifts", ...) {
+      method <- match.arg(method); source <- match.arg(source)
+      if (source == "shift.map") {   # the per-cell gene z-scores of the shift map (keep.genes = TRUE): already scattered over the neighbourhoods, no smoothing
+        ev <- private$getResults(shift.name, "estimateShiftMap")$genes
+        if (is.null(ev)) stop("the shift map holds no gene evidence: run estimateShiftMap(keep.genes = TRUE) first")
+        z.scores <- Matrix::drop0(ev$z); smooth <- FALSE
+      } else z.scores <- private$getResults(de.name, "estimateClusterFreeDE")
+      if (source == "shift.map") NULL else if (smooth) {
         z.scores <- if (z.adj) z.scores$z.adj.smoothed else z.scores$z.smoothed
         if (is.null(z.scores)) stop("Smoothed z.scores were not estimated. Please, run smoothClusterFreeZScores first.")
       } else {

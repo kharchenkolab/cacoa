@@ -10,6 +10,13 @@
 - `noise.smoother = "core"` (and `smoother = "core"` in `fitShiftNoiseCurves()`) is the default: the noise curves of the shift
   map are smoothed by the core's exact local quadratic fit instead of `stats::loess` with its interpolated surface. The map's
   statistics change by up to a few percent of the noise curves; `"loess"` restores the former curves.
+- Gene programs on the shift map's evidence (plan: `plans/GENE_PROGRAMS_PLAN.md`, option 1): with `keep.genes = TRUE`,
+  `estimateShiftMap()` keeps, per tested neighbourhood, the contrast estimate and moderated error of every gene (the gsd
+  kernel's own quantities for the observed labels), scattered to the cells as `genes` (`beta`, `prec`, `z`);
+  `estimateGenePrograms(source = "shift.map")` clusters those z-scores with the existing methods, so the programs share the
+  map's neighbourhoods, scale, noise model, gene filter and design. In Python: `cacoa.programs.gene_programs()` and
+  `cacoa.tl.gene_programs(adata, formula, test)` (precision-weighted correlation, k-medoids, the number of programs by the
+  silhouette when not given).
 - The label-free random choices of the maps come from the core's generator too (`draws = "core"`, the default of
   `diffusionNeighbourhoodLists()`, `solveKernelBeta()`, `kernelEffectiveSize()`, `heatLogDensity()`, `fitShiftNoiseCurves()` and
   the cluster-free functions): the order in which candidate centers are taken, the unit subset of the noise fit and the probe

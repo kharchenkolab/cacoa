@@ -57,7 +57,8 @@ inline double shift_estimate(const arma::mat& G, const arma::mat& X, const Hat& 
 }
 
 
-struct CellResult { double F = arma::datum::nan, p = arma::datum::nan, shift = arma::datum::nan, z = arma::datum::nan; int n = 0, n_perm = 0; bool ok = false; arma::vec zp, Fp; };
+struct CellResult { double F = arma::datum::nan, p = arma::datum::nan, shift = arma::datum::nan, z = arma::datum::nan; int n = 0, n_perm = 0; bool ok = false; arma::vec zp, Fp;
+                    arma::uvec genes; arma::vec gbeta, gse; };   // genes, gbeta, gse: with keep_genes, the per-gene observed contrast and error
 
 // Complete-sample case (every sample present, block scheme, no robust weighting): the hat matrix is the same for
 // every such cell and the permuted F is a quadratic form in the cell's Gower matrix, F_b = (vec(G)' vec(a_b a_b') /
@@ -252,10 +253,12 @@ static CellResult test_cell(const arma::vec& y, const KernelInputs& in) {
 // shift estimate and sample count next to it.
 struct ShiftAccum {
   cacoa_cf::Accum acc; arma::vec shift; arma::ivec nsamp;
-  ShiftAccum(arma::uword m, arma::uword B, const arma::vec& z_grid, const arma::ivec& group_in, int n_groups, bool keep_perm, bool average, const std::vector<std::vector<int>>* nn, bool standardize)
-    : acc(m, B, z_grid, false, 1, group_in, n_groups, keep_perm, average, nn, standardize), shift(m), nsamp(m, arma::fill::zeros) { shift.fill(arma::datum::nan); }
-  void add(arma::uword k, const CellResult& r) { if (!r.ok) return; shift[k] = r.shift; nsamp[k] = r.n; acc.add(k, r.F, r.Fp); }
-  cacoa::ShiftResult result(int n_cores) { acc.finalize(n_cores); return cacoa::ShiftResult{acc.result(), shift, nsamp}; }
+  std::vector<arma::uvec> genes; std::vector<arma::vec> gbeta, gse;   // per unit, with keep_genes (written by the worker of unit k only)
+  ShiftAccum(arma::uword m, arma::uword B, const arma::vec& z_grid, const arma::ivec& group_in, int n_groups, bool keep_perm, bool average, const std::vector<std::vector<int>>* nn, bool standardize, bool keep_genes = false)
+    : acc(m, B, z_grid, false, 1, group_in, n_groups, keep_perm, average, nn, standardize), shift(m), nsamp(m, arma::fill::zeros) { shift.fill(arma::datum::nan); if (keep_genes) { genes.resize(m); gbeta.resize(m); gse.resize(m); } }
+  void add(arma::uword k, const CellResult& r) { if (!r.ok) return; shift[k] = r.shift; nsamp[k] = r.n; acc.add(k, r.F, r.Fp);
+    if (!genes.empty() && r.gbeta.n_elem) { genes[k] = r.genes; gbeta[k] = r.gbeta; gse[k] = r.gse; } }
+  cacoa::ShiftResult result(int n_cores) { acc.finalize(n_cores); cacoa::ShiftResult out{acc.result(), shift, nsamp}; out.genes = std::move(genes); out.gene_beta = std::move(gbeta); out.gene_se = std::move(gse); return out; }
 };
 
 } // namespace
@@ -542,6 +545,7 @@ __attribute__((target_clones("avx2", "default"), optimize("O3", "no-math-errno")
   std::vector<uint16_t> mask(nq * nc);
   for (arma::uword q = 0; q < nq; ++q) for (arma::uword b = 0; b < nc; ++b) { unsigned mk = 0; for (arma::uword t = 0; t < ql[q]; ++t) if (L(q0[q] + t, b) > 0.5) mk |= 1u << t; mask[q * nc + b] = (uint16_t)mk; }
   std::vector<double> tx(toff[nq]), tv(toff[nq]), xl(nc), vl(nc);
+  arma::vec gb, gs; if (o.keep_genes) { gb.set_size(G); gs.set_size(G); }
   for (arma::uword g = 0; g < G; ++g) {
     for (arma::uword q = 0; q < nq; ++q) {
       double* px = &tx[toff[q]]; double* pv = &tv[toff[q]]; px[0] = 0.0; pv[0] = 0.0; const unsigned n2 = 1u << ql[q];
@@ -557,9 +561,12 @@ __attribute__((target_clones("avx2", "default"), optimize("O3", "no-math-errno")
     for (arma::uword b = 0; b < nc; ++b) va[b] = vl[b] * inb2[b] + (rv - vl[b]) * ina2[b];
     if (mod) { const double rx2 = rsX2[g];
       for (arma::uword b = 0; b < nc; ++b) { double s2 = rx2 - xl[b] * xl[b] * r[b]; s2 = s2 > 0.0 ? s2 : 0.0; va[b] = wm * va[b] + ws * r[b] * s2; } }
+    if (o.keep_genes) { gb[g] = xl[0] * r[0]; gs[g] = va[0] > 0.0 ? std::sqrt(va[0]) : arma::datum::nan; }
     gstat_sums(xl.data(), r.data(), va.data(), t1.data(), t2.data(), t4.data(), t8.data(), tm.data(), nc);
   }
-  return gstat_finish(t1, t2, t4, t8, tm, adm, nc, B, G, m, single, gsel, o.sym != 0);
+  out = gstat_finish(t1, t2, t4, t8, tm, adm, nc, B, G, m, single, gsel, o.sym != 0);
+  if (out.ok && o.keep_genes) { out.genes = u.genes; out.gbeta = std::move(gb); out.gse = std::move(gs); }
+  return out;
 }
 // the per-gene statistic for a general single-df contrast c of any design X (continuous variables, covariates,
 // level-vs-level contrasts), under the block relabeling or the Freedman-Lane scheme. Per relabeling b and gene g, with y the
@@ -748,6 +755,7 @@ static CellResult test_genes_lm(const cacoa_prof::Unit& u, const KernelInputs& i
   if (gsel == -2) return out;   // (validated in parse_gsd: no R error from a worker thread)
   std::vector<double> t1(nc, 0.0), t2(nc, 0.0), t4(nc, 0.0), t8(nc, 0.0), tm(nc, 0.0), beta(nc), mv(nc), ek(K * nc), va(nc), one(nc, 1.0);
   const bool scale_b = pl->fl_norm > 0 && mod, orth = scale_b && pl->fl_norm == 3; std::vector<double> e1, e2, e3, rho, ky; if (scale_b) { e1.resize(nc); e2.resize(nc); e3.resize(nc); rho.resize(nc); } if (orth) ky.resize(nc);
+  arma::vec gb, gs; if (o.keep_genes) { gb.set_size(G); gs.set_size(G); }
   for (arma::uword g = 0; g < G; ++g) {
     const double* y = Xt.colptr(g); double sy2 = 0; for (arma::uword j = 0; j < m; ++j) sy2 += y[j] * y[j];
     lm_gene_sums(y, Vt.colptr(g), pl->al.data(), pl->al2.data(), pl->q.data(), m, nc, K, beta.data(), mv.data(), ek.data());
@@ -755,9 +763,12 @@ static CellResult test_genes_lm(const cacoa_prof::Unit& u, const KernelInputs& i
     if (orth) lm_gene_ky(y, pl->kq.data(), m, nc, ky.data());
     lm_gene_var(beta.data(), mv.data(), ek.data(), pl->iaa.data(), pl->cxc.data(), pl->df.data(), nc, K, sy2, mod, o.d0, va.data(), scale_b ? rho.data() : nullptr,
                 orth ? ky.data() : nullptr, orth ? pl->c1.data() : nullptr, orth ? pl->c2.data() : nullptr);
+    if (o.keep_genes) { gb[g] = beta[0]; gs[g] = va[0] > 0.0 ? std::sqrt(va[0]) : arma::datum::nan; }
     gstat_sums(beta.data(), one.data(), va.data(), t1.data(), t2.data(), t4.data(), t8.data(), tm.data(), nc);
   }
-  return gstat_finish(t1, t2, t4, t8, tm, pl->adm, nc, B, G, m, single, gsel, o.sym != 0);
+  out = gstat_finish(t1, t2, t4, t8, tm, pl->adm, nc, B, G, m, single, gsel, o.sym != 0);
+  if (out.ok && o.keep_genes) { out.genes = u.genes; out.gbeta = std::move(gb); out.gse = std::move(gs); }
+  return out;
 }
 
 } // namespace cacoa_gsd
@@ -842,7 +853,7 @@ ShiftResult clusterFreeShiftStream(const CscView& cm_view, const std::vector<int
   const arma::ivec& grp = o.group; const int n_groups = grp.n_elem ? (int)grp.max() + 1 : 0;
   if (grp.n_elem && grp.n_elem != m_cells) cacoa::fail("group must have one entry per cell");
   if (o.average && !o.avg_nn) cacoa::fail("average needs avg_nn");
-  ShiftAccum acc(m_cells, P.n_cols, o.z_grid, grp, n_groups, o.keep_perm, o.average, o.average ? o.avg_nn : nullptr, o.standardize);
+  ShiftAccum acc(m_cells, P.n_cols, o.z_grid, grp, n_groups, o.keep_perm, o.average, o.average ? o.avg_nn : nullptr, o.standardize, gsd && go.keep_genes != 0);
   if (avg_count) { if (!o.average) cacoa::fail("thinned units need the averaging (avg_count without average)"); acc.acc.by_count = true; acc.acc.cnt.assign(m_cells, 0); }
   const bool gs_tables = gsd && tg.ok && go.force_lm == 0;   // two groups: subset tables; otherwise the general kernel
   cacoa_gsd::LmPlanCache lm_cache;

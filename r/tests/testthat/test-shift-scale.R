@@ -104,6 +104,9 @@ test_that("class level: keep.genes keeps the per-gene evidence of the reported s
   expect_equal(pr$n.progs, 2); expect_equal(sum(lengths(pr$genes.per.clust)), 30); expect_equal(ncol(pr$program.scores), length(cells))
   s0 <- cao$estimateShiftMap(scale = 0.3, n.permutations = 19, verbose = FALSE)
   expect_null(s0$genes); expect_error(cao$estimateGenePrograms(source = "shift.map"), "keep.genes = TRUE")
+  # the former route (per-cell regression, smoothing, selection by z) still runs
+  cao$estimateClusterFreeDE(n.top.genes = 30, verbose = FALSE); cao$smoothClusterFreeZScores(n.top.genes = 20, verbose = FALSE)
+  pr0 <- cao$estimateGenePrograms(n.programs = 2, min.change.frac = 0, verbose = FALSE); expect_equal(pr0$n.progs, 2); expect_lte(sum(lengths(pr0$genes.per.clust)), 20)
 })
 
 test_that("split-sample test of gene programs: discovery on one half, exact test of each program on the other", {

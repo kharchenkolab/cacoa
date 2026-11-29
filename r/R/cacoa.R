@@ -4237,7 +4237,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       score.mat <- de.info[[method]]
       z.scores <- if (method == "lfc") de.info$z else de.info[[method]]
 
-      score.mat@x[(abs(z.scores@x) < min.z) | abs(de.info$lfc@x) < min.lfc] <- 0
+      if (method == "lfc" && is.null(score.mat)) stop("the cluster-free DE result holds no log fold changes (lfc)")
+      low <- abs(z.scores@x) < min.z; if (!is.null(de.info$lfc)) low <- low | abs(de.info$lfc@x) < min.lfc   # the lfc filter only when the result carries lfc
+      score.mat@x[low] <- 0
 
       if (!is.null(cell.subset)) {
         score.mat <- score.mat[cell.subset,]
@@ -5498,9 +5500,13 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       invisible(NULL)
     },
 
-    selectGenes = function(n, gene.selection=c("expression", "od"), cm.joint=NULL,
+    selectGenes = function(n, gene.selection=c("expression", "od", "z", "z.adj", "lfc"), cm.joint=NULL,
                            min.expr.frac=0.0, excluded.genes=NULL, included.genes=NULL, name="cluster.free.de", ...) {
       gene.selection <- match.arg(gene.selection)
+      if ((gene.selection %in% c("z", "z.adj", "lfc")) && is.null(self$test.results[[name]])) {
+        warning("run estimateClusterFreeDE() first to select genes by '", gene.selection, "'; falling back to gene.selection = 'expression'")
+        gene.selection <- "expression"
+      }
 
       if (min.expr.frac > 0) {
         if (is.null(cm.joint)) {
@@ -5511,7 +5517,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         excluded.genes %<>% union(colnames(cm.joint)[colMeans(cm.joint, na.rm=TRUE) < min.expr.frac])
       }
 
-      if (gene.selection == "od") {
+      if (gene.selection %in% c("z", "z.adj", "lfc")) {   # by the cluster-free DE result (the old gene-program route)
+        genes <- names(self$getTopGenes(Inf, method=gene.selection, name=name, ...))
+      } else if (gene.selection == "od") {
         genes <- extractOdGenes(self$data.object)
       } else { # expression
         if (is.null(cm.joint)) {

@@ -48,7 +48,13 @@ jobs:
       - name: R CMD check
         run: R CMD check --no-manual --no-tests cacoa_*.tar.gz
       - name: Package tests
-        run: R CMD INSTALL cacoa_*.tar.gz && Rscript -e 'testthat::test_dir("r/tests/testthat", package = "cacoa", load_package = "installed", stop_on_failure = TRUE)'
+        run: |
+          R CMD INSTALL cacoa_*.tar.gz
+          Rscript -e '
+            r <- as.data.frame(testthat::test_dir("r/tests/testthat", package = "cacoa", load_package = "installed", reporter = "summary", stop_on_failure = FALSE))
+            bad <- r[r$failed > 0 | r$error, ]
+            for (i in seq_len(nrow(bad))) cat(sprintf("::error file=r/tests/testthat/%s::%s (%s)\n", bad$file[i], gsub("[\r\n]+", " ", bad$test[i]), if (bad$error[i]) "error" else "failure"))
+            cat(sprintf("%d tests, %d failed\n", nrow(r), nrow(bad))); if (nrow(bad)) quit(status = 1)'
   python:
     runs-on: ubuntu-latest
     strategy:

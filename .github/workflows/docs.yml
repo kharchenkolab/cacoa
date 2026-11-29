@@ -39,7 +39,7 @@ jobs:
       - name: Install the package (self-contained source package, as the CI job)
         run: bash tools/sync_core.sh && R CMD build --no-build-vignettes r && R CMD INSTALL cacoa_*.tar.gz
       - name: Build the pkgdown site
-        run: Rscript -e 'pkgdown::build_site_github_pages(pkg = "r", dest_dir = "site/r", new_process = FALSE, install = FALSE)'
+        run: Rscript -e 'tryCatch(pkgdown::build_site_github_pages(pkg = "r", dest_dir = "site/r", new_process = FALSE, install = FALSE), error = function(e) { cat("::error::pkgdown:", gsub("[\r\n]+", " ", conditionMessage(e)), "\n"); quit(status = 1) })'
       - uses: actions/upload-artifact@v4
         with: { name: site-r, path: site/r }
   python:

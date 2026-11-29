@@ -28,7 +28,7 @@ articles:
   - title: Tutorials
     navbar: ~
     contents:
-      - pf_quickstart
+      - articles/pf_quickstart
 
 reference:
   - title: The object and the model
@@ -136,6 +136,7 @@ reference:
     contents:
       - loadExampleData
       - sim_cohort
+      - panel.preprocessed
   - title: Containers and plotting helpers
     contents:
       - extractCellGraph

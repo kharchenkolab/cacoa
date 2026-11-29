@@ -1,6 +1,10 @@
 ---
 title: "Quick start: a case-control cohort in R"
 output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Quick start: a case-control cohort in R}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
 params:
   n.cores: 4
   n.permutations: 199
@@ -45,7 +49,7 @@ cao <- Cacoa$new(pf$counts, sample.metadata = pf$sample.meta, sample.per.cell = 
 cao$setOptions(n.permutations = params$n.permutations, seed = 1)
 ```
 
-```{r embedding}
+```{r embedding, fig.alt = "The cells on the UMAP, colored by cell type and by diagnosis"}
 cao$plotEmbedding(color.by = "cell.groups")
 ```
 
@@ -54,7 +58,7 @@ Covariates are added to the formula (`~ Diagnosis + Age`); a grouping term restr
 test variable tests its slope. `checkDesign()` reports the samples per level and how the other columns relate to the
 tested one.
 
-```{r design}
+```{r design, fig.alt = "Associations between the sample covariates and their balance between the diagnoses"}
 cao$checkDesign()
 ```
 
@@ -63,7 +67,7 @@ cao$checkDesign()
 Which cell types change in abundance: centered log-ratio loadings of the cell-type proportions, with p-values from
 relabeling whole samples.
 
-```{r composition}
+```{r composition, fig.alt = "Composition loadings per cell type relative to the reference cell types, with null bands and jackknife intervals"}
 cao$estimateComposition()
 cao$plotComposition()
 ```
@@ -75,7 +79,7 @@ Key option: `n.permutations` (set above for every analysis) is the number of rel
 How far the expression of each cell type moves between the conditions, beyond the variation among samples of one
 condition. The default statistic, gsd, sums per-gene changes against a sampling-noise model.
 
-```{r shifts}
+```{r shifts, fig.alt = "Expression shift per cell type: normalized shift with noise band and jackknife interval, gsd significance"}
 cao$estimateExpressionShifts()
 cao$plotExpressionShifts()
 ```
@@ -92,7 +96,7 @@ head(sh$genes[[1]][[top]], 10)
 Key option: `statistic = "distance"` fits the sample-to-sample distances of the pseudobulk profiles instead (a shift of the
 condition's samples and a change of their spread, each with its p-value).
 
-```{r shifts-distance}
+```{r shifts-distance, fig.alt = "Distance-model results per cell type"}
 cao$estimateExpressionShifts(statistic = "distance", name = "distance")
 cao$plotExpressionShifts(name = "distance")
 ```
@@ -101,7 +105,7 @@ cao$plotExpressionShifts(name = "distance")
 
 DESeq2 on the pseudobulk counts, with the same design.
 
-```{r de, eval = requireNamespace("DESeq2", quietly = TRUE)}
+```{r de, fig.alt = "Number of differentially expressed genes per cell type", eval = requireNamespace("DESeq2", quietly = TRUE)}
 cao$estimateDEPerCellType()
 cao$plotDECounts()
 ```
@@ -111,14 +115,14 @@ cao$plotDECounts()
 The maps test every cell on a diffusion neighborhood of the cell graph, at the neighborhood scale that a scan over three
 candidate scales chooses. The density map asks where cells of one condition are denser.
 
-```{r density, fig.height = 5}
+```{r density, fig.alt = "The density map on the UMAP: cell types, density change and adjusted z with significance outlines", fig.height = 5}
 cao$estimateDensityMap()
 cao$plotDensityMap()
 ```
 
 The expression-shift map asks where expression moves.
 
-```{r shiftmap, fig.height = 5}
+```{r shiftmap, fig.alt = "The expression-shift map on the UMAP: shift magnitude and adjusted z with significance outlines", fig.height = 5}
 cao$estimateShiftMap()
 cao$plotShiftMap()
 ```
@@ -131,12 +135,12 @@ Key options: `scale` fixes the neighborhood scale (a share of the cells; default
 Which covariates explain expression differences between samples, and whether the results depend on adjusting for them or
 on single samples.
 
-```{r screen}
+```{r screen, fig.alt = "Covariate screen heatmap: chance-corrected R2 of each covariate per cell type"}
 cao$screenCovariates(covariates = c("Gender", "Age", "Tobacco", "Processing_site"))
 cao$plotCovariateScreen()
 ```
 
-```{r sensitivity}
+```{r sensitivity, fig.alt = "Sensitivity of the shifts to the covariate set, one panel per cell type"}
 cao$checkSensitivity(covariate.sets = list(current = ~ Diagnosis, "plus Processing_site" = ~ Diagnosis + Processing_site,
                                            "plus Age" = ~ Diagnosis + Age))
 cao$plotSensitivity()

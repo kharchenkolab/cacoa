@@ -121,7 +121,7 @@ cao$estimateDEStabilityPerGene()
 \dontrun{
 cao$estimateDEPerCellType()
 cao$estimateDEStability()
-cao$plotDEStabilityPerCellType)
+cao$plotDEStabilityPerCellType()
 }
 
 ## ------------------------------------------------
@@ -1928,7 +1928,7 @@ cao$estimateDEStabilityPerGene()
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateDEPerCellType()
 cao$estimateDEStability()
-cao$plotDEStabilityPerCellType)
+cao$plotDEStabilityPerCellType()
 }
     \if{html}{\out{</div>}}
   }

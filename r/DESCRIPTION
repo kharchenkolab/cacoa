@@ -55,7 +55,7 @@ Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
 LinkingTo: Rcpp, RcppArmadillo, RcppEigen
 NeedsCompilation: yes
-URL: https://github.com/kharchenkolab/cacoa
+URL: https://kharchenkolab.github.io/cacoa/r/, https://github.com/kharchenkolab/cacoa
 BugReports: https://github.com/kharchenkolab/cacoa/issues
 Author: Peter Kharchenko [aut, cre], Viktor Petukhov [aut]
 Maintainer: Peter Kharchenko <peter_kharchenko@hms.harvard.edu>

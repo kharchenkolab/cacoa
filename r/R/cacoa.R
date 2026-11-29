@@ -1501,7 +1501,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' \dontrun{
     #' cao$estimateDEPerCellType()
     #' cao$estimateDEStability()
-    #' cao$plotDEStabilityPerCellType)
+    #' cao$plotDEStabilityPerCellType()
     #' }
     plotDEStabilityPerCellType=function(name='de.jaccards', notch=FALSE, show.jitter=TRUE, jitter.alpha = 0.05,
                                         show.pairs = FALSE, sort.order = TRUE, pallete=self$cell.groups.palette,

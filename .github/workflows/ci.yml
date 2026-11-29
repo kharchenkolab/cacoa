@@ -26,7 +26,23 @@ jobs:
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           working-directory: r
-          extra-packages: any::rcmdcheck, any::testthat
+          dependencies: '"hard"'
+          extra-packages: |
+            any::rcmdcheck
+            any::testthat
+            any::knitr
+            any::rmarkdown
+            any::jsonlite
+            any::RColorBrewer
+            any::scales
+            any::matrixStats
+            any::irlba
+            any::abind
+            any::coda.base
+            any::SeuratObject
+            bioc::limma
+            bioc::edgeR
+            bioc::DESeq2
       - name: Self-contained source package
         run: bash tools/sync_core.sh && R CMD build --no-build-vignettes r
       - name: R CMD check

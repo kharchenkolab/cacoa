@@ -35,7 +35,9 @@ jobs:
           CIBW_TEST_REQUIRES: "pytest anndata"
           CIBW_TEST_COMMAND: "python -m pytest {package}/tests -q -k 'not de'"
       - uses: actions/upload-artifact@v4
-        with: { name: wheels-${{ matrix.os }}, path: wheelhouse/*.whl }
+        with:
+          name: wheels-${{ matrix.os }}
+          path: wheelhouse/*.whl
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [sdist, wheels]

@@ -5,6 +5,8 @@ Every function returns the matplotlib axes; `show=False` leaves the figure open 
 per inch (default 150)."""
 from __future__ import annotations
 
+import re
+
 import numpy as np
 import pandas as pd
 
@@ -859,11 +861,12 @@ def variance_partition(parts: pd.DataFrame, ax=None, show: bool = True):
 
 
 def sample_map(D: pd.DataFrame, sample_meta: pd.DataFrame, color_by: str, shape_by: str | None = None, title: str = "", dist: str = "l2",
-               test_covariates=None, n_permutations: int = 199, seed: int = 1, levels=None, ax=None, show: bool = True):
+               test_covariates=None, adjusted=(), n_permutations: int = 199, seed: int = 1, levels=None, ax=None, show: bool = True):
     """The samples on a classical MDS of a sample distance (`tl.sample_space()`), as R draws its sample maps
     (`plotSampleDistances()`): colored by `color_by` (a factor, or a numeric scale), shaped by `shape_by`, with the
     chance-corrected R2 and permutation p of each of `test_covariates` (default: the colored and shaped variables) on the
-    distances in the subtitle. `dist`: how `D` enters the R2 ("l2": Euclidean, squared; "cor": as it is)."""
+    distances in the subtitle (`adjusted`: variables regressed out of `D`, reported as removed). `dist`: how `D` enters the
+    R2 ("l2": Euclidean, squared; "cor": as it is)."""
     from .screen import screen_covariates as _screen
     plt = _plt(); samples = list(D.index); m = sample_meta.loc[samples]
     n = len(samples); J = np.eye(n) - 1 / n; Bm = -0.5 * J @ (D.to_numpy() ** 2 if dist == "l2" else D.to_numpy()) @ J
@@ -881,7 +884,8 @@ def sample_map(D: pd.DataFrame, sample_meta: pd.DataFrame, color_by: str, shape_
             sc = ax.scatter(X[k, 0], X[k, 1], c=c[k].to_numpy(dtype=float), cmap="Spectral_r", vmin=float(c.min()), vmax=float(c.max()), marker=shapes.get(s, "o"), s=70, edgecolors="none")
         cb = plt.colorbar(sc, ax=ax, shrink=0.5, aspect=10); cb.set_label(color_by, fontsize=8); cb.ax.tick_params(labelsize=7)
     else:
-        lv = levels or (list(c.cat.categories) if hasattr(c, "cat") else sorted(c.dropna().astype(str).unique())); pal = palette(lv)
+        lv = levels or (list(c.cat.categories) if hasattr(c, "cat") else sorted(c.dropna().astype(str).unique()))
+        pal = palette(lv) if (levels is not None or hasattr(c, "cat")) else {l: plt.cm.tab10(i % 10) for i, l in enumerate(lv)}   # blue and red for the tested variable only
         for i in range(n):
             ax.scatter(X[i, 0], X[i, 1], color=pal.get(str(c.iloc[i]), "0.5"), marker=shapes.get(str(m[shape_by].iloc[i]), "o") if shape_by else "o", s=70, edgecolors="none")
         h = [Line2D([], [], marker="o", ls="", color=pal[l], markersize=7) for l in lv]
@@ -892,6 +896,8 @@ def sample_map(D: pd.DataFrame, sample_meta: pd.DataFrame, color_by: str, shape_
     tc = list(test_covariates) if test_covariates is not None else [v for v in [color_by, shape_by] if v]
     lab = []
     for v in tc:
+        if v in adjusted:
+            lab.append(f"{v}: removed by the adjustment"); continue
         try:
             s = _screen({"map": D}, m, covariates=[v], mode="marginal", dist=dist, n_permutations=n_permutations, min_samples_per_type=4, seed=seed)
             r = s.table.iloc[0]; lab.append(f"{v}: adj. R² {r['R2_adj']:.2f}, p {r['p']:.2g}" if np.isfinite(r["R2_adj"]) else f"{v}: not testable")
@@ -904,3 +910,164 @@ def sample_map(D: pd.DataFrame, sample_meta: pd.DataFrame, color_by: str, shape_
     if show:
         plt.tight_layout(); plt.show()
     return ax
+
+
+def _short_mag(v: str) -> str:
+    if v.startswith("driven by sample"):
+        return "driven by one sample"
+    if v.startswith("estimate changes"):
+        return re.sub(r"^estimate changes by ([0-9]+%).*$", r"changes by \1", v)
+    return "near zero" if v.startswith("near zero") else v
+
+
+def _short_sig(v: str) -> str:
+    m = re.match(r"^significant in ([0-9]+) of ([0-9]+)", v)
+    if m:
+        return f"significant in {m.group(1)}/{m.group(2)}"
+    m = re.match(r"^significant in all ([0-9]+) models$", v)
+    if m:
+        return f"significant in {m.group(1)}/{m.group(1)}"
+    return "not significant" if v.startswith("not significant in any") else v
+
+
+def sensitivity(sens, cell_types=None, ncols: int = 3, interval: bool = True, show: bool = True):
+    """The sensitivity analysis as R draws it (`plotSensitivity()`): one panel per cell type, titled with the magnitude and
+    significance verdicts, the models on the y-axis (the current one in red), the estimate with its jackknife 95 % interval
+    and the leave-one-sample-out range (light band), filled where significant, over the noise band of shuffled labels."""
+    plt = _plt(); t = sens.table; s = sens.summary.copy(); alpha = sens.settings.get("alpha", 0.05); coda = sens.analysis == "composition"
+    s = s.assign(_r=s["verdict"] != "robust", _e=-s["estimate_current"].abs()).sort_values(["_r", "_e"], kind="stable")
+    cts = [c for c in s["celltype"] if cell_types is None or c in cell_types]; models = list(dict.fromkeys(t["model"]))[::-1]
+    nr = int(np.ceil(len(cts) / ncols)); nc = min(ncols, len(cts))
+    fig, axs = plt.subplots(nr, nc, figsize=(3.4 * nc + 1.6, (0.3 * len(models) + 1.1) * nr + 0.9), dpi=DPI, squeeze=False)
+    sr = s.set_index("celltype")
+    for a, ct in zip(axs.ravel(), cts):
+        d = t[t["celltype"] == ct].set_index("model").reindex(models); y = np.arange(len(models)); r = sr.loc[ct]
+        if np.isfinite(r["band_lo"]) and np.isfinite(r["band_hi"]):
+            a.axvspan(r["band_lo"], r["band_hi"], color="0.9", zorder=0)
+        a.axvline(0, color="0.6", ls="--", lw=0.8)
+        sc = (d["estimate_norm"] / d["estimate"]).where(np.isfinite(d["estimate"]) & (d["estimate"] != 0)).abs().fillna(1)
+        if interval and "loo_min" in d.columns:
+            a.hlines(y, d["loo_min"] * sc, d["loo_max"] * sc, color="0.78", lw=5, zorder=1)
+        if interval:
+            lo, hi = d["estimate_norm"] - 1.96 * d["se_jk"] * sc, d["estimate_norm"] + 1.96 * d["se_jk"] * sc; ok = np.isfinite(lo).to_numpy()
+            a.errorbar(d["estimate_norm"][ok], y[ok], xerr=[(d["estimate_norm"] - lo)[ok], (hi - d["estimate_norm"])[ok]], fmt="none", ecolor="0.4", elinewidth=0.9, capsize=2.5, zorder=2)
+        for yi, (mname, row) in zip(y, d.iterrows()):
+            if not np.isfinite(row["estimate_norm"]):
+                continue
+            col = "#d73027" if mname == "current" else "0.2"; sig = np.isfinite(row["padj"]) and row["padj"] < alpha
+            a.scatter(row["estimate_norm"], yi, s=42, color=col if sig else "white", edgecolors=col, linewidths=1.3, zorder=3)
+        a.set_yticks(y); a.set_yticklabels(models if a in axs[:, 0] else [""] * len(models), fontsize=7.5); a.tick_params(axis="x", labelsize=7)
+        vm, vs = str(r["verdict_magnitude"]), str(r["verdict_significance"])
+        a.set_title(f"{ct}\n{_short_sig(vs) if vm == 'one model' else _short_mag(vm) + chr(10) + _short_sig(vs)}", fontsize=7.5, backgroundcolor="0.88")
+        a.grid(axis="x", color="0.93"); a.set_axisbelow(True); a.xaxis.set_major_locator(plt.MaxNLocator(3))
+    for a in axs.ravel()[len(cts):]:
+        a.set_visible(False)
+    fig.supxlabel("loading (log2, relative to the geometric mean)" if coda else "normalized shift", fontsize=9)
+    sub = ("position: loading" if coda else "position: distance-model magnitude") + "; gray band: shuffled labels (current model); " + \
+          f"filled: {sens.settings.get('significance', 'distance test')} adjusted p < {alpha:g}\nerror bars: jackknife 95% intervals; light bands: range over the leave-one-sample-out refits"
+    fig.suptitle(f"Sensitivity of the {'composition loadings' if coda else 'shift'} to the covariate set", x=0.01, ha="left", fontsize=11)
+    fig.text(0.01, 1 - 0.42 / fig.get_figheight(), sub, fontsize=7, color="0.35", va="top")
+    from matplotlib.lines import Line2D
+    fig.legend([Line2D([], [], marker="o", ls="", markerfacecolor="white", markeredgecolor="0.2"), Line2D([], [], marker="o", ls="", color="0.2"),
+                Line2D([], [], marker="o", ls="", color="#d73027")], ["not significant", "significant", "current model"], loc="lower right", fontsize=7.5, frameon=False, ncol=3)
+    fig.tight_layout(rect=(0, 0.03, 1, 1 - 0.62 / fig.get_figheight()), h_pad=0.6)
+    if show:
+        plt.show()
+    return axs
+
+
+def _sample_heatmap(ax, m: pd.DataFrame, groups: pd.Series | None, title: str, legend: str, mark: float | None, pal: dict | None, show_samples: bool = True):
+    """A samples x cell types heatmap (rows as given, bottom to top) with the samples' group in the first column, dots beyond `mark`."""
+    from matplotlib.colors import TwoSlopeNorm
+    plt = _plt(); M = m.to_numpy(dtype=float); lim = float(np.nanmax(np.abs(M))) if np.isfinite(M).any() else 1.0
+    cm = _cmap(["#2166ac", "white", "#b2182b"], "diag").with_extremes(bad="0.8")
+    im = ax.imshow(np.ma.masked_invalid(M), aspect="auto", cmap=cm, norm=TwoSlopeNorm(0, -lim, lim), origin="lower", extent=(0.5, m.shape[1] + 0.5, -0.5, m.shape[0] - 0.5))
+    if mark is not None:
+        ii, jj = np.where(np.abs(np.nan_to_num(M)) > mark); ax.scatter(jj + 1, ii, s=5, color="black", zorder=3)
+    if groups is not None:
+        g = groups.reindex(m.index)
+        if pd.api.types.is_numeric_dtype(g):
+            ax.scatter(np.zeros(len(m)), np.arange(len(m)), c=g.to_numpy(dtype=float), cmap="Spectral_r", marker="s", s=30)
+        else:
+            ax.scatter(np.zeros(len(m)), np.arange(len(m)), c=[(pal or {}).get(str(x), "0.5") for x in g], marker="s", s=30)
+    ax.set_xlim(-0.6, m.shape[1] + 0.5); ax.set_xticks(np.arange(1, m.shape[1] + 1)); ax.set_xticklabels(m.columns, rotation=45, ha="right", fontsize=7.5)
+    ax.set_yticks(np.arange(len(m))); ax.set_yticklabels(m.index if show_samples and len(m) <= 60 else [""] * len(m), fontsize=7)
+    cb = plt.colorbar(im, ax=ax, orientation="horizontal", shrink=0.5, pad=0.18, aspect=25); cb.set_label(legend, fontsize=7.5); cb.ax.tick_params(labelsize=6.5)
+    sub = (f"dots: beyond {mark:g}; " if mark is not None else "") + "grey: sample not in the cell type's estimate"
+    ax.set_title(title, loc="left", fontsize=9.5, pad=14); ax.text(0, 1.01, sub, transform=ax.transAxes, fontsize=6.5, color="0.35", va="bottom")
+
+
+def fit_diagnostics(res, sample_meta: pd.DataFrame, resid_thresh: float | None = None, influence_se: float = 1.0, variable: str | None = None, show: bool = True):
+    """The fit diagnostics as R draws them (`plotFitDiagnostics()`): two samples x cell types heatmaps. Left, how far each
+    sample lies from the model's fit (composition: the studentized residual of the cell type's log ratio; expression shifts:
+    the distance of the sample's profile from its fitted position relative to a typical sample, log2); right, how much the
+    cell type's effect changes when the sample is left out, in standard errors. Marked tiles lie beyond `resid_thresh`
+    (default 3, or 1 for the shifts) and `influence_se`."""
+    from .screen import shift_sample_residuals
+    plt = _plt(); coda = hasattr(res, "loadings")
+    if coda:
+        d = res.sample_diagnostics(); rm = d.pivot(index="sample", columns="celltype", values="residual"); im = d.pivot(index="sample", columns="celltype", values="influence")
+        rt = ("Composition: residual of the log ratio", "studentized residual", 3.0 if resid_thresh is None else resid_thresh); it = "Composition: influence on the loading"
+    else:
+        rm = shift_sample_residuals(res); se = res.wide.set_index("celltype")["se.shift"]; im = res.influence["shift"].div(se.reindex(res.influence["shift"].columns), axis=1)
+        rt = ("Expression: distance from the fitted position", "log2 distance relative to a typical sample", 1.0 if resid_thresh is None else resid_thresh); it = "Expression: influence on the shift"
+    cc = [c for c in rm.columns if c in im.columns]; ss = [s for s in rm.index if s in im.index]; rm, im = rm.loc[ss, cc], im.loc[ss, cc]
+    g, var = _sample_groups(res, sample_meta, variable); g = g.reindex(ss)
+    order = list(rm.abs().mean(axis=1).sort_values(ascending=False, kind="stable").index)
+    if g.notna().any():
+        order = sorted(order, key=(lambda x: float(g[x])) if pd.api.types.is_numeric_dtype(g) else (lambda x: str(g[x])))
+    rm, im = rm.loc[order], im.loc[order]; pal = palette(list(g.cat.categories)) if hasattr(g, "cat") else None
+    fig, ax = plt.subplots(1, 2, figsize=(2 * (0.42 * len(cc) + 2.2), 0.27 * len(ss) + 2.6), dpi=DPI)
+    _sample_heatmap(ax[0], rm, g, rt[0], rt[1], rt[2], pal); _sample_heatmap(ax[1], im, g, it, "change without the sample (standard errors)", influence_se, pal, show_samples=False)
+    if pal:
+        from matplotlib.lines import Line2D
+        fig.legend([Line2D([], [], marker="s", ls="", color=c) for c in pal.values()], list(pal), title=var, fontsize=7.5, title_fontsize=8, frameon=False, loc="lower center", ncol=len(pal))
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    if show:
+        plt.show()
+    return ax
+
+
+def composition_samples(comp, cell_types=None, n_top: int = 12, ncols: int = 5, influence_se: float = 1.0, resid_thresh: float = 3.0, show: bool = True):
+    """The samples behind the composition result as R draws them (`plotCodaSamples()`): one panel per cell type (default the
+    `n_top` with the smallest p-values), the samples' proportions by condition on a logarithmic axis, the fitted proportion
+    at the two endpoints with its 95 % interval behind them, samples without cells of the type as open points, and the
+    samples that carry the result named (omission changes the loading by more than `influence_se` standard errors, or a
+    studentized residual beyond `resid_thresh`)."""
+    plt = _plt(); d = comp.sample_diagnostics(); des = comp.design
+    if des.target is None:
+        raise ValueError("the sample panels need a two-level contrast")
+    cts = list(cell_types) if cell_types is not None else list(comp.p_adjusted.sort_values(kind="stable").index[:n_top])
+    meta_g = des.F[[f"{des.tested}{des.reference}", f"{des.tested}{des.target}"]].idxmax(axis=1).str[len(des.tested):]
+    levels = [des.reference, des.target]; pal = palette(levels); nr = int(np.ceil(len(cts) / ncols)); nc = min(ncols, len(cts))
+    fig, axs = plt.subplots(nr, nc, figsize=(2.7 * nc, 2.5 * nr + 0.6), dpi=DPI, squeeze=False); rng = np.random.default_rng(1); pr = comp.predicted
+    for a, ct in zip(axs.ravel(), cts):
+        dd = d[d["celltype"] == ct].set_index("sample"); g = meta_g.reindex(dd.index)
+        floor = dd.loc[dd["proportion"] > 0, "proportion"].min() / 2 if (dd["proportion"] > 0).any() else 1e-4
+        for j, l in enumerate(levels):
+            if pr is not None and f"{('baseline', 'target')[j]}_lo" in pr.columns:
+                k = ("baseline", "target")[j]; a.add_patch(plt.Rectangle((j - 0.28, pr.loc[ct, f"{k}_lo"]), 0.56, pr.loc[ct, f"{k}_hi"] - pr.loc[ct, f"{k}_lo"], color="0.94", ec="0.4", lw=0.5, zorder=1))
+                a.hlines(pr.loc[ct, k], j - 0.28, j + 0.28, color="0.5", lw=1.6, zorder=2)
+            sel = dd[(g == l).to_numpy()]; x = j + rng.uniform(-0.15, 0.15, len(sel)); y = np.where(sel["count"] > 0, sel["proportion"], floor)
+            a.scatter(x[sel["count"].to_numpy() > 0], y[sel["count"].to_numpy() > 0], s=14, color=pal[l], zorder=3)
+            a.scatter(x[sel["count"].to_numpy() == 0], y[sel["count"].to_numpy() == 0], s=18, facecolor="white", edgecolor=pal[l], zorder=3)
+            flag = (np.abs(sel["influence"]) > influence_se) | (np.abs(sel["residual"]) > resid_thresh)
+            for xi, yi, nm in zip(x[flag.to_numpy()], y[flag.to_numpy()], sel.index[flag.to_numpy()]):
+                a.annotate(nm, (xi, yi), xytext=(-3, 2), textcoords="offset points", fontsize=5.5, ha="right")
+        a.set_yscale("log"); a.set_xticks([0, 1]); a.set_xticklabels(levels, fontsize=7); a.set_xlim(-0.6, 1.6); a.tick_params(axis="y", labelsize=6.5)
+        from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter
+        a.yaxis.set_major_locator(LogLocator(base=10, subs=(1.0, 2.0, 5.0))); a.yaxis.set_minor_formatter(NullFormatter())
+        a.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{100 * v:.3g} %"))
+        fc = np.exp(comp.loadings[ct]); pa = comp.p_adjusted[ct]
+        a.set_title(f"{ct}\n{fc:.2g}-fold {'higher' if fc >= 1 else 'lower'}, padj {pa:.2g}" if fc >= 1 else f"{ct}\n{1 / fc:.2g}-fold lower, padj {pa:.2g}", loc="left", fontsize=7.5)
+        a.grid(axis="y", color="0.93"); a.set_axisbelow(True)
+    for a in axs.ravel()[len(cts):]:
+        a.set_visible(False)
+    fig.supylabel("proportion of the sample's cells", fontsize=9)
+    from matplotlib.lines import Line2D
+    fig.legend([Line2D([], [], marker="o", ls="", color="0.25"), Line2D([], [], marker="o", ls="", markerfacecolor="white", markeredgecolor="0.25"), plt.Rectangle((0, 0), 1, 1, fc="0.94", ec="0.4")],
+               ["observed", "no cells (pseudocount)", "fitted proportion and its 95 % interval"], loc="lower center", ncol=3, fontsize=7.5, frameon=False)
+    fig.tight_layout(rect=(0, 0.05, 1, 1))
+    if show:
+        plt.show()
+    return axs

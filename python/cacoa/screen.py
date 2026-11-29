@@ -297,7 +297,7 @@ def joint_distance(D: dict, n_cells: dict, weighting: str = "cells") -> pd.DataF
     samples = sorted(set().union(*[set(d.index) for d in D.values()])); idx = {s: i for i, s in enumerate(samples)}; n = len(samples)
     num = np.zeros((n, n)); den = np.zeros((n, n))
     for ct, d in D.items():
-        if len(d) < 2:
+        if len(d) < 3:   # as R's sample distances: cell types seen in fewer than three samples are left out
             continue
         ii = [idx[s] for s in d.index]; nc = np.array([float(n_cells[ct].get(s, 0)) for s in d.index])
         w = np.sqrt(np.minimum.outer(nc, nc)) if weighting == "cells" else np.outer(nc > 0, nc > 0).astype(float)
@@ -305,6 +305,53 @@ def joint_distance(D: dict, n_cells: dict, weighting: str = "cells") -> pd.DataF
     with np.errstate(invalid="ignore", divide="ignore"):
         J = num / den
     np.fill_diagonal(J, 0)
-    if np.isnan(J).any():   # pairs that share no cell type: the mean distance of the two samples to the others (R completes them on a tree)
-        mu = np.nanmean(J, axis=1); bad = np.isnan(J); J[bad] = ((mu[:, None] + mu[None, :]) / 2)[bad]
+    if np.isnan(J).any():   # pairs that share no cell type: completed by the four-point condition, as R does (ape::additive())
+        J = additive_completion(J)
     return pd.DataFrame(J, index=samples, columns=samples)
+
+
+def additive_completion(D) -> np.ndarray:
+    """Missing entries (NaN or negative) of a distance matrix estimated from the four-point condition of an additive tree, as
+    ape::additive() does (Makarenkov and Lapointe; ape's C_additive): each missing d(i, j) becomes the smallest
+    max(d(i,k) + d(j,l), d(i,l) + d(j,k)) - d(k,l) over the quadruples with known distances, in passes until nothing changes;
+    entries are filled in place in the order of the upper triangle, so later estimates use earlier ones."""
+    d = np.array(D, dtype=float); n = d.shape[0]
+    d[~np.isfinite(d) | (d < 0)] = -1; np.fill_diagonal(d, 0)
+    iu = np.triu_indices(n, 1); mx0 = float(d[iu].max()) if len(iu[0]) else 0.0
+    changed = True
+    while changed:
+        changed = False
+        for i in range(n - 1):
+            for j in range(i + 1, n):
+                if d[i, j] != -1:
+                    continue
+                ks = np.flatnonzero((d[i] != -1) & (d[j] != -1))
+                if not len(ks):
+                    continue
+                sub = d[np.ix_(ks, ks)]; ok = (sub != -1) & ~np.eye(len(ks), dtype=bool)   # pairs (k, l), k != l, all four distances known
+                if not ok.any():
+                    continue
+                a = d[i, ks][:, None] + d[j, ks][None, :]; b = d[i, ks][None, :] + d[j, ks][:, None]
+                est = (np.maximum(a, b) - sub)[ok]
+                d[i, j] = d[j, i] = min(mx0, float(est.min()))
+                changed = True
+    return d
+
+
+def shift_sample_residuals(res) -> pd.DataFrame:
+    """Samples x cell types: how far each sample's profile lies from its fitted position, relative to a typical sample of the
+    cell type (log2 of the ratio of distances; R: shiftSampleResiduals())."""
+    F = res.design.F; out = pd.DataFrame(np.nan, index=F.index, columns=list(res.distances))
+    for ct, D in res.distances.items():
+        sm = [s for s in F.index if s in D.index]
+        if len(sm) < 4:
+            continue
+        X = F.loc[sm].to_numpy(); X = X[:, np.abs(X).sum(axis=0) > 1e-12]; hi = hat_info(X)
+        if len(sm) - hi.rank < 2:
+            continue
+        G = gower_center(as_squared_distance(D.loc[sm, sm].to_numpy(), res.settings.get("dist", "cor"))); R = np.eye(len(sm)) - hi.H
+        r = np.sum((R @ G) * R, axis=1); ok = hi.h < 1 - 1e-8; v = np.full(len(sm), np.nan); v[ok] = np.maximum(r[ok], 0) / (1 - hi.h[ok])
+        md = np.nanmedian(v)
+        if np.isfinite(md) and md > 0:
+            out.loc[sm, ct] = 0.5 * np.log2(np.maximum(v, md * 1e-3) / md)
+    return out.loc[:, out.notna().any()]

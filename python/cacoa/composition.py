@@ -37,6 +37,7 @@ class Composition:
     tree: pd.DataFrame | None = None            # the contrast tree's nodes (R: contrastTree()$nodes)
     counts: pd.DataFrame | None = None          # samples x cell types: the counts tested
     levels: tuple = ("reference", "target")     # the contrast's endpoints, for labels
+    design: object = None                       # the model's Design (for the per-sample diagnostics)
 
     def table(self, center: str = "none") -> pd.DataFrame:
         """One row per cell type: the loading (natural log; `center="reference"`: relative to the reference block), its standard
@@ -48,6 +49,23 @@ class Composition:
         return pd.DataFrame({"loading": l, "se": self.se_reference if ref else self.se, "stat": self.stat,
                              "p": self.p_reference if ref else self.p_value, "padj": self.padj_reference if ref else self.p_adjusted,
                              "reference": self.loadings.index.isin(self.reference)})
+
+    def sample_diagnostics(self) -> pd.DataFrame:
+        """Per sample and cell type (R: codaSampleDiagnostics()): the counts and proportions, the clr value and its fit (log2),
+        the fitted proportion, the studentized residual of the log ratio and the influence on the loading (the change of the
+        loading when the sample is left out, in standard errors), and the sample's leverage."""
+        F = self.design.F.loc[self.clr.index].to_numpy(); c = self.design.contrast.reindex(self.design.F.columns).to_numpy(); Y = self.clr.to_numpy()
+        Q, R = np.linalg.qr(F); rk = np.linalg.matrix_rank(F); df = F.shape[0] - rk
+        coef = np.linalg.lstsq(F, Y, rcond=None)[0]; fit = F @ coef; rs = Y - fit
+        h = np.minimum(np.sum(np.linalg.svd(F, full_matrices=False)[0][:, :rk] ** 2, axis=1), 1); s = np.sqrt(np.sum(rs ** 2, axis=0) / max(df, 1))
+        rstud = rs / s / np.sqrt(np.maximum(1 - h, 1e-8))[:, None]
+        XtXi = np.linalg.pinv(F.T @ F); a = F @ XtXi @ c; se = np.sqrt(c @ XtXi @ c) * s
+        infl = (-(a / np.maximum(1 - h, 1e-8))[:, None] * rs) / se
+        fp = np.exp(fit); fp = fp / fp.sum(axis=1, keepdims=True); cn = self.counts.loc[self.clr.index, self.clr.columns].to_numpy(dtype=float); n = cn.sum(axis=1)
+        cts = list(self.clr.columns); sm = list(self.clr.index); ns, nc = len(sm), len(cts)
+        return pd.DataFrame({"sample": np.repeat(sm, nc), "celltype": np.tile(cts, ns), "count": cn.ravel(), "n_cells": np.repeat(n, nc), "proportion": (cn / n[:, None]).ravel(),
+                             "clr": Y.ravel() / np.log(2), "fitted_clr": fit.ravel() / np.log(2), "fitted_proportion": fp.ravel(), "residual": rstud.ravel(),
+                             "influence": infl.ravel(), "leverage": np.repeat(h, nc)})
 
     def jackknife_interval(self, center: str = "reference", level: float = 0.95) -> pd.DataFrame | None:
         """The jackknife interval of each loading (natural log) from the leave-one-out refits, centered on the reference block
@@ -154,7 +172,7 @@ def composition(counts: pd.DataFrame, design: Design, n_randomizations: int = 99
     lv = (str(design.reference), str(design.target)) if design.target is not None else (f"{design.tested} - 1", design.tested)
     return Composition(loadings=loadings, se=se, stat=stat, p_value=p,
                        p_adjusted=pd.Series(bh_adjust(p.to_numpy()), index=types), df=int(r["df"][0]), global_stat=gstat, global_p=gp,
-                       clr=Yc, n_randomizations=n_randomizations, counts=counts, levels=lv, **extra)
+                       clr=Yc, n_randomizations=n_randomizations, counts=counts, levels=lv, design=design, **extra)
 
 
 def _balance_vector(plus, minus, types) -> np.ndarray:

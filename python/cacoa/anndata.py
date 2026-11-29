@@ -184,11 +184,23 @@ def gene_program_split_test(adata, formula: str, test: str, sample_key: str = "s
 
 
 def sample_space(adata, space: str = "expression", sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,
-                 dist: str = "cor", min_cells_per_sample: int = 10, weighting: str = "cells", distances: dict | None = None) -> pd.DataFrame:
+                 dist: str = "cor", min_cells_per_sample: int = 10, weighting: str = "cells", distances: dict | None = None, adjust_for=None) -> pd.DataFrame:
     """The samples x samples distance of one sample space (R: the spaces of plotSampleDistances() and screenCovariates()):
     `"expression"`, the per-cell-type pseudobulk distances averaged over the cell types, a pair weighted in a type by
     sqrt(min(cells)) of its two samples; `"composition"`, the Euclidean distance of the centered log-ratio coordinates of
-    the cell-type counts. `distances`: per-cell-type matrices already computed (`sample_distances()`)."""
+    the cell-type counts. `distances`: per-cell-type matrices already computed (`sample_distances()`). `adjust_for`: columns of
+    the sample table regressed out of the Gower matrix (R: getSampleDistanceMatrix(adjust.for =); the model's variables give
+    the distances left after the model, R's `values = "residual"`); samples with missing values are dropped."""
+    if adjust_for is not None:
+        from .shifts import as_squared_distance, gower_center, hat_info, uncenter_gower
+        from .screen import covariate_columns
+        meta = sample_table(adata, sample_key) if sample_meta is None else sample_meta
+        D = sample_space(adata, space, sample_key, group_key, meta, dist=dist, min_cells_per_sample=min_cells_per_sample, weighting=weighting, distances=distances)
+        vs = [adjust_for] if isinstance(adjust_for, str) else list(adjust_for); m = meta.loc[D.index]
+        Z = pd.concat([covariate_columns(m, v) for v in vs], axis=1); ok = Z.notna().all(axis=1).to_numpy(); dt = "l2" if space == "composition" else dist
+        G = gower_center(as_squared_distance(D.to_numpy()[np.ix_(ok, ok)], dt)); X = np.c_[np.ones(ok.sum()), Z[ok].to_numpy(dtype=float)]
+        R = np.eye(ok.sum()) - hat_info(X).H; D2 = uncenter_gower(R @ G @ R); keep = D.index[ok]
+        return pd.DataFrame(np.sqrt(D2) if dt == "l2" else D2, index=keep, columns=keep)
     from .composition import clr_coordinates
     from .screen import joint_distance
     counts = cell_type_counts(adata, sample_key, group_key)

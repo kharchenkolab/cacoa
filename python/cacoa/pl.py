@@ -48,7 +48,7 @@ def palette(categories) -> dict:
 
 def _point_style(n: int, size, alpha):
     """Point area (points^2) and alpha from the number of cells: large faint points for few cells, small denser ones for many."""
-    s = float(np.clip(40000.0 / max(n, 1), 0.4, 12.0)) if size is None else float(size)
+    s = float(np.clip(40000.0 / max(n, 1), 0.7, 12.0)) if size is None else float(size)
     a = (0.8 if n < 3000 else 0.55 if n < 30000 else 0.35 if n < 300000 else 0.2) if alpha is None else float(alpha)
     return s, a
 
@@ -155,7 +155,7 @@ def embedding(adata, values=None, title: str = "", basis: str = "X_umap", catego
                 hi = float(np.nanpercentile(v[fin], 99)) if vmax is None and fin.any() else vmax
             cm = cmap if cmap is not None else _cmap(DIVERGING if symmetric else SEQUENTIAL, "cacoa")
             idx = np.flatnonzero(fin); idx = idx[np.argsort(np.abs(v[idx]) if symmetric else v[idx], kind="stable")]
-            sc = ax.scatter(xy[idx, 0], xy[idx, 1], s=s, c=v[idx], cmap=cm, vmin=lo, vmax=hi, alpha=min(1.0, a + 0.1), lw=0, rasterized=True)
+            sc = ax.scatter(xy[idx, 0], xy[idx, 1], s=s, c=v[idx], cmap=cm, vmin=lo, vmax=hi, alpha=min(1.0, a + (0.1 if n < 30000 else 0.3)), lw=0, rasterized=True)
             cb = plt.colorbar(sc, ax=ax, shrink=0.5, aspect=12, pad=0.02); cb.ax.tick_params(labelsize=font_size); cb.set_label(colorbar_label, fontsize=font_size + 1)
             cb.solids.set_alpha(1)
             if groups is not None:
@@ -285,8 +285,9 @@ def map_summary_plot(adata, m, group_key: str = "cell_type", alpha: float = 0.05
     ax.set_xlim(-lim if signed else 0, lim); ax.axvline(0, color="0.4", lw=0.6)
     ax.set_xlabel(("signed " if signed else "") + "-log10 p (group permutation test)", fontsize=9); ax.tick_params(labelsize=8)
     from matplotlib.patches import Patch
+    ax_h = ax.figure.get_figheight() * ax.get_position().height   # the legend 0.6 inch below the axes, whatever their height
     ax.legend([Patch(color="#b3b3b3"), Patch(color="#2a7ad5")], ["n.s.", "significant"], title=f"BH across groups, {100 * alpha:g}%", fontsize=7, title_fontsize=8,
-              frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=2)
+              frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.6 / max(ax_h, 0.5)), ncol=2)
     ax.grid(axis="x", color="0.92"); ax.set_axisbelow(True)
     if show:
         plt.tight_layout(); plt.show()
@@ -499,7 +500,7 @@ def sample_influence(res, sample_meta: pd.DataFrame, effect: str = "shift", norm
         order = sorted(order, key=key)
     m = m.loc[order]
     if ax is None:
-        ax = _figure(1.1 * m.shape[1] + 3.2, 0.32 * m.shape[0] + 1.6)[1]
+        ax = _figure(min(0.45 * m.shape[1] + 3.6, 16.0), min(0.3 * m.shape[0] + 1.8, 14.0))[1]
     lim = float(np.nanmax(np.abs(m.to_numpy()))) or 1.0
     cm = _cmap(["#2166ac", "white", "#b2182b"], "infl").with_extremes(bad="0.8")
     im = ax.imshow(np.ma.masked_invalid(m.to_numpy()), aspect="auto", cmap=cm, norm=TwoSlopeNorm(0, -lim, lim), extent=(0.5, m.shape[1] + 0.5, -0.5, m.shape[0] - 0.5), origin="lower")
@@ -587,7 +588,7 @@ def predicted_composition(comp, alpha: float = 0.05, palette_: dict | None = Non
         raise ValueError("no predicted compositions in this result")
     cts = sorted(pr.index); pal = palette_ or palette(sorted(comp.counts.columns) if comp.counts is not None else cts)
     if ax is None:
-        ax = _figure(max(5.0, 0.55 * len(cts) + 2.5), 4.4)[1]
+        ax = _figure(min(max(5.0, 0.5 * len(cts) + 2.5), 16.0), 4.6)[1]
     x = np.arange(len(cts)); w = 0.4
     for i, ct in enumerate(cts):
         c = to_rgba(pal.get(ct, "0.4"))
@@ -607,8 +608,8 @@ def predicted_composition(comp, alpha: float = 0.05, palette_: dict | None = Non
     ref_l, tgt_l = comp.levels
     ax.legend([Patch(color="0.85"), Patch(color="0.35")], [ref_l, tgt_l], title="condition", fontsize=8, title_fontsize=8.5, frameon=False,
               loc="upper left", bbox_to_anchor=(1.0, 1.0))
-    ax.text(1.0, -0.32, "stars: FDR relative to the geometric mean of all cell types (* < 0.05, ** < 0.01, *** < 0.001)\n"
-            "error bars: 95 % intervals of the fitted proportions", transform=ax.transAxes, ha="right", va="top", fontsize=7, color="0.3")
+    ax.text(0, 1.01, "stars: FDR relative to the geometric mean of all cell types (* < 0.05, ** < 0.01, *** < 0.001); "
+            "error bars: 95 % intervals of the fitted proportions", transform=ax.transAxes, ha="left", va="bottom", fontsize=7, color="0.3")
     if show:
         plt.tight_layout(); plt.show()
     return ax
@@ -969,7 +970,7 @@ def sensitivity(sens, cell_types=None, ncols: int = 3, interval: bool = True, sh
     s = s.assign(_r=s["verdict"] != "robust", _e=-s["estimate_current"].abs()).sort_values(["_r", "_e"], kind="stable")
     cts = [c for c in s["celltype"] if cell_types is None or c in cell_types]; models = list(dict.fromkeys(t["model"]))[::-1]
     nr = int(np.ceil(len(cts) / ncols)); nc = min(ncols, len(cts))
-    fig, axs = plt.subplots(nr, nc, figsize=(3.4 * nc + 1.6, (0.3 * len(models) + 1.1) * nr + 0.9), dpi=DPI, squeeze=False)
+    fig, axs = plt.subplots(nr, nc, figsize=(3.4 * nc + 1.6, (0.3 * len(models) + 1.45) * nr + 0.9), dpi=DPI, squeeze=False)
     sr = s.set_index("celltype")
     for a, ct in zip(axs.ravel(), cts):
         d = t[t["celltype"] == ct].set_index("model").reindex(models); y = np.arange(len(models)); r = sr.loc[ct]
@@ -1048,7 +1049,7 @@ def fit_diagnostics(res, sample_meta: pd.DataFrame, resid_thresh: float | None =
     if g.notna().any():
         order = sorted(order, key=(lambda x: float(g[x])) if pd.api.types.is_numeric_dtype(g) else (lambda x: str(g[x])))
     rm, im = rm.loc[order], im.loc[order]; pal = palette(list(g.cat.categories)) if hasattr(g, "cat") else None
-    fig, ax = plt.subplots(1, 2, figsize=(2 * (0.42 * len(cc) + 2.2), 0.27 * len(ss) + 2.6), dpi=DPI)
+    fig, ax = plt.subplots(1, 2, figsize=(min(2 * (0.42 * len(cc) + 2.2), 18.0), min(0.27 * len(ss) + 2.6, 14.0)), dpi=DPI)
     _sample_heatmap(ax[0], rm, g, rt[0], rt[1], rt[2], pal); _sample_heatmap(ax[1], im, g, it, "change without the sample (standard errors)", influence_se, pal, show_samples=False)
     if pal:
         from matplotlib.lines import Line2D

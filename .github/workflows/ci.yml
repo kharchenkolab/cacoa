@@ -1,0 +1,47 @@
+# Tests of the three parts: the core (CMake, its own test binary), the R package (R CMD check of the self-contained tarball,
+# then the package tests) and the Python package (build and pytest), on pushes and pull requests.
+name: ci
+on:
+  push:
+    branches: [main, lm2]
+  pull_request:
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libarmadillo-dev libeigen3-dev libopenblas-dev liblapack-dev cmake
+      - run: cmake -S core -B build/core -DCMAKE_BUILD_TYPE=Release && cmake --build build/core -j 2
+      - run: ./build/core/cacoa_core_tests
+  r:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      _R_CHECK_FORCE_SUGGESTS_: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+        with: { use-public-rspm: true }
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          working-directory: r
+          extra-packages: any::rcmdcheck, any::testthat
+      - name: Self-contained source package
+        run: bash tools/sync_core.sh && R CMD build --no-build-vignettes r
+      - name: R CMD check
+        run: R CMD check --no-manual --no-tests cacoa_*.tar.gz
+      - name: Package tests
+        run: R CMD INSTALL cacoa_*.tar.gz && Rscript -e 'testthat::test_dir("r/tests/testthat", package = "cacoa", load_package = "installed", stop_on_failure = TRUE)'
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ matrix.python }}" }
+      - run: sudo apt-get update && sudo apt-get install -y libarmadillo-dev libeigen3-dev libopenblas-dev liblapack-dev cmake
+      - run: pip install "./python[anndata,de]" pytest
+      - run: python -m pytest python/tests -q

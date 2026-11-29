@@ -1,0 +1,62 @@
+# The documentation site: the landing page (docs/), pkgdown for the R package (r/) and Sphinx for the Python package
+# (python/docs/), built into one artifact and deployed to GitHub Pages on pushes to main.
+name: docs
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+        with: { use-public-rspm: true }
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          working-directory: r
+          extra-packages: any::pkgdown, any::DESeq2, local::.
+          needs: website
+      - name: Build the pkgdown site
+        run: Rscript -e 'pkgdown::build_site_github_pages(pkg = "r", dest_dir = "site/r", new_process = FALSE, install = FALSE)'
+      - uses: actions/upload-artifact@v4
+        with: { name: site-r, path: site/r }
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update && sudo apt-get install -y libarmadillo-dev libeigen3-dev libopenblas-dev cmake
+      - run: pip install "./python[anndata,de]" sphinx myst-nb furo sphinx-autodoc-typehints
+      - run: sphinx-build -b html python/docs site/python
+      - uses: actions/upload-artifact@v4
+        with: { name: site-python, path: site/python }
+  deploy:
+    needs: [r, python]
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: site-r, path: site/r }
+      - uses: actions/download-artifact@v4
+        with: { name: site-python, path: site/python }
+      - run: cp docs/index.html site/index.html && touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: deployment
+        uses: actions/deploy-pages@v4

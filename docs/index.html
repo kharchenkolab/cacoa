@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cacoa</title>
+<meta name="description" content="Case-control analysis of single-cell data: composition, expression shifts, cluster-free maps, differential expression, with one model over the samples. R and Python interfaces of one core.">
+<style>
+  :root { --bg: #ffffff; --fg: #1f2933; --muted: #52606d; --accent: #2c5282; --card: #f5f7fa; --border: #d9e2ec; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #14181d; --fg: #e4e7eb; --muted: #9aa5b1; --accent: #90b4e8; --card: #1e252d; --border: #323f4b; } }
+  :root[data-theme="dark"] { --bg: #14181d; --fg: #e4e7eb; --muted: #9aa5b1; --accent: #90b4e8; --card: #1e252d; --border: #323f4b; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 40px 16px 64px; }
+  h1 { font-size: 2.2em; margin: 0 0 8px; } h2 { font-size: 1.25em; margin: 36px 0 12px; }
+  p.lead { color: var(--muted); font-size: 1.1em; margin: 0 0 28px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
+  .card h3 { margin: 0 0 8px; font-size: 1.1em; } .card p { margin: 0 0 10px; color: var(--muted); }
+  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+  pre { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; } td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 0.9em; }
+</style>
+</head>
+<body>
+<main>
+<h1>cacoa</h1>
+<p class="lead">Case-control analysis of single-cell data: which cell types change in abundance, which change their expression, where in the cell manifold cells shift or appear, which genes drive it, and how robust each answer is to the samples and the covariates. One model over the sample table, set once and used by every analysis.</p>
+
+<div class="cards">
+  <div class="card">
+    <h3><a href="r/">R package</a></h3>
+    <p><code>Cacoa</code> objects on Seurat, Conos or count-matrix inputs; the analyses, plots, enrichment and sensitivity checks.</p>
+    <pre>remotes::install_github("kharchenkolab/cacoa", subdir = "r")</pre>
+    <p><a href="r/articles/pf_quickstart.html">Quick start</a> · <a href="r/reference/">Reference</a></p>
+  </div>
+  <div class="card">
+    <h3><a href="python/">Python package</a></h3>
+    <p><code>cacoa.tl</code> on AnnData objects, results as pandas tables, plots in <code>cacoa.pl</code>.</p>
+    <pre>pip install "cacoa[anndata,de] @ git+https://github.com/kharchenkolab/cacoa#subdirectory=python"</pre>
+    <p><a href="python/tutorials/pf_quickstart.html">Quick start</a> · <a href="python/api.html">API</a></p>
+  </div>
+</div>
+
+<h2>One core, two interfaces</h2>
+<p>Both packages call one C++ core and share its random generator: the same seed gives the same relabelings, neighborhoods and maps in R and Python. The tutorials run the same real cohort in both languages and reach the same results.</p>
+
+<h2>The analyses</h2>
+<table>
+<tr><th>analysis</th><th>R</th><th>Python</th></tr>
+<tr><td>cell-type composition (clr loadings, relabeling test)</td><td><code>estimateComposition()</code></td><td><code>tl.composition()</code></td></tr>
+<tr><td>expression shifts per cell type (gsd; the distance model)</td><td><code>estimateExpressionShifts()</code></td><td><code>tl.expression_shifts()</code></td></tr>
+<tr><td>cluster-free density map</td><td><code>estimateDensityMap()</code></td><td><code>tl.density_map()</code></td></tr>
+<tr><td>cluster-free expression-shift map, with the scale scan</td><td><code>estimateShiftMap()</code></td><td><code>tl.shift_map()</code></td></tr>
+<tr><td>differential expression per cell type</td><td><code>estimateDEPerCellType()</code></td><td><code>tl.de_per_cell_type()</code></td></tr>
+<tr><td>gene programs on the shift map, with a split-sample test</td><td><code>estimateGenePrograms()</code>, <code>testGeneProgramsSplit()</code></td><td><code>tl.gene_programs()</code>, <code>tl.gene_program_split_test()</code></td></tr>
+<tr><td>sensitivity to covariates and samples; enrichment</td><td><code>checkSensitivity()</code>, <code>estimateEnrichment()</code></td><td>R only</td></tr>
+</table>
+
+<h2>Data and citation</h2>
+<p>The tutorial data sets are thinned subsets of published cohorts, hosted on Zenodo (<a href="https://doi.org/10.5281/zenodo.24652982">10.5281/zenodo.24652982</a>) and downloaded on demand; cite the original studies for the data. The methods are described in <a href="https://doi.org/10.1101/2022.03.15.484475">Petukhov et al., 2022</a>; the source is on <a href="https://github.com/kharchenkolab/cacoa">GitHub</a> (MIT license).</p>
+
+<footer>cacoa · Kharchenko lab</footer>
+</main>
+</body>
+</html>

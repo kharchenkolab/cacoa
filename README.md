@@ -1,14 +1,58 @@
 # cacoa
 
-Single-cell case-control analysis: composition, expression shifts, density and expression-shift maps, differential
-expression and enrichment across the samples of two or more conditions, with a linear model of the sample design.
+Case-control analysis of single-cell data: which cell types change in abundance, which change their expression, where in
+the cell manifold cells shift or appear, which genes drive it, and how robust each answer is to the samples and the
+covariates. One model (a formula over the sample table and a contrast) is set once and every analysis uses it, so that
+composition, expression shifts, the cluster-free maps and differential expression answer the same question about the
+same samples.
 
-This branch (`lm2`) restructures the package into a C++ core with language interfaces:
+The package is one numerical core in C++ with an R interface and a Python interface. Both interfaces share the core's
+random generator, so the same seed gives the same relabelings, neighborhoods and maps in R and Python.
 
-| path | content |
+| part | what it is |
 |---|---|
-| `core/` | the numerical core: C++17, Armadillo and Eigen on BLAS/LAPACK, its own thread pool; no dependency on R or Python. `core/README.md` lists the modules and the entry points. CMake build and C++ tests: `cmake -S core -B build && cmake --build build && build/cacoa_core_tests`. |
-| `r/` | the R package, which compiles the core through `r/src/Makevars` and adds the Rcpp bindings (`r/src/bindings.cpp`), the model layer, the analyses, plots and the `Cacoa` R6 class. Install from GitHub with `remotes::install_github("kharchenkolab/cacoa", ref = "lm2", subdir = "r")`. |
-| `tools/` | `sync_core.sh` copies the core into `r/src/core` for a self-contained source package; `compile_attributes.R` regenerates the Rcpp glue. |
+| [`r/`](r/) | the R package: `Cacoa` objects on Seurat, Conos or count-matrix inputs, the analyses, plots, enrichment |
+| [`python/`](python/) | the Python package: `cacoa.tl` on AnnData objects, results as pandas tables |
+| [`core/`](core/) | the C++17 core (Armadillo and Eigen on BLAS/LAPACK, its own thread pool); see `core/README.md` |
+| [`tools/`](tools/) | `sync_core.sh` makes the R package self-contained for `R CMD build` |
 
-Licence: MIT (see `LICENSE`).
+## Installation
+
+R (from GitHub; the clone carries the core):
+
+```r
+install.packages("remotes")
+remotes::install_github("kharchenkolab/cacoa", subdir = "r")
+```
+
+Python (from GitHub; a C++17 compiler, CMake and the Armadillo and Eigen headers are needed to build the extension):
+
+```sh
+pip install "cacoa[anndata,de] @ git+https://github.com/kharchenkolab/cacoa#subdirectory=python"
+```
+
+Releases will add the R source tarball on CRAN and wheels on PyPI (no compiler needed).
+
+## The analyses
+
+| analysis | R | Python |
+|---|---|---|
+| cell-type composition (clr loadings, relabeling test) | `estimateComposition()` | `tl.composition()` |
+| expression shifts per cell type: the distance model, the per-gene statistic gsd | `estimateExpressionShifts()` | `tl.expression_shifts()` |
+| cluster-free density map | `estimateDensityMap()` | `tl.density_map()` |
+| cluster-free expression-shift map, with the scale scan | `estimateShiftMap()` | `tl.shift_map()` |
+| differential expression per cell type | `estimateDEPerCellType()` | `tl.de_per_cell_type()` |
+| gene programs on the shift map, with a split-sample test | `estimateGenePrograms()`, `testGeneProgramsSplit()` | `tl.gene_programs()`, `tl.gene_program_split_test()` |
+| sensitivity to covariates and samples | `checkSensitivity()`, `screenCovariates()` | (R only) |
+| enrichment of the DE genes | `estimateEnrichment()` | (R only) |
+
+## Documentation
+
+The R and Python documentation, the short tutorials (a simulated data set shipped with the packages) and the long
+tutorials (real data sets) are being assembled on the project's GitHub Pages site; until then, `r/README.md`,
+`python/README.md` and the example notebooks under `r/vignettes/` describe the use.
+
+The methods are described in the preprint [Petukhov et al., 2022](https://doi.org/10.1101/2022.03.15.484475); the
+analyses of the paper are reproduced in [cacoaAnalysis](https://github.com/kharchenkolab/cacoaAnalysis).
+
+License: MIT (see `LICENSE`).

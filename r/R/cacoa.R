@@ -4653,6 +4653,34 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       return(invisible(self$test.results[[name]]))
     },
 
+    #' @description Split-sample test of gene programs (see [splitTestGenePrograms()]): programs found on a random half of the
+    #'   samples by the shift map's per-gene evidence, each tested on the other half by the shift map on its genes alone
+    #' @param discovery the discovery samples (default: a random half per level of the tested variable, `split.seed`)
+    #' @param split.seed seed of the split
+    #' @param scale neighbourhood scale (one value, default 0.05)
+    #' @param n.top.genes genes clustered on the discovery half (default 1000)
+    #' @param alpha FDR level of the calls counted in the summary (default 0.1)
+    #' @param min.gene.frac genes detected in at least this share of the cells enter the discovery map (default 0.01)
+    #' @param name name of the stored result (default "gene.programs.split")
+    #' @return the result of [splitTestGenePrograms()] (invisibly), stored in `test.results[[name]]`
+    testGeneProgramsSplit = function(discovery = NULL, split.seed = 1, scale = 0.05, n.permutations = NULL, seed = NULL, n.programs = 10, n.top.genes = 1000,
+                                     alpha = 0.1, genes = NULL, min.gene.frac = 0.01, formula = NULL, test = NULL, block.vars = NULL, name = "gene.programs.split",
+                                     n.cores = self$n.cores, verbose = self$verbose, ...) {
+      verbose <- private$opt("verbose", verbose); n.cores <- private$opt("n.cores", n.cores)
+      n.permutations <- n.permutations %||% private$opt("n.permutations"); seed <- seed %||% private$opt("seed") %||% 1L
+      model <- private$resolveModel(formula = formula, test = test, block.vars = block.vars, verbose = verbose, what = "testGeneProgramsSplit()")
+      if (is.null(genes)) genes <- private$selectGenes(Inf, gene.selection = "expression", min.expr.frac = min.gene.frac)
+      inp <- private$getClusterFreeDEInput(genes, raw = TRUE)
+      cells <- rownames(inp$cm); g <- extractCellGraph(self$data.object); g <- igraph::induced_subgraph(g, cells)
+      t1 <- model$tests[[1]]; if (is.na(t1$variable %||% NA)) stop("the split test needs a test on one variable (test = \"var\" or \"var: B vs A\")")
+      test.spec <- if (t1$kind == "contrast" && !is.na(t1$levels[["alt"]] %||% NA)) sprintf("%s: %s vs %s", t1$variable, t1$levels[["alt"]], t1$levels[["ref"]]) else t1$variable
+      res <- splitTestGenePrograms(Matrix::t(inp$cm), self$sample.per.cell[cells], g, self$sample.meta, formula = model$formula.full %||% model$formula, test = test.spec,
+                                   block.vars = model$block.vars, discovery = discovery, split.seed = split.seed, scale = scale, n.permutations = n.permutations, seed = seed,
+                                   n.programs = n.programs, n.top.genes = n.top.genes, alpha = alpha, groups = self$cell.groups[cells], lib = inp$lib, n.cores = n.cores, verbose = verbose, ...)
+      self$test.results[[name]] <- res
+      return(invisible(res))
+    },
+
     #' @description Plot gene program scores
     #' @param prog.ids (default=NULL)
     #' @param build.panel boolean (default=TRUE)

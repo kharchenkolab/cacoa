@@ -378,7 +378,7 @@ scanShiftScales <- function(cm, sample.per.cell, graph, design, meta, scale, bet
   if (!is.numeric(scale) || !length(scale) || any(!is.finite(scale) | scale <= 0 | scale >= 1)) stop("scale must be shares of the cells in (0, 1)")
   N <- length(cells); K <- length(scale); if (is.null(beta)) beta <- rep(NA_real_, K) else if (length(beta) != K) stop("beta must have one strength per scale")
   if (is.null(min.size)) min.size <- defaultNeighbourhoodSize(N, nlevels(droplevels(as.factor(sample.per.cell))))   # the floor of a neighbourhood: the kNN unit size
-  P <- matrix(NA_real_, N, K, dimnames = list(cells, NULL)); E <- P; Q <- P; Z <- P; m.perm <- NULL; B <- NULL; gt <- vector("list", K); genes <- vector("list", K); settings <- NULL; n.all <- NULL
+  P <- matrix(NA_real_, N, K, dimnames = list(cells, NULL)); E <- P; Q <- P; Z <- P; m.perm <- NULL; B <- NULL; gt <- vector("list", K); genes <- vector("list", K); ncv <- vector("list", K); settings <- NULL; n.all <- NULL
   info <- data.frame(scale = scale, beta = beta, size = NA_real_, n.centres = NA_integer_); nn1 <- graphNeighbourLists0(graph, cells); t0 <- Sys.time(); nbs <- vector("list", K)
   if (!is.null(neighbourhoods) && length(neighbourhoods) != K) stop("neighbourhoods must have one entry per scale")
   for (j in seq_len(K)) {
@@ -396,12 +396,12 @@ scanShiftScales <- function(cm, sample.per.cell, graph, design, meta, scale, bet
     if (is.null(n.all)) n.all <- matrix(0L, B + 1L, K); n.all[, j] <- scanCallCounts(z.obs, sp, standardize = TRUE, n.cores = n.cores)
     ps <- pooledScanStep(z.obs, sp, identity, n.cores = n.cores); rm(sp)
     P[, j] <- ps$p; Q[, j] <- ps$q; E[, j] <- as.numeric(s$shifts[cells]); Z[, j] <- z.obs; m.perm <- if (is.null(m.perm)) ps$pp else pmin(m.perm, ps$pp); rm(ps)
-    gt[j] <- list(s$group.test); genes[j] <- list(s$genes); if (j == 1L) settings <- s$settings; rm(s); invisible(gc())
+    gt[j] <- list(s$group.test); genes[j] <- list(s$genes); ncv[j] <- list(s$noise.curves); if (j == 1L) settings <- s$settings; rm(s); invisible(gc())
   }
   m.obs <- apply(P, 1, min); best <- max.col(-P, ties.method = "first"); sc <- pooledMinPFDR(m.obs, m.perm, B, n.cores = n.cores); rm(m.perm)
   auto <- autoScaleTest(n.all[1, ], n.all[-1, , drop = FALSE], sum(rowSums(is.finite(Q)) > 0))   # the test of the automatically chosen scale
   list(auto = auto, q = stats::setNames(sc$q, cells), p = stats::setNames(sc$p, cells), best = stats::setNames(best, cells), P = P, E = E, Q = Q, Z = Z, scales = info, neighbourhoods = nbs, group.test = gt, settings = settings,
-       cells = cells, B = B, genes = genes, time = as.numeric(difftime(Sys.time(), t0, units = "secs")))
+       cells = cells, B = B, genes = genes, noise.curves = ncv, time = as.numeric(difftime(Sys.time(), t0, units = "secs")))
 }
 
 #' Per-cell gene evidence of the shift map

@@ -105,3 +105,20 @@ test_that("class level: keep.genes keeps the per-gene evidence of the reported s
   s0 <- cao$estimateShiftMap(scale = 0.3, n.permutations = 19, verbose = FALSE)
   expect_null(s0$genes); expect_error(cao$estimateGenePrograms(source = "shift.map"), "keep.genes = TRUE")
 })
+
+test_that("split-sample test of gene programs: discovery on one half, exact test of each program on the other", {
+  cao <- makeToyCacoa(n.per.group = c(A = 10, B = 10), cells.per.sample = 40, n.genes = 60, shift = 1.5)   # 5 vs 5 samples per half: 126 distinct relabelings
+  cg <- cao$cell.groups; cells <- names(cg); g <- toyGraphS(cells, cg, per.cell = 6); cm <- cao$data.object
+  sp <- splitSamples(cao$sample.meta, "group", seed = 2); expect_length(sp$discovery, 10); expect_length(sp$test, 10); expect_setequal(c(sp$discovery, sp$test), rownames(cao$sample.meta))
+  expect_equal(sum(cao$sample.meta[sp$discovery, "group"] == "A"), 5); expect_equal(splitSamples(cao$sample.meta, "group: B vs A", seed = 2), sp)
+  r <- splitTestGenePrograms(Matrix::t(cm), cao$sample.per.cell, g, cao$sample.meta, formula = ~ group, test = "group", scale = 0.3, n.permutations = 49, seed = 1, n.programs = 2,
+                             n.top.genes = 30, min.change.frac = 0, groups = cg, split.seed = 2)
+  expect_setequal(r$discovery.samples, sp$discovery); expect_equal(r$programs$n.progs, 2); expect_equal(sum(lengths(r$programs$genes.per.clust)), 30)
+  expect_setequal(names(r$tests), names(r$programs$genes.per.clust)); expect_equal(nrow(r$summary), 2); expect_true(all(r$summary$n.genes == lengths(r$programs$genes.per.clust)))
+  tc <- cells[as.character(cao$sample.per.cell[cells]) %in% r$test.samples]; expect_setequal(names(r$tests[[1]]$q), tc)   # the test half only
+  expect_setequal(colnames(r$programs$program.scores), setdiff(cells, tc))
+  expect_true(any(r$summary$called > 0.3, na.rm = TRUE))                                                                # the shift is planted in every cell
+  cao$data.object <- structure(list(graph = g, getJointCountMatrix = function(raw = TRUE) cm), class = "Conos")
+  r2 <- cao$testGeneProgramsSplit(scale = 0.3, n.permutations = 49, seed = 1, n.programs = 2, n.top.genes = 30, split.seed = 2, verbose = FALSE)
+  expect_equal(r2$discovery.samples, r$discovery.samples); expect_equal(cao$test.results$gene.programs.split$summary$n.genes, r2$summary$n.genes)
+})

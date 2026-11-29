@@ -661,6 +661,7 @@ cao$getGOEnvironment(org.db = org.Hs.eg.db::org.Hs.eg.db)
     \item \href{#method-Cacoa-plotMapSummary}{\code{Cacoa$plotMapSummary()}}
     \item \href{#method-Cacoa-smoothClusterFreeZScores}{\code{Cacoa$smoothClusterFreeZScores()}}
     \item \href{#method-Cacoa-estimateGenePrograms}{\code{Cacoa$estimateGenePrograms()}}
+    \item \href{#method-Cacoa-testGeneProgramsSplit}{\code{Cacoa$testGeneProgramsSplit()}}
     \item \href{#method-Cacoa-plotGeneProgramScores}{\code{Cacoa$plotGeneProgramScores()}}
     \item \href{#method-Cacoa-plotGeneProgramGenes}{\code{Cacoa$plotGeneProgramGenes()}}
     \item \href{#method-Cacoa-plotShiftMap}{\code{Cacoa$plotShiftMap()}}
@@ -4493,6 +4494,55 @@ the program using fabia biclustering.
 cao$estimateGenePrograms()
 }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-testGeneProgramsSplit"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-testGeneProgramsSplit}{}}}
+\subsection{\code{Cacoa$testGeneProgramsSplit()}}{
+  Split-sample test of gene programs (see \code{\link[=splitTestGenePrograms]{splitTestGenePrograms()}}): programs found on a random half of the
+samples by the shift map's per-gene evidence, each tested on the other half by the shift map on its genes alone
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$testGeneProgramsSplit(
+  discovery = NULL,
+  split.seed = 1,
+  scale = 0.05,
+  n.permutations = NULL,
+  seed = NULL,
+  n.programs = 10,
+  n.top.genes = 1000,
+  alpha = 0.1,
+  genes = NULL,
+  min.gene.frac = 0.01,
+  formula = NULL,
+  test = NULL,
+  block.vars = NULL,
+  name = "gene.programs.split",
+  n.cores = self$n.cores,
+  verbose = self$verbose,
+  ...
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{discovery}}{the discovery samples (default: a random half per level of the tested variable, \code{split.seed})}
+      \item{\code{split.seed}}{seed of the split}
+      \item{\code{scale}}{neighbourhood scale (one value, default 0.05)}
+      \item{\code{n.top.genes}}{genes clustered on the discovery half (default 1000)}
+      \item{\code{alpha}}{FDR level of the calls counted in the summary (default 0.1)}
+      \item{\code{min.gene.frac}}{genes detected in at least this share of the cells enter the discovery map (default 0.01)}
+      \item{\code{name}}{name of the stored result (default "gene.programs.split")}
+      \item{\code{n.cores}}{numeric Number of cores for parallelization}
+      \item{\code{verbose}}{boolean Whether to show progress}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    the result of \code{\link[=splitTestGenePrograms]{splitTestGenePrograms()}} (invisibly), stored in \code{test.results[[name]]}
   }
 }
 

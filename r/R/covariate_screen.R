@@ -70,7 +70,8 @@ screenOneMatrix <- function(G, meta, covariates, mode, adjust.cols = NULL, n.per
                             p.disp.analytic = unname(dd["p.disp"]), p.disp.perm = p.disp.perm, stringsAsFactors = FALSE)
     perm.F[[v]] <- list(F = Fp, F.disp = Fdp)
   }
-  list(table = rbindFill(rows), perm = perm.F)
+  tb <- rbindFill(rows); rownames(tb) <- NULL
+  list(table = tb, perm = perm.F)
 }
 
 # restrict a global permutation matrix (over all samples) to the positions `idx`, as a uniform permutation of them
@@ -170,7 +171,7 @@ screenCovariates <- function(D.list, meta, covariates = NULL, mode = c("both", "
   dropped <- unlist(lapply(cts, function(ct) if (length(runs[[ct]]$dropped)) sprintf("%s in %s", paste(runs[[ct]]$dropped, collapse = "/"), ct)))
   if (length(dropped)) notes <- c(notes, sprintf("constant within a cell type (not tested there): %s", paste(dropped, collapse = "; ")))
   runs <- lapply(runs, function(r) r[setdiff(names(r), "dropped")])
-  tab <- rbindFill(unlist(lapply(runs, function(r) lapply(r, `[[`, "table")), recursive = FALSE))
+  tab <- rbindFill(unlist(lapply(runs, function(r) lapply(r, `[[`, "table")), recursive = FALSE)); rownames(tab) <- NULL
   tab$p <- if (p.values == "permutation") tab$p.perm else tab$p.analytic
   tab$p.disp <- if (p.values == "permutation") tab$p.disp.perm else tab$p.disp.analytic
   tab$p.source <- p.values

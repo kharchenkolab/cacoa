@@ -5,13 +5,59 @@ numpy, pandas, scipy and formulaic on top of it. The core receives numbers only 
 relabelings); the model layer, the relabeling plan, the tables and the AnnData adapter live here. R and Python share the core's
 random generator, so the same seed gives the same relabelings, neighborhoods and kernel probes in both.
 
+## Installation
+
+From GitHub (the clone carries the core; a C++17 compiler, CMake 3.18 and the Armadillo and Eigen headers are needed):
+
+```sh
+pip install "cacoa[anndata,de] @ git+https://github.com/kharchenkolab/cacoa#subdirectory=python"
+```
+
+`anndata` adds the AnnData entry points (`cacoa.tl`), `de` adds pydeseq2 for the differential expression per cell type.
+Wheels on PyPI (no compiler) come with the first release. The headers: `apt install libarmadillo-dev libeigen3-dev`, or
+`conda install armadillo eigen`, or the include folders of the R packages RcppArmadillo and RcppEigen
+(`-C cmake.define.CACOA_ARMADILLO_INCLUDE=... -C cmake.define.CACOA_EIGEN_INCLUDE=...`).
+
+## Quick start
+
+```python
+import anndata
+from cacoa import tl, pl
+adata = anndata.read_h5ad("cohort.h5ad")   # raw counts in X, obs["sample"], obs["cell_type"], obsp["connectivities"]
+```
+
+Every analysis takes the formula over the sample table (the `obs` columns that are constant within a sample) and the
+variable under test:
+
+```python
+comp = tl.composition(adata, "~ condition + age", "condition")     # which cell types change in abundance
+pl.composition(comp)
+```
+
+```python
+sh = tl.expression_shifts(adata, "~ condition + age", "condition") # how far each cell type's expression moves
+pl.expression_shifts(sh)
+```
+
+```python
+dm = tl.density_map(adata, "~ condition + age", "condition")       # where cells of one condition are denser
+pl.density_map(adata, dm)
+sm = tl.shift_map(adata, "~ condition + age", "condition")         # where expression moves
+pl.shift_map(adata, sm)
+```
+
+```python
+de = tl.de_per_cell_type(adata, "~ condition + age", "condition")  # pydeseq2 on the pseudobulk, the same design
+de.table()
+```
+
 ## The analyses (`cacoa.tl`, on an AnnData object)
 
 | function | what it does | R |
 |---|---|---|
 | `tl.composition(adata, formula, test)` | the cell-type composition test (clr / ilr, the per-column fitter with relabelings) | `estimateComposition()` |
-| `tl.expression_shifts(adata, formula, test, statistic="distance")` | cell-type expression shifts, the distance model on pseudobulk profiles: shift / var / total, jackknife errors, relabeling p-values, family-wise p-values | `estimateExpressionShifts(statistic = "distance")` |
-| `tl.expression_shifts(adata, formula, test, statistic="gsd")` | the per-gene statistic gsd per cell type: magnitudes, per-gene z-scores, exact p-values | `estimateExpressionShifts(statistic = "gsd")` |
+| `tl.expression_shifts(adata, formula, test)` | the per-gene statistic gsd per cell type (the default, as in R): magnitudes, per-gene z-scores, exact p-values | `estimateExpressionShifts()` |
+| `tl.expression_shifts(adata, formula, test, statistic="distance")` | the distance model on pseudobulk profiles: shift / var / total, jackknife errors, relabeling p-values, family-wise p-values | `estimateExpressionShifts(statistic = "distance")` |
 | `tl.shift_map(adata, formula, test)` | the cluster-free expression-shift map on diffusion neighborhoods of the cell graph, with the scale scan | `estimateShiftMap()` |
 | `tl.density_map(adata, formula, test)` | the cell-density map (heat-kernel densities, the moderated per-cell test, the scale scan) | `estimateDensityMap()` |
 | `tl.de_per_cell_type(adata, formula, test)` | differential expression per cell type: the R package's pseudobulk inputs and model matrix, the Wald test by pydeseq2 | `estimateDEPerCellType(test = "DESeq2.Wald")` |

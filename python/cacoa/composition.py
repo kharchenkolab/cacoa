@@ -27,6 +27,11 @@ class Composition:
     clr: pd.DataFrame          # samples x cell types
     n_randomizations: int
 
+    def table(self) -> pd.DataFrame:
+        """One row per cell type: the clr loading, its standard error, the studentized statistic, the relabeling p-value and the
+        Benjamini-Hochberg adjusted one."""
+        return pd.DataFrame({"loading": self.loadings, "se": self.se, "stat": self.stat, "p": self.p_value, "padj": self.p_adjusted})
+
 
 def clr_coordinates(counts: pd.DataFrame, zero_pseudocount: float = 0.5, scale_pseudocount: bool = True) -> pd.DataFrame:
     """Centered log ratios of the cell-type counts per sample, with the pseudocount scaled by the sample's cell number

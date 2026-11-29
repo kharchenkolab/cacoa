@@ -49,12 +49,15 @@ def raw_counts(adata, layer: str | None = None, use_raw: bool = False) -> sp.csc
 
 
 def composition(adata, formula: str, test: str, sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,
-                n_randomizations: int = 999, seed: int | None = None, strata_key: str | None = None, **options):
-    """The composition test on an AnnData object: `formula` and `test` on the sample table (from `obs`, or `sample_meta`)."""
+                n_randomizations: int = 999, seed: int | None = None, strata_key: str | None = None, exclude_types=None, **options):
+    """The composition test on an AnnData object: `formula` and `test` on the sample table (from `obs`, or `sample_meta`).
+    `exclude_types` leaves cell types out of the test (R: `cells.to.remove`), for instance types that occur in one condition only."""
     from .composition import composition as _composition
     from .model import build_design
     meta = sample_table(adata, sample_key) if sample_meta is None else sample_meta
     counts = cell_type_counts(adata, sample_key, group_key)
+    if exclude_types is not None:
+        counts = counts.drop(columns=[t for t in ([exclude_types] if isinstance(exclude_types, str) else list(exclude_types)) if t in counts.columns])
     design = build_design(meta.loc[counts.index.intersection(meta.index)], formula, test)
     if strata_key is not None:   # an explicit stratification instead of the model's plan
         strata = meta.loc[design.F.index, strata_key].to_numpy()
@@ -78,10 +81,10 @@ def sample_distances(adata, sample_key: str = "sample", group_key: str = "cell_t
 
 
 def expression_shifts(adata, formula: str, test: str, sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,
-                      statistic: str = "distance", dist: str = "cor", n_permutations: int = 999, seed: int | None = None, min_cells_per_sample: int | None = None,
+                      statistic: str = "gsd", dist: str = "cor", n_permutations: int = 999, seed: int | None = None, min_cells_per_sample: int | None = None,
                       type_gene_frac: float = 0.05, layer: str | None = None, use_raw: bool = False, **options):
     """Cell-type expression shifts on an AnnData object: the pseudobulk profiles per cell type and sample and the test of
-    `formula` / `test` on the sample table. `statistic = "distance"`: the distance model on the profiles' distances (see
+    `formula` / `test` on the sample table. `statistic = "gsd"` (the default, as in R): the per-gene statistic; `statistic = "distance"`: the distance model on the profiles' distances (see
     cacoa.shifts.expression_shifts; min_cells_per_sample defaults to 10); `"gsd"`: the per-gene statistic on the normalized
     profiles with the sampling-noise model (see cacoa.gsd.gsd_shifts_per_cell_type; default 5 cells per sample)."""
     from .model import build_design

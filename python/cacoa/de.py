@@ -84,6 +84,11 @@ class DEResults:
         parts = [r.assign(celltype=ct) for ct, r in self.results.items()]
         return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
 
+    def counts_table(self, alpha: float = 0.05) -> pd.DataFrame:
+        """Per cell type the number of genes tested and the number at an adjusted p-value below `alpha`, sorted by the latter."""
+        rows = [dict(celltype=ct, n_genes=int(r["padj"].notna().sum()), n_de=int((r["padj"] < alpha).sum())) for ct, r in self.results.items()]
+        return pd.DataFrame(rows).sort_values("n_de", ascending=False).reset_index(drop=True) if rows else pd.DataFrame(columns=["celltype", "n_genes", "n_de"])
+
     def __repr__(self):
         n = {ct: int((r["padj"] < 0.05).sum()) for ct, r in self.results.items()}
         return f"DEResults({len(self.results)} cell types, {len(self.skipped)} skipped; genes at padj < 0.05: {n})"

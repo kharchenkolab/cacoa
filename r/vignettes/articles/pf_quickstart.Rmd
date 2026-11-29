@@ -1,0 +1,151 @@
+---
+title: "Quick start: a case-control cohort in R"
+output: rmarkdown::html_vignette
+params:
+  n.cores: 4
+  n.permutations: 199
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, fig.width = 8, fig.height = 4.5, dpi = 96, comment = "")
+```
+
+One real cohort, every analysis once: the lungs of Habermann et al. 2020 (GEO GSE135893; idiopathic pulmonary fibrosis
+against control, 22 samples), thinned to 14,077 cells and 2,000 genes and downloaded once from the project's data record.
+The same tutorial exists for Python, on the same cells, and reaches the same results: both interfaces share one core and
+draw the same relabelings from the same seed.
+
+```{r libs}
+library(cacoa)
+```
+
+## The data
+
+A list with the raw counts (genes x cells), the sample table (one row per sample, with the covariates), the sample and the
+cell type of each cell, a UMAP embedding and the cell graph.
+
+```{r load}
+pf <- loadExampleData("pf")
+str(pf, max.level = 1)
+```
+
+```{r meta}
+head(pf$sample.meta[, c("Diagnosis", "Gender", "Age", "Tobacco")])
+```
+
+## The object and the model
+
+A `Cacoa` object holds the data and the model: a formula over the sample table and the variable under test. The model is
+set once and every analysis uses it, including the randomization of the samples that gives the p-values.
+
+```{r construct}
+cao <- Cacoa$new(pf$counts, sample.metadata = pf$sample.meta, sample.per.cell = pf$sample.per.cell, cell.groups = pf$cell.groups,
+                 embedding = pf$embedding, graph = pf$graph, formula = ~ Diagnosis, test = "Diagnosis",
+                 n.cores = params$n.cores, verbose = FALSE)
+cao$setOptions(n.permutations = params$n.permutations, seed = 1)
+```
+
+```{r embedding}
+cao$plotEmbedding(color.by = "cell.groups")
+```
+
+Covariates are added to the formula (`~ Diagnosis + Age`); a grouping term restricts the relabelings to within its groups
+(`~ Diagnosis + (1 | Processing_site)`); a comparison names its levels (`test = "Diagnosis: IPF vs Control"`); a numeric
+test variable tests its slope. `checkDesign()` reports the samples per level and how the other columns relate to the
+tested one.
+
+```{r design}
+cao$checkDesign()
+```
+
+## Composition
+
+Which cell types change in abundance: centered log-ratio loadings of the cell-type proportions, with p-values from
+relabeling whole samples.
+
+```{r composition}
+cao$estimateComposition()
+cao$plotComposition()
+```
+
+Key option: `n.permutations` (set above for every analysis) is the number of relabelings.
+
+## Expression shifts per cell type
+
+How far the expression of each cell type moves between the conditions, beyond the variation among samples of one
+condition. The default statistic, gsd, sums per-gene changes against a sampling-noise model.
+
+```{r shifts}
+cao$estimateExpressionShifts()
+cao$plotExpressionShifts()
+```
+
+The genes behind a cell type's shift: the per-gene estimates and z-scores of the statistic, stored with the result.
+
+```{r shift-genes}
+sh <- cao$test.results$expression.shifts
+top <- sh$results$celltype[which.min(sh$results$p)]
+head(sh$genes[[top]][order(-abs(sh$genes[[top]]$z)), ], 10)
+```
+
+Key option: `statistic = "distance"` fits the sample-to-sample distances of the pseudobulk profiles instead (a shift of the
+condition's samples and a change of their spread, each with its p-value).
+
+```{r shifts-distance}
+cao$estimateExpressionShifts(statistic = "distance", name = "distance")
+cao$plotExpressionShifts(name = "distance")
+```
+
+## Differential expression per cell type
+
+DESeq2 on the pseudobulk counts, with the same design.
+
+```{r de, eval = requireNamespace("DESeq2", quietly = TRUE)}
+cao$estimateDEPerCellType()
+cao$plotDECounts()
+```
+
+## The cluster-free maps
+
+The maps test every cell on a diffusion neighborhood of the cell graph, at the neighborhood scale that a scan over three
+candidate scales chooses. The density map asks where cells of one condition are denser.
+
+```{r density, fig.height = 5}
+cao$estimateDensityMap()
+cao$plotDensityMap()
+```
+
+The expression-shift map asks where expression moves.
+
+```{r shiftmap, fig.height = 5}
+cao$estimateShiftMap()
+cao$plotShiftMap()
+```
+
+Key options: `scale` fixes the neighborhood scale (a share of the cells; default `"auto"` among 0.01, 0.03 and 0.05), and
+`keep.genes = TRUE` keeps the per-gene evidence of the shift map for `estimateGenePrograms(source = "shift.map")`.
+
+## Robustness
+
+Which covariates explain expression differences between samples, and whether the results depend on adjusting for them or
+on single samples.
+
+```{r screen}
+cao$screenCovariates(covariates = c("Gender", "Age", "Tobacco", "Processing_site"))
+cao$plotCovariateScreen()
+```
+
+```{r sensitivity}
+cao$checkSensitivity()
+cao$plotSensitivity()
+```
+
+## Where to go next
+
+The long tutorials run the full pf, sle (a processing cohort as a grouping term, the slope of age as a continuous test)
+and scc (tumor and normal of the same patients, a paired design) data sets; the reference pages describe each method's
+arguments.
+
+```{r session}
+sessionInfo()
+```

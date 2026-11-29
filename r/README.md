@@ -1,95 +1,99 @@
-[![<kharchenkolab>](https://circleci.com/gh/kharchenkolab/cacoa.svg?style=svg)](https://app.circleci.com/pipelines/github/kharchenkolab/cacoa)
+# cacoa (R)
 
+Case-control analysis of single-cell data across the samples of two or more conditions: cell-type composition,
+expression shifts per cell type, the cluster-free density and expression-shift maps, differential expression and
+enrichment, with the sensitivity of each result to the samples and the covariates. The methods are described in the
+preprint [Petukhov et al., 2022](https://doi.org/10.1101/2022.03.15.484475); the analyses of the paper are reproduced
+in [cacoaAnalysis](https://github.com/kharchenkolab/cacoaAnalysis).
 
-# cacoa
-
-Case-Control Analysis of scRNA-seq experiments
-
-The package implements methods described in [this pre-print](https://doi.org/10.1101/2022.03.15.484475). 
-To reproduce results from the paper, please see [this repository](https://github.com/kharchenkolab/cacoaAnalysis).
+The package is the R interface of a C++ core shared with the [Python package](../python/); both draw the same
+relabelings and neighborhoods from the same seed.
 
 ## Installation
 
-To install the latest version, use:
+From GitHub (the repository holds the core next to the package, so the build finds it):
 
 ```r
-install.packages('devtools')
-devtools::install_github('kharchenkolab/cacoa')
+install.packages("remotes")
+remotes::install_github("kharchenkolab/cacoa", subdir = "r")
 ```
 
-Prior to installing the package, dependencies have to be installed:
+The build needs a C++17 compiler and the headers of RcppArmadillo and RcppEigen (installed as dependencies). Optional
+analyses need Bioconductor packages, installed on demand:
 
 ```r
-BiocManager::install(c("clusterProfiler", "DESeq2", "DOSE", "EnhancedVolcano", "enrichplot", "fabia", "GOfuncR", "Rgraphviz"))
+BiocManager::install(c("DESeq2", "edgeR", "limma", "clusterProfiler", "DOSE", "enrichplot", "fgsea"))
 ```
 
-## Initialization (development branch only)
+A self-contained source tarball (`tools/sync_core.sh`, then `R CMD build r`) is what releases and CRAN use.
 
-Cacoa currently supports inputs in several formats (see below). Most of them require the following metadata:
+## One model, every analysis
 
-- `sample.meta`: data frame with information of covariates per sample (e.g. condition, sex, age, batch, etc.)
-- `sample.id`: character of column holding unique sample identifiers 
-- `cell.groups`: cell type annotation vector named by cell ids
-- `sample.per.cell`: vector with sample labels per cell named with cell ids
-- `design`: string of the design formula for the analysis (e.g. "~ condition + batch")
-- `contrast`: character vector c(var, ref, alt), (e.g. c("condition","control","treated"))
-
-Additionally, the `embedding` parameter containing a matrix or data.frame with a cell embedding can be provided. Rownames should match to the cell ids. 
-It is used for visualization and some cluster-free analysis.
-
-The cluster-free analyses (cell density and expression shifts per cell) test every cell in a diffusion neighborhood of the cell graph whose width is a share of the cells (`scale`; by default a scan over 1, 3 and 5 % of the cells reports the scale whose own map calls the most cells, the finest one when a scale calls nearly every cell), with the same sample-level model and relabelings as the other analyses, and adjust across cells with a pooled permutation false-discovery rate. The kNN neighborhood, whose size follows the data (the larger of 100 cells and 10 cells per sample, capped at 1 % of the cells; `scale = NULL`), remains available and is the smallest neighborhood of the expression-shift map; `cao$checkNeighborhoods()` reports what that size means on a dataset. See `misc/doc/main.tex` for the method.
-
-### No expression data
-
-Cacoa can be ran without any expression data by passing `NULL` instead of a data object:
+A `Cacoa` object holds the data (a Seurat object, a Conos object or a count matrix), the cell annotation, the sample
+of each cell and a sample table with the covariates. The model is one formula over the sample table and the variable
+(or contrast) under test; it is set once and every analysis uses it, including the randomization of the samples that
+gives the p-values (whole samples are relabeled, within the groups of a `(1 | group)` term if there is one).
 
 ```r
-cao <- Cacoa$new(
-    NULL, sample.metadata=sample.metadata, sample.id=sample.id, cell.groups=cell.groups, sample.per.cell=sample.per.cell, desgin=design, contrast=contrast, embedding=embedding
-)
+library(cacoa)
+cao <- Cacoa$new(seu, sample.metadata = sample.meta, sample.per.cell = seu$sample, cell.groups = seu$celltype,
+                 formula = ~ condition + age, test = "condition", graph.name = "RNA_nn", n.cores = 8)
 ```
 
-In this case, only compositional analyses will be available.
-
-### Raw or normalized joined count matrix `cm`
+Each analysis is one call that stores its result, and a paired plot:
 
 ```r
-cao <- Cacoa$new(
-    cm, sample.metadata=sample.metadata, sample.id=sample.id, cell.groups=cell.groups, sample.per.cell=sample.per.cell, desgin=design, contrast=contrast, embedding=embedding
-)
+cao$estimateComposition()        # which cell types change in abundance
+cao$plotComposition()
 ```
-
-### Seurat object `so`
 
 ```r
-cao <- Cacoa$new(
-    so, sample.metadata=sample.metadata, sample.id=sample.id, cell.groups=cell.groups, sample.per.cell=sample.per.cell, desgin=design, contrast=contrast, graph.name=graph.name, data.layer='data'
-)
+cao$estimateExpressionShifts()   # how far each cell type's expression moves
+cao$plotExpressionShifts()
 ```
-
-Parameter `graph.name` is required for cluster-free analysis, and must contain a name of joint graph in Seurat object. For that, the Seurat object must have a joint graph estimated (see [FindNeighbors](https://satijalab.org/seurat/reference/findneighbors)). For visualization purposes, Seurat also must have cell embedding estimated or the embedding data frame must be provided in the `embedding` parameter.
-
-### Conos object `co`
 
 ```r
-cao <- Cacoa$new(
-    co, sample.metadata=sample.metadata, sample.id=sample.id, cell.groups=cell.groups, 
-    desgin=design, contrast=contrast
-)
+cao$estimateDensityMap()         # where cells of one condition are denser, on the cell graph
+cao$plotDensityMap()
+cao$estimateShiftMap()           # where expression moves
+cao$plotShiftMap()
 ```
 
-For visualization purposes, Conos must have cell embedding estimated or the embedding data frame must be provided in the `embedding` parameter. And for cluster-free analysis it should have a joint graph (see the method `Conos$buildGraph()` from [conos](https://CRAN.R-project.org/package=conos) method).
+```r
+cao$estimateDEPerCellType()      # DESeq2 on the pseudobulk, the same design
+cao$plotDECounts()
+```
 
-## Usage
+```r
+cao$checkSensitivity()           # the results under alternative adjustment sets and with each sample left out
+cao$plotSensitivity()
+```
 
-Cacoa can estimate and visualize various statistics. Most of them have paired functions `cao$estimateX(...)` and `cao$plotX(...)` (for example, `cao$estimateComposition()` and `cao$plotComposition()`). Results of all estimation are stored in `cao$test.results`, and their exact name can be controlled by `name` parameter passed to `cao$estimateX()`. For example, calling `cao$estimateExpressionShifts(name='es')` would save the results in `cao$test.results$es`.
+`test` names a variable (`"condition"`), a comparison (`"condition: treated vs control"`) or the slope of a numeric
+covariate (`"age"`); `formula` adds the covariates and grouping terms. Every `estimate*()` stores its result in
+`cao$test.results`; the paired `plot*()` draws it.
 
-Please, see the documentation for exact functions inside the package. For a demonstration see [the executed walkthrough](vignettes/walkthrough_short.md) (run on a simulated dataset) or its [R Markdown source](vignettes/walkthrough_short.Rmd). Additionally, the [cacoaAnalysis](https://github.com/kharchenkolab/cacoaAnalysis/) repository contains analysis conducted inside the paper, though the Cacoa version there may be out of date.
+### Inputs
+
+| input | constructor |
+|---|---|
+| Seurat object `so` (raw counts in the `counts` layer, a cell graph for the maps) | `Cacoa$new(so, ..., graph.name = "RNA_nn", data.layer = "data")` |
+| Conos object `con` (its joint graph and embedding serve the maps and the plots) | `Cacoa$new(con, ...)` |
+| count matrix `cm` (genes x cells, raw counts) | `Cacoa$new(cm, ..., embedding = emb)`; the maps need a graph object |
+| no expression data (composition only) | `Cacoa$new(NULL, ...)` |
+
+All take `sample.metadata` (one row per sample), `sample.per.cell` and `cell.groups` (vectors named by cell), `formula`
+and `test`; `embedding` (cells x 2) serves the plots.
+
+## Tutorials and documentation
+
+- The short tutorial runs on a thinned real data set downloaded on demand (`loadExampleData("pf")`: the lungs of
+  Habermann et al. 2020, IPF against control); the long tutorials are the executed example notebooks of the full data
+  sets. Both are on the project's documentation site (being assembled), not in the package.
+- `data(sim_cohort)` is a small simulated cohort for the examples and the tests.
+- `NEWS.md` lists the changes of this branch, including the renamed methods (the former names remain as aliases).
 
 ## Citation
 
-If you find this pipeline useful for your research, please consider citing the pre-print:
-
-Case-control analysis of single-cell RNA-seq studies
-Viktor Petukhov, Anna Igolkina, Rasmus Rydbirk, Shenglin Mei, Lars Christoffersen, Konstantin Khodosevich, Peter V. Kharchenko
-bioRxiv 2022.03.15.484475; doi: https://doi.org/10.1101/2022.03.15.484475
+Petukhov V, Igolkina A, Rydbirk R, Mei S, Christoffersen L, Khodosevich K, Kharchenko PV. Case-control analysis of
+single-cell RNA-seq studies. bioRxiv 2022.03.15.484475; doi: https://doi.org/10.1101/2022.03.15.484475

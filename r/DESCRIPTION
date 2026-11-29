@@ -74,7 +74,6 @@ Suggests:
     knitr,
     rmarkdown,
     viridis
-VignetteBuilder: knitr
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
 LinkingTo: Rcpp, RcppArmadillo, RcppEigen

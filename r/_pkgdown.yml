@@ -1,0 +1,153 @@
+url: https://kharchenkolab.github.io/cacoa/r/
+template:
+  bootstrap: 5
+  bslib:
+    primary: "#2c5282"
+destination: ../site/r
+
+home:
+  title: cacoa (R)
+  links:
+    - text: Python package
+      href: https://kharchenkolab.github.io/cacoa/python/
+    - text: The project
+      href: https://kharchenkolab.github.io/cacoa/
+
+navbar:
+  structure:
+    left: [intro, articles, reference, news]
+    right: [search, github]
+  components:
+    articles:
+      text: Tutorials
+      menu:
+        - text: Quick start (pf, a thinned real cohort)
+          href: articles/pf_quickstart.html
+
+articles:
+  - title: Tutorials
+    navbar: ~
+    contents:
+      - pf_quickstart
+
+reference:
+  - title: The object and the model
+    desc: One model over the sample table, set once and used by every analysis.
+    contents:
+      - Cacoa
+      - asCacoa
+      - buildCacoaModel
+      - buildDesignMatrices
+      - resolveTests
+      - chooseReferenceLevel
+      - checkDesign
+      - plotDesignCheck
+      - describeMetadata
+      - cacoaDefaultOptions
+  - title: Composition
+    contents:
+      - estimateComposition
+      - codaLoadingsTable
+      - codaSampleDiagnostics
+      - plotCodaLoadings
+      - plotCodaSamples
+      - contrastTree
+      - plotContrastTree
+      - checkCompositionSensitivity
+  - title: Expression shifts per cell type
+    desc: The distance model and the per-gene statistic gsd.
+    contents:
+      - estimateExpressionShifts
+      - expressionShiftsForModel
+      - testPairwiseEffects
+      - testTermEffects
+      - estimatePairwiseEffects
+      - pairwiseEffectsFromDesign
+      - gsdShiftsPerCellType
+      - plotShiftMagnitudes
+      - plotGsdShiftMagnitudes
+      - plotGsdShiftGenes
+      - plotShiftDetailPanels
+      - plotEffectsPerCellType
+      - plotInfluenceHeatmap
+      - plotSampleHeatmap
+      - sampleDistanceMatrices
+      - asSquaredDistance
+      - shiftSampleResiduals
+      - regressionWeights
+      - typeGeneSets
+      - pseudobulkPerCellType
+      - pseudobulkFromCounts
+  - title: Covariates and sensitivity
+    contents:
+      - screenCovariates
+      - screenResidualCovariates
+      - covariateAssociation
+      - plotCovariateScreen
+      - plotCovariateSummary
+      - variancePartition
+      - plotVariancePartition
+      - checkSensitivity
+      - plotSensitivity
+  - title: The cluster-free maps
+    desc: Density and expression-shift maps on diffusion neighborhoods of the cell graph.
+    contents:
+      - estimateDensityMap
+      - estimateShiftMap
+      - scanDensityScales
+      - scanShiftScales
+      - clusterFreeExpressionShifts
+      - diffusionNeighbourhoodLists
+      - knnNeighbourhoodLists
+      - knnNeighbourhoodMatrix
+      - defaultNeighbourhoodSize
+      - solveKernelBeta
+      - kernelEffectiveSize
+      - neighbourhoodCounts
+      - neighbourhoodDiagnostics
+      - averageOverNeighbours
+      - inheritNeighbourQ
+      - adjustCellScores
+      - summarizeCellScoresByGroup
+      - significanceContours
+      - groupPermutationTest
+      - fitFPrior
+  - title: Gene programs
+    contents:
+      - splitSamples
+      - splitTestGenePrograms
+  - title: Differential expression and enrichment
+    contents:
+      - estimateDEPerCellType
+      - addZScores
+      - estimateOntologyFromIds
+      - clusteredOntologyDotplot
+  - title: Randomization
+    desc: The relabeling plans and draws shared with the Python interface.
+    contents:
+      - permutationPlan
+      - modelPermutations
+      - drawPermutations
+      - permutationFDR
+      - pooledPermutationP
+      - cauchyCombination
+      - referenceBlock
+  - title: Data
+    contents:
+      - loadExampleData
+      - sim_cohort
+  - title: Containers and plotting helpers
+    contents:
+      - extractCellGraph
+      - extractCellGroups
+      - extractEmbedding
+      - extractGeneExpression
+      - extractJointCountMatrix
+      - extractOdGenes
+      - extractRawCountMatrices
+      - extractSamplePerCell
+      - plotHeatmap
+      - brewerPalette
+      - getGenePalette
+      - theme_legend_position
+      - wrap_strings

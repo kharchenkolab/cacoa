@@ -1,5 +1,16 @@
 # cacoa 0.5.0 (development, branch lm2)
 
+## Release hygiene (2026-11-29)
+
+- `R CMD check` of the self-contained source package (`tools/sync_core.sh`) is clean of NOTEs: Rd cross-references and usage
+  entries fixed, `SeuratObject` declared in Suggests, this file's heading carries the version. The remaining warnings are the
+  `-fno-math-errno` flag and the vignette of a check run without building vignettes.
+- The vignette and the README call the methods by their current names (`estimateComposition()`, `estimateShiftMap()`, ...);
+  the former names remain as silent aliases.
+- `estimateGenePrograms(source = "shift.map", n.top.genes = k)` clusters the k genes changed in the most cells of the map's
+  evidence (default `Inf`: all tested genes, which is slow for PAM beyond a few thousand genes).
+- Python: `pseudobulk()` is 12 times faster on a 9,000-cell data set (a quadratic gene lookup removed).
+
 ## The core draws the relabelings and smooths the noise curves by default (2026-11-28)
 
 - `draws = "core"` is now the default of `permutationPlan()`, `modelPermutations()`, `drawPermutations()`, the shift tests and the

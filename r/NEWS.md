@@ -10,6 +10,9 @@
 - `estimateGenePrograms(source = "shift.map", n.top.genes = k)` clusters the k genes changed in the most cells of the map's
   evidence (default `Inf`: all tested genes, which is slow for PAM beyond a few thousand genes).
 - Python: `pseudobulk()` is 12 times faster on a 9,000-cell data set (a quadratic gene lookup removed).
+- The former gene-program route runs again: the gene selection by `"z"`, `"z.adj"` and `"lfc"` that `smoothClusterFreeZScores()`
+  and `estimateGenePrograms()` request had been lost, and `getTopGenes()` required log fold changes the per-cell DE no
+  longer stores (the lfc filter now applies only when they exist).
 - The split-sample test of gene programs (`splitTestGenePrograms()`, `cao$testGeneProgramsSplit()`; Python `split_test()`,
   `tl.gene_program_split_test()`): programs are found on a random half of the samples (`splitSamples()`) and each is tested
   on the other half by the shift map on its genes alone, under relabelings of the test half, so the p-values of the test

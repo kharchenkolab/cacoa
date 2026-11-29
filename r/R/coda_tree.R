@@ -57,7 +57,7 @@ contrastTree <- function(res, split = c("effect", "evidence"), alpha = 0.05) {
     crit <- vapply(cand, function(z) if (split == "effect") z$effect^2 else (z$effect / max(stats::sd(z$null), 1e-12))^2, numeric(1))
     best <- cand[[which.max(crit)]]; k <- k + 1L
     sbp[best$plus, k] <- 1; sbp[best$minus, k] <- -1; sides[[k]] <- list(plus = best$plus, minus = best$minus)
-    p <- (sum(abs(best$null) >= abs(best$effect)) + 1) / (B + 1); lr <- mean(l[best$plus]) - mean(l[best$minus])
+    p <- (sum(abs(best$null) >= abs(best$effect) - 1e-12) + 1) / (B + 1); lr <- mean(l[best$plus]) - mean(l[best$minus])
     nodes[[k]] <- data.frame(node = k, parent = cur$parent, depth = cur$depth, n.plus = length(best$plus), n.minus = length(best$minus),
                              plus = paste(best$plus, collapse = ","), minus = paste(best$minus, collapse = ","), effect = best$effect,
                              log.ratio = lr, log2.ratio = lr / log(2), sd.null = stats::sd(best$null), p = p, share = if (total > 0) best$effect^2 / total else NA_real_,
@@ -93,7 +93,7 @@ contrastTree <- function(res, split = c("effect", "evidence"), alpha = 0.05) {
 #' @export
 referenceBlock <- function(l, P, p.thresh = 0.05, size.frac = 0.5) {
   cts <- names(l); P <- as.matrix(P)[cts, , drop = FALSE]; B <- ncol(P)
-  pairP <- function(a, b) { v <- balanceVector(a, b, cts); d <- sum(v * l); dp <- as.numeric(crossprod(v, P)); (sum(abs(dp) >= abs(d)) + 1) / (B + 1) }
+  pairP <- function(a, b) { v <- balanceVector(a, b, cts); d <- sum(v * l); dp <- as.numeric(crossprod(v, P)); (sum(abs(dp) >= abs(d) - 1e-12) + 1) / (B + 1) }
   p.pairs <- matrix(1, length(cts), length(cts), dimnames = list(cts, cts))
   if (length(cts) > 1) for (i in seq_len(length(cts) - 1)) for (j in (i + 1):length(cts)) p.pairs[i, j] <- p.pairs[j, i] <- pairP(cts[i], cts[j])
   clusters <- as.list(cts)
@@ -124,7 +124,7 @@ referenceBlock <- function(l, P, p.thresh = 0.05, size.frac = 0.5) {
 referenceRelativeP <- function(l, P, ref) {
   cts <- names(l); P <- as.matrix(P)[cts, , drop = FALSE]; B <- ncol(P)
   stat <- l - mean(l[ref]); null <- sweep(P, 2, colMeans(P[ref, , drop = FALSE]))
-  pval <- stats::setNames((rowSums(abs(null) >= abs(stat)) + 1) / (B + 1), cts)
+  pval <- stats::setNames((rowSums(abs(null) >= abs(stat) - 1e-12) + 1) / (B + 1), cts)
   list(stat = stat, pval = pval, padj = stats::p.adjust(pval, method = "BH"))
 }
 

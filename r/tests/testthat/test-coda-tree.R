@@ -87,7 +87,7 @@ test_that("the class methods draw the CoDA plots", {
   expect_s3_class(cao$plotCodaCellTypes(value = "reference-centered"), "ggplot")
   expect_s3_class(cao$plotCodaGlobal(), "ggplot"); expect_s3_class(cao$plotCodaHeatmap(), "ggplot")
   expect_s3_class(cao$plotCellLoadings(), "ggplot"); expect_s3_class(cao$plotCellLoadings(center = "none"), "ggplot")
-  skip_if_not_installed("cowplot"); expect_true(inherits(cao$plotCellLoadings(center = "both"), "ggplot"))
+  skip_if_not_installed("cowplot"); expect_true(inherits(cao$plotCellLoadings(center = "none", ordering = "magnitude"), "ggplot"))
   cao$estimateCellLoadings(test = "group: all", formula = ~ group, n.permutations = 19, verbose = FALSE, name = "coda.term")
   expect_error(cao$plotContrastTree(name = "coda.term"), "no contrast")
 })

@@ -3362,6 +3362,10 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
                                      verbose=self$verbose, n.cores=self$n.cores, ...){
       clearLaplacianCache()   # the graph's Laplacian is computed once per call and reused within it (cachedLaplacian())
       n.permutations <- private$opt("n.permutations", n.permutations)
+      if (is.null(self$test.results[[name]])) {   # no densities yet: the graph densities the map is built on, with their defaults
+        if (verbose) message("estimateDensityMap(): no cell densities named '", name, "' yet; running estimateCellDensity(method = 'graph') first")
+        self$estimateCellDensity(method = "graph", name = name, verbose = verbose, n.cores = n.cores)
+      }
       dens.res <- private$getResults(name, 'estimateCellDensity')
       effect.scale <- match.arg(effect.scale); scale.given <- !missing(scale)
       statistic <- match.arg(statistic); adjust.method <- match.arg(adjust.method); p.source <- match.arg(p.source); transform <- match.arg(transform); post <- match.arg(post); pooled.statistic <- match.arg(pooled.statistic)

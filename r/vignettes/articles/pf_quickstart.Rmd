@@ -80,12 +80,13 @@ cao$estimateExpressionShifts()
 cao$plotExpressionShifts()
 ```
 
-The genes behind a cell type's shift: the per-gene estimates and z-scores of the statistic, stored with the result.
+The genes behind a cell type's shift: the per-gene estimates and z-scores of the statistic, stored per test and cell type,
+the largest |z| first.
 
 ```{r shift-genes}
 sh <- cao$test.results$expression.shifts
 top <- sh$results$celltype[which.min(sh$results$p)]
-head(sh$genes[[top]][order(-abs(sh$genes[[top]]$z)), ], 10)
+head(sh$genes[[1]][[top]], 10)
 ```
 
 Key option: `statistic = "distance"` fits the sample-to-sample distances of the pseudobulk profiles instead (a shift of the

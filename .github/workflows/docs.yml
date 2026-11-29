@@ -3,7 +3,7 @@
 name: docs
 on:
   push:
-    branches: [main]
+    branches: [main, lm2]
   workflow_dispatch:
 permissions:
   contents: read

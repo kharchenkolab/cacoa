@@ -1,5 +1,10 @@
 test_that("composition sensitivity: alternative covariate sets, jackknife and leave-one-out ranges", {
   cao <- makeToyCacoa(n.per.group = c(A = 6, B = 6), cells.per.sample = 40, n.genes = 60, n.cell.types = 4, shift = 1.5)
+  # the toy's cell types repeat in the same order in every sample (equal compositions, zero loadings): draw them per sample, with
+  # the first cell type more frequent in group B, so that the loadings and their jackknife errors are not degenerate
+  set.seed(7); spc <- cao$sample.per.cell; isB <- cao$sample.meta[as.character(spc), "group"] == "B"
+  cg <- vapply(seq_along(spc), function(i) sample(paste0("ct", 1:4), 1, prob = if (isB[i]) c(0.4, 0.2, 0.2, 0.2) else rep(0.25, 4)), "")
+  cao$cell.groups <- factor(setNames(cg, names(spc)))
   res <- suppressMessages(cao$estimateCellLoadings(n.permutations = 49, verbose = FALSE))
   # the leave-one-out refits use the F-space contrast of the ILR fit: at the full data it is the stored loading
   m <- res$model; co <- qr.coef(qr(m$F), res$ilr); co[is.na(co)] <- 0

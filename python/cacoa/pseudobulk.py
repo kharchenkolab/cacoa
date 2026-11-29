@@ -42,20 +42,17 @@ def pseudobulk(counts: sp.spmatrix, gene_names, cell_types: pd.Series, sample_of
         scale = float(np.median(r["lib"][used]))
     scale = float(scale)
     if genes is None:
-        hits = {}
-        for j in range(len(samples)):
-            if r["n_sample"][j] > 0:
-                for g in np.flatnonzero(r["det_sample"][:, j] / r["n_sample"][j] > min_gene_frac):
-                    hits[gene_names[g]] = hits.get(gene_names[g], 0) + 1
-        genes = sorted(g for g, k in hits.items() if k / len(samples) > 0.1)   # R: table() sorts the names
+        ns = np.asarray(r["n_sample"], dtype=float); js = np.flatnonzero(ns > 0)
+        hits = (np.asarray(r["det_sample"])[:, js] / ns[js] > min_gene_frac).sum(axis=1)   # per gene: the samples in which it is detected
+        genes = sorted(gene_names[g] for g in np.flatnonzero(hits / len(samples) > 0.1))   # R: table() sorts the names
     genes = list(genes)
     if not genes:
         raise ValueError("no genes pass the expression filter")
-    gi = np.array([gene_names.index(g) if g in gene_names else -1 for g in genes])
+    gidx = {g: i for i, g in enumerate(gene_names)}; gi = np.array([gidx.get(g, -1) for g in genes])   # a dict: list.index() per gene is quadratic
     ok = gi >= 0
 
     def pick(M, cols):
-        out = np.zeros((len(genes), len(cols))); out[ok] = M[gi[ok]][:, cols]; return out
+        out = np.zeros((len(genes), len(cols))); out[ok] = M[np.ix_(gi[ok], np.asarray(cols))]; return out   # one fancy index, no copy of the selected rows
 
     profiles = {}
     for t, name in enumerate(types):

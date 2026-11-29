@@ -5,7 +5,7 @@ agree with R's within Monte Carlo error.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
@@ -26,11 +26,41 @@ class Composition:
     global_p: float
     clr: pd.DataFrame          # samples x cell types
     n_randomizations: int
+    null_loadings: pd.DataFrame | None = None   # cell types x relabelings: the randomized t statistics at the observed standard errors (R: loadings$perm)
+    reference: list = field(default_factory=list)   # the reference block (R: referenceBlock())
+    reference_mean: float = 0.0                 # the block's mean loading
+    p_reference: pd.Series | None = None        # each cell type against the reference block, same relabelings (R: referenceRelativeP())
+    padj_reference: pd.Series | None = None
+    se_reference: pd.Series | None = None       # standard error of the loading relative to the reference block
+    loo: pd.DataFrame | None = None             # samples x cell types: the loadings refitted with each sample left out (R: codaLooLoadings())
+    predicted: pd.DataFrame | None = None       # cell types x (baseline, target, delta, *_lo, *_hi): the fitted compositions at the contrast's endpoints
+    tree: pd.DataFrame | None = None            # the contrast tree's nodes (R: contrastTree()$nodes)
+    counts: pd.DataFrame | None = None          # samples x cell types: the counts tested
+    levels: tuple = ("reference", "target")     # the contrast's endpoints, for labels
 
-    def table(self) -> pd.DataFrame:
-        """One row per cell type: the clr loading, its standard error, the studentized statistic, the relabeling p-value and the
-        Benjamini-Hochberg adjusted one."""
-        return pd.DataFrame({"loading": self.loadings, "se": self.se, "stat": self.stat, "p": self.p_value, "padj": self.p_adjusted})
+    def table(self, center: str = "none") -> pd.DataFrame:
+        """One row per cell type: the loading (natural log; `center="reference"`: relative to the reference block), its standard
+        error, the relabeling p-value and the Benjamini-Hochberg adjusted one, and whether it is in the reference block."""
+        if center not in ("none", "reference"):
+            raise ValueError("center must be 'none' or 'reference'")
+        ref = center == "reference" and self.p_reference is not None
+        l = self.loadings - self.reference_mean if ref else self.loadings
+        return pd.DataFrame({"loading": l, "se": self.se_reference if ref else self.se, "stat": self.stat,
+                             "p": self.p_reference if ref else self.p_value, "padj": self.padj_reference if ref else self.p_adjusted,
+                             "reference": self.loadings.index.isin(self.reference)})
+
+    def jackknife_interval(self, center: str = "reference", level: float = 0.95) -> pd.DataFrame | None:
+        """The jackknife interval of each loading (natural log) from the leave-one-out refits, centered on the reference block
+        or not (R: plotCodaLoadings(interval = "jackknife"))."""
+        from scipy.stats import norm
+        if self.loo is None:
+            return None
+        lo = self.loo[self.loadings.index]
+        if center == "reference" and self.reference:
+            lo = lo.sub(lo[self.reference].mean(axis=1), axis=0)
+        nj = len(lo); sej = np.sqrt((nj - 1) / nj * ((lo - lo.mean()) ** 2).sum()); zq = norm.ppf(1 - (1 - level) / 2)
+        v = self.loadings - (self.reference_mean if center == "reference" and self.reference else 0)
+        return pd.DataFrame({"lo": v - zq * sej, "hi": v + zq * sej})
 
 
 def clr_coordinates(counts: pd.DataFrame, zero_pseudocount: float = 0.5, scale_pseudocount: bool = True) -> pd.DataFrame:
@@ -101,6 +131,160 @@ def composition(counts: pd.DataFrame, design: Design, n_randomizations: int = 99
         T = np.nansum(r["sampled_stats"] ** 2, axis=1)   # per relabeling, over the cell types
         add1 = 0.0 if exhaustive else 1.0
         gp = (np.sum(T >= gstat - 1e-12) + add1) / (n_randomizations + add1)
-    return Composition(loadings=pd.Series(r["effect"], index=types), se=pd.Series(r["se"], index=types), stat=stat, p_value=p,
+    loadings = pd.Series(r["effect"], index=types); se = pd.Series(r["se"], index=types)
+    extra = {}
+    if n_randomizations > 0:
+        tp = np.asarray(r["sampled_stats"], dtype=float).T * np.asarray(r["se"], dtype=float)[:, None]; ep = np.asarray(r["sampled_effects"], dtype=float).T
+        bad = ~np.isfinite(tp); tp[bad] = ep[bad]
+        P = pd.DataFrame(tp, index=types); extra["null_loadings"] = P
+        ref = reference_block(loadings, P)
+        extra["reference"] = ref; extra["reference_mean"] = float(loadings[ref].mean())
+        pr = reference_relative_p(loadings, P, ref); extra["p_reference"] = pr; extra["padj_reference"] = pd.Series(bh_adjust(pr.to_numpy()), index=types)
+        extra["tree"] = contrast_tree(loadings, P)
+    Fm = design.F.loc[Yc.index].to_numpy(); cF = design.contrast.reindex(design.F.columns).to_numpy(); Y = Yc.to_numpy()
+    ser, loo = _reference_se_and_loo(Fm, cF, Y, extra.get("reference", []), types)
+    if ser is not None:
+        extra["se_reference"] = ser
+    if loo is not None:
+        extra["loo"] = pd.DataFrame(loo, index=Yc.index, columns=types)
+    try:
+        extra["predicted"] = predicted_composition(design, Yc)
+    except Exception:   # a design without endpoints (an unsupported contrast): no predicted compositions
+        pass
+    lv = (str(design.reference), str(design.target)) if design.target is not None else (f"{design.tested} - 1", design.tested)
+    return Composition(loadings=loadings, se=se, stat=stat, p_value=p,
                        p_adjusted=pd.Series(bh_adjust(p.to_numpy()), index=types), df=int(r["df"][0]), global_stat=gstat, global_p=gp,
-                       clr=Yc, n_randomizations=n_randomizations)
+                       clr=Yc, n_randomizations=n_randomizations, counts=counts, levels=lv, **extra)
+
+
+def _balance_vector(plus, minus, types) -> np.ndarray:
+    """The orthonormal balance vector of the partition (plus, minus) over `types` (R: balanceVector())."""
+    n1, n2 = len(plus), len(minus); v = pd.Series(0.0, index=types); v[list(plus)] = 1 / n1; v[list(minus)] = -1 / n2
+    return v.to_numpy() * np.sqrt(n1 * n2 / (n1 + n2))
+
+
+def reference_block(l: pd.Series, P: pd.DataFrame, p_thresh: float = 0.05, size_frac: float = 0.5, tol: float = 1e-12) -> list:
+    """The largest block of cell types unchanged relative to each other (R: referenceBlock()): agglomerative merging of the
+    groups whose balance has the largest permutation p-value, while it is at least `p_thresh`; among the blocks within
+    `size_frac` of the largest, the one whose mean loading is nearest zero. A relabeling counts when its balance is at least
+    the observed one within `tol` (the identity and its exact ties always count)."""
+    types = list(l.index); Pm = P.loc[types].to_numpy(); lv = l.to_numpy(); B = Pm.shape[1]
+
+    def pair_p(a, b):
+        v = _balance_vector(a, b, types); d = float(np.sum(v * lv)); dp = v @ Pm
+        return (np.sum(np.abs(dp) >= abs(d) - tol) + 1) / (B + 1)
+    clusters = [[t] for t in types]
+    while len(clusters) > 1:
+        n = len(clusters); best, bi, bj = -1.0, 0, 1
+        for i in range(n - 1):
+            for j in range(i + 1, n):
+                pij = pair_p(clusters[i], clusters[j])
+                if pij > best:
+                    best, bi, bj = pij, i, j
+        if best < p_thresh:
+            break
+        clusters[bi] = clusters[bi] + clusters[bj]; del clusters[bj]
+    sizes = np.array([len(c) for c in clusters]); cand = [i for i in range(len(clusters)) if sizes[i] >= size_frac * sizes.max()]
+    cand.sort(key=lambda i: (abs(float(np.mean(l[clusters[i]]))), -sizes[i]))
+    members = set(clusters[cand[0]])
+    return [t for t in types if t in members]
+
+
+def reference_relative_p(l: pd.Series, P: pd.DataFrame, ref: list) -> pd.Series:
+    """Each cell type's change relative to the reference block against the same statistic on the null loadings (R:
+    referenceRelativeP())."""
+    Pm = P.loc[l.index]; stat = l - l[ref].mean(); null = Pm - Pm.loc[ref].mean(axis=0)
+    B = Pm.shape[1]
+    return pd.Series((np.sum(np.abs(null.to_numpy()) >= np.abs(stat.to_numpy())[:, None] - 1e-12, axis=1) + 1) / (B + 1), index=l.index)
+
+
+def contrast_tree(l: pd.Series, P: pd.DataFrame, alpha: float = 0.05) -> pd.DataFrame:
+    """The contrast tree (R: contrastTree(split = "effect")): a sequential binary partition of the cell types, each set split
+    where the balance of the loadings in sorted order is largest; per node the effect, the log2 ratio of the two sides,
+    the permutation p-value, BH-adjusted, and the share of the shift explained."""
+    types = list(l.index); Pm = P.loc[types]; B = Pm.shape[1]; total = float(np.sum(l.to_numpy() ** 2)); rows = []
+    queue = [(list(l.sort_values(kind="stable").index), 0, 0)]
+    while queue:
+        m, parent, depth = queue.pop(0); lm = l[m].to_numpy(); Pmm = Pm.loc[m].to_numpy(); best = None
+        for j in range(1, len(m)):
+            minus, plus = m[:j], m[j:]; v = _balance_vector(plus, minus, m); eff = float(np.sum(v * lm))
+            if best is None or eff ** 2 > best[0]:
+                best = (eff ** 2, plus, minus, eff, v @ Pmm)
+        _, plus, minus, eff, null = best; k = len(rows) + 1
+        lr = float(l[plus].mean() - l[minus].mean())
+        rows.append(dict(node=k, parent=parent, depth=depth, n_plus=len(plus), n_minus=len(minus), plus=",".join(plus), minus=",".join(minus), effect=eff,
+                         log_ratio=lr, log2_ratio=lr / np.log(2), sd_null=float(np.std(null, ddof=1)), p=(np.sum(np.abs(null) >= abs(eff) - 1e-12) + 1) / (B + 1),
+                         share=eff ** 2 / total if total > 0 else np.nan))
+        if len(minus) > 1:
+            queue.append((minus, k, depth + 1))
+        if len(plus) > 1:
+            queue.append((plus, k, depth + 1))
+    d = pd.DataFrame(rows); d["padj"] = bh_adjust(d["p"].to_numpy()); d["significant"] = d["padj"] <= alpha
+    o = np.argsort(-d["share"].to_numpy(), kind="stable"); cs = np.empty(len(d)); cs[o] = np.cumsum(d["share"].to_numpy()[o]); d["cum_share"] = cs
+    return d
+
+
+def _reference_se_and_loo(F: np.ndarray, c: np.ndarray, Y: np.ndarray, ref: list, types):
+    """The standard error of each loading relative to the reference block (least squares on the clr values, as R's lmCoda())
+    and the leave-one-sample-out loadings (R: codaLooLoadings())."""
+    n, k = F.shape; rank = np.linalg.matrix_rank(F); df = n - rank; ser = loo = None
+    if df >= 1:
+        XtXi = np.linalg.pinv(F.T @ F); cc = float(c @ XtXi @ c); coef = np.linalg.lstsq(F, Y, rcond=None)[0]; rs = Y - F @ coef
+        idx = [list(types).index(t) for t in ref]
+        rr = rs - rs[:, idx].mean(axis=1, keepdims=True) if idx else rs
+        ser = pd.Series(np.sqrt(cc * np.sum(rr ** 2, axis=0) / df), index=types)
+    if n >= 4:
+        loo = np.vstack([c @ np.linalg.lstsq(np.delete(F, i, axis=0), np.delete(Y, i, axis=0), rcond=None)[0] for i in range(n)])
+    return ser, loo
+
+
+def endpoint_rows(design: Design) -> tuple:
+    """The design rows of the contrast's two endpoints (R: the contrast's `endpoints_F`): the tested variable at the reference
+    and target levels (or at its mean and mean + 1), the other factors at their first level, numeric covariates at their mean."""
+    cols = list(design.F.columns); F = design.F
+
+    def row(level=None, value=None):
+        out = []
+        for col in cols:
+            v = 1.0
+            for part in col.split(":"):
+                if part == "(Intercept)":
+                    continue
+                if design.target is not None and part.startswith(design.tested) and part[len(design.tested):] in (design.reference, design.target):
+                    v *= 1.0 if part[len(design.tested):] == level else 0.0
+                elif part == design.tested and value is not None:
+                    v *= value
+                elif part in design.numeric_ref:
+                    v *= design.numeric_ref[part]
+                elif part in cols and len(np.unique(F[part])) > 2:   # a numeric covariate's column: its mean
+                    v *= float(F[part].mean())
+                else:   # a dummy of another factor: its first level
+                    v *= 0.0
+            out.append(v)
+        return np.array(out)
+    if design.target is not None:
+        return row(level=design.reference), row(level=design.target)
+    a, b = design.numeric_endpoints
+    return row(value=a), row(value=b)
+
+
+def predicted_composition(design: Design, Yc: pd.DataFrame, level: float = 0.95, n_draws: int = 4000, seed: int = 1) -> pd.DataFrame:
+    """The fitted compositions at the contrast's endpoints with intervals (R: lmCoda()$contrast$predicted): the least-squares
+    fit of the clr values at the endpoint rows, mapped to proportions; the intervals from draws of the multivariate t of
+    the fit in an orthonormal log-ratio basis (R's predictedCompositionCI(); the draws differ, so the bounds agree with R's
+    within Monte Carlo error)."""
+    from scipy.linalg import helmert
+    F = design.F.loc[Yc.index].to_numpy(); Y = Yc.to_numpy(); n, D = Y.shape
+    H = helmert(D).T                                   # D x (D-1), orthonormal and orthogonal to the ones
+    Z = Y @ H; coef = np.linalg.lstsq(F, Z, rcond=None)[0]; df = n - np.linalg.matrix_rank(F)
+    den, num = endpoint_rows(design)
+    soft = lambda z: (lambda e: e / e.sum(axis=-1, keepdims=True))(np.exp(z @ H.T))
+    out = pd.DataFrame({"baseline": soft(den @ coef), "target": soft(num @ coef)}, index=Yc.columns); out["delta"] = out["target"] - out["baseline"]
+    if df >= 2:
+        R = Z - F @ coef; Sigma = R.T @ R / df; XtXi = np.linalg.pinv(F.T @ F)
+        w, V = np.linalg.eigh(Sigma); L = V * np.sqrt(np.clip(w, 0, None)); rng = np.random.default_rng(seed)
+        for name, x in (("baseline", den), ("target", num)):
+            v = float(x @ XtXi @ x); U = rng.standard_normal((n_draws, D - 1)) @ L.T * np.sqrt(v); W = np.sqrt(rng.chisquare(df, n_draws) / df)
+            Pd = soft(U / W[:, None] + x @ coef); q = np.quantile(Pd, [(1 - level) / 2, 1 - (1 - level) / 2], axis=0)
+            out[name + "_lo"] = q[0]; out[name + "_hi"] = q[1]
+    return out

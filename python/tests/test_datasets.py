@@ -43,10 +43,22 @@ def test_plots_and_tables_on_the_simulated_cohort():
     from cacoa import pl, tl
     ad = sim_cohort(); meta = ad.uns["sample_meta"]
     comp = tl.composition(ad, "~ treatment + age", "treatment", sample_meta=meta, n_randomizations=99, seed=1)
-    t = comp.table(); assert set(t.columns) == {"loading", "se", "stat", "p", "padj"} and len(t) == 9
-    pl.composition(comp, show=False); pl.embedding(ad, "cell_type", show=False); pl.embedding(ad, np.random.default_rng(0).normal(size=ad.n_obs), show=False)
+    t = comp.table(); assert set(t.columns) == {"loading", "se", "stat", "p", "padj", "reference"} and len(t) == 9
+    assert comp.reference and comp.null_loadings.shape == (9, comp.n_randomizations) and comp.loo.shape == (20, 9)
+    assert np.allclose(comp.predicted[["baseline", "target"]].sum(), 1) and len(comp.tree) == 8 and comp.table("reference")["padj"].notna().all()
+    for kw in ({}, {"center": "none", "order": "magnitude"}, {"interval": "model", "order": "pvalue"}):
+        pl.composition(comp, show=False, **kw)
+    pl.embedding(ad, "cell_type", show=False); pl.embedding(ad, np.random.default_rng(0).normal(size=ad.n_obs), show=False)
     gs = tl.expression_shifts(ad, "~ treatment + age", "treatment", sample_meta=meta, n_permutations=19, seed=1, influence=False, n_null=0)
     pl.expression_shifts(gs, show=False)
+    sh = tl.expression_shifts(ad, "~ treatment + age", "treatment", sample_meta=meta, statistic="distance", n_permutations=19, seed=1, min_samp_per_level=2, min_cells_per_sample=3)
+    pl.expression_shifts(sh, gsd=gs, show=False); pl.expression_shifts(sh, effect="var", show=False)
+    pl.sample_influence(sh, meta, show=False); pl.shift_detail(sh, sh.wide["celltype"].iloc[0], meta, show=False)
     dm = tl.density_map(ad, "~ treatment + age", "treatment", sample_meta=meta, scale=0.1, n_permutations=19, seed=1)
-    ax = pl.density_map(ad, dm, show=False); assert len(ax) == 2
-    s = pl.map_summary(ad, dm); assert len(s) == 9 and (s <= 1).all()
+    ax = pl.density_map(ad, dm, show=False); assert len(ax) == 3
+    s = pl.map_summary(ad, dm); assert len(s) == 9 and (s["frac_significant"] <= 1).all()
+    pl.map_summary_plot(ad, dm, show=False)
+    sm = tl.shift_map(ad, "~ treatment + age", "treatment", sample_meta=meta, scale=0.1, n_permutations=19, seed=1)
+    pl.shift_map(ad, sm, show=False); pl.map_summary_plot(ad, sm, show=False)
+    rng = np.random.default_rng(1); xy = np.r_[rng.normal(0, 1, (10000, 2)), rng.normal(6, 1, (10000, 2))]; sig = np.arange(20000) < 10000
+    lines = pl.significance_contours(xy, sig); assert len(lines) == 1 and np.all(lines[0][:, 0] < 4.5)   # one loop, around the first blob

@@ -211,6 +211,11 @@ NB_MODULE(_core, m) {
   m.def("permuted_term_stats", [](const FMat& G, const FMat& Hf, const FMat& Hr, const FMat& Zf, const FMat& Zr, double df, double nu, int qZf, int qZr, const IMat& P, bool need_disp) {
     arma::mat r; { nb::gil_scoped_release rel; r = cacoa::permuted_term_stats(matView(G), matView(Hf), matView(Hr), matView(Zf), matView(Zr), df, nu, qZf, qZr, imatView(P), need_disp); } return toNumpy(r); },
     "G"_a, "Hf"_a, "Hr"_a, "Zf"_a, "Zr"_a, "df"_a, "nu"_a, "qZf"_a, "qZr"_a, "P"_a, "need_disp"_a = true);
+  m.def("permuted_term_stats_fl", [](const FMat& K1, const FMat& K2, const FMat& K3, const FMat& K4, const FMat& Hf, const FMat& Hr, const FMat& Zf, const FMat& Zr,
+                                     double df, double nu, int qZf, int qZr, const IMat& P, bool need_disp) {
+    arma::mat r; { nb::gil_scoped_release rel; r = cacoa::permuted_term_stats_fl(matView(K1), matView(K2), matView(K3), matView(K4), matView(Hf), matView(Hr), matView(Zf), matView(Zr), df, nu, qZf, qZr, imatView(P), need_disp); }
+    return toNumpy(r); }, "K1"_a, "K2"_a, "K3"_a, "K4"_a, "Hf"_a, "Hr"_a, "Zf"_a, "Zr"_a, "df"_a, "nu"_a, "qZf"_a, "qZr"_a, "P"_a, "need_disp"_a = true,
+    "Location F and dispersion F of a term test under Freedman-Lane relabelings (P: 1-based permutations as columns).");
   m.def("permuted_contrast_stats_w", [](const FMat& G, const FMat& X, const FMat& Z, const Vec& w, const Vec& cvec, const Vec& znum, const Vec& zden, const IMat& P, bool freedman_lane,
                                         const Vec& w_fl, const IVec& z_fixed, bool bias_correct, bool need_var, int robust, double k, int maxit) {
     arma::mat r; { nb::gil_scoped_release rel; r = cacoa::permuted_contrast_stats_w(matView(G), matView(X), matView(Z), vecView(w), vecView(cvec), vecView(znum), vecView(zden), imatView(P), freedman_lane, vecView(w_fl), uvecOf(z_fixed), bias_correct, need_var, robust, k, maxit); }

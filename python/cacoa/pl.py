@@ -1,11 +1,16 @@
-"""Plots of the results (matplotlib): `embedding()` colors the cells of an AnnData object by a value or a label, `composition()`
-and `expression_shifts()` draw the per-cell-type results as bars with their significance, `density_map()` and `shift_map()`
-draw a map on the embedding next to its calls. Every function returns the matplotlib axes; `show=False` leaves the figure
-open for changes."""
+"""Plots of the results (matplotlib), drawn as the R package draws them: `embedding()` colors the cells of an AnnData object by a
+label or a value, `density_map()` and `shift_map()` draw a map on the embedding with the outline of its significant regions,
+`map_summary_plot()` the per-cell-type test of a map, `composition()` and `expression_shifts()` the per-cell-type results.
+Every function returns the matplotlib axes; `show=False` leaves the figure open for changes. Figures are drawn at `DPI` dots
+per inch (default 150)."""
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+
+DPI = 150
+DIVERGING = ["#1f1fff", "#ececec", "#ff1f1f"]     # R's density and z palettes: blue, light grey, red
+SEQUENTIAL = ["#f5f5f5", "#f4a582", "#d6604d", "#b2182b", "#67001f"]   # adjusted z of the shift map: light grey to dark red
 
 
 def _plt():
@@ -13,35 +18,246 @@ def _plt():
     return plt
 
 
-def embedding(adata, values=None, title: str = "", basis: str = "X_umap", categorical: bool | None = None, cmap: str = "RdBu_r", symmetric: bool = True,
-              size: float = 2.0, label: bool = True, ax=None, show: bool = True):
-    """The cells on `adata.obsm[basis]`, colored by `values` (a column name of `adata.obs`, or one value per cell; None: no color).
-    Categorical values get one color per level with the level's name at its median position; numeric values a color scale,
-    symmetric about 0 by default, with cells without a finite value in grey."""
-    plt = _plt(); ax = ax or plt.gca(); xy = np.asarray(adata.obsm[basis])
-    if values is None:
-        ax.scatter(xy[:, 0], xy[:, 1], s=size, c="lightgrey", rasterized=True)
+def _cmap(colors, name):
+    from matplotlib.colors import LinearSegmentedColormap
+    return LinearSegmentedColormap.from_list(name, colors)
+
+
+def _figure(w: float, h: float, ncols: int = 1, **kw):
+    plt = _plt()
+    fig, ax = plt.subplots(1, ncols, figsize=(w, h), dpi=DPI, **kw)
+    return fig, ax
+
+
+def palette(categories) -> dict:
+    """One color per category, the same in every plot of the package: blue and red for two (the conditions, reference first),
+    the tab10 colors up to ten, evenly spaced hues for more."""
+    plt = _plt(); cats = list(categories)
+    if len(cats) == 2:   # two conditions: R's blue for the first (the reference), red for the second
+        return dict(zip(cats, ["#4575b4", "#d73027"]))
+    if len(cats) <= 10:
+        cols = [plt.cm.tab10(i) for i in range(len(cats))]
     else:
-        v = adata.obs[values] if isinstance(values, str) else values
-        v = v.reindex(adata.obs_names) if isinstance(v, pd.Series) and not v.index.equals(adata.obs_names) else v
-        v = np.asarray(v)
+        import colorsys
+        hues = np.linspace(0, 1, len(cats), endpoint=False); order = np.argsort(np.arange(len(cats)) * 7 % len(cats))   # neighbors in the list far apart in hue
+        cols = [colorsys.hsv_to_rgb(hues[o], 0.75, 0.88) for o in order]
+    return dict(zip(cats, cols))
+
+
+def _point_style(n: int, size, alpha):
+    """Point area (points^2) and alpha from the number of cells: large faint points for few cells, small denser ones for many."""
+    s = float(np.clip(40000.0 / max(n, 1), 0.4, 12.0)) if size is None else float(size)
+    a = (0.8 if n < 3000 else 0.55 if n < 30000 else 0.35 if n < 300000 else 0.2) if alpha is None else float(alpha)
+    return s, a
+
+
+def _cell_values(adata, values):
+    if values is None:
+        return None
+    v = adata.obs[values] if isinstance(values, str) else values
+    if isinstance(v, pd.Series) and not v.index.equals(adata.obs_names):
+        v = v.reindex(adata.obs_names)
+    if isinstance(getattr(v, "dtype", None), pd.CategoricalDtype):   # keep the level order (e.g. reference first)
+        return pd.Categorical(v)
+    return np.asarray(v)
+
+
+def _label_groups(ax, xy, groups, fontsize):
+    g = pd.Series(np.asarray(groups)).astype(str)
+    for c, idx in g.groupby(g.to_numpy()).groups.items():
+        idx = np.asarray(idx)
+        if len(idx) == 0:
+            continue
+        ax.text(np.median(xy[idx, 0]), np.median(xy[idx, 1]), c, fontsize=fontsize, ha="center", va="center", zorder=5,
+                bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="0.3", lw=0.4, alpha=0.85))
+
+
+def embedding(adata, values=None, title: str = "", basis: str = "X_umap", categorical: bool | None = None, cmap=None, symmetric: bool = True,
+              vmin: float | None = None, vmax: float | None = None, size: float | None = None, alpha: float | None = None, label: bool | None = None,
+              legend: bool | None = None, groups=None, outline=None, outline_level: float = 0.5, colorbar_label: str = "", palette_: dict | None = None,
+              font_size: float = 7, seed: int = 1, ax=None, show: bool = True):
+    """The cells on `adata.obsm[basis]`, colored by `values` (a column name of `adata.obs`, or one value per cell; None: grey).
+    Categorical values get one color per level, labeled at the level's median position (`label`, the default for more than
+    two levels) or in a legend (`legend`, the default otherwise); numeric values a color scale (symmetric about 0 by default),
+    with cells without a finite value in light grey. Cells are drawn in a fixed random order for categories, so that no level
+    hides another, and by increasing magnitude for values. `groups` (a column name or one label per cell) labels the groups
+    at their median positions on a numeric plot; `outline` (a boolean per cell, e.g. the significant cells) draws the outline
+    of the regions where those cells make up at least `outline_level` of the cells (see `significance_contours()`). Point size
+    and alpha follow the number of cells unless given."""
+    plt = _plt()
+    if ax is None:
+        ax = _figure(5.2, 4.6)[1]
+    xy = np.asarray(adata.obsm[basis])[:, :2]; n = len(xy); s, a = _point_style(n, size, alpha)
+    rng = np.random.default_rng(seed); v = _cell_values(adata, values)
+    if v is None:
+        ax.scatter(xy[:, 0], xy[:, 1], s=s, c="lightgrey", alpha=a, lw=0, rasterized=True)
+    else:
         if categorical is None:
-            categorical = not np.issubdtype(np.asarray(v).dtype, np.number)
+            categorical = isinstance(v, pd.Categorical) or not np.issubdtype(np.asarray(v).dtype, np.number)
         if categorical:
-            cats = pd.Categorical(v)
-            for i, c in enumerate(cats.categories):
-                m = np.asarray(cats == c); ax.scatter(xy[m, 0], xy[m, 1], s=size, c=[plt.cm.tab20(i % 20)], label=str(c), rasterized=True)
-                if label:
-                    ax.text(np.median(xy[m, 0]), np.median(xy[m, 1]), str(c), fontsize=6, ha="center")
+            cats = v if isinstance(v, pd.Categorical) else pd.Categorical(pd.Series(v).astype(str).where(pd.Series(v).notna(), None))
+            cats = cats.rename_categories([str(c) for c in cats.categories]); levels = list(cats.categories)
+            pal = palette_ or palette(levels); codes = np.asarray(cats.codes)
+            from matplotlib.colors import to_rgba
+            col = np.array([to_rgba(pal[l]) for l in levels] + [(0.85, 0.85, 0.85, 1.0)])[codes]   # code -1 (missing): the last row, grey
+            o = rng.permutation(n)
+            ax.scatter(xy[o, 0], xy[o, 1], s=s, c=col[o], alpha=a, lw=0, rasterized=True)
+            if label is None:
+                label = len(levels) > 2
+            if legend is None:
+                legend = not label
+            if label:
+                _label_groups(ax, xy[codes >= 0], np.asarray(levels, dtype=object)[codes[codes >= 0]], font_size)
+            if legend:
+                from matplotlib.lines import Line2D
+                h = [Line2D([], [], marker="o", ls="", color=pal[c], markersize=6) for c in levels]
+                ax.legend(h, levels, frameon=False, fontsize=font_size + 1, loc="center left", bbox_to_anchor=(1.0, 0.5), handletextpad=0.2)
         else:
             v = v.astype(float); fin = np.isfinite(v)
-            ax.scatter(xy[~fin, 0], xy[~fin, 1], s=size, c="lightgrey", rasterized=True)
-            lim = np.nanpercentile(np.abs(v[fin]), 99) if symmetric and fin.any() else None
-            sc = ax.scatter(xy[fin, 0], xy[fin, 1], s=size, c=v[fin], cmap=cmap, vmin=-lim if symmetric else None, vmax=lim, rasterized=True)
-            plt.colorbar(sc, ax=ax, shrink=0.6)
-    ax.set_title(title); ax.set_xticks([]); ax.set_yticks([])
+            ax.scatter(xy[~fin, 0], xy[~fin, 1], s=s, c="#e6e6e6", alpha=a, lw=0, rasterized=True)
+            if symmetric:
+                lim = float(np.nanpercentile(np.abs(v[fin]), 99)) if fin.any() else 1.0
+                lo, hi = (-lim if vmin is None else vmin), (lim if vmax is None else vmax)
+            else:
+                lo = float(np.nanpercentile(v[fin], 1)) if vmin is None and fin.any() else vmin
+                hi = float(np.nanpercentile(v[fin], 99)) if vmax is None and fin.any() else vmax
+            cm = cmap if cmap is not None else _cmap(DIVERGING if symmetric else SEQUENTIAL, "cacoa")
+            idx = np.flatnonzero(fin); idx = idx[np.argsort(np.abs(v[idx]) if symmetric else v[idx], kind="stable")]
+            sc = ax.scatter(xy[idx, 0], xy[idx, 1], s=s, c=v[idx], cmap=cm, vmin=lo, vmax=hi, alpha=min(1.0, a + 0.1), lw=0, rasterized=True)
+            cb = plt.colorbar(sc, ax=ax, shrink=0.5, aspect=12, pad=0.02); cb.ax.tick_params(labelsize=font_size); cb.set_label(colorbar_label, fontsize=font_size + 1)
+            cb.solids.set_alpha(1)
+            if groups is not None:
+                _label_groups(ax, xy, _cell_values(adata, groups), font_size - 1)
+    if outline is not None:
+        for line in significance_contours(xy, np.asarray(outline, dtype=bool), level=outline_level):
+            ax.plot(line[:, 0], line[:, 1], color="black", lw=0.6, zorder=4)
+    ax.set_title(title, loc="left", fontsize=font_size + 3); ax.set_xticks([]); ax.set_yticks([])
+    for sp in ax.spines.values():
+        sp.set_color("0.4"); sp.set_linewidth(0.6)
     if show:
         plt.show()
+    return ax
+
+
+def _kde2d(x, y, h, gx, gy, chunk: int = 50000):
+    """Two-dimensional Gaussian kernel density on the grid gx x gy (R: MASS::kde2d, whose bandwidth h is four standard deviations)."""
+    hx, hy = h[0] / 4, h[1] / 4; z = np.zeros((len(gx), len(gy)))
+    for i in range(0, len(x), chunk):
+        ax_ = np.exp(-0.5 * ((gx[:, None] - x[None, i:i + chunk]) / hx) ** 2); ay = np.exp(-0.5 * ((gy[:, None] - y[None, i:i + chunk]) / hy) ** 2)
+        z += ax_ @ ay.T
+    return z / (2 * np.pi * len(x) * hx * hy)
+
+
+def significance_contours(xy, significant, level: float = 0.5, bandwidth=None, n: int = 200, min_cells: float = 1, min_area: float = 0.001) -> list:
+    """Outline of the significant regions of a cell map (R: significanceContours()): the local fraction of significant cells,
+    a two-dimensional kernel density of the significant cells over that of all cells on an `n` x `n` grid, contoured at
+    `level`; grid points with fewer than `min_cells` expected cells are masked, and closed loops enclosing less than
+    `min_area` of the bounding box are dropped. Returns a list of (k, 2) arrays."""
+    import contourpy
+    xy = np.asarray(xy, dtype=float)[:, :2]; sig = np.asarray(significant, dtype=bool)
+    ok = np.isfinite(xy).all(axis=1); sig = sig & ok
+    if sig.sum() < 10:
+        return []
+    rx = (xy[ok, 0].min(), xy[ok, 0].max()); ry = (xy[ok, 1].min(), xy[ok, 1].max()); pad = (0.03 * (rx[1] - rx[0]), 0.03 * (ry[1] - ry[0]))
+    gx = np.linspace(rx[0] - pad[0], rx[1] + pad[0], n); gy = np.linspace(ry[0] - pad[1], ry[1] + pad[1], n)
+    h = bandwidth if bandwidth is not None else ((rx[1] - rx[0]) / 30, (ry[1] - ry[0]) / 30)
+    d_all = _kde2d(xy[ok, 0], xy[ok, 1], h, gx, gy); d_sig = _kde2d(xy[sig, 0], xy[sig, 1], h, gx, gy)
+    area_cell = (gx[1] - gx[0]) * (gy[1] - gy[0]); n_ok, n_sig = ok.sum(), sig.sum()
+    expected = d_all * n_ok * area_cell
+    frac = d_sig * n_sig / np.maximum(d_all * n_ok, 1e-300); frac[expected < min_cells] = 0
+    lines = contourpy.contour_generator(gx, gy, frac.T).lines(level)
+    box = (gx[-1] - gx[0]) * (gy[-1] - gy[0]); out = []
+    for ln in lines:
+        x, y = ln[:, 0], ln[:, 1]
+        if abs(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y)) / 2 >= min_area * box:
+            out.append(ln)
+    return out
+
+
+def _map_scale_index(m) -> int:
+    sc = list(m.scan.scales["scale"]) if "scale" in m.scan.scales.columns else []
+    return sc.index(m.scale) if m.scale is not None and m.scale in sc else 0
+
+
+def density_map(adata, dm, alpha: float = 0.05, group_key: str | None = "cell_type", basis: str = "X_umap", panels=("groups", "effect", "z"),
+                show: bool = True):
+    """The density map as R draws it (`plotDiffCellDensity(outline = TRUE)`): the cell types, the density change (log2 fold
+    change) and the adjusted z-score, with the outline of the regions where the cells at adjusted p < `alpha` are the majority."""
+    plt = _plt(); panels = [p for p in panels if p != "groups" or group_key is not None]
+    fig, ax = _figure(5.0 * len(panels), 4.4, ncols=len(panels)); ax = np.atleast_1d(ax)
+    c = dm.cells.reindex(adata.obs_names); sig = (c["q"] < alpha).to_numpy()
+    for a, p in zip(ax, panels):
+        if p == "groups":
+            embedding(adata, group_key, "cell type", basis=basis, ax=a, show=False)
+        elif p == "effect":
+            embedding(adata, c["effect"], "density change (log2 FC)", basis=basis, outline=sig, colorbar_label="log2 FC", ax=a, show=False)
+        elif p == "z":
+            embedding(adata, c["z_adj"], "adjusted z", basis=basis, outline=sig, colorbar_label="z adj.", ax=a, show=False)
+    fig.tight_layout()
+    if show:
+        plt.show()
+    return ax
+
+
+def shift_map(adata, sm, alpha: float = 0.05, group_key: str | None = "cell_type", basis: str = "X_umap", show: bool = True):
+    """The expression-shift map as R draws it (`plotClusterFreeExpressionShifts(adjusted = TRUE, outline = TRUE)`): the shift
+    magnitude and the adjusted z-score per cell, with the cell types labeled and the outline of the regions where the cells
+    at adjusted p < `alpha` are the majority."""
+    from .shiftmap import qnorm_upper
+    plt = _plt(); fig, ax = _figure(10.5, 4.6, ncols=2)
+    c = sm.cells.reindex(adata.obs_names); q = c["q"].to_numpy(); sig = q < alpha
+    with np.errstate(all="ignore"):
+        z = np.maximum(qnorm_upper(np.clip(q, 1e-300, 1)), 0)
+    z[~np.isfinite(q)] = np.nan
+    embedding(adata, c["shift"], "expression shift", basis=basis, symmetric=False, cmap=_cmap(["#ffffcc", "#fed976", "#fd8d3c", "#e31a1c", "#800026"], "ylorrd"),
+              groups=group_key, outline=sig, colorbar_label="shift", ax=ax[0], show=False)
+    embedding(adata, z, "adjusted z-score", basis=basis, symmetric=False, vmin=0, groups=group_key, outline=sig, colorbar_label="z (adj.)", ax=ax[1], show=False)
+    fig.tight_layout()
+    if show:
+        plt.show()
+    return ax
+
+
+def map_summary(adata, m, group_key: str = "cell_type", alpha: float = 0.05) -> pd.DataFrame:
+    """Per cell type of a density or shift map: the cells tested, the share called at adjusted p < `alpha`, the median effect,
+    and the group test stored with the map (the group's mean statistic against its relabeled values; p and BH-adjusted p)."""
+    c = m.cells.reindex(adata.obs_names); g = adata.obs[group_key].astype(str).to_numpy()
+    eff = c["effect"] if "effect" in c.columns else c["shift"]
+    d = pd.DataFrame({"group": g, "q": c["q"].to_numpy(), "effect": eff.to_numpy()})
+    out = d.groupby("group").agg(n_cells=("q", lambda x: int(np.isfinite(x).sum())), frac_significant=("q", lambda x: float(np.mean(x < alpha))),
+                                 median_effect=("effect", "median"))
+    gt = m.scan.group_test[_map_scale_index(m)] if getattr(m.scan, "group_test", None) else None
+    if isinstance(gt, pd.DataFrame) and len(gt):
+        gt = gt.set_index("group"); out["p"] = gt["p.perm"].reindex(out.index); out["padj"] = gt["padj"].reindex(out.index)
+    return out.sort_values("p" if "p" in out.columns else "frac_significant", ascending="p" in out.columns)
+
+
+def map_summary_plot(adata, m, group_key: str = "cell_type", alpha: float = 0.05, signed: bool | None = None, ax=None, show: bool = True):
+    """The per-cell-type test of a map as R draws it (`plotClusterFreeSummary()`): -log10 of the group p-value (signed by the
+    direction of the median effect for a density map), blue where significant after BH across the cell types, labeled with
+    the share of cells called at adjusted p < `alpha`."""
+    plt = _plt(); s = map_summary(adata, m, group_key, alpha)
+    if "p" not in s.columns:
+        raise ValueError("the map holds no group test: compute it with the cell types as groups")
+    s = s[np.isfinite(s["p"])]
+    if signed is None:
+        signed = "effect" in m.cells.columns
+    val = -np.log10(s["p"]) * (np.sign(s["median_effect"]).replace(0, 1) if signed else 1); s = s.assign(val=val).sort_values("val")
+    if ax is None:
+        ax = _figure(5.2, 0.42 * len(s) + 1.3)[1]
+    col = np.where(s["padj"] < alpha, "#2a7ad5", "#b3b3b3")
+    ax.barh(s.index, s["val"], color=col, height=0.7)
+    for i, (v, f) in enumerate(zip(s["val"], s["frac_significant"])):
+        ax.text(v + (0.03 if v >= 0 else -0.03) * max(1, np.nanmax(np.abs(s["val"]))), i, f"{100 * f:.0f}%", va="center", ha="left" if v >= 0 else "right", fontsize=7, color="0.3")
+    lim = np.nanmax(np.abs(s["val"])) * 1.25 if len(s) else 1
+    ax.set_xlim(-lim if signed else 0, lim); ax.axvline(0, color="0.4", lw=0.6)
+    ax.set_xlabel(("signed " if signed else "") + "-log10 p (group permutation test)", fontsize=9); ax.tick_params(labelsize=8)
+    from matplotlib.patches import Patch
+    ax.legend([Patch(color="#b3b3b3"), Patch(color="#2a7ad5")], ["n.s.", "significant"], title=f"BH across groups, {100 * alpha:g}%", fontsize=7, title_fontsize=8,
+              frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=2)
+    ax.grid(axis="x", color="0.92"); ax.set_axisbelow(True)
+    if show:
+        plt.tight_layout(); plt.show()
     return ax
 
 
@@ -50,7 +266,7 @@ def _bars(values: pd.Series, se: pd.Series | None, significant: pd.Series, xlabe
     if order not in ("loading", "magnitude"):
         raise ValueError("order must be 'loading' or 'magnitude'")
     o = values.sort_values() if order == "loading" else values.reindex(values.abs().sort_values().index)   # the largest on top
-    ax = ax or plt.subplots(figsize=(7, 0.28 * len(o) + 1))[1]
+    ax = ax or _figure(7, 0.28 * len(o) + 1)[1]
     ax.barh(o.index, o.to_numpy(), xerr=None if se is None else se.reindex(o.index).to_numpy(), color=np.where(significant.reindex(o.index).to_numpy(), "#d73027", "grey"))
     ax.axvline(0, color="black", lw=0.5); ax.set_xlabel(xlabel)
     if show:
@@ -58,44 +274,633 @@ def _bars(values: pd.Series, se: pd.Series | None, significant: pd.Series, xlabe
     return ax
 
 
-def composition(comp, alpha: float = 0.05, order: str = "loading", ax=None, show: bool = True):
-    """The clr loadings per cell type with their standard errors; red where the adjusted p-value is below `alpha`. `order`:
-    by the loading (default) or by its magnitude, the largest on top."""
-    return _bars(comp.loadings, comp.se, comp.p_adjusted < alpha, f"clr loading (red: padj < {alpha:g})", ax, show, order)
+def _effect_dots(ax, d: pd.DataFrame, pal: dict, xlabel: str, sig_label: str, p_label: str = "padj", show_pvals: bool = True,
+                 null_label: str | None = None, interval_label: str | None = None, other: float | None = None, other_label: str = "",
+                 labels=None, note=None):
+    """R's effect dot plot (plotCodaLoadings, plotShiftMagnitudes): rows of `d` bottom to top with `value`, `lo`/`hi` (the
+    interval), `nlo`/`nhi` (the null band), `p_show`, `sig`; points in the row's color, filled when significant."""
+    from matplotlib.lines import Line2D
+    y = np.arange(len(d)); ax.axvline(0, color="0.7", lw=0.8, zorder=1)
+    if other is not None and abs(other) > 1e-8:
+        ax.axvline(other, color="0.55", lw=0.8, ls=(0, (3, 3)), zorder=1)
+        ax.text(other, -0.55, other_label, fontsize=6.5, color="0.4", ha="right" if other < 0 else "left", va="center")
+    has_null = null_label is not None and np.isfinite(d["nlo"]).any(); has_int = interval_label is not None and np.isfinite(d["lo"]).any()
+    if has_null:
+        ax.hlines(y, d["nlo"], d["nhi"], color="0.88", lw=9, zorder=1)
+    if has_int:
+        ok = np.isfinite(d["lo"]).to_numpy()
+        ax.errorbar(d["value"][ok], y[ok], xerr=[(d["value"] - d["lo"])[ok], (d["hi"] - d["value"])[ok]], fmt="none", ecolor="0.3", elinewidth=0.9, capsize=3, zorder=2)
+    for yi, (ct, row) in zip(y, d.iterrows()):
+        c = pal.get(ct, "0.3")
+        if np.isfinite(row["value"]):
+            ax.scatter(row["value"], yi, s=55, color=c if row["sig"] else "white", edgecolors=c, linewidths=1.6, zorder=3)
+        elif note is not None:
+            ax.text(0, yi, "  " + note, fontsize=7, color="0.45", style="italic", va="center")
+    ax.set_yticks(y); ax.set_yticklabels(labels if labels is not None else list(d.index), fontsize=8.5)
+    ax.set_ylim(-0.9, len(d) - 0.3 + (0.6 if show_pvals else 0))
+    vals = np.r_[0, other if other is not None else 0, d["value"], d["lo"] if has_int else [], d["hi"] if has_int else [], d["nlo"] if has_null else [],
+                 d["nhi"] if has_null else []].astype(float)
+    vals = vals[np.isfinite(vals)]; lo, hi = vals.min(), vals.max(); span = (hi - lo) or 1.0
+    if show_pvals:
+        xt = hi + 0.07 * span
+        for yi, pv in zip(y, d["p_show"]):
+            if np.isfinite(pv):
+                ax.text(xt, yi, f"{pv:.2g}", fontsize=7, color="0.35", va="center")
+        ax.text(xt, len(d) - 0.2, p_label, fontsize=7, color="0.35", style="italic", va="center"); hi = hi + 0.2 * span
+    ax.set_xlim(lo - 0.04 * span, hi)
+    ax.set_xlabel(xlabel, fontsize=9.5); ax.tick_params(axis="x", labelsize=8); ax.grid(axis="x", color="0.93"); ax.set_axisbelow(True)
+    h = [Line2D([], [], marker="o", ls="", color="0.25", markersize=7), Line2D([], [], marker="o", ls="", markerfacecolor="white", markeredgecolor="0.25", markersize=7)]
+    lab = [sig_label, "not significant"]
+    if has_null:
+        h.append(Line2D([], [], color="0.88", lw=8)); lab.append(null_label)
+    if has_int:
+        h.append(Line2D([], [], color="0.3", lw=1)); lab.append(interval_label)
+    ax.legend(h, lab, fontsize=7.5, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=len(h))
 
 
-def expression_shifts(res, alpha: float = 0.05, order: str = "loading", ax=None, show: bool = True):
-    """The per-cell-type statistic of an expression-shift result (gsd: the statistic; the distance model: the normalized shift),
-    red where the adjusted p-value is below `alpha`."""
-    if hasattr(res, "wide"):   # the distance model
-        w = res.wide.set_index("celltype"); col = "shift.norm" if "shift.norm" in w.columns else "shift"
-        padj = w["padj.shift"] if "padj.shift" in w.columns else w["p.shift"]
-        return _bars(w[col], None, padj < alpha, f"{col} (red: {'padj' if 'padj.shift' in w.columns else 'p'} < {alpha:g})", ax, show, order)
-    g = res.results.set_index("celltype")
-    return _bars(g["statistic"], None, g["padj"] < alpha, f"gsd statistic (red: padj < {alpha:g})", ax, show, order)
+def composition(comp, alpha: float = 0.05, order: str = "loading", center: str = "reference", interval: str = "jackknife", show_null: bool = True,
+                show_pvals: bool = True, palette_: dict | None = None, title: str | None = None, ax=None, show: bool = True):
+    """The composition loadings as R draws them (`plotCodaLoadings()`): one point per cell type (log2), filled where the
+    adjusted p-value of the composition test is below `alpha`, with the jackknife interval from the leave-one-out refits
+    (`interval="model"`: the model-based interval; `"none"`), the grey band of 95 % of the null loadings from the
+    relabelings, and the adjusted p-values on the right. `center="reference"` (default) shows each cell type relative to the
+    reference block (the largest set of cell types unchanged among themselves, marked "(ref)"; the geometric mean of all
+    cell types is the dashed line), `center="none"` relative to the geometric mean. `order`: by the loading (default), by its
+    magnitude (the largest on top) or by the p-value. Points take the cell-type colors of `palette()` unless `palette_` is given."""
+    from scipy.stats import t as tdist
+    plt = _plt(); ln2 = np.log(2)
+    if order not in ("loading", "magnitude", "pvalue"):
+        raise ValueError("order must be 'loading', 'magnitude' or 'pvalue'")
+    if center not in ("reference", "none"):
+        raise ValueError("center must be 'reference' or 'none'")
+    l = comp.loadings; cts = list(l.index); ref = [c for c in (comp.reference or []) if c in cts]
+    off = float(l[ref].mean()) if ref else 0.0; shift = -off if center == "reference" else 0.0
+    d = pd.DataFrame({"value": (l + shift) / ln2, "p_show": comp.p_adjusted.reindex(cts), "reference": [c in ref for c in cts]}, index=cts)
+    d["sig"] = np.isfinite(d["p_show"]) & (d["p_show"] <= alpha)
+    d["lo"] = d["hi"] = np.nan; int_lab = None
+    if interval == "jackknife" and comp.loo is not None:
+        jk = comp.jackknife_interval(center if ref else "none"); d["lo"] = jk["lo"] / ln2; d["hi"] = jk["hi"] / ln2; int_lab = "jackknife 95 % interval"
+    elif interval in ("jackknife", "model"):
+        se = comp.se_reference if center == "reference" and comp.se_reference is not None else comp.se
+        tq = tdist.ppf(0.975, comp.df); d["lo"] = d["value"] - tq * se / ln2; d["hi"] = d["value"] + tq * se / ln2; int_lab = "model 95 % interval"
+    d["nlo"] = d["nhi"] = np.nan
+    if show_null and comp.null_loadings is not None:
+        q = comp.null_loadings.loc[cts].quantile([0.025, 0.975], axis=1).T; d["nlo"] = (q[0.025] + shift) / ln2; d["nhi"] = (q[0.975] + shift) / ln2
+    key = {"loading": d["value"], "magnitude": d["value"].abs(), "pvalue": -d["p_show"].fillna(1)}[order]
+    d = d.loc[key.sort_values(kind="stable").index]
+    pal = palette_ or palette(sorted(comp.counts.columns) if comp.counts is not None else cts)
+    if ax is None:
+        ax = _figure(8.0, 0.45 * len(d) + 1.9)[1]
+    other = (-off if center == "reference" else off) / ln2 if ref else None
+    _effect_dots(ax, d, pal, f"loading (log2)   (<- {comp.levels[0]}   |   {comp.levels[1]} ->)", f"padj < {alpha:g}", show_pvals=show_pvals,
+                 null_label="null: 95 % of permutations" if show_null else None, interval_label=int_lab, other=other,
+                 other_label="geometric mean" if center == "reference" else "reference", labels=[f"{c} (ref)" if r else c for c, r in zip(d.index, d["reference"])])
+    if title:
+        ax.set_title(title, loc="left", fontsize=10)
+    if show:
+        plt.tight_layout(); plt.show()
+    return ax
 
 
-def _map(adata, cells: pd.DataFrame, value_col: str, title: str, cmap: str, symmetric: bool, alpha: float, basis: str, show: bool):
-    plt = _plt(); fig, ax = plt.subplots(1, 2, figsize=(12, 5))
-    v = cells[value_col].reindex(adata.obs_names); q = cells["q"].reindex(adata.obs_names).to_numpy()
-    embedding(adata, v, title, basis=basis, cmap=cmap, symmetric=symmetric, ax=ax[0], show=False)
-    embedding(adata, np.where(q < alpha, v.to_numpy(), np.nan), f"cells at q < {alpha:g}", basis=basis, cmap=cmap, symmetric=symmetric, ax=ax[1], show=False)
+def expression_shifts(res, gsd=None, effect: str = "shift", alpha: float = 0.05, order: str = "magnitude", show_null: bool = True, show_ci: bool = True,
+                      show_pvals: bool = True, show_genes: bool | None = None, gene_fdr: float = 0.1, palette_: dict | None = None, title: str | None = None,
+                      ax=None, show: bool = True):
+    """The expression shift per cell type as R draws it (`plotExpressionShifts()`): the distance model's normalized shift
+    (`effect="var"`: the dispersion change, log2(s.alt / s.ref)) as a point in the cell-type color, the grey band of 95 % of
+    its values over the relabelings, the jackknife 95 % interval, and the adjusted p-values. `res` is the distance-model
+    result (`statistic="distance"`); with `gsd` (the gsd result of the same model) the shift's significance and p-values are
+    gsd's, as in R, and a margin counts the genes changed at gene-level FDR `gene_fdr` (`show_genes`, default with `gsd`).
+    A gsd result alone draws its statistic per cell type. `order`: by magnitude (default) or significance."""
+    from scipy.stats import norm
+    plt = _plt()
+    if not hasattr(res, "wide"):   # a gsd result alone: its statistic per cell type
+        g = res.results.set_index("celltype")
+        d = pd.DataFrame({"value": g["statistic"], "p_show": g["padj"], "lo": np.nan, "hi": np.nan, "nlo": np.nan, "nhi": np.nan}); d["sig"] = d["p_show"] < alpha
+        d = d.loc[(d["value"] if order == "magnitude" else -d["p_show"]).sort_values(kind="stable").index]
+        ax = ax or _figure(7.5, 0.42 * len(d) + 1.8)[1]
+        _effect_dots(ax, d, palette_ or palette(sorted(d.index)), "gsd statistic", f"gsd padj < {alpha:g}", show_pvals=show_pvals)
+        if show:
+            plt.tight_layout(); plt.show()
+        return ax
+    if effect not in ("shift", "var"):
+        raise ValueError("effect must be 'shift' or 'var'")
+    if res.wide is None or not len(res.wide):
+        raise ValueError("no cell type was tested by the distance model (see res.skipped)")
+    w = res.wide.set_index("celltype"); S = w["s.ref"] + w["s.alt"]
+    if effect == "shift":
+        val = w["shift.norm"]; se = w["se.shift"] / S; nlo, nhi = w.get("null.shift.lo"), w.get("null.shift.hi")
+        xlab = "normalized shift (distance between condition means / within-group spread)"
+    else:
+        val = w["var.norm"]; se = w["se.var"] / (4 * np.log(2)) * (1 / w["s.alt"] + 1 / w["s.ref"]); nlo, nhi = w.get("null.var.lo"), w.get("null.var.hi")
+        xlab = "dispersion change, log2(s.alt / s.ref)"
+    d = pd.DataFrame({"value": val, "lo": val - 1.96 * se, "hi": val + 1.96 * se, "nlo": np.nan if nlo is None else nlo, "nhi": np.nan if nhi is None else nhi,
+                      "p_show": w.get(f"padj.{effect}", pd.Series(np.nan, index=w.index))})
+    use_gsd = gsd is not None and effect == "shift"
+    if use_gsd:
+        g = gsd.results.set_index("celltype"); d = d.reindex(d.index.union(g.index)); d["p_show"] = g["padj"].reindex(d.index)
+    d["sig"] = np.isfinite(d["p_show"]) & (d["p_show"] < alpha); nomag = ~np.isfinite(d["value"]) & np.isfinite(d["p_show"])
+    d = d[np.isfinite(d["value"]) | nomag]
+    key = d["value"].abs() if effect == "var" else d["value"]
+    if order == "magnitude":
+        d = d.assign(_k=key.fillna(-np.inf), _m=np.isfinite(d["value"])).sort_values(["_m", "_k"], kind="stable").drop(columns=["_k", "_m"])
+    else:
+        d = d.assign(_s=d["sig"], _p=-d["p_show"].fillna(1), _k=key.fillna(-np.inf)).sort_values(["_s", "_p", "_k"], kind="stable").drop(columns=["_s", "_p", "_k"])
+    pal = palette_ or palette(sorted(w.index.union(d.index)))
+    counts = None
+    if show_genes is None:
+        show_genes = use_gsd
+    if show_genes and gsd is not None and gsd.genes:
+        from .composition import bh_adjust
+        counts = pd.Series({k: int(np.sum(bh_adjust(2 * norm.sf(np.abs(v["z"].to_numpy()))) < gene_fdr)) for k, v in gsd.genes.items()})
+    if ax is None:
+        if counts is not None:
+            fig, axs = plt.subplots(1, 2, figsize=(9.5, 0.45 * len(d) + 1.9), dpi=DPI, gridspec_kw=dict(width_ratios=[1, 0.16], wspace=0.04)); ax, axg = axs
+        else:
+            ax = _figure(8.0, 0.45 * len(d) + 1.9)[1]; axg = None
+    else:
+        axg = None
+    _effect_dots(ax, d, pal, xlab, f"{'gsd ' if use_gsd else ''}padj < {alpha:g}", show_pvals=show_pvals, null_label="noise: 95 % of relabelings" if show_null else None,
+                 interval_label="jackknife 95 % interval" if show_ci else None, note="size n/a")
+    if axg is not None:
+        n = counts.reindex(d.index).to_numpy(dtype=float); y = np.arange(len(d))
+        axg.barh(y, np.sqrt(np.nan_to_num(n)), color=np.where(d["sig"], "0.75", "white"), edgecolor="0.3", lw=0.4, height=0.6)
+        for yi, v in zip(y, n):
+            if np.isfinite(v):
+                axg.text(0.02 * np.sqrt(np.nanmax(n) or 1), yi, f"{v:.0f}", fontsize=6.5, va="center")
+        axg.set_ylim(ax.get_ylim()); axg.set_yticks([]); mx = np.nanmax(n) if np.isfinite(n).any() else 1
+        tk = [t for t in np.unique(np.round(np.linspace(0, mx, 3), -1 if mx > 50 else 0)) if t <= mx]
+        axg.set_xticks(np.sqrt(tk)); axg.set_xticklabels([f"{t:.0f}" for t in tk], fontsize=6)
+        axg.set_xlabel(f"genes, FDR {100 * gene_fdr:g} %\n(grey: significant)", fontsize=7)
+    if title:
+        ax.set_title(title, loc="left", fontsize=10)
     if show:
         plt.show()
     return ax
 
 
-def density_map(adata, dm, alpha: float = 0.1, basis: str = "X_umap", show: bool = True):
-    """The density map on the embedding: the signed effect per cell, and the cells called at FDR `alpha`."""
-    return _map(adata, dm.cells, "effect", "density shift (signed effect)", "RdBu_r", True, alpha, basis, show)
+def _sample_groups(res, sample_meta: pd.DataFrame, variable: str | None):
+    """The tested variable per sample (a categorical in the design's level order, or numbers) and its name."""
+    des = res.design; var = variable or des.tested; g = sample_meta[var]
+    if variable is None and des.target is not None:
+        g = pd.Series(pd.Categorical(g.astype(str), categories=[des.reference, des.target]), index=sample_meta.index)
+    elif not pd.api.types.is_numeric_dtype(g):
+        g = pd.Series(pd.Categorical(g.astype(str)), index=sample_meta.index)
+    return g, var
 
 
-def shift_map(adata, sm, alpha: float = 0.1, basis: str = "X_umap", show: bool = True):
-    """The expression-shift map on the embedding: the standardized statistic per cell, and the cells called at FDR `alpha`."""
-    return _map(adata, sm.cells, "stat", "expression shift (z)", "Reds", False, alpha, basis, show)
+def sample_influence(res, sample_meta: pd.DataFrame, effect: str = "shift", normalized: bool = True, variable: str | None = None, ax=None, show: bool = True):
+    """The influence of single samples on the distance model's effect per cell type, as R draws it (`plotSampleInfluence()`):
+    the change of the effect when the sample is left out, in standard errors of the effect (`normalized`), samples ordered by
+    group and by their mean influence, grey where the sample is not in the cell type's estimate, the group in the first column."""
+    from matplotlib.colors import TwoSlopeNorm
+    plt = _plt()
+    if res.influence is None or effect not in res.influence:
+        raise ValueError(f"no {effect!r} influence in the result (run the distance model with influence)")
+    m = res.influence[effect].copy()
+    if normalized:
+        se = res.wide.set_index("celltype")[f"se.{effect}"].reindex(m.columns).replace(0, np.nan); m = m / se
+    g, var = _sample_groups(res, sample_meta, variable); g = g.reindex(m.index)
+    order = list(m.abs().mean(axis=1).sort_values(ascending=False, kind="stable").index)   # bottom to top, as R: by group, then the largest influence first
+    if g.notna().any():
+        key = (lambda x: (float(g[x]) if pd.notna(g[x]) else np.inf)) if pd.api.types.is_numeric_dtype(g) else (lambda x: str(g[x]) if pd.notna(g[x]) else "~")
+        order = sorted(order, key=key)
+    m = m.loc[order]
+    if ax is None:
+        ax = _figure(1.1 * m.shape[1] + 3.2, 0.32 * m.shape[0] + 1.6)[1]
+    lim = float(np.nanmax(np.abs(m.to_numpy()))) or 1.0
+    cm = _cmap(["#2166ac", "white", "#b2182b"], "infl").with_extremes(bad="0.8")
+    im = ax.imshow(np.ma.masked_invalid(m.to_numpy()), aspect="auto", cmap=cm, norm=TwoSlopeNorm(0, -lim, lim), extent=(0.5, m.shape[1] + 0.5, -0.5, m.shape[0] - 0.5), origin="lower")
+    num = pd.api.types.is_numeric_dtype(g)
+    if num:
+        sc = ax.scatter(np.zeros(len(m)), np.arange(len(m)), c=g.reindex(m.index).to_numpy(dtype=float), cmap="Spectral_r", marker="s", s=40)
+    else:
+        pal = palette(list(g.cat.categories)); ax.scatter(np.zeros(len(m)), np.arange(len(m)), c=[pal.get(x, "0.5") for x in g.reindex(m.index)], marker="s", s=40)
+        from matplotlib.lines import Line2D
+        ax.legend([Line2D([], [], marker="s", ls="", color=pal[c]) for c in pal], list(pal), title=var, fontsize=7.5, title_fontsize=8, frameon=False,
+                  loc="upper left", bbox_to_anchor=(1.18, 1.0))
+    ax.set_xlim(-0.6, m.shape[1] + 0.5); ax.set_xticks(np.arange(1, m.shape[1] + 1)); ax.set_xticklabels(m.columns, rotation=45, ha="right", fontsize=8)
+    ax.set_yticks(np.arange(len(m))); ax.set_yticklabels(m.index if len(m) <= 60 else [""] * len(m), fontsize=7.5)
+    cb = plt.colorbar(im, ax=ax, shrink=0.45, aspect=10, pad=0.02); cb.set_label(f"change in {effect}" + (" (SE units)" if normalized else ""), fontsize=8); cb.ax.tick_params(labelsize=7)
+    sub = m.isna().to_numpy().any()
+    ax.set_title(f"Influence of single samples on {effect}", loc="left", fontsize=10, pad=14 if sub else 6)
+    if sub:
+        ax.text(0, 1.01, "grey: sample not in the cell type's estimate", transform=ax.transAxes, fontsize=7, color="0.35", va="bottom")
+    for sp in ax.spines.values():
+        sp.set_color("0.4")
+    if show:
+        plt.tight_layout(); plt.show()
+    return ax
 
 
-def map_summary(adata, m, group_key: str = "cell_type", alpha: float = 0.1) -> pd.Series:
-    """The share of cells called at FDR `alpha` per group (cell type), from a density or shift map."""
-    q = m.cells["q"].reindex(adata.obs_names)
-    return q.groupby(adata.obs[group_key].to_numpy()).apply(lambda x: float(np.mean(x < alpha))).sort_values(ascending=False)
+def shift_detail(res, cell_type: str, sample_meta: pd.DataFrame, variable: str | None = None, label_samples: bool = True, show: bool = True):
+    """One cell type's distance-model fit as R draws it (`plotExpressionShiftDetail()`): the samples on a classical MDS of the
+    adjusted distances, the squared pair distances within each condition and between them (with the normalized effects),
+    and the per-sample dispersion by condition (leverage-corrected)."""
+    plt = _plt(); f = res.fits[cell_type]; A = res.adjusted_distances[cell_type]; samples = list(A.index)
+    D2 = A.to_numpy() ** 2 if res.settings.get("dist") == "l2" else A.to_numpy()
+    g, var = _sample_groups(res, sample_meta, variable); g = g.reindex(samples); two = hasattr(g, "cat") and len(g.cat.categories) == 2
+    pal = palette(list(g.cat.categories)) if hasattr(g, "cat") else {}
+    n = len(samples); J = np.eye(n) - 1 / n; Bm = -0.5 * J @ np.maximum(D2, 0) @ J; w, V = np.linalg.eigh(Bm); o = np.argsort(w)[::-1][:2]
+    X = V[:, o] * np.sqrt(np.maximum(w[o], 0))
+    fig, ax = _figure(13.5, 4.2, ncols=3 if two else 2)
+    cols = [pal.get(x, "0.3") for x in g] if pal else "0.3"
+    ax[0].scatter(X[:, 0], X[:, 1], c=cols, s=50 if n <= 40 else 15, alpha=0.9 if n <= 100 else 0.7)
+    if label_samples and n <= 40:
+        for (x, y), sname, c in zip(X, samples, cols if pal else ["0.3"] * n):
+            ax[0].annotate(sname, (x, y), xytext=(3, 3), textcoords="offset points", fontsize=6.5, color=c)
+    ax[0].set_xlabel("MDS 1", fontsize=9); ax[0].set_ylabel("MDS 2", fontsize=9); ax[0].set_title("adjusted sample distances", loc="left", fontsize=10, pad=14)
+    k = 1
+    if two:
+        a, b = list(g.cat.categories); iu = np.triu_indices(n, 1); gv = np.asarray(g.astype(str))
+        kind = np.where(gv[iu[0]] == gv[iu[1]], np.where(gv[iu[0]] == a, f"within {a}", f"within {b}"), "between")
+        groups = [f"within {a}", f"within {b}", "between"]; data = [D2[iu][kind == kk] for kk in groups]
+        bp = ax[1].boxplot(data, widths=0.6, patch_artist=True, showfliers=False, medianprops=dict(color="0.15", lw=1.5))
+        for patch, c in zip(bp["boxes"], [pal[a], pal[b], "0.4"]):
+            patch.set_facecolor(c); patch.set_alpha(0.6)
+        rng = np.random.default_rng(1)
+        for i, dd in enumerate(data):
+            ax[1].scatter(i + 1 + rng.uniform(-0.15, 0.15, len(dd)), dd, s=8, color="0.2", alpha=0.5, zorder=3)
+        ax[1].set_xticks([1, 2, 3]); ax[1].set_xticklabels(groups, fontsize=8); ax[1].set_ylabel("adjusted squared distance", fontsize=9)
+        wr = res.wide.set_index("celltype").loc[cell_type]
+        ax[1].set_title("pair distances", loc="left", fontsize=10, pad=14)
+        ax[1].text(0, 1.01, f"normalized (as in the results): shift {wr['shift.norm']:.2f}   var {wr['var.norm']:.2f}   total {wr['total.norm']:.2f}",
+                   transform=ax[1].transAxes, fontsize=7, va="bottom"); k = 2
+    v = pd.Series(f["v"], index=f["samples"]).reindex(samples); ok = np.isfinite(v.to_numpy())
+    if hasattr(g, "cat"):
+        levels = list(g.cat.categories); data = [v[(g == l).to_numpy() & ok].to_numpy() for l in levels]
+        ax[k].boxplot(data, widths=0.6, showfliers=False, medianprops=dict(color="0.4", lw=1.5)); rng = np.random.default_rng(2)
+        for i, (l, dd) in enumerate(zip(levels, data)):
+            ax[k].scatter(i + 1 + rng.uniform(-0.15, 0.15, len(dd)), dd, s=25, color=pal.get(l, "0.3"), zorder=3)
+        ax[k].set_xticks(range(1, len(levels) + 1)); ax[k].set_xticklabels(levels, fontsize=8)
+    else:
+        ax[k].scatter(g.to_numpy(dtype=float)[ok], v.to_numpy()[ok], s=20, color="0.3"); ax[k].set_xlabel(var, fontsize=9)
+    ax[k].set_ylabel("per-sample dispersion", fontsize=9); ax[k].set_title("dispersion (leverage-corrected)", loc="left", fontsize=10, pad=14)
+    for a_ in ax:
+        a_.tick_params(labelsize=7.5); a_.grid(color="0.93"); a_.set_axisbelow(True)
+    fig.suptitle(f"{cell_type}: {res.design.tested}" + (f": {res.design.target} vs {res.design.reference}" if res.design.target else ""), x=0.01, ha="left", fontsize=11, fontweight="bold")
+    fig.tight_layout()
+    if show:
+        plt.show()
+    return ax
+
+
+def predicted_composition(comp, alpha: float = 0.05, palette_: dict | None = None, ax=None, show: bool = True):
+    """The fitted cell-type proportions at the two endpoints of the contrast with their 95 % intervals, as R draws them
+    (`plotPredictedComposition()`): pale bars for the reference, full bars for the target, stars where the adjusted p-value of
+    the composition test is below 0.05, 0.01, 0.001."""
+    from matplotlib.colors import to_rgba
+    plt = _plt(); pr = comp.predicted
+    if pr is None:
+        raise ValueError("no predicted compositions in this result")
+    cts = sorted(pr.index); pal = palette_ or palette(sorted(comp.counts.columns) if comp.counts is not None else cts)
+    if ax is None:
+        ax = _figure(max(5.0, 0.55 * len(cts) + 2.5), 4.4)[1]
+    x = np.arange(len(cts)); w = 0.4
+    for i, ct in enumerate(cts):
+        c = to_rgba(pal.get(ct, "0.4"))
+        for j, (k, a) in enumerate((("baseline", 0.3), ("target", 1.0))):
+            v = pr.loc[ct, k]; xx = x[i] + (j - 0.5) * w
+            ax.bar(xx, v, width=w, color=(*c[:3], a), edgecolor="none")
+            if f"{k}_lo" in pr.columns:
+                ax.errorbar(xx, v, yerr=[[v - pr.loc[ct, f"{k}_lo"]], [pr.loc[ct, f"{k}_hi"] - v]], fmt="none", ecolor="0.3", elinewidth=0.8, capsize=3)
+        pv = comp.p_adjusted.get(ct, np.nan)
+        star = "***" if pv < 0.001 else "**" if pv < 0.01 else "*" if pv < alpha else ""
+        if star:
+            top = pr.loc[ct, "target_hi"] if "target_hi" in pr.columns else pr.loc[ct, "target"]
+            ax.text(x[i] + 0.5 * w, top + 0.01, star, ha="center", va="bottom", fontsize=11)
+    ax.set_xticks(x); ax.set_xticklabels(cts, rotation=45, ha="right", fontsize=8); ax.set_ylabel("predicted proportion", fontsize=9)
+    ax.set_xlabel("cell type", fontsize=9); ax.tick_params(axis="y", labelsize=8); ax.grid(axis="y", color="0.93"); ax.set_axisbelow(True)
+    from matplotlib.patches import Patch
+    ref_l, tgt_l = comp.levels
+    ax.legend([Patch(color="0.85"), Patch(color="0.35")], [ref_l, tgt_l], title="condition", fontsize=8, title_fontsize=8.5, frameon=False,
+              loc="upper left", bbox_to_anchor=(1.0, 1.0))
+    ax.text(1.0, -0.32, "stars: FDR relative to the geometric mean of all cell types (* < 0.05, ** < 0.01, *** < 0.001)\n"
+            "error bars: 95 % intervals of the fitted proportions", transform=ax.transAxes, ha="right", va="top", fontsize=7, color="0.3")
+    if show:
+        plt.tight_layout(); plt.show()
+    return ax
+
+
+def contrast_tree(comp, min_share: float = 0.05, ax=None, show: bool = True):
+    """The contrast tree as R draws it (`plotContrastTree()`): the sequential binary partition of the cell types that explains
+    the compositional shift, leaves in the order of their loadings and colored by the reference-centered loading (log2);
+    nodes explaining at least `min_share` of the shift are labeled with the log2 ratio of their two sides and the share,
+    significant nodes (adjusted p < 0.05) drawn filled."""
+    from matplotlib.colors import TwoSlopeNorm
+    plt = _plt(); t = comp.tree
+    if t is None:
+        raise ValueError("no contrast tree in this result")
+    leaves = list(comp.loadings.sort_values(kind="stable").index); xl = {c: i for i, c in enumerate(leaves)}
+    members = {int(r.node): r.plus.split(",") + r.minus.split(",") for r in t.itertuples()}
+    max_depth = int(t["depth"].max()); pos = {}
+
+    def height(node):   # leaves at 0; a node one above its highest child
+        r = t.set_index("node").loc[node]; kids = t.loc[t["parent"] == node, "node"].tolist()
+        return 1 + max([height(k) for k in kids], default=0)
+    if ax is None:
+        ax = _figure(max(6.0, 0.7 * len(leaves) + 2), 4.6)[1]
+    for r in t.sort_values("depth", ascending=False).itertuples():
+        node = int(r.node); h = height(node)
+        sides = []
+        for side in (r.minus.split(","), r.plus.split(",")):
+            if len(side) == 1:
+                sides.append((xl[side[0]], 0.0))
+            else:
+                kid = next(int(k.node) for k in t.itertuples() if k.parent == node and set(k.plus.split(",") + k.minus.split(",")) == set(side))
+                sides.append(pos[kid])
+        x = (sides[0][0] + sides[1][0]) / 2; pos[node] = (x, h)
+        for sx, sy in sides:
+            ax.plot([sx, sx, x], [sy, h, h], color="black", lw=1.1, solid_capstyle="butt")
+        ax.scatter([x], [h], s=28, facecolor="black" if r.significant else "white", edgecolor="black", zorder=3)
+        if r.share >= min_share:
+            ax.text(x, h + 0.08, f"{r.log2_ratio:+.2f}  {100 * r.share:.0f}%", ha="center", va="bottom", fontsize=7.5, color="0.2")
+    ref = set(comp.reference or []); off = comp.reference_mean
+    v = (comp.loadings[leaves] - off) / np.log(2); lim = float(np.nanmax(np.abs(v))) or 1
+    cm = _cmap(["#2166ac", "#f7f7f7", "#b2182b"], "tree")
+    sc = ax.scatter(range(len(leaves)), np.full(len(leaves), -0.35), c=v.to_numpy(), cmap=cm, norm=TwoSlopeNorm(0, -lim, lim), marker="s", s=280)
+    ax.set_xticks(range(len(leaves))); ax.set_xticklabels([f"{c} (ref)" if c in ref else c for c in leaves], rotation=90, fontsize=8)
+    ax.set_yticks([]); ax.set_ylim(-0.7, max(h for _, h in pos.values()) + 0.5)
+    for s_ in ("left", "right", "top"):
+        ax.spines[s_].set_visible(False)
+    cb = plt.colorbar(sc, ax=ax, orientation="horizontal", shrink=0.4, pad=0.32, aspect=25); cb.set_label("reference-centered loading (log2)", fontsize=8); cb.ax.tick_params(labelsize=7)
+    if show:
+        plt.tight_layout(); plt.show()
+    return ax
+
+
+def design_associations(meta: pd.DataFrame, covariates=None, test: str | None = None, ax=None, show: bool = True):
+    """The associations among the covariates of the sample table as R draws them (`plotDesign("associations")`): bias-corrected
+    Cramer's V for two factors, the correlation ratio for a factor and a number, |Spearman| for two numbers; the tested
+    variable's column is framed."""
+    from .design import association_matrix, usable_covariates
+    from matplotlib.patches import Rectangle
+    plt = _plt(); cov = list(covariates) if covariates is not None else usable_covariates(meta)
+    if test is not None and test not in cov:
+        cov = [test] + cov
+    A = association_matrix(meta, cov)
+    if ax is None:
+        ax = _figure(0.75 * len(cov) + 2.6, 0.6 * len(cov) + 1.6)[1]
+    cm = _cmap(["#ffffff", "#f4a582", "#b2182b"], "assoc").with_extremes(bad="0.9")
+    im = ax.imshow(np.ma.masked_invalid(A.to_numpy()), cmap=cm, vmin=0, vmax=1, origin="lower")
+    for i in range(len(cov)):
+        for j in range(len(cov)):
+            a = A.iloc[i, j]
+            if i != j and np.isfinite(a) and a >= 0.3:
+                ax.text(j, i, f"{a:.2f}", ha="center", va="center", fontsize=7.5)
+    ax.set_xticks(range(len(cov))); ax.set_xticklabels(cov, rotation=45, ha="right", fontsize=8); ax.set_yticks(range(len(cov))); ax.set_yticklabels(cov, fontsize=8)
+    if test is not None:
+        j = cov.index(test); ax.add_patch(Rectangle((j - 0.5, -0.5), 1, len(cov), fill=False, lw=2, ec="black"))
+    cb = plt.colorbar(im, ax=ax, shrink=0.5, aspect=10); cb.set_label("association", fontsize=8); cb.ax.tick_params(labelsize=7)
+    ax.set_title("Covariate associations", loc="left", fontsize=10, pad=14)
+    ax.text(0, 1.01, "Cramer's V (two factors), correlation ratio (factor vs numeric), |Spearman| (two numerics)", transform=ax.transAxes, fontsize=7, color="0.35", va="bottom")
+    if show:
+        plt.tight_layout(); plt.show()
+    return ax
+
+
+def design_balance(meta: pd.DataFrame, test: str, covariates=None, levels=None, ncols: int = 3, show: bool = True):
+    """Each covariate against the tested variable as R draws it (`plotDesign("balance")`): for a factor the share of samples per
+    level (stacked bars), for a number box plots with the samples; a numeric tested variable gets scatter plots. `levels`: the
+    order of the tested variable's levels (default: its category order, else alphabetical)."""
+    from .design import usable_covariates
+    plt = _plt(); cov = [c for c in (list(covariates) if covariates is not None else usable_covariates(meta)) if c != test]
+    if not cov:
+        raise ValueError("no covariates to show")
+    nr = int(np.ceil(len(cov) / ncols)); fig, axs = plt.subplots(nr, min(ncols, len(cov)), figsize=(3.6 * min(ncols, len(cov)), 2.9 * nr), dpi=DPI, squeeze=False)
+    g = meta[test]; num_test = pd.api.types.is_numeric_dtype(g) and not pd.api.types.is_bool_dtype(g)
+    if levels is None and not num_test:
+        levels = list(g.cat.categories) if hasattr(g, "cat") else sorted(g.dropna().astype(str).unique())
+    plt_cm = plt.cm.tab10
+    lvl_pal = lambda cats: {c: plt_cm(i % 10) for i, c in enumerate(cats)}   # covariate levels: not the conditions' blue and red
+    rng = np.random.default_rng(1)
+    for a, v in zip(axs.ravel(), cov):
+        x = meta[v]; disc = not pd.api.types.is_numeric_dtype(x) or pd.api.types.is_bool_dtype(x)
+        if num_test:
+            if disc:
+                cats = sorted(x.dropna().astype(str).unique()); pal = lvl_pal(cats)
+                for c in cats:
+                    m = (x.astype(str) == c).to_numpy(); a.scatter(g[m], rng.uniform(-0.2, 0.2, m.sum()) + cats.index(c), s=14, color=pal[c])
+                a.set_yticks(range(len(cats))); a.set_yticklabels(cats, fontsize=7)
+            else:
+                a.scatter(g, x, s=14, color="0.3")
+            a.set_xlabel(test, fontsize=8)
+        elif disc:
+            tab = pd.crosstab(g.astype(str), x.astype(str), normalize="index").reindex(levels)
+            pal = lvl_pal(list(tab.columns)); bottom = np.zeros(len(tab))
+            for c in tab.columns:
+                a.bar(range(len(tab)), tab[c].to_numpy(), bottom=bottom, color=pal[c], edgecolor="0.3", lw=0.4, label=c); bottom += tab[c].to_numpy()
+            a.set_xticks(range(len(tab))); a.set_xticklabels(levels, fontsize=7.5); a.set_ylabel("fraction of samples", fontsize=8)
+            a.legend(fontsize=6.5, frameon=False, loc="upper left", bbox_to_anchor=(1.0, 1.0), title=v, title_fontsize=7)
+        else:
+            data = [x[(g.astype(str) == l).to_numpy()].dropna().to_numpy(dtype=float) for l in levels]
+            a.boxplot(data, widths=0.55, showfliers=False, patch_artist=True, boxprops=dict(facecolor="0.9"), medianprops=dict(color="0.2", lw=1.5))
+            for i, d in enumerate(data):
+                a.scatter(i + 1 + rng.uniform(-0.12, 0.12, len(d)), d, s=10, color="0.25", alpha=0.8, zorder=3)
+            a.set_xticks(range(1, len(levels) + 1)); a.set_xticklabels(levels, fontsize=7.5); a.set_ylabel(v, fontsize=8)
+        a.set_title(v, loc="left", fontsize=9.5); a.tick_params(labelsize=7); a.grid(color="0.93"); a.set_axisbelow(True)
+    for a in axs.ravel()[len(cov):]:
+        a.set_visible(False)
+    fig.tight_layout()
+    if show:
+        plt.show()
+    return axs
+
+
+def de_counts(de, alpha: float = 0.05, palette_: dict | None = None, ax=None, show: bool = True):
+    """The number of genes at adjusted p < `alpha` per cell type, as R draws it (`plotNumberOfDEGenes()`), in the cell-type colors."""
+    plt = _plt(); n = pd.Series({k: int((v["padj"] < alpha).sum()) for k, v in de.results.items()}).sort_values(kind="stable")
+    pal = palette_ or palette(sorted(n.index))
+    if ax is None:
+        ax = _figure(max(5.0, 0.42 * len(n) + 1.5), 4.0)[1]
+    ax.bar(range(len(n)), n.to_numpy(), color=[pal.get(c, "0.4") for c in n.index], width=0.85)
+    ax.set_xticks(range(len(n))); ax.set_xticklabels(n.index, rotation=90, fontsize=8); ax.set_ylabel(f"number of DE genes (padj < {alpha:g})", fontsize=9)
+    ax.tick_params(axis="y", labelsize=8); ax.grid(axis="y", color="0.93"); ax.set_axisbelow(True)
+    if show:
+        plt.tight_layout(); plt.show()
+    return ax
+
+
+def volcano(de, cell_type: str, alpha: float = 0.05, lfc: float = 1.0, n_labels: int = 15, ax=None, show: bool = True):
+    """The volcano plot of one cell type's differential expression: log2 fold change against -log10 p; genes at adjusted p <
+    `alpha` and |log2 FC| >= `lfc` in red (up) and blue (down), the `n_labels` most significant of them named."""
+    plt = _plt(); r = de.results[cell_type].copy()
+    gene = r["Gene"] if "Gene" in r.columns else pd.Series(r.index, index=r.index)
+    x = r["log2FoldChange"].to_numpy(dtype=float); y = -np.log10(np.clip(r["pvalue"].to_numpy(dtype=float), 1e-300, 1)); padj = r["padj"].to_numpy(dtype=float)
+    sig = (padj < alpha) & (np.abs(x) >= lfc); col = np.where(sig & (x > 0), "#d73027", np.where(sig & (x < 0), "#4575b4", "0.75"))
+    if ax is None:
+        ax = _figure(5.6, 4.8)[1]
+    o = np.argsort(sig, kind="stable"); ax.scatter(x[o], y[o], s=6, c=col[o], lw=0, alpha=0.8, rasterized=True)
+    ax.axvline(-lfc, color="0.5", ls="--", lw=0.7); ax.axvline(lfc, color="0.5", ls="--", lw=0.7)
+    if np.any(padj < alpha):
+        ax.axhline(np.min(y[padj < alpha]), color="0.5", ls="--", lw=0.7)
+    idx = np.flatnonzero(sig); idx = idx[np.argsort(-y[idx])][:n_labels]
+    for i in idx:
+        ax.annotate(str(gene.iloc[i]), (x[i], y[i]), xytext=(4 if x[i] > 0 else -4, 2), textcoords="offset points", fontsize=6.5, ha="left" if x[i] > 0 else "right")
+    lim = np.nanmax(np.abs(x[np.isfinite(x)])) * 1.1 if np.isfinite(x).any() else 1
+    ax.set_xlim(-lim, lim); ax.set_xlabel("log2 fold change", fontsize=9); ax.set_ylabel("-log10 p", fontsize=9); ax.tick_params(labelsize=8)
+    ax.set_title(f"{cell_type}: {int(sig.sum())} genes at padj < {alpha:g}, |log2 FC| >= {lfc:g}", loc="left", fontsize=9.5); ax.grid(color="0.94"); ax.set_axisbelow(True)
+    if show:
+        plt.tight_layout(); plt.show()
+    return ax
+
+
+def covariate_screen(screen, effect: str = "location", mode: str | None = None, value: str = "R2_adj", alpha: float | None = None, cluster: bool = True,
+                     ax=None, show: bool = True):
+    """The covariate screen as R draws it (`plotCovariateScreen()`): covariates by cell types (the summary columns first),
+    filled by the chance-corrected R2 (`value="R2"`: raw; `"neglog10p"`), grey where it is negative, a dot where the
+    adjusted p-value is below `alpha`, a ring where a covariate is significant alone but not next to the others, and the
+    per-covariate global p-value (max-statistic across cell types) in the last column."""
+    plt = _plt(); alpha = screen.settings.get("alpha", 0.05) if alpha is None else alpha
+    mode = mode or ("partial" if "partial" in screen.modes else screen.modes[0]); t = screen.table; tb = t[t["mode"] == mode].copy()
+    if effect == "dispersion":
+        est, pv, pa = tb["R2_disp_adj"], tb["p_disp"], tb["padj_disp"]
+    else:
+        est, pv, pa = (tb["R2"] if value == "R2" else tb["R2_adj"]), tb["p"], tb["padj"]
+    tb["fill"] = -np.log10(np.maximum(pv, 1e-6)) if value == "neglog10p" else np.maximum(est, 0); tb["neg"] = (est < 0) & (value != "neglog10p")
+    tb["sig"] = pa < alpha; tb["ring"] = False
+    if mode == "partial" and "marginal" in screen.modes:
+        pm = t[t["mode"] == "marginal"].set_index(["celltype", "covariate"]); col = "padj_disp" if effect == "dispersion" else "padj"
+        sm = (pm[col] < alpha).reindex(pd.MultiIndex.from_frame(tb[["celltype", "covariate"]])).fillna(False).to_numpy()
+        tb["ring"] = ~tb["sig"].to_numpy() & sm
+    summ = [s for s in screen.summaries if s in set(tb["celltype"])]; cts = [c for c in dict.fromkeys(tb["celltype"]) if c not in summ]; covs = list(dict.fromkeys(tb["covariate"]))
+    M = tb[~tb["celltype"].isin(summ)].pivot_table(index="covariate", columns="celltype", values="fill", aggfunc="mean").reindex(index=covs, columns=cts).fillna(0)
+    if cluster and len(cts) > 2 and len(covs) > 2:
+        from scipy.cluster.hierarchy import linkage, leaves_list
+        covs = [covs[i] for i in leaves_list(linkage(M.to_numpy(), "complete"))]
+        cts = [cts[i] for i in leaves_list(linkage(M.to_numpy().T, "complete"))] if len(cts) > 2 else cts
+    xs = summ + cts; F = tb.pivot_table(index="covariate", columns="celltype", values="fill", aggfunc="mean").reindex(index=covs, columns=xs)
+    if ax is None:
+        ax = _figure(0.62 * (len(xs) + 1) + 3.0, 0.42 * len(covs) + 2.0)[1]
+    cm = _cmap(["#ffffff", "#2c7fb8"], "screen").with_extremes(bad="#f2f2f2")
+    im = ax.imshow(np.ma.masked_invalid(F.to_numpy(dtype=float)), aspect="auto", cmap=cm, vmin=0, origin="lower", extent=(-0.5, len(xs) - 0.5, -0.5, len(covs) - 0.5))
+    key = {(r.celltype, r.covariate): r for r in tb.itertuples()}
+    for i, cv in enumerate(covs):
+        for j, ct in enumerate(xs):
+            r = key.get((ct, cv))
+            if r is None:
+                continue
+            if r.neg:
+                ax.add_patch(plt.Rectangle((j - 0.5, i - 0.5), 1, 1, color="0.85", lw=0))
+            if r.sig:
+                ax.scatter(j, i, s=14, color="black", zorder=3)
+            if r.ring:
+                ax.scatter(j, i, s=55, facecolor="none", edgecolor="black", lw=1.1, zorder=3)
+    g = screen.global_[screen.global_["mode"] == mode].set_index("covariate")
+    for i, cv in enumerate(covs):
+        if cv in g.index and np.isfinite(g.loc[cv, "p_global"]):
+            pg = g.loc[cv, "p_global"]; ax.text(len(xs) - 0.05, i, f"{pg:.2g}", fontsize=7, va="center", ha="right")
+            if pg < alpha:
+                ax.scatter(len(xs) + 0.3, i, s=10, color="black", clip_on=False)
+    ax.set_xlim(-0.5, len(xs) + 0.5); ax.axvspan(len(xs) - 0.5, len(xs) + 0.5, color="0.95", zorder=0)
+    if summ:
+        ax.axvline(len(summ) - 0.5, color="0.4", lw=0.8)
+    ax.set_xticks(range(len(xs) + 1)); ax.set_xticklabels(xs + ["global"], rotation=45, ha="right", fontsize=8); ax.set_yticks(range(len(covs))); ax.set_yticklabels(covs, fontsize=8)
+    cb = plt.colorbar(im, ax=ax, shrink=0.6, aspect=12, pad=0.02); cb.set_label({"neglog10p": "-log10 p", "R2": "R2"}.get(value, "R2 adj." if effect == "location" else "adj. R2 (disp.)"), fontsize=8)
+    cb.ax.tick_params(labelsize=7)
+    nfb = tb.loc[tb["fallback"] & ~tb["celltype"].isin(summ), "celltype"].nunique() if "fallback" in tb.columns and mode == "partial" else 0
+    sub = f"dot: FDR < {alpha:g}; ring: marginal only; grey: negative adj. R2; blank: not tested; 'global': max-statistic p across cell types"
+    if nfb:
+        sub += f"\npartial mode fell back to marginal in {nfb} of {len(cts)} cell types"
+    ax.set_title(f"Covariate screen: {effect} ({mode})", loc="left", fontsize=10, pad=24 if nfb else 14)
+    ax.text(0, 1.01, sub, transform=ax.transAxes, fontsize=7, color="0.35", va="bottom")
+    if show:
+        plt.tight_layout(); plt.show()
+    return ax
+
+
+def covariate_summary(screen, mode: str | None = None, ax=None, show: bool = True):
+    """The covariate screen summarized per covariate as R draws it (`plotCovariateSummary()`): the median chance-corrected R2
+    across cell types, labeled with the number of cell types where the covariate is significant (and, in red, those with a
+    dispersion association)."""
+    plt = _plt(); mode = mode or ("partial" if "partial" in screen.modes else screen.modes[0]); a = screen.settings.get("alpha", 0.05)
+    tb = screen.table[(screen.table["mode"] == mode) & ~screen.table["summary"]]
+    agg = tb.groupby("covariate").agg(value=("R2_adj", "median"), n_types=("p", lambda x: int(np.isfinite(x).sum())), n_sig=("padj", lambda x: int((x < a).sum())),
+                                      n_sig_disp=("padj_disp", lambda x: int((x < a).sum()))).fillna({"value": 0}).sort_values("value", kind="stable")
+    if ax is None:
+        ax = _figure(7.0, 0.4 * len(agg) + 1.8)[1]
+    y = np.arange(len(agg)); v = np.maximum(agg["value"].to_numpy(), 0); ymax = max(v.max(), 0.01)
+    ax.barh(y, v, color="#2c7fb8", height=0.7)
+    for yi, (vv, r) in enumerate(zip(v, agg.itertuples())):
+        if r.n_sig > 0:
+            ax.text(vv + 0.01 * ymax, yi, f" {r.n_sig} of {r.n_types}", va="center", fontsize=7.5)
+        if r.n_sig_disp > 0:
+            ax.text(ymax * 1.35, yi, f"dispersion: {r.n_sig_disp}", va="center", fontsize=7.5, color="#b2182b")
+    ax.set_yticks(y); ax.set_yticklabels(agg.index, fontsize=8); ax.set_xlim(0, ymax * 1.7)
+    ax.set_xlabel("median chance-corrected R2 across cell types (location)", fontsize=9); ax.tick_params(axis="x", labelsize=8); ax.grid(axis="x", color="0.93"); ax.set_axisbelow(True)
+    sub = f"labels: cell types with location FDR < {a:g}\nred: cell types with a dispersion association at FDR < {a:g}"
+    nfb = tb.loc[tb["fallback"], "celltype"].nunique() if mode == "partial" else 0
+    if nfb:
+        sub += f"\npartial mode fell back to marginal in {nfb} of {tb['celltype'].nunique()} cell types"
+    ax.set_title(f"Covariate summary ({mode})", loc="left", fontsize=10, pad=8 + 9 * sub.count("\n") + 9)
+    ax.text(0, 1.01, sub, transform=ax.transAxes, fontsize=7, color="0.35", va="bottom")
+    if show:
+        plt.tight_layout(); plt.show()
+    return ax
+
+
+def variance_partition(parts: pd.DataFrame, ax=None, show: bool = True):
+    """The variance partition per cell type as R draws it (`plotVariancePartition()`): stacked bars of the unique fraction of
+    each covariate, the shared and the residual fraction (negative chance-corrected parts drawn as zero)."""
+    plt = _plt(); comps = [c for c in parts.columns if c not in ("shared", "residual")] + ["shared", "residual"]
+    P = parts[comps].clip(lower=0).copy(); P["residual"] = np.maximum(0, 1 - P.drop(columns="residual").sum(axis=1))
+    P = P.loc[(1 - parts["residual"]).sort_values(kind="stable").index]
+    pal = dict(zip(comps[:-2], ["#e16a86", "#50a315", "#009ade", "#aa8000"][:len(comps) - 2])); pal.update(shared="0.6", residual="0.9")
+    if ax is None:
+        ax = _figure(7.5, 0.5 * len(P) + 1.5)[1]
+    left = np.zeros(len(P))
+    for c in comps:
+        ax.barh(range(len(P)), P[c].to_numpy(), left=left, color=pal[c], edgecolor="0.3", lw=0.3, height=0.75, label=c); left += P[c].to_numpy()
+    ax.set_yticks(range(len(P))); ax.set_yticklabels(P.index, fontsize=8); ax.set_xlim(0, 1.02)
+    ax.set_xlabel("fraction of between-sample variation (chance-corrected)", fontsize=9); ax.tick_params(axis="x", labelsize=8)
+    ax.legend(fontsize=7.5, frameon=False, loc="center left", bbox_to_anchor=(1.0, 0.5)); ax.set_title("Variance partition", loc="left", fontsize=10)
+    if show:
+        plt.tight_layout(); plt.show()
+    return ax
+
+
+def sample_map(D: pd.DataFrame, sample_meta: pd.DataFrame, color_by: str, shape_by: str | None = None, title: str = "", dist: str = "l2",
+               test_covariates=None, n_permutations: int = 199, seed: int = 1, levels=None, ax=None, show: bool = True):
+    """The samples on a classical MDS of a sample distance (`tl.sample_space()`), as R draws its sample maps
+    (`plotSampleDistances()`): colored by `color_by` (a factor, or a numeric scale), shaped by `shape_by`, with the
+    chance-corrected R2 and permutation p of each of `test_covariates` (default: the colored and shaped variables) on the
+    distances in the subtitle. `dist`: how `D` enters the R2 ("l2": Euclidean, squared; "cor": as it is)."""
+    from .screen import screen_covariates as _screen
+    plt = _plt(); samples = list(D.index); m = sample_meta.loc[samples]
+    n = len(samples); J = np.eye(n) - 1 / n; Bm = -0.5 * J @ (D.to_numpy() ** 2 if dist == "l2" else D.to_numpy()) @ J
+    w, V = np.linalg.eigh(Bm); o = np.argsort(w)[::-1][:2]; X = V[:, o] * np.sqrt(np.maximum(w[o], 0))
+    if ax is None:
+        ax = _figure(5.6, 4.6)[1]
+    c = m[color_by]; num = pd.api.types.is_numeric_dtype(c) and not pd.api.types.is_bool_dtype(c)
+    markers = ["o", "^", "s", "D", "*", "x", "v", "P", "X", "<", ">", "h"]
+    shapes = {s: markers[i % len(markers)] for i, s in enumerate(sorted(m[shape_by].dropna().astype(str).unique()))} if shape_by else {}
+    from matplotlib.lines import Line2D
+    if num:
+        sc = None
+        for s in (shapes or {None: "o"}):
+            k = (m[shape_by].astype(str) == s).to_numpy() if shape_by else np.ones(n, bool)
+            sc = ax.scatter(X[k, 0], X[k, 1], c=c[k].to_numpy(dtype=float), cmap="Spectral_r", vmin=float(c.min()), vmax=float(c.max()), marker=shapes.get(s, "o"), s=70, edgecolors="none")
+        cb = plt.colorbar(sc, ax=ax, shrink=0.5, aspect=10); cb.set_label(color_by, fontsize=8); cb.ax.tick_params(labelsize=7)
+    else:
+        lv = levels or (list(c.cat.categories) if hasattr(c, "cat") else sorted(c.dropna().astype(str).unique())); pal = palette(lv)
+        for i in range(n):
+            ax.scatter(X[i, 0], X[i, 1], color=pal.get(str(c.iloc[i]), "0.5"), marker=shapes.get(str(m[shape_by].iloc[i]), "o") if shape_by else "o", s=70, edgecolors="none")
+        h = [Line2D([], [], marker="o", ls="", color=pal[l], markersize=7) for l in lv]
+        leg = ax.legend(h, lv, title=color_by, fontsize=7.5, title_fontsize=8, frameon=False, loc="upper left", bbox_to_anchor=(1.0, 1.0)); ax.add_artist(leg)
+    if shape_by:
+        h = [Line2D([], [], marker=mk, ls="", color="0.2", markersize=7) for mk in shapes.values()]
+        ax.legend(h, list(shapes), title=shape_by, fontsize=7.5, title_fontsize=8, frameon=False, loc="lower left", bbox_to_anchor=(1.0, 0.0))
+    tc = list(test_covariates) if test_covariates is not None else [v for v in [color_by, shape_by] if v]
+    lab = []
+    for v in tc:
+        try:
+            s = _screen({"map": D}, m, covariates=[v], mode="marginal", dist=dist, n_permutations=n_permutations, min_samples_per_type=4, seed=seed)
+            r = s.table.iloc[0]; lab.append(f"{v}: adj. R² {r['R2_adj']:.2f}, p {r['p']:.2g}" if np.isfinite(r["R2_adj"]) else f"{v}: not testable")
+        except Exception:
+            lab.append(f"{v}: not testable")
+    ax.set_xticks([]); ax.set_yticks([]); ax.grid(color="0.93")
+    ax.set_title(title, loc="left", fontsize=10.5, fontweight="bold", pad=14 if lab else 6)
+    if lab:
+        ax.text(0, 1.01, "; ".join(lab), transform=ax.transAxes, fontsize=7, color="0.35", va="bottom")
+    if show:
+        plt.tight_layout(); plt.show()
+    return ax

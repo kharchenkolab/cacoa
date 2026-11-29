@@ -181,3 +181,64 @@ def gene_program_split_test(adata, formula: str, test: str, sample_key: str = "s
     spc = _obs_column(adata, sample_key).to_numpy()
     groups = _obs_column(adata, group_key).to_numpy() if group_key is not None and group_key in adata.obs.columns else None
     return _split(counts[gi], genes, spc, meta, formula, test, adata.obsp[graph_key], cell_names=np.asarray(adata.obs_names), groups=groups, n_cores=n_cores, **options)
+
+
+def sample_space(adata, space: str = "expression", sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,
+                 dist: str = "cor", min_cells_per_sample: int = 10, weighting: str = "cells", distances: dict | None = None) -> pd.DataFrame:
+    """The samples x samples distance of one sample space (R: the spaces of plotSampleDistances() and screenCovariates()):
+    `"expression"`, the per-cell-type pseudobulk distances averaged over the cell types, a pair weighted in a type by
+    sqrt(min(cells)) of its two samples; `"composition"`, the Euclidean distance of the centered log-ratio coordinates of
+    the cell-type counts. `distances`: per-cell-type matrices already computed (`sample_distances()`)."""
+    from .composition import clr_coordinates
+    from .screen import joint_distance
+    counts = cell_type_counts(adata, sample_key, group_key)
+    if sample_meta is not None:
+        counts = counts.loc[counts.index.intersection(sample_meta.index)]
+    if space == "composition":
+        z = clr_coordinates(counts.loc[:, counts.sum() > 0]).to_numpy()
+        D = np.sqrt(np.maximum(((z[:, None, :] - z[None, :, :]) ** 2).sum(axis=2), 0))
+        return pd.DataFrame(D, index=counts.index, columns=counts.index)
+    if space != "expression":
+        raise ValueError("space must be 'expression' or 'composition'")
+    Dl = distances if distances is not None else sample_distances(adata, sample_key, group_key, dist=dist, min_cells_per_sample=min_cells_per_sample)
+    if sample_meta is not None:
+        Dl = {k: v.loc[v.index.isin(sample_meta.index), v.index.isin(sample_meta.index)] for k, v in Dl.items()}
+    return joint_distance(Dl, {ct: counts[ct] for ct in Dl if ct in counts.columns}, weighting=weighting)
+
+
+def screen_covariates(adata, covariates=None, sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,
+                      mode: str = "both", adjust_for: str | None = None, test: str | None = None, summary_rows=("expression", "composition"), dist: str = "cor",
+                      n_permutations: int = 199, seed: int = 1, min_cells_per_sample: int = 10, min_samples_per_type: int = 6, alpha: float = 0.05):
+    """The covariate screen (R: cao$screenCovariates()): for every covariate of the sample table and cell type, the share of
+    the between-sample expression variation it explains (chance-corrected R2) alone and next to the other covariates, with
+    permutation p-values; summary rows for all cell types together and for the composition. `test` names the tested
+    variable (flagged when a covariate is associated with it). Returns a `cacoa.screen.CovariateScreen`."""
+    from .screen import screen_covariates as _screen
+    meta = sample_table(adata, sample_key) if sample_meta is None else sample_meta
+    Dl = sample_distances(adata, sample_key, group_key, dist=dist, min_cells_per_sample=min_cells_per_sample)
+    Dl = {k: v.loc[v.index.isin(meta.index), v.index.isin(meta.index)] for k, v in Dl.items()}
+    D = {}; dist_of = {}; summ = []
+    for sr in summary_rows:
+        name = {"expression": "all cell types", "composition": "composition"}[sr]
+        M = sample_space(adata, sr, sample_key, group_key, meta, dist=dist, distances=Dl)
+        if np.any(np.abs(M.to_numpy()) > 1e-12):
+            D[name] = M; summ.append(name); dist_of[name] = "l2" if sr == "composition" else dist
+    D.update(Dl)
+    tv = test.split(":")[0].strip() if test else None
+    return _screen(D, meta, covariates=covariates, mode=mode, adjust_for=adjust_for, dist=dist, test_variable=tv, n_permutations=n_permutations,
+                   min_samples_per_type=min_samples_per_type, alpha=alpha, seed=seed, summary=summ, dist_of=dist_of)
+
+
+def variance_partition(adata, covariates, sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,
+                       dist: str = "cor", min_cells_per_sample: int = 10) -> pd.DataFrame:
+    """Per cell type, the unique, shared and residual fractions of the between-sample expression variation explained by 2-4
+    covariates, chance-corrected (R: cao$plotVariancePartition(return.table = TRUE)). Rows: cell types."""
+    from .screen import variance_partition as _vp
+    meta = sample_table(adata, sample_key) if sample_meta is None else sample_meta
+    Dl = sample_distances(adata, sample_key, group_key, dist=dist, min_cells_per_sample=min_cells_per_sample); out = {}
+    for ct, D in Dl.items():
+        D = D.loc[D.index.isin(meta.index), D.index.isin(meta.index)]
+        r = _vp(D, meta, list(covariates), dist=dist) if len(D) >= 6 else None
+        if r is not None:
+            out[ct] = r
+    return pd.DataFrame(out).T

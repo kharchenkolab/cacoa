@@ -39,9 +39,9 @@ jobs:
       - name: Install the package (self-contained source package, as the CI job)
         run: bash tools/sync_core.sh && R CMD build --no-build-vignettes r && R CMD INSTALL cacoa_*.tar.gz
       - name: Build the pkgdown site
-        run: Rscript -e 'tryCatch(pkgdown::build_site_github_pages(pkg = "r", dest_dir = "site/r", new_process = FALSE, install = FALSE), error = function(e) { cat("::error::pkgdown:", gsub("[\r\n]+", " ", conditionMessage(e)), "\n"); quit(status = 1) })'
+        run: Rscript -e 'tryCatch(pkgdown::build_site_github_pages(pkg = "r", dest_dir = file.path(getwd(), "site/r"), new_process = FALSE, install = FALSE), error = function(e) { cat("::error::pkgdown:", gsub("[\r\n]+", " ", conditionMessage(e)), "\n"); quit(status = 1) })'
       - uses: actions/upload-artifact@v4
-        with: { name: site-r, path: site/r }
+        with: { name: site-r, path: site/r, if-no-files-found: error }
   python:
     runs-on: ubuntu-latest
     steps:
@@ -52,7 +52,7 @@ jobs:
       - run: pip install "./python[anndata,de]" sphinx myst-nb furo sphinx-autodoc-typehints
       - run: sphinx-build -b html python/docs site/python
       - uses: actions/upload-artifact@v4
-        with: { name: site-python, path: site/python }
+        with: { name: site-python, path: site/python, if-no-files-found: error }
   deploy:
     needs: [r, python]
     runs-on: ubuntu-latest
@@ -62,9 +62,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: site-r, path: site/r }
+        with: { name: site-r, path: site/r, if-no-files-found: error }
       - uses: actions/download-artifact@v4
-        with: { name: site-python, path: site/python }
+        with: { name: site-python, path: site/python, if-no-files-found: error }
       - run: cp docs/index.html site/index.html && touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }

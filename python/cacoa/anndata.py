@@ -163,3 +163,18 @@ def gene_programs(adata, formula: str, test: str, n_programs: int | None = None,
     det = np.asarray((counts > 0).mean(axis=1)).ravel(); o = np.argsort(-det, kind="stable"); gi = o[det[o] >= map_options.get("min_gene_frac", 0.01)]
     genes = [adata.var_names[i] for i in gi]
     return _programs(sm.genes, genes, cell_names=sm.cells.index, n_programs=n_programs, min_cell_frac=min_cell_frac, z_min=z_min, seed=seed), sm
+
+
+def gene_program_split_test(adata, formula: str, test: str, sample_key: str = "sample", group_key: str | None = "cell_type", graph_key: str = "connectivities",
+                            sample_meta: pd.DataFrame | None = None, min_gene_frac: float = 0.01, layer: str | None = None, use_raw: bool = False, n_cores: int = 1, **options):
+    """The split-sample test of gene programs on an AnnData object: programs found on a random half of the samples, each tested on
+    the other half by the shift map on its genes (see cacoa.programs.split_test). Returns a SplitTest."""
+    from .model import build_design  # noqa: F401  (the design is built per half inside split_test)
+    from .programs import split_test as _split
+    meta = sample_table(adata, sample_key) if sample_meta is None else sample_meta
+    counts = raw_counts(adata, layer=layer, use_raw=use_raw)
+    det = np.asarray((counts > 0).mean(axis=1)).ravel(); o = np.argsort(-det, kind="stable"); gi = o[det[o] >= min_gene_frac]
+    genes = [adata.var_names[i] for i in gi]
+    spc = _obs_column(adata, sample_key).to_numpy()
+    groups = _obs_column(adata, group_key).to_numpy() if group_key is not None and group_key in adata.obs.columns else None
+    return _split(counts[gi], genes, spc, meta, formula, test, adata.obsp[graph_key], cell_names=np.asarray(adata.obs_names), groups=groups, n_cores=n_cores, **options)

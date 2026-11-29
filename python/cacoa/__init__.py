@@ -21,9 +21,9 @@ from . import graph
 from .shiftmap import ShiftMap, shift_map, scan_shift_scales, cluster_free_shifts
 from .density import DensityMap, density_map, scan_density_scales
 from .de import DEResults, de_per_cell_type
-from .programs import GenePrograms, gene_programs
+from .programs import GenePrograms, SplitTest, gene_programs, split_samples, split_test
 
-__all__ = ["qnorm", "pseudobulk_sums", "fit_and_randomize", "random_intercept_contrast", "build_design", "Design", "build_plan", "Plan", "composition", "Composition", "anndata", "tl", "pseudobulk", "Pseudobulk", "sample_distances", "type_gene_sets", "expression_shifts", "ExpressionShifts", "test_pairwise_effects", "gsd_shifts_per_cell_type", "GsdShifts", "fit_noise_curves", "NoiseCurves", "graph", "shift_map", "ShiftMap", "scan_shift_scales", "cluster_free_shifts", "density_map", "DensityMap", "scan_density_scales", "de_per_cell_type", "DEResults", "gene_programs", "GenePrograms"]
+__all__ = ["qnorm", "pseudobulk_sums", "fit_and_randomize", "random_intercept_contrast", "build_design", "Design", "build_plan", "Plan", "composition", "Composition", "anndata", "tl", "pseudobulk", "Pseudobulk", "sample_distances", "type_gene_sets", "expression_shifts", "ExpressionShifts", "test_pairwise_effects", "gsd_shifts_per_cell_type", "GsdShifts", "fit_noise_curves", "NoiseCurves", "graph", "shift_map", "ShiftMap", "scan_shift_scales", "cluster_free_shifts", "density_map", "DensityMap", "scan_density_scales", "de_per_cell_type", "DEResults", "gene_programs", "split_test", "split_samples", "SplitTest", "GenePrograms"]
 
 
 def qnorm(p):

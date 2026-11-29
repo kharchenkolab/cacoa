@@ -16,6 +16,7 @@ random generator, so the same seed gives the same relabelings, neighborhoods and
 | `tl.density_map(adata, formula, test)` | the cell-density map (heat-kernel densities, the moderated per-cell test, the scale scan) | `estimateDensityMap()` |
 | `tl.de_per_cell_type(adata, formula, test)` | differential expression per cell type: the R package's pseudobulk inputs and model matrix, the Wald test by pydeseq2 | `estimateDEPerCellType(test = "DESeq2.Wald")` |
 | `tl.gene_programs(adata, formula, test)` | gene programs on the shift map's per-gene evidence (the map with `keep_genes`, then precision-weighted clustering of the genes' change profiles) | `estimateShiftMap(keep.genes = TRUE)` + `estimateGenePrograms(source = "shift.map")` |
+| `tl.gene_program_split_test(adata, formula, test)` | the split-sample test of the programs: found on a random half of the samples, each tested on the other half by the shift map on its genes (exact p-values) | `splitTestGenePrograms()`, `cao$testGeneProgramsSplit()` |
 | `tl.pseudobulk()`, `tl.sample_distances()`, `tl.sample_table()`, `tl.cell_type_counts()` | the inputs of the analyses | `getPseudobulk()`, ... |
 
 `formula` and `test` follow the R package: `"~ treatment + age"`, `test = "treatment"` (two levels, or `"treatment: B vs A"`), a

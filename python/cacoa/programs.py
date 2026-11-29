@@ -107,13 +107,76 @@ def gene_programs(evidence, gene_names, cell_names=None, n_programs: int | None 
     scores[~np.isfinite(scores)] = np.nan
     idx = cell_names if cell_names is not None else np.arange(n_cells)
     scores_df = pd.DataFrame(scores, index=idx, columns=list(programs))
-    load = np.zeros((len(keep), k))
+    load = np.zeros((len(keep), k)); Zq = Zt[tested]   # the loadings over the tested cells (the scores are NaN elsewhere)
     for c in range(k):
         sc = scores[tested, c]; fin = np.isfinite(sc)
         for i in range(len(keep)):
-            zi = Zt[fin, i]
+            zi = Zq[fin, i]
             load[i, c] = np.corrcoef(zi, sc[fin])[0, 1] if zi.std() > 0 and sc[fin].std() > 0 else 0.0
     loadings = pd.DataFrame(load, index=names, columns=list(programs))
-    genes_df = pd.DataFrame(dict(gene=names, program=[f"P{c + 1}" for c in lab], cell_frac=changed[keep], mean_abs_z=np.abs(Zt).mean(axis=0)))
+    genes_df = pd.DataFrame(dict(gene=names, program=[f"P{c + 1}" for c in lab], cell_frac=changed[keep], mean_abs_z=np.abs(Zq).mean(axis=0)))
     return GenePrograms(programs=programs, scores=scores_df, loadings=loadings, genes=genes_df, similarity=pd.DataFrame(C, index=names, columns=names),
                         settings=dict(n_programs=k, silhouette=sil[k], silhouettes=sil, min_cell_frac=min_cell_frac, z_min=z_min, n_genes=len(keep), n_cells=len(tested), seed=seed))
+
+
+@dataclass
+class SplitTest:
+    discovery_samples: list
+    test_samples: list
+    programs: GenePrograms          # found on the discovery half
+    discovery: object               # the ShiftMap of the discovery half (with its gene evidence)
+    tests: dict                     # program -> ShiftMap of the test half on the program's genes (exact relabeling p-values)
+    summary: pd.DataFrame           # per program: genes, cells called on the test half, median z, the group test when groups are given
+    settings: dict
+
+    def __repr__(self):
+        return f"SplitTest({len(self.discovery_samples)} discovery / {len(self.test_samples)} test samples)\n" + repr(self.summary)
+
+
+def split_samples(meta: pd.DataFrame, test: str, seed: int = 1, samples=None):
+    """A random half of the samples per level of the tested variable (the discovery half) and the rest (the test half)."""
+    var = test.split(":")[0].strip(); rng = np.random.default_rng(seed)
+    samples = list(meta.index) if samples is None else [s for s in samples if s in meta.index]
+    disc = []
+    for lev, grp in pd.Series(meta.loc[samples, var].astype(str).to_numpy(), index=samples).groupby(lambda s: meta.loc[s, var]):
+        ids = list(grp.index); rng.shuffle(ids); disc += ids[: len(ids) // 2 + (len(ids) % 2 if rng.random() < 0.5 else 0)]
+    disc = sorted(disc); return disc, [s for s in samples if s not in set(disc)]
+
+
+def split_test(counts, gene_names, sample_of_cell, meta: pd.DataFrame, formula: str, test: str, A, cell_names=None, groups=None, discovery=None, split_seed: int = 1,
+               scale=0.05, n_permutations: int = 199, seed: int = 1, n_programs: int | None = None, alpha: float = 0.1, min_cell_frac: float = 0.01, z_min: float = 2.0,
+               max_genes: int = 2000, n_cores: int = 1, **map_options) -> SplitTest:
+    """The split-sample test of gene programs (GENE_PROGRAMS_PLAN.md, D): programs are found on a random half of the samples
+    (the shift map with its gene evidence, then `gene_programs()`), and each program is tested on the other half by the shift
+    map on the program's genes alone, at the discovery's scale, under relabelings of the test half only. The test half never
+    took part in choosing the genes, so its p-values are exact. `counts`: genes x cells (the tested genes); `A`: the cell
+    graph; `discovery`: the discovery samples (default: `split_samples(meta, test, split_seed)`)."""
+    from .model import build_design
+    from .shiftmap import shift_map
+    spc = pd.Series(np.asarray(sample_of_cell, dtype=object)).astype(str).to_numpy(); present = sorted(set(spc) & set(map(str, meta.index)))
+    meta = meta.copy(); meta.index = meta.index.astype(str)
+    if discovery is None:
+        disc, held = split_samples(meta, test, split_seed, present)
+    else:
+        disc = sorted(str(s) for s in discovery); held = [s for s in present if s not in set(disc)]
+    cm = sp.csc_matrix(counts); A = sp.csr_matrix(A); names = np.asarray(cell_names) if cell_names is not None else np.arange(cm.shape[1]).astype(str)
+    groups = None if groups is None else np.asarray(groups, dtype=object)
+
+    def half(samples):
+        idx = np.flatnonzero(np.isin(spc, samples)); d = build_design(meta.loc[samples], formula, test)
+        return idx, d, dict(sample_of_cell=spc[idx], meta=meta.loc[samples], A=A[idx][:, idx], cell_names=names[idx], groups=None if groups is None else groups[idx])
+    id_d, des_d, kw_d = half(disc); id_t, des_t, kw_t = half(held)
+    sm_d = shift_map(cm[:, id_d], gene_names, design=des_d, scale=scale, n_permutations=n_permutations, seed=seed, n_cores=n_cores, keep_genes=True, **kw_d, **map_options)
+    pr = gene_programs(sm_d.genes, gene_names, cell_names=kw_d["cell_names"], n_programs=n_programs, min_cell_frac=min_cell_frac, z_min=z_min, max_genes=max_genes, seed=seed)
+    gidx = {g: i for i, g in enumerate(gene_names)}; tests = {}; rows = []
+    for p, genes in pr.programs.items():
+        gi = np.array([gidx[g] for g in genes])
+        sm = shift_map(cm[gi][:, id_t], list(genes), design=des_t, scale=sm_d.scale if sm_d.scale is not None else scale, n_permutations=n_permutations, seed=seed, n_cores=n_cores,
+                       **kw_t, **map_options)
+        tests[p] = sm; q = sm.cells["q"].to_numpy(); fin = np.isfinite(q)
+        gts = sm.scan.group_test; gt = gts[0] if isinstance(gts, list) and gts else (gts if isinstance(gts, pd.DataFrame) else None)
+        rows.append(dict(program=p, n_genes=len(genes), n_cells_tested=int(fin.sum()), called=float(np.mean(q[fin] < alpha)) if fin.any() else np.nan,
+                         median_z=float(np.nanmedian(sm.cells["stat"].to_numpy())), group_p_min=float(np.nanmin(gt["p.perm"])) if gt is not None and np.isfinite(gt["p.perm"]).any() else np.nan))
+    summary = pd.DataFrame(rows).set_index("program")
+    return SplitTest(discovery_samples=disc, test_samples=held, programs=pr, discovery=sm_d, tests=tests, summary=summary,
+                     settings=dict(scale=sm_d.scale, n_permutations=n_permutations, alpha=alpha, split_seed=split_seed, seed=seed))

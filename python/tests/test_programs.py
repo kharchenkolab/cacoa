@@ -91,3 +91,44 @@ def test_planted_program_is_recovered():
     assert len(found & plant) / len(plant) > 0.8 and len(found - plant) / max(len(found), 1) < 0.3
     sc = pr.scores[best].to_numpy(); fin = np.isfinite(sc)   # log10 changes diluted over the neighborhoods: the region scores clearly higher
     assert np.nanmean(sc[region & fin]) > 0.03 and np.nanmean(sc[region & fin]) > 3 * max(np.nanmean(sc[~region & fin]), 1e-6)
+
+
+def _planted_data(seed=4, n_cells=900, n_s=10, n_genes=120):
+    rng = np.random.default_rng(seed)
+    samples = [f"S{i:02d}" for i in range(n_s)]; meta = pd.DataFrame({"treatment": ["control"] * (n_s // 2) + ["treated"] * (n_s // 2)}, index=samples)
+    spc = np.array(samples)[rng.integers(0, n_s, n_cells)]
+    xy = rng.normal(size=(n_cells, 2)); region = xy[:, 0] > 0.5
+    base = np.exp(rng.normal(-0.5, 1, n_genes)); mu = np.tile(base, (n_cells, 1))
+    treated = np.isin(spc, samples[n_s // 2:]); planted = np.arange(n_genes // 4)
+    mu[np.ix_(treated & region, planted)] *= 3
+    counts = sp.csc_matrix(rng.poisson(mu).T)
+    from scipy.spatial import cKDTree
+    _, idx = cKDTree(xy).query(xy, k=11)
+    rows = np.repeat(np.arange(n_cells), 10); cols = idx[:, 1:].ravel()
+    A = sp.csr_matrix((np.ones(len(rows)), (rows, cols)), shape=(n_cells, n_cells)); A = ((A + A.T) > 0).astype(float)
+    return counts, [f"g{i}" for i in range(n_genes)], spc, meta, A, region, planted
+
+
+def test_split_samples_balances_the_levels():
+    from cacoa.programs import split_samples
+    meta = pd.DataFrame({"treatment": ["a"] * 6 + ["b"] * 5}, index=[f"S{i}" for i in range(11)])
+    d, t = split_samples(meta, "treatment", seed=3)
+    assert set(d) | set(t) == set(meta.index) and not set(d) & set(t)
+    assert abs(sum(meta.loc[d, "treatment"] == "a") - 3) <= 1 and abs(sum(meta.loc[d, "treatment"] == "b") - 2.5) <= 1
+    assert split_samples(meta, "treatment: b vs a", seed=3)[0] == d
+
+
+def test_split_test_finds_the_planted_program_and_calls_it_on_the_held_out_half():
+    from cacoa.programs import split_test
+    counts, genes, spc, meta, A, region, planted = _planted_data(seed=5, n_cells=1600, n_s=20)   # 5 vs 5 samples per half: 126 distinct relabelings
+    st = split_test(counts, genes, spc, meta, "~ treatment", "treatment", A, cell_names=[f"c{i}" for i in range(counts.shape[1])], split_seed=2, scale=0.1, n_permutations=199, seed=1,
+                    n_programs=2, min_cell_frac=0.05)
+    assert len(st.discovery_samples) == 10 and len(st.test_samples) == 10 and not set(st.discovery_samples) & set(st.test_samples)
+    plant = set(genes[i] for i in planted); best = max(st.programs.programs, key=lambda p: len(set(st.programs.programs[p]) & plant))
+    assert len(set(st.programs.programs[best]) & plant) / len(plant) > 0.8
+    tm = st.tests[best]; cells_t = np.array([int(c[1:]) for c in tm.cells.index]); q = tm.cells["q"].to_numpy(); fin = np.isfinite(q)
+    assert set(tm.cells.index) == set(f"c{i}" for i in np.flatnonzero(np.isin(spc, st.test_samples)))   # the test half only
+    inside = region[cells_t] & fin; outside = ~region[cells_t] & fin
+    assert np.mean(q[inside] < 0.1) > 0.4 and np.mean(q[inside] < 0.1) > 3 * max(np.mean(q[outside] < 0.1), 0.02)   # the region is called, the rest is not
+    assert st.summary.loc[best, "called"] > st.summary.drop(best)["called"].max() or st.summary.loc[best, "n_genes"] >= len(plant) * 0.8
+    assert st.summary.loc[best, "n_genes"] == len(st.programs.programs[best])

@@ -14,6 +14,7 @@ random generator, so the same seed gives the same relabelings, neighborhoods and
 | `tl.expression_shifts(adata, formula, test, statistic="gsd")` | the per-gene statistic gsd per cell type: magnitudes, per-gene z-scores, exact p-values | `estimateExpressionShifts(statistic = "gsd")` |
 | `tl.shift_map(adata, formula, test)` | the cluster-free expression-shift map on diffusion neighborhoods of the cell graph, with the scale scan | `estimateShiftMap()` |
 | `tl.density_map(adata, formula, test)` | the cell-density map (heat-kernel densities, the moderated per-cell test, the scale scan) | `estimateDensityMap()` |
+| `tl.de_per_cell_type(adata, formula, test)` | differential expression per cell type: the R package's pseudobulk inputs and model matrix, the Wald test by pydeseq2 | `estimateDEPerCellType(test = "DESeq2.Wald")` |
 | `tl.pseudobulk()`, `tl.sample_distances()`, `tl.sample_table()`, `tl.cell_type_counts()` | the inputs of the analyses | `getPseudobulk()`, ... |
 
 `formula` and `test` follow the R package: `"~ treatment + age"`, `test = "treatment"` (two levels, or `"treatment: B vs A"`), a
@@ -42,4 +43,4 @@ The tests check every analysis against R on the phase-0 fixtures: the designs an
 results equal, p-values within Monte Carlo error), the distance model, gsd, the shift map and the density map (results equal to
 R's from the same seed on the sim fixture; `tests/data/*` holds R's results, written by the `env/dump_*.R` scripts of the
 project). Not ported: the robust and weighted fits of the distance model, the imputation of absent samples, the whole-factor
-term tests, the differential-expression wrappers (delegated to existing frameworks) and the gene programs.
+term tests, the other DE tests of R (edgeR, limma-voom, resampling) and the gene programs.

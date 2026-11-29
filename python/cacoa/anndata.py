@@ -138,3 +138,16 @@ def density_map(adata, formula: str, test: str, sample_key: str = "sample", grou
     groups = _obs_column(adata, group_key).to_numpy() if group_key is not None and group_key in adata.obs.columns else None
     return _density_map(adata.obsp[graph_key], spc, design, meta, cell_names=np.asarray(adata.obs_names), groups=groups, scale=scale, n_permutations=n_permutations, seed=seed,
                         n_cores=n_cores, **options)
+
+
+def de_per_cell_type(adata, formula: str, test: str, sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,
+                     layer: str | None = None, use_raw: bool = False, **options):
+    """Differential expression per cell type on an AnnData object: pseudobulk counts per cell type and sample, DESeq2's Wald test
+    through pydeseq2 on the model's design (see cacoa.de.de_per_cell_type)."""
+    from .de import de_per_cell_type as _de
+    from .model import build_design
+    meta = sample_table(adata, sample_key) if sample_meta is None else sample_meta
+    counts = raw_counts(adata, layer=layer, use_raw=use_raw)
+    spc = _obs_column(adata, sample_key).to_numpy()
+    design = build_design(meta.loc[[s for s in meta.index if s in set(spc)]], formula, test)
+    return _de(counts, list(adata.var_names), spc, _obs_column(adata, group_key).to_numpy(), design, meta, **options)

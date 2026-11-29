@@ -38,6 +38,11 @@
   curves smoothed by the core's exact local quadratic fit (`localQuadraticFit()`, checked against `loess(surface = "direct")`)
   instead of `stats::loess` with its interpolated surface (up to 2 % apart); the default `"loess"` keeps every result. They also
   take `draws = "core"`.
+- `python/`: `cacoa.de` and `cacoa.tl.de_per_cell_type(adata, formula, test)`: differential expression per cell type as
+  `estimateDEPerCellType(test = "DESeq2.Wald")` builds it (the same pseudobulk counts, gene filter and model matrix with the
+  model's contrast; checked to be the identical inputs on the sim fixture), the test delegated to pydeseq2. Against DESeq2 on
+  the same inputs: log fold changes within 0.01 for 95 % of the genes, Wald statistics correlated above 0.99, the same call at
+  padj < 0.05 for 99.5 % of the genes; pydeseq2's standard errors are 7-10 % larger (its dispersion fit).
 - `python/`: `cacoa.density` (the density map: heat-kernel log densities with the own-cell correction, the per-cell test through
   the core's fitter with the moderated "trend" statistic, the scale scan) with `cacoa.tl.density_map(adata, formula, test)`;
   the core gains `lowess()` (Cleveland's lowess as `stats::lowess()`, checked against R) for the prior's trend, and the Python

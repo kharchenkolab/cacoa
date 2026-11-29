@@ -315,6 +315,7 @@ class ScaleScan:
     settings: dict
     B: int
     genes: list = field(default_factory=list)   # per scale, the GeneEvidence (None unless keep_genes)
+    noise_curves: list = field(default_factory=list)   # per scale, the fitted (or given) noise curves
 
 
 def scan_shift_scales(counts, sample_codes, gl: GraphLaplacian, A, design: Design, meta: pd.DataFrame, samples: list, lib, scale, beta=None, cover: int = 2, min_size: int | None = None,
@@ -326,7 +327,7 @@ def scan_shift_scales(counts, sample_codes, gl: GraphLaplacian, A, design: Desig
     n_s = len(samples)
     if min_size is None:
         min_size = default_neighbourhood_size(N, n_s)
-    P = np.full((N, K), np.nan); E = P.copy(); Q = P.copy(); Z = P.copy(); m_perm = None; B = None; gt = [None] * K; settings = None; n_all = None; genes = [None] * K
+    P = np.full((N, K), np.nan); E = P.copy(); Q = P.copy(); Z = P.copy(); m_perm = None; B = None; gt = [None] * K; settings = None; n_all = None; genes = [None] * K; ncv = [None] * K
     nn1 = graph_neighbour_lists0(A); nbs = []
     info = pd.DataFrame(dict(scale=scale, beta=beta, size=np.nan, n_centres=0))
     for j in range(K):
@@ -346,13 +347,13 @@ def scan_shift_scales(counts, sample_codes, gl: GraphLaplacian, A, design: Desig
         p, pp, q = pooled_scan_step(z_obs, sp_, n_cores)
         P[:, j] = p; Q[:, j] = q; E[:, j] = s.shifts; Z[:, j] = z_obs
         m_perm = pp if m_perm is None else np.minimum(m_perm, pp)
-        gt[j] = s.group_test; genes[j] = s.genes
+        gt[j] = s.group_test; ncv[j] = s.noise_curves; genes[j] = s.genes
         if j == 0:
             settings = s.settings
     m_obs = np.nanmin(P, axis=1); best = np.argmin(P, axis=1)
     q, p = pooled_min_p_fdr(m_obs, m_perm, B, n_cores)
     auto = auto_scale_test(n_all[0], n_all[1:], int(np.sum(np.any(np.isfinite(Q), axis=1))))
-    return ScaleScan(q=q, p=p, best=best, P=P, E=E, Q=Q, Z=Z, scales=info, neighbourhoods=nbs, group_test=gt, auto=auto, n_all=n_all, settings=settings, B=B, genes=genes)
+    return ScaleScan(q=q, p=p, best=best, P=P, E=E, Q=Q, Z=Z, scales=info, neighbourhoods=nbs, group_test=gt, auto=auto, n_all=n_all, settings=settings, B=B, genes=genes, noise_curves=ncv)
 
 
 @dataclass

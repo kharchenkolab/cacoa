@@ -125,6 +125,7 @@ class SplitTest:
     test_samples: list
     programs: GenePrograms          # found on the discovery half
     discovery: object               # the ShiftMap of the discovery half (with its gene evidence)
+    test_all: object                # the ShiftMap of the test half on all genes (its noise curves serve the program maps)
     tests: dict                     # program -> ShiftMap of the test half on the program's genes (exact relabeling p-values)
     summary: pd.DataFrame           # per program: genes, cells called on the test half, median z, the group test when groups are given
     settings: dict
@@ -161,22 +162,25 @@ def split_test(counts, gene_names, sample_of_cell, meta: pd.DataFrame, formula: 
         disc = sorted(str(s) for s in discovery); held = [s for s in present if s not in set(disc)]
     cm = sp.csc_matrix(counts); A = sp.csr_matrix(A); names = np.asarray(cell_names) if cell_names is not None else np.arange(cm.shape[1]).astype(str)
     groups = None if groups is None else np.asarray(groups, dtype=object)
+    lib = np.asarray(cm.sum(axis=0)).ravel() if "lib" not in map_options else np.asarray(map_options.pop("lib"), dtype=float)   # the library sizes of all genes, also for the program maps
 
     def half(samples):
         idx = np.flatnonzero(np.isin(spc, samples)); d = build_design(meta.loc[samples], formula, test)
-        return idx, d, dict(sample_of_cell=spc[idx], meta=meta.loc[samples], A=A[idx][:, idx], cell_names=names[idx], groups=None if groups is None else groups[idx])
+        return idx, d, dict(sample_of_cell=spc[idx], meta=meta.loc[samples], A=A[idx][:, idx], cell_names=names[idx], groups=None if groups is None else groups[idx], lib=lib[idx])
     id_d, des_d, kw_d = half(disc); id_t, des_t, kw_t = half(held)
     sm_d = shift_map(cm[:, id_d], gene_names, design=des_d, scale=scale, n_permutations=n_permutations, seed=seed, n_cores=n_cores, keep_genes=True, **kw_d, **map_options)
     pr = gene_programs(sm_d.genes, gene_names, cell_names=kw_d["cell_names"], n_programs=n_programs, min_cell_frac=min_cell_frac, z_min=z_min, max_genes=max_genes, seed=seed)
+    used = sm_d.scale if sm_d.scale is not None else scale
+    sm_all = shift_map(cm[:, id_t], gene_names, design=des_t, scale=used, n_permutations=n_permutations, seed=seed, n_cores=n_cores, **kw_t, **map_options)
+    nc = sm_all.scan.noise_curves[0]   # the test half on all genes: its noise curves serve the per-program maps (a program's genes alone are too few to fit them)
     gidx = {g: i for i, g in enumerate(gene_names)}; tests = {}; rows = []
     for p, genes in pr.programs.items():
         gi = np.array([gidx[g] for g in genes])
-        sm = shift_map(cm[gi][:, id_t], list(genes), design=des_t, scale=sm_d.scale if sm_d.scale is not None else scale, n_permutations=n_permutations, seed=seed, n_cores=n_cores,
-                       **kw_t, **map_options)
+        sm = shift_map(cm[gi][:, id_t], list(genes), design=des_t, scale=used, n_permutations=n_permutations, seed=seed, n_cores=n_cores, noise_curves=nc, **kw_t, **map_options)
         tests[p] = sm; q = sm.cells["q"].to_numpy(); fin = np.isfinite(q)
         gts = sm.scan.group_test; gt = gts[0] if isinstance(gts, list) and gts else (gts if isinstance(gts, pd.DataFrame) else None)
         rows.append(dict(program=p, n_genes=len(genes), n_cells_tested=int(fin.sum()), called=float(np.mean(q[fin] < alpha)) if fin.any() else np.nan,
                          median_z=float(np.nanmedian(sm.cells["stat"].to_numpy())), group_p_min=float(np.nanmin(gt["p.perm"])) if gt is not None and np.isfinite(gt["p.perm"]).any() else np.nan))
     summary = pd.DataFrame(rows).set_index("program")
-    return SplitTest(discovery_samples=disc, test_samples=held, programs=pr, discovery=sm_d, tests=tests, summary=summary,
+    return SplitTest(discovery_samples=disc, test_samples=held, programs=pr, discovery=sm_d, test_all=sm_all, tests=tests, summary=summary,
                      settings=dict(scale=sm_d.scale, n_permutations=n_permutations, alpha=alpha, split_seed=split_seed, seed=seed))

@@ -4,7 +4,7 @@
 
 - `R CMD check` of the self-contained source package (`tools/sync_core.sh`) is clean of NOTEs: Rd cross-references and usage
   entries fixed, `SeuratObject` declared in Suggests, this file's heading carries the version. The remaining warnings are the
-  `-fno-math-errno` flag and the vignette of a check run without building vignettes.
+  vignette of a check run without building vignettes; the `-fno-math-errno` flag left the Makevars (no measurable gain).
 - The vignette and the README call the methods by their current names (`estimateComposition()`, `estimateShiftMap()`, ...);
   the former names remain as silent aliases.
 - `estimateGenePrograms(source = "shift.map", n.top.genes = k)` clusters the k genes changed in the most cells of the map's

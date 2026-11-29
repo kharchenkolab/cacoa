@@ -9,7 +9,7 @@ getNodeBalances(log.f, sbp.my)
 \arguments{
 \item{log.f}{Logarithms of frequencies}
 
-\item{t}{A phylo object}
+\item{sbp.my}{A phylo object}
 }
 \value{
 Balances, contrast matrix and names on cell types

@@ -500,9 +500,7 @@ getLoadings <- function(cnts, groups, method = c('lda', 'svm', 'cda', 'cda.std')
 #'
 #' @param cnts Counts of cell types in samples. Rows - samples, columns - cell types
 #' @param groups Vector with boolean values. TRUE - sample in the case group, FALSE - sample in the control group
-#' @param n.iter Number of permutations
-#' @param remain.groups TRUE - if the labels of groups remain, FALSE - if to produce the null distribution
-#' @param replace.samples TRUE - is bootstrap on samples, FALAE - if to remain samples
+#' @param n.perm Number of permutations
 #' @param seed random seed
 #' @return Updated data frame with Z scores
 #' @keywords internal
@@ -1257,7 +1255,7 @@ sbp2tree <- function(sbpart){
 
 #' Get balances for all inner nodes of the tree
 #'
-#' @param t A phylo object
+#' @param sbp.my A phylo object
 #' @param log.f Logarithms of frequencies
 #' @return Balances, contrast matrix and names on cell types
 #' @keywords internal
@@ -1400,7 +1398,7 @@ sbpInNodes <- function(tree){
 #' Generate one random partition of given length
 #'
 #' @param bal.len length of partition
-#' @return random partition - vector with values from {1, -1}
+#' @return random partition - vector with values 1 and -1
 #' @keywords internal
 getRndPartition <- function(bal.len){
   if(bal.len < 2)
@@ -1495,7 +1493,6 @@ getLogFreq <- function(d.counts){
 #'
 #' @param d.used Correct values of balances
 #' @param d.groups if provided then resampling controls presence of both groups in a new dataset
-#' @param n.seed Random seed
 #' @param thresh.pc.var percentage of variance which should be characterized by PSc
 #' @return Balances without group effect
 #' @keywords internal

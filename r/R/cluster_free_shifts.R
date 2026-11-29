@@ -408,7 +408,7 @@ scanShiftScales <- function(cm, sample.per.cell, graph, design, meta, scale, bet
 #'
 #' The per-gene contrast estimates and errors the gsd kernel keeps per tested neighbourhood (`keep.genes = TRUE`), scattered to
 #' the neighbourhoods' cells: per cell and gene the precision-weighted mean change (`beta`, log10 scale), the summed precision
-#' (`prec`, 1 / se^2) and the z-score `beta * sqrt(prec)`; the input of [estimateGenePrograms()] with `source = "shift.map"`.
+#' (`prec`, 1 / se^2) and the z-score `beta * sqrt(prec)`; the input of `Cacoa$estimateGenePrograms()` with `source = "shift.map"`.
 #' @param tr the kernel's triplets (`unit`, `gene`, `beta`, `se`; 1-based unit and gene indices)
 #' @param lists per unit the 0-based cells it is scattered to
 #' @param n.cells,n.genes dimensions

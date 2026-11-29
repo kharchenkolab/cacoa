@@ -142,7 +142,7 @@ cachedLaplacian <- function(graph) {
 clearLaplacianCache <- function() { rm(list = ls(.laplacianCache), envir = .laplacianCache); invisible(NULL) }
 .laplacianCache <- new.env(parent = emptyenv())
 
-#' Chebyshev coefficients of a spectral filter on [0, l.max] (as sccore::smoothSignalOnGraph computes them)
+#' Chebyshev coefficients of a spectral filter on the interval 0 to l.max (as sccore::smoothSignalOnGraph computes them)
 #' @param filt filter of the eigenvalue
 #' @param l.max largest eigenvalue of the Laplacian
 #' @param m order
@@ -182,6 +182,7 @@ chebyshevSmooth <- function(X, lap, l.max, coeffs) {
 #' @param m Chebyshev order (default 50)
 #' @param n.cores cores for the smoothing
 #' @param seed seed of the probe
+#' @param draws see [diffusionNeighbourhoodLists()]
 #' The same probes give the kernel's diagonal, `K_ii = E[v_i (K v)_i]` (`self`: the share of a cell's heat that stays on
 #' the cell), and the effective number of cells the heat arriving from the other cells represents,
 #' `(r_i - K_ii)^2 / sum_{k != i} K_ik^2` (`off.size`), which the density map uses to count the cell as one cell of its
@@ -189,12 +190,6 @@ chebyshevSmooth <- function(X, lap, l.max, coeffs) {
 #' one cell's share, below the probe's standard error `sqrt(sum_{k != i} K_ik^2 / n.vec)`), so `self` is the estimate
 #' less two standard errors, floored at one cell's share `1 / size`: a weakly connected cell's self-mass is taken as
 #' measured, a well-connected cell's as the one cell it is.
-#' @param graph igraph cell graph
-#' @param beta kernel strength (as in `estimateCellDensity`)
-#' @param n.vec number of probe vectors (default 24)
-#' @param m Chebyshev order (default 50)
-#' @param n.cores cores for the smoothing
-#' @param seed seed of the probe
 #' @return list with `size`, `row.sum`, `self` and `off.size` (per cell) and `beta`
 #' @export
 kernelEffectiveSize <- function(graph, beta, n.vec = 24, m = 50, n.cores = 1, seed = 7, draws = c("core", "r")) {
@@ -235,6 +230,7 @@ probeSummaries <- function(R, KR, cells) {
 #' @param start first strength evaluated; the target is bracketed from there in steps of 4x (default 30)
 #' @param tol relative tolerance on the size (default 0.1)
 #' @param max.iter bisection steps (default 12)
+#' @param verbose report each step of the search
 #' @return list with `beta`, `size`, `self` and `off.size` (per cell at that beta, [kernelEffectiveSize()]) and the search `trace`
 #' @export
 solveKernelBeta <- function(graph, target.size, range = c(0.5, 5000), tol = 0.1, max.iter = 12, n.vec = 24, m = 50, n.cores = 1, verbose = FALSE, start = 30, draws = c("core", "r")) {

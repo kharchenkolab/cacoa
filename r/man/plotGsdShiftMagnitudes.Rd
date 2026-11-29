@@ -36,6 +36,10 @@ plotGsdShiftMagnitudes(
 
 \item{palette}{named colours per group; @param plot.theme ggplot2 theme; @param subtitle provenance subtitle}
 
+\item{plot.theme}{ggplot2 theme}
+
+\item{subtitle}{provenance subtitle}
+
 \item{cell.types}{optional subset}
 }
 \value{

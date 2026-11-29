@@ -1,4 +1,4 @@
-# cacoa (development, branch lm2)
+# cacoa 0.5.0 (development, branch lm2)
 
 ## The core draws the relabelings and smooths the noise curves by default (2026-11-28)
 

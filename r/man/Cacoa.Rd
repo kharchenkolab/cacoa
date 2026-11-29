@@ -4449,7 +4449,8 @@ cao$smoothClusterFreeZScores()
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{method}}{character String Method to use (default=c("pam", "leiden", "fabia"))}
-      \item{\code{n.top.genes}}{(default=Inf)}
+      \item{\code{n.top.genes}}{number of genes clustered (default Inf: all genes of the input); with \code{source = "shift.map"} the genes
+changed (|z| >= \code{min.z}) in the most cells, otherwise by \code{gene.selection} on the cluster-free DE result}
       \item{\code{genes}}{(default=NULL)}
       \item{\code{n.programs}}{maximal number of gene programs to find (parameter \code{p} for fabia). (default=15)}
       \item{\code{z.adj}}{boolean (default=FALSE)}

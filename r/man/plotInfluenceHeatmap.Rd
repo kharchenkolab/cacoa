@@ -29,6 +29,14 @@ plotInfluenceHeatmap(
 \item{plot.theme}{ggplot2 theme}
 
 \item{palette}{colours for the groups}
+
+\item{group.title}{legend title of the groups (default NULL: the name of the tested variable)}
+
+\item{max.sample.labels}{sample labels are dropped above this number of samples (default 60)}
+
+\item{layout}{\code{"heatmap"} (samples in rows), \code{"dots"} (one row per column of \code{m}, samples as points) or \code{"auto"}: dots above \code{max.heatmap.samples} samples}
+
+\item{max.heatmap.samples}{the number of samples above which \code{layout = "auto"} draws dots (default 120)}
 }
 \value{
 ggplot2 object

@@ -35,7 +35,7 @@ The recommended order is
 3. `cao$screenCovariates()` and `cao$plotSampleDistances()`: which covariates are associated with sample-level
    variation, in which cell types, and what does the sample structure look like?
 4. `cao$setModel()`: the model and the contrast used from here on.
-5. `cao$estimateExpressionShiftMagnitudes()` and the other analyses.
+5. `cao$estimateExpressionShifts()` and the other analyses.
 6. `cao$checkSensitivity()`: does the result depend on the covariate set or on single samples?
 
 This walkthrough uses a **simulated** dataset: 20 samples, 10 treated and 10 control, and 9 cell types. Expression
@@ -163,12 +163,12 @@ The normalized shift is comparable across cell types and does not depend on the 
 the distance model.
 
 ```{r shifts, purl=FALSE}
-res <- cao$estimateExpressionShiftMagnitudes()
+res <- cao$estimateExpressionShifts()
 res
 ```
 
 ```{r plot-shifts, fig.width=8, fig.height=3.8, purl=FALSE}
-cao$plotExpressionShiftMagnitudes()
+cao$plotExpressionShifts()
 ```
 
 All seven cell types with a planted change are called, including the weak one (`AST-FB`), and the two without a
@@ -183,13 +183,13 @@ changed at a gene-level FDR can be added as a margin (`show.genes = TRUE`); thei
 samples and cells, so it is a cross-check rather than a ranking.
 
 ```{r plot-shifts-full, fig.width=9, fig.height=3.8, purl=FALSE}
-cao$plotExpressionShiftMagnitudes(show.ci = TRUE, show.genes = TRUE)
+cao$plotExpressionShifts(show.ci = TRUE, show.genes = TRUE)
 ```
 
 The dispersion change, on the same layout:
 
 ```{r plot-var, fig.width=8, fig.height=3.8, purl=FALSE}
-cao$plotExpressionShiftMagnitudes(effect = "var")
+cao$plotExpressionShifts(effect = "var")
 ```
 
 ### Behind one cell type
@@ -198,7 +198,7 @@ cao$plotExpressionShiftMagnitudes(effect = "var")
 distance space, the distribution of pair distances within and between the arms, and the per-sample dispersion.
 
 ```{r plot-shift-detail, fig.width=12, fig.height=3.8, purl=FALSE}
-cao$plotShiftDetail("IN-SST")
+cao$plotExpressionShiftDetail("IN-SST")
 ```
 
 `plotSampleInfluence()` shows how much each sample changes the shift estimate of each cell type when it is left out,
@@ -246,14 +246,14 @@ head(de[["IN-SST"]]$res[, c("Gene", "log2FoldChange", "pvalue", "padj", "CellFra
 ```
 
 ```{r plot-n-de, fig.width=7, fig.height=3.5, purl=FALSE}
-cao$plotNumberOfDEGenes()
+cao$plotDECounts()
 ```
 
 Compositional changes are tested on the same contrast (cell-type loadings of the treated versus the control arm):
 
 ```{r loadings, fig.width=5, fig.height=5, purl=FALSE}
-cao$estimateCellLoadings()
-cao$plotCellLoadings()
+cao$estimateComposition()
+cao$plotComposition()
 ```
 
 ## Cluster-free analyses
@@ -275,14 +275,14 @@ Before the density test, the neighborhood unit is checked: how many cells each s
 the units are, and how pure they are against the annotation.
 
 ```{r neighbourhoods}
-nb <- cao$checkNeighbourhoods(verbose = FALSE); cat(nb$text, "\n")
+nb <- cao$checkNeighborhoods(verbose = FALSE); cat(nb$text, "\n")
 ```
 
 ```{r density, fig.width=14, fig.height=4.5, purl=FALSE}
 cao$estimateCellDensity(method = "graph")
-cao$estimateDiffCellDensity(type = "permutation")
-cowplot::plot_grid(cao$plotDiffCellDensity(what = "effect", contours = "L2/3"), cao$plotDiffCellDensity(adjust = FALSE),
-                   cao$plotDiffCellDensity(adjust = TRUE), ncol = 3)
+cao$estimateDensityMap(type = "permutation")
+cowplot::plot_grid(cao$plotDensityMap(what = "effect", contours = "L2/3"), cao$plotDensityMap(adjust = FALSE),
+                   cao$plotDensityMap(adjust = TRUE), ncol = 3)
 ```
 
 Left to right: the effect (the log2 fold change of the density per cell), the unadjusted z-scores (the signed tail z of the
@@ -293,8 +293,8 @@ z-scores, so a few extreme cells do not wash out the map. The density map agrees
 cell types, again as the shift magnitude, the unadjusted and the adjusted z-scores (one-sided):
 
 ```{r cluster-free-shifts, fig.width=12, fig.height=4.8, purl=FALSE}
-cao$estimateClusterFreeExpressionShifts(n.permutations = 99)
-cao$plotClusterFreeExpressionShifts(font.size = 3)
+cao$estimateShiftMap(n.permutations = 99)
+cao$plotShiftMap(font.size = 3)
 ```
 
 The map also calls the microglia, which carry no planted change (and part of `Neu-NRGN`), while the per-type test
@@ -310,9 +310,9 @@ where the per-cell map is too sparse to call single cells (a Cauchy combination 
 alternative, `method = "cauchy"`).
 
 ```{r cluster-free-summary, fig.width=10, fig.height=4, purl=FALSE}
-cao$estimateClusterFreeSummary("cell.density")
-cao$estimateClusterFreeSummary("cluster.free.expr.shifts")
-cowplot::plot_grid(cao$plotClusterFreeSummary("cell.density"), cao$plotClusterFreeSummary("cluster.free.expr.shifts"), ncol = 2)
+cao$estimateMapSummary("cell.density")
+cao$estimateMapSummary("cluster.free.expr.shifts")
+cowplot::plot_grid(cao$plotMapSummary("cell.density"), cao$plotMapSummary("cluster.free.expr.shifts"), ncol = 2)
 ```
 
 The density summary recovers the composition differences of the simulation and the shift summary the planted cell
@@ -330,9 +330,9 @@ The simulated genes have no annotation, so the chunks below are shown but not ru
 `examples/` for executed versions.
 
 ```{r ontology, eval=FALSE, purl=FALSE}
-cao$estimateOntology(type = "GSEA", org.db = org.Hs.eg.db::org.Hs.eg.db)
+cao$estimateEnrichment(type = "GSEA", org.db = org.Hs.eg.db::org.Hs.eg.db)
 cao$plotOntologyHeatmapCollapsed(name = "GSEA", genes = "up", n = 25, clust.method = "ward.D")
-cao$plotOntology(cell.type = "IN-SST", name = "GSEA", genes = "up")
+cao$plotEnrichment(cell.type = "IN-SST", name = "GSEA", genes = "up")
 ```
 
 ## Session info

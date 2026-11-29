@@ -28,7 +28,7 @@ checkCompositionSensitivity(
 
 \item{meta}{sample metadata}
 
-\item{formulas}{named list of location formulas (default: \code{\link[=sensitivityFormulas]{sensitivityFormulas()}})}
+\item{formulas}{named list of location formulas (default: \code{sensitivityFormulas()})}
 
 \item{screen}{covariate screen result used to propose additions}
 
@@ -51,7 +51,7 @@ checkCompositionSensitivity(
 \code{estimate} = \code{estimate.norm} = loading in log2, \code{se.jk}, \code{loo.min}, \code{loo.max}, \code{p}, \code{padj}), \code{summary} (verdicts), \code{formulas}, \code{dropped}
 }
 \description{
-The contrast of \code{\link[=lmCoda]{lmCoda()}} refitted under alternative adjustment sets (\code{\link[=sensitivityFormulas]{sensitivityFormulas()}}: unadjusted; current; current minus
+The contrast of \code{\link[=lmCoda]{lmCoda()}} refitted under alternative adjustment sets (\code{sensitivityFormulas()}: unadjusted; current; current minus
 each covariate; current plus each of the top screened covariates; all screened), with the per-cell-type loadings (log2, the change of
 a cell type's log proportion relative to the geometric mean of all cell types) and their permutation p-values; under every model the
 loadings are also refitted with each sample left out (the ILR fit without permutations), which gives the jackknife standard error

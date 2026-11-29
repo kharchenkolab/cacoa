@@ -35,6 +35,8 @@ solveKernelBeta(
 
 \item{n.cores}{cores for the smoothing}
 
+\item{verbose}{report each step of the search}
+
 \item{start}{first strength evaluated; the target is bracketed from there in steps of 4x (default 30)}
 
 \item{draws}{see \code{\link[=diffusionNeighbourhoodLists]{diffusionNeighbourhoodLists()}}}

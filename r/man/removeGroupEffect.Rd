@@ -12,8 +12,6 @@ removeGroupEffect(d.used, d.groups, thresh.pc.var = 0.95)
 \item{d.groups}{if provided then resampling controls presence of both groups in a new dataset}
 
 \item{thresh.pc.var}{percentage of variance which should be characterized by PSc}
-
-\item{n.seed}{Random seed}
 }
 \value{
 Balances without group effect

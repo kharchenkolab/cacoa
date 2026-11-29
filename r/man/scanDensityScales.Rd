@@ -54,7 +54,9 @@ scanDensityScales(
 
 \item{verbose}{print the strength per scale}
 
-\item{...}{further arguments of \code{\link[=diffCellDensityPermutations]{diffCellDensityPermutations()}} (\code{perm.method}, \code{robust.method}, \code{na.mode}, \code{moderate.perm}, ...)}
+\item{draws}{see \code{\link[=diffusionNeighbourhoodLists]{diffusionNeighbourhoodLists()}}}
+
+\item{...}{further arguments of \code{diffCellDensityPermutations()} (\code{perm.method}, \code{robust.method}, \code{na.mode}, \code{moderate.perm}, ...)}
 }
 \value{
 list: \code{q} and \code{p} (the scan: pooled permutation FDR and p of the smallest p over scales), \code{best} (index of the
@@ -65,7 +67,7 @@ and permutation FDR), \code{scales} (data.frame: \code{scale}, \code{beta}, \cod
 \description{
 Diffusion neighborhoods on the cell graph at one or several scales, the scale being the share of the cells a typical
 neighborhood covers (the kernel strength is solved per graph, \code{\link[=solveKernelBeta]{solveKernelBeta()}}). At each scale the per-sample
-kernel densities (\code{\link[=heatLogDensity]{heatLogDensity()}}) are tested with \code{\link[=diffCellDensityPermutations]{diffCellDensityPermutations()}} under the same relabelings, the
+kernel densities (\code{\link[=heatLogDensity]{heatLogDensity()}}) are tested with \code{diffCellDensityPermutations()} under the same relabelings, the
 statistic is averaged over the cell and its graph neighbours (\code{post = "averaged"}, \code{\link[=averageOverNeighbours]{averageOverNeighbours()}}) and
 turned into a p-value against that scale's pooled permutation null (every cell under every relabeling). A cell's
 scan statistic is its smallest p over the scales; its q-value is the pooled permutation false discovery rate of

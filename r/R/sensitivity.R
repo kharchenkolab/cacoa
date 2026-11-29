@@ -65,6 +65,8 @@ sensitivityFormulas <- function(model, screen = NULL, meta, top.k = 3, min.resid
 #'   `formulas`, `settings`
 #' @export
 #' @param robust,na.mode,robust.k robust fit (`"none"`, `"huber"`, `"winsor"`), treatment of absent samples (`"drop"`, `"impute_weak"`) and
+#' @param jackknife refit every alternative model with each sample left out too, so that the leave-one-out range is reported
+#'   for every model and not only for the current one (default FALSE)
 #'   robust tuning constant, passed to [expressionShiftsForModel()] (default: the settings of the result being checked)
 checkSensitivity <- function(D.list, model, meta, formulas = NULL, screen = NULL, influence = NULL, dist = "cor", permutation = "auto",
                              n.permutations = 199, seed = 1, alpha = 0.05, min.samp.per.level = 3, n.cores = 1, top.k = 3, rel.change = 0.5,
@@ -201,7 +203,7 @@ sensitivitySummary <- function(sh, infl, alpha = 0.05, rel.change = 0.5, influen
 
 #' Sensitivity of the compositional result to the covariate set and to single samples
 #'
-#' The contrast of [lmCoda()] refitted under alternative adjustment sets ([sensitivityFormulas()]: unadjusted; current; current minus
+#' The contrast of [lmCoda()] refitted under alternative adjustment sets (`sensitivityFormulas()`: unadjusted; current; current minus
 #' each covariate; current plus each of the top screened covariates; all screened), with the per-cell-type loadings (log2, the change of
 #' a cell type's log proportion relative to the geometric mean of all cell types) and their permutation p-values; under every model the
 #' loadings are also refitted with each sample left out (the ILR fit without permutations), which gives the jackknife standard error
@@ -211,7 +213,7 @@ sensitivitySummary <- function(sh, infl, alpha = 0.05, rel.change = 0.5, influen
 #' @param cnts samples x cell types count matrix (as stored by `cao$estimateCellLoadings()`, `res$cnts`)
 #' @param model the stored `cacoaModel` of the result
 #' @param meta sample metadata
-#' @param formulas named list of location formulas (default: [sensitivityFormulas()])
+#' @param formulas named list of location formulas (default: `sensitivityFormulas()`)
 #' @param screen covariate screen result used to propose additions
 #' @param current the stored [lmCoda()] result (its permutation band of the loadings gives the "near zero" verdict)
 #' @param n.permutations permutations of each refit

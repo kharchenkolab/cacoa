@@ -26,6 +26,15 @@ kernelEffectiveSize(
 \item{n.cores}{cores for the smoothing}
 
 \item{seed}{seed of the probe}
+
+\item{draws}{see \code{\link[=diffusionNeighbourhoodLists]{diffusionNeighbourhoodLists()}}
+The same probes give the kernel's diagonal, \verb{K_ii = E[v_i (K v)_i]} (\code{self}: the share of a cell's heat that stays on
+the cell), and the effective number of cells the heat arriving from the other cells represents,
+\verb{(r_i - K_ii)^2 / sum_\{k != i\} K_ik^2} (\code{off.size}), which the density map uses to count the cell as one cell of its
+neighborhood (\code{\link[=heatLogDensity]{heatLogDensity()}}). The diagonal estimate is noisy where it is small (a well-connected cell keeps about
+one cell's share, below the probe's standard error \verb{sqrt(sum_\{k != i\} K_ik^2 / n.vec)}), so \code{self} is the estimate
+less two standard errors, floored at one cell's share \code{1 / size}: a weakly connected cell's self-mass is taken as
+measured, a well-connected cell's as the one cell it is.}
 }
 \value{
 list with \code{size}, \code{row.sum}, \code{self} and \code{off.size} (per cell) and \code{beta}

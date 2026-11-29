@@ -2,7 +2,7 @@
 % Please edit documentation in R/cell_neighbourhoods.R
 \name{chebyshevCoefficients}
 \alias{chebyshevCoefficients}
-\title{Chebyshev coefficients of a spectral filter on \link{0, l.max} (as sccore::smoothSignalOnGraph computes them)}
+\title{Chebyshev coefficients of a spectral filter on the interval 0 to l.max (as sccore::smoothSignalOnGraph computes them)}
 \usage{
 chebyshevCoefficients(filt, l.max, m = 50)
 }
@@ -17,6 +17,6 @@ chebyshevCoefficients(filt, l.max, m = 50)
 numeric vector of \code{m + 1} coefficients
 }
 \description{
-Chebyshev coefficients of a spectral filter on \link{0, l.max} (as sccore::smoothSignalOnGraph computes them)
+Chebyshev coefficients of a spectral filter on the interval 0 to l.max (as sccore::smoothSignalOnGraph computes them)
 }
 \keyword{internal}

@@ -222,7 +222,7 @@ heatLogDensity <- function(graph, sample.per.cell, beta = 120, alpha = 0.3, m = 
 #'
 #' Diffusion neighborhoods on the cell graph at one or several scales, the scale being the share of the cells a typical
 #' neighborhood covers (the kernel strength is solved per graph, [solveKernelBeta()]). At each scale the per-sample
-#' kernel densities ([heatLogDensity()]) are tested with [diffCellDensityPermutations()] under the same relabelings, the
+#' kernel densities ([heatLogDensity()]) are tested with `diffCellDensityPermutations()` under the same relabelings, the
 #' statistic is averaged over the cell and its graph neighbours (`post = "averaged"`, [averageOverNeighbours()]) and
 #' turned into a p-value against that scale's pooled permutation null (every cell under every relabeling). A cell's
 #' scan statistic is its smallest p over the scales; its q-value is the pooled permutation false discovery rate of
@@ -247,7 +247,8 @@ heatLogDensity <- function(graph, sample.per.cell, beta = 120, alpha = 0.3, m = 
 #' @param groups optional cell groups: the group-level permutation test ([groupPermutationTest()]) per scale
 #' @param n.cores cores
 #' @param verbose print the strength per scale
-#' @param ... further arguments of [diffCellDensityPermutations()] (`perm.method`, `robust.method`, `na.mode`, `moderate.perm`, ...)
+#' @param ... further arguments of `diffCellDensityPermutations()` (`perm.method`, `robust.method`, `na.mode`, `moderate.perm`, ...)
+#' @param draws see [diffusionNeighbourhoodLists()]
 #' @return list: `q` and `p` (the scan: pooled permutation FDR and p of the smallest p over scales), `best` (index of the
 #'   scale of the smallest p per cell), `P`, `E`, `Q` (cells x scales: the per-scale pooled p, effect (log2 fold change)
 #'   and permutation FDR), `scales` (data.frame: `scale`, `beta`, `size` (median effective size when solved)),
@@ -512,14 +513,6 @@ diffCellDensity <- function(density.mat, sample.groups, ref.level, target.level,
 
 #' Estimate differential cell density with permutation testing
 #'
-#' @param density.mat estimated cell density matrix with estimateCellDensity
-#' @param sample.meta sample metadata data.frame
-#' @param contrast contrast matrix for the design
-#' @param sample.groups A two-level factor on the sample names describing the conditions being compared (default: stored vector)
-#' @param ref.level Reference sample group, e.g., ctrl, healthy, or untreated. (default: stored value)
-#' @param target.level target/disease level for sample.group vector
-#' @param type method to calculate differential cell density of each bin;
-#' @param block.id block variable for permutation test
 #' Pooled p-values, tail z-scores and exact permutation p-values of per-cell statistics
 #'
 #' The unadjusted z-score of the density map: the signed tail z of the per-cell p-value against the pooled

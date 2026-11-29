@@ -86,6 +86,10 @@ sampleHeatmapOrder <- function(m, groups = NULL) {
 #' @param plot.theme ggplot2 theme
 #' @param palette colours for the groups
 #' @param sample.order optional order of the samples (bottom to top), to align several heatmaps
+#' @param group.title legend title of the groups (default NULL: the name of the tested variable)
+#' @param max.sample.labels sample labels are dropped above this number of samples (default 60)
+#' @param layout `"heatmap"` (samples in rows), `"dots"` (one row per column of `m`, samples as points) or `"auto"`: dots above `max.heatmap.samples` samples
+#' @param max.heatmap.samples the number of samples above which `layout = "auto"` draws dots (default 120)
 #' @return ggplot2 object
 #' @export
 plotSampleHeatmap <- function(m, groups = NULL, title = NULL, legend = "value", mark = NULL, subtitle = NULL, plot.theme = ggplot2::theme_bw(), palette = NULL, sample.order = NULL,
@@ -135,6 +139,10 @@ plotSampleHeatmap <- function(m, groups = NULL, title = NULL, legend = "value", 
 #' @param effect effect name (title)
 #' @param plot.theme ggplot2 theme
 #' @param palette colours for the groups
+#' @param group.title legend title of the groups (default NULL: the name of the tested variable)
+#' @param max.sample.labels sample labels are dropped above this number of samples (default 60)
+#' @param layout `"heatmap"` (samples in rows), `"dots"` (one row per column of `m`, samples as points) or `"auto"`: dots above `max.heatmap.samples` samples
+#' @param max.heatmap.samples the number of samples above which `layout = "auto"` draws dots (default 120)
 #' @return ggplot2 object
 #' @export
 plotInfluenceHeatmap <- function(m, se = NULL, groups = NULL, effect = "shift", plot.theme = ggplot2::theme_bw(), palette = NULL, group.title = "group",
@@ -189,6 +197,8 @@ plotInfluenceHeatmap <- function(m, se = NULL, groups = NULL, effect = "shift", 
 #' @param order `"significance"` (default: significant types first, each part by magnitude) or `"magnitude"`
 #' @param palette named colours per group; @param plot.theme ggplot2 theme; @param subtitle provenance subtitle
 #' @param cell.types optional subset
+#' @param plot.theme ggplot2 theme
+#' @param subtitle provenance subtitle
 #' @return ggplot2 object
 #' @export
 plotGsdShiftMagnitudes <- function(df, null = NULL, influence = NULL, groups = NULL, normalized = TRUE, significance = "padj", alpha = 0.05,

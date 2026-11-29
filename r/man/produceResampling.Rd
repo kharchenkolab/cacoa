@@ -11,13 +11,9 @@ produceResampling(cnts, groups, n.perm = 1000, seed = 239)
 
 \item{groups}{Vector with boolean values. TRUE - sample in the case group, FALSE - sample in the control group}
 
+\item{n.perm}{Number of permutations}
+
 \item{seed}{random seed}
-
-\item{n.iter}{Number of permutations}
-
-\item{remain.groups}{TRUE - if the labels of groups remain, FALSE - if to produce the null distribution}
-
-\item{replace.samples}{TRUE - is bootstrap on samples, FALAE - if to remain samples}
 }
 \value{
 Updated data frame with Z scores

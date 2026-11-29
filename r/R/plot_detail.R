@@ -21,6 +21,7 @@ pairDistanceTable <- function(D2, groups) {
 #' @param plot.theme ggplot2 theme
 #' @param label.samples label the samples in the distance panel (default FALSE)
 #' @param effects optional named numeric (`shift`, `var`, `total`): the normalized effects of the results table, shown in the
+#' @param group.title legend title of the groups (default NULL: the name of the tested variable)
 #'   pair-distance panel (default: the fit's own, unnormalized estimates)
 #' @return cowplot grid
 #' @export

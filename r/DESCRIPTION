@@ -67,6 +67,7 @@ Suggests:
     scales,
     scran,
     Seurat,
+    SeuratObject,
     SummarizedExperiment,
     testthat (>= 3.1.0),
     uwot,

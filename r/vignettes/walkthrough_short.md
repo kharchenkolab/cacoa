@@ -44,7 +44,7 @@ The recommended order is
     covariates are associated with sample-level variation, in which cell
     types, and what does the sample structure look like?
 4.  `cao$setModel()`: the model and the contrast used from here on.
-5.  `cao$estimateExpressionShiftMagnitudes()` and the other analyses.
+5.  `cao$estimateExpressionShifts()` and the other analyses.
 6.  `cao$checkSensitivity()`: does the result depend on the covariate
     set or on single samples?
 
@@ -235,7 +235,7 @@ The normalized shift is comparable across cell types and does not depend
 on the numbers of cells; `var` is tested by the distance model.
 
 ``` r
-res <- cao$estimateExpressionShiftMagnitudes()
+res <- cao$estimateExpressionShifts()
 res
 ```
 
@@ -254,7 +254,7 @@ res
       (normalized effects; full tables in $results and $wide)
 
 ``` r
-cao$plotExpressionShiftMagnitudes()
+cao$plotExpressionShifts()
 ```
 
 ![](walkthrough_short_files/figure-gfm/plot-shifts-1.png)<!-- -->
@@ -277,7 +277,7 @@ number depends on the numbers of samples and cells, so it is a
 cross-check rather than a ranking.
 
 ``` r
-cao$plotExpressionShiftMagnitudes(show.ci = TRUE, show.genes = TRUE)
+cao$plotExpressionShifts(show.ci = TRUE, show.genes = TRUE)
 ```
 
 ![](walkthrough_short_files/figure-gfm/plot-shifts-full-1.png)<!-- -->
@@ -285,7 +285,7 @@ cao$plotExpressionShiftMagnitudes(show.ci = TRUE, show.genes = TRUE)
 The dispersion change, on the same layout:
 
 ``` r
-cao$plotExpressionShiftMagnitudes(effect = "var")
+cao$plotExpressionShifts(effect = "var")
 ```
 
 ![](walkthrough_short_files/figure-gfm/plot-var-1.png)<!-- -->
@@ -298,7 +298,7 @@ distribution of pair distances within and between the arms, and the
 per-sample dispersion.
 
 ``` r
-cao$plotShiftDetail("IN-SST")
+cao$plotExpressionShiftDetail("IN-SST")
 ```
 
 ![](walkthrough_short_files/figure-gfm/plot-shift-detail-1.png)<!-- -->
@@ -382,7 +382,7 @@ head(de[["IN-SST"]]$res[, c("Gene", "log2FoldChange", "pvalue", "padj", "CellFra
     Gene2256 Gene2256       2.728537 1.859654e-13 1.549712e-10        1
 
 ``` r
-cao$plotNumberOfDEGenes()
+cao$plotDECounts()
 ```
 
 ![](walkthrough_short_files/figure-gfm/plot-n-de-1.png)<!-- -->
@@ -391,8 +391,8 @@ Compositional changes are tested on the same contrast (cell-type
 loadings of the treated versus the control arm):
 
 ``` r
-cao$estimateCellLoadings()
-cao$plotCellLoadings()
+cao$estimateComposition()
+cao$plotComposition()
 ```
 
 ![](walkthrough_short_files/figure-gfm/loadings-1.png)<!-- -->
@@ -424,16 +424,16 @@ cells each sample contributes to a unit, how large the units are, and
 how pure they are against the annotation.
 
 ``` r
-nb <- cao$checkNeighbourhoods(verbose = FALSE); cat(nb$text, "\n")
+nb <- cao$checkNeighborhoods(verbose = FALSE); cat(nb$text, "\n")
 ```
 
     kNN units of 100 cells (median size 345): a sample contributes 17 cells to a unit (median), 1% of the unit-sample pairs have fewer than 3 cells; median purity 0.85 against the annotation (lowest: Microglia, AST-FB, L5/6-CC) 
 
 ``` r
 cao$estimateCellDensity(method = "graph")
-cao$estimateDiffCellDensity(type = "permutation")
-cowplot::plot_grid(cao$plotDiffCellDensity(what = "effect", contours = "L2/3"), cao$plotDiffCellDensity(adjust = FALSE),
-                   cao$plotDiffCellDensity(adjust = TRUE), ncol = 3)
+cao$estimateDensityMap(type = "permutation")
+cowplot::plot_grid(cao$plotDensityMap(what = "effect", contours = "L2/3"), cao$plotDensityMap(adjust = FALSE),
+                   cao$plotDensityMap(adjust = TRUE), ncol = 3)
 ```
 
 ![](walkthrough_short_files/figure-gfm/density-1.png)<!-- -->
@@ -450,8 +450,8 @@ shifts show the planted cell types, again as the shift magnitude, the
 unadjusted and the adjusted z-scores (one-sided):
 
 ``` r
-cao$estimateClusterFreeExpressionShifts(n.permutations = 99)
-cao$plotClusterFreeExpressionShifts(font.size = 3)
+cao$estimateShiftMap(n.permutations = 99)
+cao$plotShiftMap(font.size = 3)
 ```
 
 ![](walkthrough_short_files/figure-gfm/cluster-free-shifts-1.png)<!-- -->
@@ -474,9 +474,9 @@ per-cell map is too sparse to call single cells (a Cauchy combination of
 the cells’ p-values is the alternative, `method = "cauchy"`).
 
 ``` r
-cao$estimateClusterFreeSummary("cell.density")
-cao$estimateClusterFreeSummary("cluster.free.expr.shifts")
-cowplot::plot_grid(cao$plotClusterFreeSummary("cell.density"), cao$plotClusterFreeSummary("cluster.free.expr.shifts"), ncol = 2)
+cao$estimateMapSummary("cell.density")
+cao$estimateMapSummary("cluster.free.expr.shifts")
+cowplot::plot_grid(cao$plotMapSummary("cell.density"), cao$plotMapSummary("cluster.free.expr.shifts"), ncol = 2)
 ```
 
 ![](walkthrough_short_files/figure-gfm/cluster-free-summary-1.png)<!-- -->
@@ -502,9 +502,9 @@ shown but not run; see the real-data examples in `examples/` for
 executed versions.
 
 ``` r
-cao$estimateOntology(type = "GSEA", org.db = org.Hs.eg.db::org.Hs.eg.db)
+cao$estimateEnrichment(type = "GSEA", org.db = org.Hs.eg.db::org.Hs.eg.db)
 cao$plotOntologyHeatmapCollapsed(name = "GSEA", genes = "up", n = 25, clust.method = "ward.D")
-cao$plotOntology(cell.type = "IN-SST", name = "GSEA", genes = "up")
+cao$plotEnrichment(cell.type = "IN-SST", name = "GSEA", genes = "up")
 ```
 
 ## Session info

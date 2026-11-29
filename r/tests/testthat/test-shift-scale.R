@@ -91,3 +91,17 @@ test_that("class level: scale = a vector runs the scan, one value a single scale
   p2 <- cao$estimateClusterFreeExpressionShifts(scale = 0.1, profile.scale = 1000, n.permutations = 9, verbose = FALSE); expect_equal(p2$settings$scale, 1000)
   expect_true(inherits(cao$estimateClusterFreeSummary("cluster.free.expr.shifts", method = "cauchy"), "data.frame"))
 })
+
+test_that("class level: keep.genes keeps the per-gene evidence of the reported scale and estimateGenePrograms(source = 'shift.map') clusters it", {
+  cao <- makeToyCacoa(n.per.group = c(A = 4, B = 4), cells.per.sample = 60, n.genes = 60, shift = 1.5)
+  cg <- cao$cell.groups; cells <- names(cg); g <- toyGraphS(cells, cg, per.cell = 6); cm <- cao$data.object
+  cao$data.object <- structure(list(graph = g, getJointCountMatrix = function(raw = TRUE) cm), class = "Conos")
+  s <- cao$estimateShiftMap(scale = c(0.1, 0.3), keep.genes = TRUE, n.permutations = 19, verbose = FALSE)
+  expect_false(is.null(s$genes)); expect_equal(nrow(s$genes$z), length(cells)); expect_true(all(colnames(s$genes$z) %in% colnames(cm)))   # the tested genes (after the gene filter)
+  expect_true(all(s$genes$prec@x > 0)); expect_true(is.data.frame(s$genes$units))
+  expect_error(cao$estimateGenePrograms(source = "shift.map", name = "none.such", shift.name = "missing"), "estimateShiftMap")
+  pr <- cao$estimateGenePrograms(source = "shift.map", n.top.genes = 30, n.programs = 2, min.change.frac = 0, verbose = FALSE)
+  expect_equal(pr$n.progs, 2); expect_equal(sum(lengths(pr$genes.per.clust)), 30); expect_equal(ncol(pr$program.scores), length(cells))
+  s0 <- cao$estimateShiftMap(scale = 0.3, n.permutations = 19, verbose = FALSE)
+  expect_null(s0$genes); expect_error(cao$estimateGenePrograms(source = "shift.map"), "keep.genes = TRUE")
+})

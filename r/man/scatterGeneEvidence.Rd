@@ -21,6 +21,6 @@ list: \code{beta}, \code{prec}, \code{z} (sparse cells x genes), \code{units} (t
 \description{
 The per-gene contrast estimates and errors the gsd kernel keeps per tested neighbourhood (\code{keep.genes = TRUE}), scattered to
 the neighbourhoods' cells: per cell and gene the precision-weighted mean change (\code{beta}, log10 scale), the summed precision
-(\code{prec}, 1 / se^2) and the z-score \code{beta * sqrt(prec)}; the input of \code{\link[=estimateGenePrograms]{estimateGenePrograms()}} with \code{source = "shift.map"}.
+(\code{prec}, 1 / se^2) and the z-score \code{beta * sqrt(prec)}; the input of \code{Cacoa$estimateGenePrograms()} with \code{source = "shift.map"}.
 }
 \keyword{internal}

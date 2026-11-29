@@ -4538,7 +4538,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
     #' @description Estimate Gene Programs based on cluster-free Z-scores
     #' @param method character String Method to use (default=c("pam", "leiden", "fabia"))
-    #' @param n.top.genes (default=Inf)
+    #' @param n.top.genes number of genes clustered (default Inf: all genes of the input); with `source = "shift.map"` the genes
+    #'   changed (|z| >= `min.z`) in the most cells, otherwise by `gene.selection` on the cluster-free DE result
     #' @param genes (default=NULL)
     #' @param n.programs maximal number of gene programs to find (parameter `p` for fabia). (default=15)
     #' @param z.adj boolean (default=FALSE)
@@ -4583,6 +4584,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         ev <- private$getResults(shift.name, "estimateShiftMap")$genes
         if (is.null(ev)) stop("the shift map holds no gene evidence: run estimateShiftMap(keep.genes = TRUE) first")
         z.scores <- Matrix::drop0(ev$z); smooth <- FALSE
+        if (is.null(genes) && !is.infinite(n.top.genes)) {   # the genes changed in the most cells (|z| >= min.z), as the selection by the map's evidence
+          frac <- Matrix::colMeans(abs(z.scores) >= min.z); genes <- names(sort(frac, decreasing = TRUE))[seq_len(min(n.top.genes, ncol(z.scores)))]
+        }
       } else z.scores <- private$getResults(de.name, "estimateClusterFreeDE")
       if (source == "shift.map") NULL else if (smooth) {
         z.scores <- if (z.adj) z.scores$z.adj.smoothed else z.scores$z.smoothed

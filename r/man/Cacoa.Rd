@@ -297,30 +297,12 @@ cao$plotCellTypeAbundanceVariation()
 }
 
 ## ------------------------------------------------
-## Method `Cacoa$plotCompositionSpace()`
-## ------------------------------------------------
-
-\dontrun{
-cao$estimateComposition()
-cao$plotCompositionSpace()
-}
-
-## ------------------------------------------------
 ## Method `Cacoa$plotCompositionTree()`
 ## ------------------------------------------------
 
 \dontrun{
 cao$estimateComposition()
 cao$plotCompositionTree()
-}
-
-## ------------------------------------------------
-## Method `Cacoa$plotCompositionSimilarity()`
-## ------------------------------------------------
-
-\dontrun{
-cao$estimateComposition()
-cao$plotCompositionSimilarity()
 }
 
 ## ------------------------------------------------
@@ -634,10 +616,8 @@ cao$getGOEnvironment(org.db = org.Hs.eg.db::org.Hs.eg.db)
     \item \href{#method-Cacoa-saveEnrichmentFamiliesTable}{\code{Cacoa$saveEnrichmentFamiliesTable()}}
     \item \href{#method-Cacoa-plotCellTypeAbundance}{\code{Cacoa$plotCellTypeAbundance()}}
     \item \href{#method-Cacoa-plotCellTypeAbundanceVariation}{\code{Cacoa$plotCellTypeAbundanceVariation()}}
-    \item \href{#method-Cacoa-plotCompositionSpace}{\code{Cacoa$plotCompositionSpace()}}
     \item \href{#method-Cacoa-plotCompositionTree}{\code{Cacoa$plotCompositionTree()}}
     \item \href{#method-Cacoa-plotCodaContrastTree}{\code{Cacoa$plotCodaContrastTree()}}
-    \item \href{#method-Cacoa-plotCompositionSimilarity}{\code{Cacoa$plotCompositionSimilarity()}}
     \item \href{#method-Cacoa-estimateComposition}{\code{Cacoa$estimateComposition()}}
     \item \href{#method-Cacoa-plotCompositionGlobal}{\code{Cacoa$plotCompositionGlobal()}}
     \item \href{#method-Cacoa-plotCompositionHeatmap}{\code{Cacoa$plotCompositionHeatmap()}}
@@ -678,7 +658,6 @@ cao$getGOEnvironment(org.db = org.Hs.eg.db::org.Hs.eg.db)
     \item \href{#method-Cacoa-plotCodaGlobal}{\code{Cacoa$plotCodaGlobal()}}
     \item \href{#method-Cacoa-plotCodaHeatmap}{\code{Cacoa$plotCodaHeatmap()}}
     \item \href{#method-Cacoa-plotCodaSamples}{\code{Cacoa$plotCodaSamples()}}
-    \item \href{#method-Cacoa-plotCodaSpace}{\code{Cacoa$plotCodaSpace()}}
     \item \href{#method-Cacoa-plotContrastTree}{\code{Cacoa$plotContrastTree()}}
     \item \href{#method-Cacoa-plotCellGroupSizes}{\code{Cacoa$plotCellGroupSizes()}}
     \item \href{#method-Cacoa-plotCellGroupAbundanceVariation}{\code{Cacoa$plotCellGroupAbundanceVariation()}}
@@ -751,7 +730,9 @@ cao$getGOEnvironment(org.db = org.Hs.eg.db::org.Hs.eg.db)
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{data.object}}{Object used to initialize the Cacoa class. Either a raw or normalized count matrix, Conos object, or Seurat object.}
+      \item{\code{data.object}}{Object used to initialize the Cacoa class: a raw count matrix (genes x cells), a Conos object, a Seurat object or a
+SingleCellExperiment (counts from its "counts" assay; \code{sample.per.cell} and \code{cell.groups} may name colData columns; the embedding
+from \code{reducedDim} and the cell graph from \code{colPair} when present). The packages of these containers are optional.}
       \item{\code{sample.metadata}}{data.frame; rows = samples, columns = covariates. Row names must be sample IDs.}
       \item{\code{sample.ids}}{character scalar naming the column in \code{sample.metadata} that contains sample IDs.}
       \item{\code{formula}}{character or formula (e.g. "~ condition + batch"). Optional; the default is \verb{~ <test variables> + <block.vars>}.}
@@ -2821,49 +2802,6 @@ cao$saveEnrichmentFamiliesTable(name = "GSEA", file = "Families.tsv")
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotCompositionSpace"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotCompositionSpace}{}}}
-\subsection{\code{Cacoa$plotCompositionSpace()}}{
-  Plot compositions in CoDA space (PCA or CDA)
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotCompositionSpace(
-  space = "CDA",
-  cell.groups = self$cell.groups,
-  font.size = 3,
-  cells.to.remain = NULL,
-  cells.to.remove = NULL,
-  samples.to.remove = NULL,
-  palette = self$sample.groups.palette
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{space}}{character either 'PCA' or 'CDA' (default="CDA")}
-      \item{\code{cell.groups}}{named factor of cell type per cell (default: stored)}
-      \item{\code{font.size}}{numeric Font size (default=3)}
-      \item{\code{cells.to.remain}}{character Specific cell types to keep (default=NULL)}
-      \item{\code{cells.to.remove}}{character Specific cell types to remove (default=NULL)}
-      \item{\code{samples.to.remove}}{character Specific samples to remove (default=NULL)}
-      \item{\code{palette}}{plot palette (default=self$sample.groups.palette)}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A ggplot2 object
-  }
-  \subsection{Examples}{
-    \if{html}{\out{<div class="r example copy">}}
-    \preformatted{cao$estimateComposition()
-cao$plotCompositionSpace()
-}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Cacoa-plotCompositionTree"></a>}}
 \if{latex}{\out{\hypertarget{method-Cacoa-plotCompositionTree}{}}}
 \subsection{\code{Cacoa$plotCompositionTree()}}{
@@ -2930,45 +2868,6 @@ cao$plotCompositionTree()
   }
   \subsection{Returns}{
     ggplot2 object
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotCompositionSimilarity"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotCompositionSimilarity}{}}}
-\subsection{\code{Cacoa$plotCompositionSimilarity()}}{
-  Plot composition similarity
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotCompositionSimilarity(
-  cell.groups = self$cell.groups,
-  cells.to.remain = NULL,
-  cells.to.remove = NULL,
-  palette = brewerPalette("YlOrRd", rev = FALSE),
-  ...
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{cell.groups}}{character Cell annotations with cell IDs as name (default=self$cell.groups)}
-      \item{\code{cells.to.remain}}{character Specific cell types to keep (default=NULL)}
-      \item{\code{cells.to.remove}}{character Specific cell types to remove (default=NULL)}
-      \item{\code{palette}}{plot palette (default=brewerPalette("YlOrRd", rev=FALSE))}
-      \item{\code{...}}{parameters passed to plotHeatmap()}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A ggplot2 object
-  }
-  \subsection{Examples}{
-    \if{html}{\out{<div class="r example copy">}}
-    \preformatted{cao$estimateComposition()
-cao$plotCompositionSimilarity()
-}
-    \if{html}{\out{</div>}}
   }
 }
 
@@ -3885,7 +3784,7 @@ exactly these distances: the chance-corrected R2 and permutation p-value of the 
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{space}}{\code{"expression"} (default), \code{"pseudobulk"} or \code{"composition"} (see \code{getSampleDistanceMatrix()})}
-      \item{\code{method}}{\code{"MDS"} (default), \code{"tSNE"}, \code{"UMAP"} or \code{"heatmap"}}
+      \item{\code{method}}{\code{"MDS"} (default) or \code{"heatmap"}}
       \item{\code{values}}{\code{"unadjusted"} (default), \code{"adjusted"} (covariates removed), \code{"residual"} (the whole fixed part of the model removed, tested variable included) or \code{"both"} (unadjusted and adjusted side by side)}
       \item{\code{dist}}{distance of the expression profiles (default: the object option)}
       \item{\code{name}}{results of \code{estimateExpressionShifts()} to take the expression distances from}
@@ -4429,7 +4328,7 @@ cao$smoothClusterFreeZScores()
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Cacoa$estimateGenePrograms(
-  method = c("pam", "leiden", "fabia"),
+  method = "pam",
   n.top.genes = Inf,
   genes = NULL,
   n.programs = 15,
@@ -4454,11 +4353,12 @@ cao$smoothClusterFreeZScores()
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{method}}{character String Method to use (default=c("pam", "leiden", "fabia"))}
+      \item{\code{method}}{\code{"pam"} (the only method: k-medoids of the genes on the correlation distance of their z-scores; the former
+"leiden" and "fabia" methods were removed)}
       \item{\code{n.top.genes}}{number of genes clustered (default Inf: all genes of the input); with \code{source = "shift.map"} the genes
 changed (|z| >= \code{min.z}) in the most cells, otherwise by \code{gene.selection} on the cluster-free DE result}
       \item{\code{genes}}{(default=NULL)}
-      \item{\code{n.programs}}{maximal number of gene programs to find (parameter \code{p} for fabia). (default=15)}
+      \item{\code{n.programs}}{number of gene programs (default=15)}
       \item{\code{z.adj}}{boolean (default=FALSE)}
       \item{\code{gene.selection}}{gene selection method: 'z' or 'z.adj'}
       \item{\code{smooth}}{boolean (default=TRUE)}
@@ -4474,24 +4374,12 @@ changed (|z| >= \code{min.z}) in the most cells, otherwise by \code{gene.selecti
       \item{\code{source}}{\code{"cluster.free.de"} (default): the smoothed z-scores of \code{estimateClusterFreeDE()}; \code{"shift.map"}: the per-cell gene
 z-scores of the shift map (\code{estimateShiftMap(keep.genes = TRUE)}), which need no smoothing}
       \item{\code{shift.name}}{name of the shift-map result (with \code{source = "shift.map"})}
-      \item{\code{...}}{keyword arguments forwarded to estimateGenePrograms}
+      \item{\code{...}}{ignored (accepted for compatibility)}
     }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    a list includes:
-\itemize{
-\item \code{fabia}: \link[fabia:Factorization]{fabia::Factorization} object, result of the
-\link[fabia:fabia]{fabia::fabia} call
-\item \code{sample.ids}: ids of the subsampled cells used for fabia estimates
-\item \code{scores.exact}: vector of fabia estimates of gene program scores per cell. Estimated only for the
-subsampled cells.
-\item \code{scores.approx}: vector of approximate gene program scores, estimated for all cells in the dataset
-\item \code{loadings}: matrix with fabia gene loadings per program
-\item \code{gene.scores}: list of vectors of gene scores per program. Contains only genes, selected for
-the program using fabia biclustering.
-\item \code{bi.clusts} fabia biclustering information, result of the \link[fabia:extractBic]{fabia::extractBic} call
-}
+    a list (see \code{\link[=geneProgramInfoByCluster]{geneProgramInfoByCluster()}}): the programs' genes, scores per cell, loadings and gene scores
   }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
@@ -5044,25 +4932,6 @@ cao$plotGeneShifts()
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{...}}{arguments of \verb{$plotCompositionSamples()}}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Cacoa-plotCodaSpace"></a>}}
-\if{latex}{\out{\hypertarget{method-Cacoa-plotCodaSpace}{}}}
-\subsection{\code{Cacoa$plotCodaSpace()}}{
-  The former name of \verb{$plotCompositionSpace()}, kept for compatibility: calls it with the same arguments
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Cacoa$plotCodaSpace(...)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{...}}{arguments of \verb{$plotCompositionSpace()}}
     }
     \if{html}{\out{</div>}}
   }

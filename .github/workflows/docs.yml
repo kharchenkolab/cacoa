@@ -26,7 +26,16 @@ jobs:
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           working-directory: r
-          extra-packages: any::pkgdown, any::DESeq2, local::.
+          dependencies: '"hard"'
+          extra-packages: |
+            any::pkgdown
+            any::knitr
+            any::rmarkdown
+            any::coda.base
+            any::matrixStats
+            bioc::limma
+            bioc::DESeq2
+            local::.
           needs: website
       - name: Build the pkgdown site
         run: Rscript -e 'pkgdown::build_site_github_pages(pkg = "r", dest_dir = "site/r", new_process = FALSE, install = FALSE)'

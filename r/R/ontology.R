@@ -37,7 +37,7 @@ getDEEntrezIdsSplitted <- function(de.raw, org.db, p.adj=1) {
     de <- de.raw[[x]] %>% .[rownames(.) %in% de.genes.filtered[[x]],]
     list(down=dplyr::filter(de, Z < 0), up=dplyr::filter(de, Z > 0), all=de, universe=de.raw[[x]]) %>%  # Universe contains all input genes
       lapply(function(df) if (nrow(df)) {df %$% {setNames(Z, Gene)[order(abs(Z), decreasing=TRUE)]}} else NULL)
-  }) %>% lapply(plyr::compact)
+  }) %>% lapply(compactList)
 
   all.genes <- lapply(gene.scores.tmp, lapply, names) %>% unlist() %>% unique()
   gene.id.map <- mapGeneIds(all.genes, org.db)
@@ -161,7 +161,7 @@ groupOntologiesByCluster <- function(ont.clust.df, field="ClusterName", sign.fie
     ungroup() %>%
     mutate(p.adjust=log10(p.adjust) * Sign) %>%
     select(-Sign) %>%
-    tidyr::spread(Group, p.adjust) %>%
+    spreadWide("Group", "p.adjust") %>%
     as.data.frame() %>%
     set_rownames(.$CN) %>%
     .[, 2:ncol(.), drop=FALSE] %>%
@@ -513,13 +513,13 @@ estimateOntologyFamilies <- function(ont.list, type) {
   if (type == "GO") {
     ont.fam <- lapply(ont.list, lapply, lapply, identifyFamilies) %>%
       lapply(lapply, lapply, collapseFamilies) %>% 
-      lapply(lapply, plyr::compact) %>% 
+      lapply(lapply, compactList) %>% 
       lapply(\(x) x[sapply(x, length) > 0]) %>% 
       .[sapply(., length) > 0]
   } else {
     ont.fam <- lapply(ont.list, lapply, identifyFamilies) %>%
       lapply(lapply, collapseFamilies) %>% 
-      lapply(plyr::compact) %>% 
+      lapply(compactList) %>% 
       .[sapply(., length) > 0]
   }
 
@@ -568,7 +568,7 @@ clusterIndividualGOs <- function(genes.per.go.per.type, cut.h) {
       Type=ct, Cluster=go.clusts.per.type[[ct]], Name=names(genes.per.go.per.type[[ct]])
     )) %>% Reduce(rbind, .) %>%
     mutate(Cluster=factor(Cluster, levels=c(0, unique(Cluster)))) %>%
-    tidyr::spread(Type, Cluster) %>% as.data.frame() %>%
+    spreadWide("Type", "Cluster") %>% as.data.frame() %>%
     set_rownames(.$Name) %>% .[, 2:ncol(.), drop=FALSE]
 
     return(clust.df)

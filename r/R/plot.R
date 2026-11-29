@@ -2,7 +2,6 @@
 #' @import cowplot
 #' @import dplyr
 #' @import magrittr
-#' @importFrom reshape2 melt
 #' @importFrom sccore checkPackageInstalled
 NULL
 
@@ -16,7 +15,6 @@ NULL
 theme_legend_position <- function(position) {
   ggplot2::theme(legend.position=position, legend.justification=position)
 }
-
 
 #' Helper function for creating color palettes
 #'
@@ -183,7 +181,7 @@ plotHeatmap <- function(df, color.per.group=NULL, row.order=TRUE, col.order=TRUE
   }
 
   df %<>% tibble::as_tibble(rownames="G1") %>%
-    reshape2::melt(id.vars="G1", variable.name="G2", value.name="value")
+    meltDF(id.vars="G1", variable.name="G2", value.name="value")
 
   df %<>% dplyr::mutate(G1=factor(G1, levels=row.order))
   df %<>% dplyr::mutate(G2=factor(G2, levels=col.order))
@@ -204,7 +202,7 @@ plotHeatmap <- function(df, color.per.group=NULL, row.order=TRUE, col.order=TRUE
     return.fill <- TRUE
     expand <- expansion(0, 0)
   } else {
-    df$size <- reshape2::melt(size.df, id.vars=NULL)$value
+    df$size <- meltDF(size.df)$value
     size.guide <- guide_legend(
       title=size.legend.title, title.position="left", title.theme=element_text(angle=90, hjust=0.5)
     )
@@ -551,7 +549,6 @@ plotOntologyFamily <- function(fam, data, plot.type="complete", show.ids=FALSE, 
   return(p)
 }
 
-
 #' @keywords internal
 plotVolcano <- function(de.df, p.name='padj', color.var = 'CellFrac', legend.pos="none", palette=brewerPalette("RdYlBu"), lf.cutoff=1.5, p.cutoff=0.05,
                         cell.frac.cutoff=0.2, size=c(0.1, 1.0), lab.size=2, draw.connectors=TRUE, sel.labels=NULL, plot.theme=theme_get(), ...) {
@@ -561,42 +558,9 @@ plotVolcano <- function(de.df, p.name='padj', color.var = 'CellFrac', legend.pos
   lfc <- de.df$log2FoldChange[is.finite(de.df$log2FoldChange)]; small <- length(lfc) > 0 && max(abs(lfc)) < lf.cutoff / 3
   if (small) { lf.cutoff <- 0; xl <- c(-1, 1) * max(abs(lfc)) * 1.1
     if (is.null(sel.labels)) { o <- order(de.df[[p.name]]); o <- o[de.df[[p.name]][o] <= p.cutoff]; sel.labels <- utils::head(de.df$Gene[o], 15) } }
-  if (!requireNamespace("EnhancedVolcano", quietly = TRUE))
-    return(plotVolcanoSimple(de.df, p.name = p.name, color.var = color.var, palette = palette, lf.cutoff = lf.cutoff, p.cutoff = p.cutoff,
-                             cell.frac.cutoff = cell.frac.cutoff, size = size, lab.size = lab.size, sel.labels = sel.labels, plot.theme = plot.theme,
-                             legend.pos = legend.pos))
-  if (is.null(sel.labels) && (color.var == 'CellFrac')) {
-    sel.labels <- de.df %$%
-      Gene[(.[[p.name]] <= p.cutoff) & (abs(log2FoldChange) >= lf.cutoff) & (CellFrac >= cell.frac.cutoff)]
-  } else if (is.null(sel.labels) && (color.var == 'Stability')) {
-    sel.labels <- de.df %$%
-      Gene[(.[[p.name]] <= p.cutoff) & (abs(log2FoldChange) >= lf.cutoff) & (Stability >= 0.5)]
-  }
-  gg <- EnhancedVolcano::EnhancedVolcano(
-    de.df, lab=de.df$Gene, x='log2FoldChange', y=p.name, arrowheads=FALSE,
-    pCutoff=p.cutoff, FCcutoff=lf.cutoff, title=NULL, subtitle=NULL, caption=NULL,
-    selectLab=sel.labels, drawConnectors=draw.connectors, labSize=lab.size, ...
-  )
-  if (small) { gg$layers <- gg$layers[!vapply(gg$layers, function(l) inherits(l$geom, "GeomVline"), logical(1))]; gg <- gg + ggplot2::coord_cartesian(xlim = xl) }
-
-  point.id <- sapply(gg$layers, function(l) "GeomPoint" %in% class(l$geom)) %>%
-    which() %>% .[1]
-  if(color.var == 'CellFrac') {
-    gg$layers[[point.id]] <- geom_point(aes(x=log2FoldChange, y=-log10(.data[[p.name]]), color=CellFrac, size=CellFrac))
-    gg$scales$scales %<>% .[sapply(., function(s) !("colour" %in% s$aesthetics))]
-    gg <- gg + val2ggcol(de.df$CellFrac, palette=palette, color.range=c(0, 1))
-  } else if (color.var == 'Stability') {
-    gg$layers[[point.id]] <- geom_point(aes(x=log2FoldChange, y=-log10(.data[[p.name]]), color=Stability, size=Stability))
-    gg$scales$scales %<>% .[sapply(., function(s) !("colour" %in% s$aesthetics))]
-    gg <- gg + val2ggcol(de.df$Stability, palette=palette, color.range=c(0, 1))
-  }
-
-  gg <- gg +
-    scale_size_continuous(range=size, name="Expr. frac", limits=c(0, 1)) +
-    guides(color=guide_colorbar(title="Expr. frac")) +
-    plot.theme +
-    theme_legend_position(legend.pos)
-  return(gg)
+  plotVolcanoSimple(de.df, p.name = p.name, color.var = color.var, palette = palette, lf.cutoff = lf.cutoff, p.cutoff = p.cutoff,
+                    cell.frac.cutoff = cell.frac.cutoff, size = size, lab.size = lab.size, sel.labels = sel.labels, plot.theme = plot.theme,
+                    legend.pos = legend.pos)
 }
 
 #' @keywords internal
@@ -723,20 +687,14 @@ getScaledZGradient <- function(min.z, palette, color.range) {
   return(scale)
 }
 
-
 #' @keywords internal
 plotSampleDistanceMatrix <- function(p.dists, sample.labels=NULL, n.cells.per.samp, method='MDS', sample.colors=NULL,
                                      show.sample.size=TRUE, palette=NULL, font.size=NULL, show.ticks=FALSE, title=NULL,
                                      shape.labels=NULL, shape.title=NULL, show.labels=FALSE, size=NULL, color.title=NULL, 
                                      cont.palette = rev(RColorBrewer::brewer.pal(11, "Spectral")),
                                      perplexity=4, max.iter=1e3, plot.theme=theme_get(), n.neighbors=15, ...) {
-      if (method == 'tSNE') {
-        checkPackageInstalled('Rtsne', cran=TRUE, details='for `method="tSNE"`')
-        emb <- Rtsne::Rtsne(p.dists, is_distance=TRUE, perplexity=perplexity, max_iter=max.iter)$Y
-      } else if (method == "UMAP") {
-        checkPackageInstalled('uwot', cran=TRUE, details='for `method="UMAP"`')
-        emb <- estimateUMAPOnDistances(p.dists, n.neighbors=n.neighbors, n_epochs=max.iter)
-      } else if (method == 'MDS') {
+      if (method %in% c("tSNE", "UMAP")) stop("method must be 'MDS' or 'heatmap' (the tSNE and UMAP layouts of the samples were removed)")
+      if (method == 'MDS') {
         # classical MDS of the geometry the models use: "cor" and "l1" distances are already squared distances there
         # (asSquaredDistance), so their square root is embedded; "l2" (and an untyped matrix) as is
         dt <- attr(p.dists, "dist.type")
@@ -892,60 +850,6 @@ clusteredOntologyDotplot <- function(ont.res, p.adj=0.05, min.genes=1, cut.h=0.6
   enrichplot::dotplot(ont.res, showCategory=top.n, ...)
 }
 
-#' Internal function for estimating CDA space
-#' @keywords internal
-estimateCdaSpace <- function(d.counts, d.groups, thresh.pc.var = 0.95, n.dim = 2){
-  cell.loadings <- c()
-  sample.pos <- c()
-  
-  bal <- getRndBalances(d.counts)
-  d.used <- bal$norm
-  
-  if (ncol(d.used) != 2) {
-    for (i in 1:n.dim) {
-      res.remove <- removeGroupEffect(d.used, d.groups, thresh.pc.var = 0.9)
-      cell.loadings <- cbind(cell.loadings, bal$psi %*% res.remove$rotation)
-      sample.pos <- cbind(sample.pos, res.remove$scores)
-      d.used <- d.used - res.remove$used.part
-    }
-  } else {
-    cell.loadings <- bal$psi
-    sample.pos <- d.used
-  }
-  
-  cn <- paste('S', 1:n.dim, sep = '')
-  df.cda <- as.data.frame(sample.pos) %>% set_colnames(cn)
-  df.loadings <- as.data.frame(cell.loadings * 8) %>% set_colnames(cn)
-  return(list(red=df.cda, loadings=df.loadings))
-}
-
-#' Internal plotting function to plot CoDA space
-#' @keywords internal
-plotCodaSpaceInner <- function(df.space, df.loadings, d.groups, ref.level, target.level, font.size=3, palette=NULL) {
-  group.names <- c(ref.level, target.level)
-  rda.plot <- ggplot(df.space, aes(x=S1, y=S2)) +
-    geom_hline(yintercept=0, linetype="dotted") +
-    geom_vline(xintercept=0, linetype="dotted") +
-    geom_point(aes(colour = factor(group.names[d.groups + 1] ))) +
-    labs(colour="Condition")
-  
-  if (!is.null(palette)) rda.plot <- rda.plot + scale_color_manual(values=palette)
-  
-  rda.biplot <- rda.plot +
-    geom_segment(data=df.loadings, aes(x=0, xend=S1, y=0, yend=S2),
-                 color="grey", arrow=arrow(length=unit(0.01,"npc")))  +
-    geom_text(data=df.loadings,
-              aes(x=S1, y=S2, label=rownames(df.loadings)),
-              color="black", size=font.size)
-  
-  dx <- max(diff(range(df.space$S1)), diff(range(df.loadings$S1)))
-  dy <- max(diff(range(df.space$S2)), diff(range(df.loadings$S2)))
-  
-  rda.biplot <- rda.biplot + coord_fixed(ratio=dy/dx)
-  
-  return(rda.biplot)
-}
-
 #' helper function for creating dendograms
 #' @keywords internal
 createDendrogram <- function(dend.data, angle=90, plot.theme=theme_get(), font.size=3, hjust=1) {
@@ -958,19 +862,6 @@ createDendrogram <- function(dend.data, angle=90, plot.theme=theme_get(), font.s
           axis.line=element_blank()) +
     scale_x_continuous(breaks=dend.data$labels$x, labels=dend.data$labels$label) +
     scale_y_continuous(expand=c(0, 0, 0.1, 0))
-}
-
-#' helper function for creating dendograms
-#' @keywords internal
-distTreeOrder <- function(t, tree.order){
-  t.labels <- t$tip.label[t$edge[t$edge[,2] < min(t$edge[,1]),2]]
-  t.labels <- t.labels[t.labels %in% tree.order]
-  s <- 0
-  for(i in 1:length(t.labels)){
-    j <- which(tree.order == t.labels[i])
-    s <- s + abs(i - j) ^ 2
-  }
-  return(s)
 }
 
 #' Plot the contrast tree of a compositional result
@@ -1399,7 +1290,7 @@ plotCodaCellTypes <- function(x, coef = c("contrast"), value = c("predicted", "r
     df <- data.frame(celltype = celltypes.order, baseline = as.numeric(baseline[celltypes.order]),
                      target = as.numeric(target[celltypes.order]), stringsAsFactors = FALSE)
     
-    df.long <- reshape2::melt(df, id.vars = "celltype", variable.name = "condition", value.name = "prop")
+    df.long <- meltDF(df, id.vars = "celltype", variable.name = "condition", value.name = "prop")
     df.long$lo <- df.long$hi <- NA_real_
     if (show.ci) {   # the intervals of the fitted proportions
       b <- df.long$condition == "baseline"
@@ -1497,7 +1388,7 @@ plotCodaCellTypes <- function(x, coef = c("contrast"), value = c("predicted", "r
     
     # Build long DF for violins
     celltypes_order <- rownames(ell.perm.ref.log2)
-    df.perm <- reshape2::melt(
+    df.perm <- meltMatrix(
       ell.perm.ref.log2,
       varnames = c("celltype", "perm_id"),
       value.name = "effect_ref_perm_log2"
@@ -1643,7 +1534,6 @@ makeHCLPal <- function(n) {
     }
 }
 
-
 pickColsForKey <- function(pm, key) {
   cn <- colnames(pm)
   # escape regex metacharacters
@@ -1679,7 +1569,7 @@ pickColsForKey <- function(pm, key) {
   character(0)
 }
 
-# ggplot2 volcano used when EnhancedVolcano is not installed
+# the volcano plot (ggplot2, labels by ggrepel)
 plotVolcanoSimple <- function(de.df, p.name = "padj", color.var = "CellFrac", palette = brewerPalette("RdYlBu"), lf.cutoff = 1.5, p.cutoff = 0.05,
                               cell.frac.cutoff = 0.2, size = c(0.1, 1.0), lab.size = 2, sel.labels = NULL, plot.theme = theme_get(), legend.pos = "none",
                               max.labels = 30) {

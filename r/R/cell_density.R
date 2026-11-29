@@ -55,7 +55,7 @@ estimateCellDensityKde <- function(emb, sample.per.cell, sample.weights, bins, b
   mat <- matrix(cond.densities[[1]], ncol = bins, byrow = FALSE)
   x1 <- seq(lims[1], lims[2], length.out=bins) %>% setNames(seq(bins))
   y1 <- seq(lims[3], lims[4], length.out=bins) %>% setNames(seq(bins))
-  d1 <- setNames(melt(mat), c('x', 'y', 'z'))
+  d1 <- setNames(meltMatrix(mat), c('x', 'y', 'z'))
   emb2 <- data.frame(x=x1[d1$x], y=y1[d1$y])
 
   #count cell number in each bin
@@ -424,25 +424,30 @@ pooledMinPFDR <- function(m.obs, m.perm, B, n.cores = 1, compiled = TRUE) {
 
 #' Extract contour from embedding
 #'
+#' The outline of a group of cells on the embedding: a two-dimensional kernel density of the group's cells (MASS::kde2d,
+#' normal-reference bandwidth per axis unless `bandwidth` is given), contoured at the level that leaves the share `conf` of
+#' the group's cells outside (as `ks::kde`'s `cont` levels: "10%" encloses about 90 % of the cells).
 #' @param emb cell embedding matrix
 #' @param cell.groups vector of cell type annotation
 #' @param group specify cell types for contour, multiple cell types are also supported
-#' @param conf confidence interval of contour
+#' @param conf share of the group's cells left outside the contour, e.g. "10%"
+#' @param bandwidth kernel bandwidth (one value for both axes, in the units of the embedding; default: per axis from the data)
+#' @param n grid size per axis
 #' @keywords internal
-getDensityContour <- function(emb, cell.groups, group,  color='black', linetype=2, conf="10%", bandwidth=NULL, ...) {
-  emb %<>% .[rownames(.) %in% names(cell.groups)[cell.groups %in% group], ]
-
-  if (is.null(bandwidth)) {
-    kd <- ks::kde(emb, compute.cont=TRUE, ...)
-  } else {
-    h <- matrix(c(bandwidth, 0, 0, bandwidth), ncol=2)
-    kd <- ks::kde(emb, compute.cont=TRUE, H=h, ...)
-  }
-
-  lcn <- kd %$% contourLines(x=eval.points[[1]], y=eval.points[[2]], z=estimate, levels=cont[conf]) %>%
-    .[[1]] %>% data.frame() %>% cbind(z=1)
-  cn <- geom_path(aes(x, y), data=lcn, linetype=linetype, color=color);
-  return(cn)
+getDensityContour <- function(emb, cell.groups, group, color='black', linetype=2, conf="10%", bandwidth=NULL, n=200, ...) {
+  emb <- as.matrix(emb[rownames(emb) %in% names(cell.groups)[cell.groups %in% group], 1:2, drop = FALSE])
+  emb <- emb[is.finite(emb[, 1]) & is.finite(emb[, 2]), , drop = FALSE]
+  if (nrow(emb) < 5) return(NULL)
+  h <- if (is.null(bandwidth)) c(MASS::bandwidth.nrd(emb[, 1]), MASS::bandwidth.nrd(emb[, 2])) else rep(4 * bandwidth, 2)   # kde2d's h is four sd
+  h[!is.finite(h) | h <= 0] <- diff(range(emb)) / 20
+  pad <- 1.5 * h; lims <- c(range(emb[, 1]) + c(-1, 1) * pad[1], range(emb[, 2]) + c(-1, 1) * pad[2])
+  kd <- MASS::kde2d(emb[, 1], emb[, 2], h = h, n = n, lims = lims)
+  ix <- findInterval(emb[, 1], kd$x, all.inside = TRUE); iy <- findInterval(emb[, 2], kd$y, all.inside = TRUE)
+  level <- stats::quantile(kd$z[cbind(ix, iy)], as.numeric(sub("%", "", conf)) / 100, names = FALSE)   # the density at the cells
+  cl <- grDevices::contourLines(kd$x, kd$y, kd$z, levels = level)
+  if (!length(cl)) return(NULL)
+  lcn <- do.call(rbind, lapply(seq_along(cl), function(i) data.frame(x = cl[[i]]$x, y = cl[[i]]$y, group = i)))
+  geom_path(aes(x = .data$x, y = .data$y, group = .data$group), data = lcn, linetype = linetype, color = color, inherit.aes = FALSE)
 }
 
 
@@ -499,10 +504,11 @@ diffCellDensity <- function(density.mat, sample.groups, ref.level, target.level,
     rmr <- rowMeans(density.mat[, nr])
     score <- (rmt - rmr) / max(max(rmt), max(rmr))
   } else if (type=='t.test'){
-    score <- matrixTests::row_t_welch(density.mat[,nt], density.mat[,nr])$statistic %>%
-      setNames(rownames(density.mat))
+    a <- density.mat[, nt, drop = FALSE]; b <- density.mat[, nr, drop = FALSE]   # Welch's t per row
+    va <- apply(a, 1, stats::var) / ncol(a); vb <- apply(b, 1, stats::var) / ncol(b)
+    score <- setNames((rowMeans(a) - rowMeans(b)) / sqrt(va + vb), rownames(density.mat))
   } else if (type == 'wilcox') {
-    pvalue <- matrixTests::row_wilcoxon_twosample(density.mat[,nt], density.mat[,nr])$pvalue
+    pvalue <- vapply(seq_len(nrow(density.mat)), function(i) suppressWarnings(stats::wilcox.test(density.mat[i, nt], density.mat[i, nr])$p.value), numeric(1))
     zstat <- abs(qnorm(pvalue / 2))
     fc <- rowMeans(density.mat[,nt]) - rowMeans(density.mat[,nr])
     score <- zstat * sign(fc)

@@ -111,7 +111,6 @@ export(variancePartition)
 export(wrap_strings)
 import(Matrix)
 import(R6)
-import(ape, except = where)
 import(cowplot)
 import(dplyr)
 import(ggplot2)
@@ -125,7 +124,6 @@ importFrom(grDevices,
   contourLines
 )
 importFrom(graphics,legend)
-importFrom(reshape2,melt)
 importFrom(rlang,
   "%||%",
   .data

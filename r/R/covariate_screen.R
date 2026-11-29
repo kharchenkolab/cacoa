@@ -70,7 +70,7 @@ screenOneMatrix <- function(G, meta, covariates, mode, adjust.cols = NULL, n.per
                             p.disp.analytic = unname(dd["p.disp"]), p.disp.perm = p.disp.perm, stringsAsFactors = FALSE)
     perm.F[[v]] <- list(F = Fp, F.disp = Fdp)
   }
-  list(table = do.call(plyr::rbind.fill, rows), perm = perm.F)
+  list(table = rbindFill(rows), perm = perm.F)
 }
 
 # restrict a global permutation matrix (over all samples) to the positions `idx`, as a uniform permutation of them
@@ -170,7 +170,7 @@ screenCovariates <- function(D.list, meta, covariates = NULL, mode = c("both", "
   dropped <- unlist(lapply(cts, function(ct) if (length(runs[[ct]]$dropped)) sprintf("%s in %s", paste(runs[[ct]]$dropped, collapse = "/"), ct)))
   if (length(dropped)) notes <- c(notes, sprintf("constant within a cell type (not tested there): %s", paste(dropped, collapse = "; ")))
   runs <- lapply(runs, function(r) r[setdiff(names(r), "dropped")])
-  tab <- do.call(plyr::rbind.fill, unlist(lapply(runs, function(r) lapply(r, `[[`, "table")), recursive = FALSE))
+  tab <- rbindFill(unlist(lapply(runs, function(r) lapply(r, `[[`, "table")), recursive = FALSE))
   tab$p <- if (p.values == "permutation") tab$p.perm else tab$p.analytic
   tab$p.disp <- if (p.values == "permutation") tab$p.disp.perm else tab$p.disp.analytic
   tab$p.source <- p.values
@@ -352,7 +352,7 @@ plotCovariateScreen <- function(x, effect = c("location", "dispersion"), mode = 
   ord.sum <- intersect(x$summaries %||% character(0), unique(tb$celltype[is.sum]))   # summary rows first, then the cell types
   ord.ct <- unique(tb$celltype[!is.sum]); ord.cv <- unique(tb$covariate)
   if (cluster && length(ord.ct) > 2 && length(ord.cv) > 1) {
-    m <- reshape2::acast(tb[tb$mode == modes[1] & !is.sum, ], covariate ~ celltype, value.var = "fill", fun.aggregate = mean)
+    d.m <- tb[tb$mode == modes[1] & !is.sum, ]; m <- tapply(d.m$fill, list(as.character(d.m$covariate), as.character(d.m$celltype)), mean)
     m[!is.finite(m)] <- 0
     if (nrow(m) > 2) ord.cv <- rownames(m)[stats::hclust(stats::dist(m))$order]
     if (ncol(m) > 2) ord.ct <- colnames(m)[stats::hclust(stats::dist(t(m)))$order]

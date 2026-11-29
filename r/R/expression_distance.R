@@ -43,7 +43,7 @@ prepareJointExpressionDistance <- function(p.dist.per.type, sample.groups=NULL, 
   xd[!cross.factor] <- NA
   if (!any(!is.na(xd)))
     return(NULL)
-  xmd2 <- na.omit(reshape2::melt(xd))
+  xmd2 <- na.omit(meltMatrix(xd))
   xmd2 <- na.omit(xmd2)
   xmd2$type1 <- sample.groups[as.character(xmd2$Var1)]
   xmd2$type2 <- sample.groups[as.character(xmd2$Var2)]
@@ -114,3 +114,28 @@ normalizeSampleSpace <- function(space) {
 # row labels of the combined sample spaces in the covariate screen
 SAMPLE.SPACE.LABELS <- list(expression = "all cell types", expression.equal = "all cell types (equal weights)",
                             pseudobulk = "pooled pseudobulk", composition = "composition")
+
+# Missing entries (NA, NaN or negative) of a distance matrix estimated from the four-point condition of an additive tree (the
+# algorithm of ape::additive(), Makarenkov and Lapointe; ape's C_additive): each missing d(i, j) becomes the smallest
+# max(d(i,k) + d(j,l), d(i,l) + d(j,k)) - d(k,l) over the quadruples with known distances (at most the largest known
+# distance), in passes until nothing changes; entries are filled in place in the order of the upper triangle.
+#' @keywords internal
+additiveCompletion <- function(D) {
+  d <- as.matrix(D); dn <- dimnames(d); n <- nrow(d)
+  d[!is.finite(d) | d < 0] <- -1; diag(d) <- 0
+  mx <- if (n > 1) max(d[upper.tri(d)]) else 0
+  repeat {
+    changed <- FALSE
+    for (i in seq_len(n - 1)) for (j in (i + 1):n) {
+      if (d[i, j] != -1) next
+      ks <- which(d[i, ] != -1 & d[j, ] != -1)
+      if (!length(ks)) next
+      sub <- d[ks, ks, drop = FALSE]; ok <- sub != -1; diag(ok) <- FALSE
+      if (!any(ok)) next
+      a <- outer(d[i, ks], d[j, ks], "+"); b <- t(a)   # a[k, l] = d(i,k) + d(j,l); b[k, l] = d(i,l) + d(j,k)
+      d[i, j] <- d[j, i] <- min(mx, min((pmax(a, b) - sub)[ok])); changed <- TRUE
+    }
+    if (!changed) break
+  }
+  dimnames(d) <- dn; d
+}

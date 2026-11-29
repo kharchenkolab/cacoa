@@ -76,7 +76,7 @@ test_that("the CoDA plots render on the lmCoda result, for a two-level and a num
 })
 
 test_that("the class methods draw the CoDA plots", {
-  skip_if_not_installed("coda.base"); skip_if_not_installed("psych")
+  skip_if_not_installed("coda.base")
   cao <- makeToyCacoa(n.per.group = c(A = 4, B = 4), cells.per.sample = 60, n.genes = 40, n.cell.types = 4)
   res <- cao$estimateCellLoadings(n.permutations = 49, verbose = FALSE)
   expect_true(!is.null(res$tree)); expect_equal(nrow(res$tree$nodes), 3)

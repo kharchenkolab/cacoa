@@ -12,6 +12,7 @@ getDensityContour(
   linetype = 2,
   conf = "10\%",
   bandwidth = NULL,
+  n = 200,
   ...
 )
 }
@@ -22,9 +23,15 @@ getDensityContour(
 
 \item{group}{specify cell types for contour, multiple cell types are also supported}
 
-\item{conf}{confidence interval of contour}
+\item{conf}{share of the group's cells left outside the contour, e.g. "10\%"}
+
+\item{bandwidth}{kernel bandwidth (one value for both axes, in the units of the embedding; default: per axis from the data)}
+
+\item{n}{grid size per axis}
 }
 \description{
-Extract contour from embedding
+The outline of a group of cells on the embedding: a two-dimensional kernel density of the group's cells (MASS::kde2d,
+normal-reference bandwidth per axis unless \code{bandwidth} is given), contoured at the level that leaves the share \code{conf} of
+the group's cells outside (as \code{ks::kde}'s \code{cont} levels: "10\%" encloses about 90 \% of the cells).
 }
 \keyword{internal}

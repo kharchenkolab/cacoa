@@ -91,7 +91,7 @@ test_that("DE and CoDA run on the model object, including whole-factor tests", {
   expect_true(all(de4$ct1$res$pvalue >= 0 & de4$ct1$res$pvalue <= 1))
   expect_error(cao$estimateDEPerCellType(test = "Wilcoxon", test.spec = "stage: all", formula = ~ stage, verbose = FALSE), "two-group")
   # CoDA: contrast path unchanged, term path through the distance engine
-  skip_if_not_installed("coda.base"); skip_if_not_installed("psych")
+  skip_if_not_installed("coda.base")
   coda <- cao$estimateCellLoadings(n.permutations = 49, verbose = FALSE)
   expect_s3_class(coda$model, "cacoaModel")
   coda3 <- cao$estimateCellLoadings(test = "stage: all", formula = ~ stage, n.permutations = 49, verbose = FALSE, name = "coda.stage")
@@ -150,7 +150,7 @@ test_that("regressions found by the notebook run: test lookup by variable, CoDA 
   dd <- cao$estimateDiffCellDensity(type = "permutation", n.permutations = 19, adjust = FALSE, verbose = FALSE)   # default perm.method = freedman-lane
   expect_true(all(is.finite(dd$diff$permutation$pooled)))
   # CoDA loadings plot on the lmCoda structure
-  skip_if_not_installed("coda.base"); skip_if_not_installed("psych")
+  skip_if_not_installed("coda.base")
   coda <- cao$estimateCellLoadings(n.permutations = 49, verbose = FALSE)
   expect_equal(dim(coda$contrast$loadings$perm), c(4, 49))
   expect_s3_class(cao$plotCellLoadings(), "ggplot")
@@ -158,7 +158,7 @@ test_that("regressions found by the notebook run: test lookup by variable, CoDA 
   cao$estimateCellLoadings(test = "stage: all", formula = ~ stage, n.permutations = 19, verbose = FALSE, name = "coda.stage")
   expect_error(cao$plotCellLoadings(name = "coda.stage"), "no per-cell-type loadings")
   # volcano plot reads the DE tables (list(res = ...)) and finds CellFrac
-  skip_if_not_installed("limma"); skip_if_not_installed("EnhancedVolcano")
+  skip_if_not_installed("limma")
   cao$setModel(~ group, test = "group", verbose = FALSE)
   de <- cao$estimateDEPerCellType(test = "limma-voom", verbose = FALSE, min.cell.count = 5)
   expect_true("CellFrac" %in% names(de$ct1$res))

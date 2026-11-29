@@ -174,7 +174,7 @@ test_that("performLMPermutations draws from the model's plan: exhaustive small d
   moved <- apply(mp$P, 2, function(p) unique(as.character(meta2$group[p != seq_len(20)])))
   expect_true(all(unlist(moved) %in% c("G1", "G2")))                                   # only the compared levels move
   # the whole toy pipeline: composition and shifts on one object share the permutations
-  skip_if_not_installed("coda.base"); skip_if_not_installed("psych")
+  skip_if_not_installed("coda.base")
   cao <- makeToyCacoa(n.per.group = c(A = 5, B = 5), cells.per.sample = 60, n.genes = 80, n.cell.types = 4, shift = 1.5)
   cao$setOptions(seed = 11)
   coda <- cao$estimateCellLoadings(n.permutations = 49, verbose = FALSE)

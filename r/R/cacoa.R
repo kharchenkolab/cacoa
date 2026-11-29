@@ -122,7 +122,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
     #' @description Initialize Cacoa class
     #'
-    #' @param data.object Object used to initialize the Cacoa class. Either a raw or normalized count matrix, Conos object, or Seurat object.
+    #' @param data.object Object used to initialize the Cacoa class: a raw count matrix (genes x cells), a Conos object, a Seurat object or a
+    #'   SingleCellExperiment (counts from its "counts" assay; `sample.per.cell` and `cell.groups` may name colData columns; the embedding
+    #'   from `reducedDim` and the cell graph from `colPair` when present). The packages of these containers are optional.
     #' @param sample.metadata data.frame; rows = samples, columns = covariates. Row names must be sample IDs.
     #' @param formula character or formula (e.g. "~ condition + batch"). Optional; the default is `~ <test variables> + <block.vars>`.
     #' @param test what to test: a metadata column name (`"condition"`), several (`c("condition", "sex")`), `"all"`,
@@ -244,6 +246,29 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
       # interpret different types of data objects
 
+      if (inherits(data.object, "SingleCellExperiment")) {   # to the count-matrix route: counts, colData columns, reducedDim, colPair
+        checkPackageInstalled(c("SingleCellExperiment", "SummarizedExperiment"), bioc = TRUE)
+        cells <- colnames(data.object); if (is.null(cells)) stop("the SingleCellExperiment needs cell names (colnames)")
+        cd <- as.data.frame(SummarizedExperiment::colData(data.object))
+        fromColData <- function(x) if (is.character(x) && length(x) == 1 && x %in% names(cd)) stats::setNames(cd[[x]], cells) else x
+        sample.per.cell <- fromColData(sample.per.cell); cell.groups <- fromColData(cell.groups)
+        if (is.null(embedding) && length(SingleCellExperiment::reducedDimNames(data.object))) {
+          rn <- SingleCellExperiment::reducedDimNames(data.object); rn <- c(intersect(c("UMAP", "X_umap", "TSNE", "X_tsne"), rn), rn)[1]
+          embedding <- as.matrix(SingleCellExperiment::reducedDim(data.object, rn))[, 1:2, drop = FALSE]; rownames(embedding) <- cells
+        }
+        if (is.null(graph) && length(SingleCellExperiment::colPairNames(data.object))) {
+          gn <- if (!is.null(graph.name) && graph.name %in% SingleCellExperiment::colPairNames(data.object)) graph.name else SingleCellExperiment::colPairNames(data.object)[1]
+          graph <- SingleCellExperiment::colPair(data.object, gn, asSparse = TRUE); dimnames(graph) <- list(cells, cells)
+        }
+        an <- if (assay.name %in% SummarizedExperiment::assayNames(data.object)) assay.name else "counts"
+        if (!an %in% SummarizedExperiment::assayNames(data.object)) stop("the SingleCellExperiment has no 'counts' assay: cacoa needs the raw counts")
+        data.object <- methods::as(SummarizedExperiment::assay(data.object, an), "CsparseMatrix")
+        if (is.null(rownames(data.object))) stop("the counts need gene names (rownames)")
+        colnames(data.object) <- cells
+        if (is.null(sample.per.cell) || is.null(cell.groups))
+          stop("for a SingleCellExperiment give sample.per.cell and cell.groups (vectors named by cell, or the names of colData columns)")
+      }
+
       if ("Seurat" %in% class(data.object)) {
         if (is.null(sample.metadata) || is.null(sample.per.cell)){
           stop("Both sample.metadata and sample.per.cell must be provided for Seurat objects")
@@ -272,7 +297,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
           warning("graph.name is not supported for Conos objects")
         }
       } else {
-        warning("Many function may be not supported for an object of class ", class(data.object));
+        if (!inherits(data.object, c("dgCMatrix", "dgTMatrix", "dgEMatrix", "matrix", "CsparseMatrix")))
+          warning("Many function may be not supported for an object of class ", class(data.object)[1])
         if (is.null(sample.metadata) || is.null(sample.per.cell) || is.null(cell.groups)){
           stop("All sample.metadata, sample.per.cell and cell.groups must be provided")
         }
@@ -1816,12 +1842,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         ont.list <- lapply(ont.res$res, lapply, lapply, function(x) {
           tmp <- x@result %>% filter(p.adjust <= p.adj)
           if (nrow(tmp) > 0) return(tmp)
-        }) %>% lapply(lapply, plyr::compact) %>% lapply(plyr::compact)
+        }) %>% lapply(lapply, compactList) %>% lapply(compactList)
       } else {
         ont.list <- lapply(ont.res$res, lapply, function(x) {
           tmp <- x@result %>% filter(p.adjust <= p.adj)
           if (nrow(tmp) > 0) return(tmp)
-        }) %>% lapply(plyr::compact)
+        }) %>% lapply(compactList)
       }
       self$test.results[[name]]$families <- estimateOntologyFamilies(ont.list=ont.list, type=ont.res$type)
       return(invisible(self$test.results[[name]]))
@@ -2377,7 +2403,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       path.bin <- pathway.df %>%
         dplyr::select(Pathway, Group) %>%
         dplyr::mutate(X=1) %>%
-        tidyr::spread(Pathway, X) %>%
+        spreadWide("Pathway", "X") %>%
         as.data.frame() %>%
         magrittr::set_rownames(.$Group) %>%
         .[, 2:ncol(.)] %>%
@@ -2572,7 +2598,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       
       df.melt <- as.data.frame(df.melt)
       df.melt$group <- self$sample.meta[rownames(df.melt), condition]
-      df.melt <- reshape2::melt(df.melt, id.vars="group")
+      df.melt <- meltDF(df.melt, id.vars="group")
       
       # Filtration
       if (filter.empty.cell.types) {
@@ -2631,45 +2657,6 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       return(gg)
     },
 
-    #' @description Plot compositions in CoDA space (PCA or CDA)
-    #' @param space character either 'PCA' or 'CDA' (default="CDA")
-    #' @param font.size numeric Font size (default=3)
-    #' @param cells.to.remain character Specific cell types to keep (default=NULL)
-    #' @param cells.to.remove character Specific cell types to remove (default=NULL)
-    #' @param samples.to.remove character Specific samples to remove (default=NULL)
-    #' @param palette plot palette (default=self$sample.groups.palette)
-    #' @return A ggplot2 object
-    #' @examples
-    #' \dontrun{
-    #' cao$estimateComposition()
-    #' cao$plotCompositionSpace()
-    #' }
-    #' @param cell.groups named factor of cell type per cell (default: stored)
-    plotCompositionSpace=function(space='CDA', cell.groups=self$cell.groups, font.size=3,
-                            cells.to.remain=NULL, cells.to.remove=NULL,
-                            samples.to.remove=NULL, palette=self$sample.groups.palette) {
-      tmp <- private$extractCodaData(cells.to.remove=cells.to.remove, cells.to.remain=cells.to.remain, samples.to.remove=samples.to.remove, cell.groups=cell.groups)
-
-      if (space == 'PCA') {
-        bal <- getRndBalances(tmp$d.counts)
-        pca.res <- prcomp(bal$norm)
-        pca.loadings <- bal$psi %*% pca.res$rotation
-
-        dfs <- list(
-          red=as.data.frame(pca.res$x) %>% set_colnames(c("S1", "S2")),
-          loadings=(10 * as.data.frame(pca.loadings[,1:2])) %>% set_colnames(c("S1", "S2"))
-        )
-        gg.labs <- labs(x="PC1", y="PC2")
-      } else if (space == 'CDA') {
-        dfs <- estimateCdaSpace(tmp$d.counts, tmp$d.groups)
-        gg.labs <- labs(x="Score 1", y="Score 2")
-      }
-
-      gg <- plotCodaSpaceInner(dfs$red, dfs$loadings, d.groups=tmp$d.groups, ref.level=self$ref.level, target.level=self$target.level,
-                               font.size=font.size, palette=palette)
-      return(gg + gg.labs + self$plot.theme)
-    },
-
     #' @description Plot the contrast tree of the compositional result (see [contrastTree()] and [plotContrastTree()]): the
     #'   sequential binary partition of the cell types that explains the compositional shift of the contrast with the fewest
     #'   balances, each node labeled with the log2 ratio of its two sides between the contrast's endpoints, the significance
@@ -2703,30 +2690,6 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @return ggplot2 object
     plotCodaContrastTree=function(name = "coda", ...) {
       self$plotCompositionTree(name = name, ...)
-    },
-
-
-    #' @description Plot composition similarity
-    #' @param cell.groups character Cell annotations with cell IDs as name (default=self$cell.groups)
-    #' @param cells.to.remain character Specific cell types to keep (default=NULL)
-    #' @param cells.to.remove character Specific cell types to remove (default=NULL)
-    #' @param palette plot palette (default=brewerPalette("YlOrRd", rev=FALSE))
-    #' @param ... parameters passed to plotHeatmap()
-    #' @return A ggplot2 object
-    #' @examples
-    #' \dontrun{
-    #' cao$estimateComposition()
-    #' cao$plotCompositionSimilarity()
-    #' }
-    plotCompositionSimilarity=function(cell.groups=self$cell.groups, cells.to.remain=NULL, cells.to.remove=NULL,
-                                       palette=brewerPalette("YlOrRd", rev=FALSE), ...) {
-      tmp <- private$extractCodaData(
-        cells.to.remove=cells.to.remove, cells.to.remain=cells.to.remain, cell.groups=cell.groups
-      )
-      mat <- referenceSet(tmp$d.counts, tmp$d.groups)$mx.first
-      diag(mat) <- 1
-      gg <- plotHeatmap(mat, legend.title="Similarity", palette=palette, ...)
-      return(gg)
     },
 
     #' @description Estimate cell loadings
@@ -2781,11 +2744,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
                                   block.vars = NULL, ...) {
       n.permutations <- n.permutations %||% max(9999, private$opt("n.permutations"))   # composition: at least 9,999 (see @param)
       # Checks
-      checkPackageInstalled(c("coda.base", "psych"), cran=TRUE)
+      checkPackageInstalled("coda.base", cran=TRUE)
       #method <- match.arg(method)
-      #if (method == "svm") checkPackageInstalled("e1071", cran=TRUE)
-      #if (method == "cda") checkPackageInstalled("candisc", cran=TRUE)
-      #if (method == "lda") checkPackageInstalled("quadprog", cran=TRUE)
 
       statistic   <- match.arg(statistic)
       basis.type  <- match.arg(basis.type)
@@ -2832,7 +2792,6 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
       if (verbose) message("Running lmCoda with design='", deparse(sample.model$formula_used), "' and ", perm.method, " permutations")
 
-      #res <- runCoda(tmp$d.counts, tmp$d.groups, n.boot=n.boot, n.seed=n.seed, ref.cell.type=ref.cell.type, method=method, n.cores=n.cores, verbose=verbose)
       res <- lmCoda(cnts, sample.model, seed = private$opt("seed"), perm.method=perm.method, random.baseline=random.baseline, statistic=statistic, n.permutations=n.permutations, n.cores=n.cores,
                     zero.pseudocount=zero.pseudocount, basis.type = basis.type, ref.p.thresh = ref.p.thresh,
                     ref.min.size = ref.min.size, ref.max.size = ref.max.size, ref.method = ref.method, ref.block.thresh = ref.block.thresh, ref.size.frac = ref.size.frac, ...)
@@ -3822,7 +3781,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       
       # Helper to melt square matrix and filter for within-group distances
       get_within_group_dists <- function(mat, var_name) {
-        df <- reshape2::melt(as.matrix(mat))
+        df <- meltMatrix(mat)
         
         # Keep unique pairs only (avoid duplicates & self-distances)
         df <- df[as.character(df$Var1) < as.character(df$Var2), ]
@@ -3975,7 +3934,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' exactly these distances: the chance-corrected R2 and permutation p-value of the covariate screen (marginal, as in
     #' `screenCovariates()`). Works before a model is set; `values = "adjusted"` or `"both"` need one.
     #' @param space `"expression"` (default), `"pseudobulk"` or `"composition"` (see `getSampleDistanceMatrix()`)
-    #' @param method `"MDS"` (default), `"tSNE"`, `"UMAP"` or `"heatmap"`
+    #' @param method `"MDS"` (default) or `"heatmap"`
     #' @param values `"unadjusted"` (default), `"adjusted"` (covariates removed), `"residual"` (the whole fixed part of the model removed, tested variable included) or `"both"` (unadjusted and adjusted side by side)
     #' @param dist distance of the expression profiles (default: the object option)
     #' @param name results of `estimateExpressionShifts()` to take the expression distances from
@@ -4550,11 +4509,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Estimate Gene Programs based on cluster-free Z-scores
-    #' @param method character String Method to use (default=c("pam", "leiden", "fabia"))
+    #' @param method `"pam"` (the only method: k-medoids of the genes on the correlation distance of their z-scores; the former
+    #'   "leiden" and "fabia" methods were removed)
     #' @param n.top.genes number of genes clustered (default Inf: all genes of the input); with `source = "shift.map"` the genes
     #'   changed (|z| >= `min.z`) in the most cells, otherwise by `gene.selection` on the cluster-free DE result
     #' @param genes (default=NULL)
-    #' @param n.programs maximal number of gene programs to find (parameter `p` for fabia). (default=15)
+    #' @param n.programs number of gene programs (default=15)
     #' @param z.adj boolean (default=FALSE)
     #' @param smooth boolean (default=TRUE)
     #' @param abs.scores boolean (default=FALSE)
@@ -4565,18 +4525,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param min.z numeric (default=0.5)
     #' @param min.change.frac numeric (default=0.01)
     #' @param de.name character string (default="cluster.free.de")
-    #' @param ... keyword arguments forwarded to estimateGenePrograms
-    #' @return a list includes:
-    #'   - `fabia`: \link[fabia:Factorization]{fabia::Factorization} object, result of the
-    #'       \link[fabia:fabia]{fabia::fabia} call
-    #'   - `sample.ids`: ids of the subsampled cells used for fabia estimates
-    #'   - `scores.exact`: vector of fabia estimates of gene program scores per cell. Estimated only for the
-    #'     subsampled cells.
-    #'   - `scores.approx`: vector of approximate gene program scores, estimated for all cells in the dataset
-    #'   - `loadings`: matrix with fabia gene loadings per program
-    #'   - `gene.scores`: list of vectors of gene scores per program. Contains only genes, selected for
-    #'     the program using fabia biclustering.
-    #'   - `bi.clusts` fabia biclustering information, result of the \link[fabia:extractBic]{fabia::extractBic} call
+    #' @param ... ignored (accepted for compatibility)
+    #' @return a list (see [geneProgramInfoByCluster()]): the programs' genes, scores per cell, loadings and gene scores
     #' @examples
     #' \dontrun{
     #' cao$estimateClusterFreeDE()
@@ -4587,12 +4537,13 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param source `"cluster.free.de"` (default): the smoothed z-scores of `estimateClusterFreeDE()`; `"shift.map"`: the per-cell gene
     #'   z-scores of the shift map (`estimateShiftMap(keep.genes = TRUE)`), which need no smoothing
     #' @param shift.name name of the shift-map result (with `source = "shift.map"`)
-    estimateGenePrograms = function(method=c("pam", "leiden", "fabia"), n.top.genes=Inf, genes=NULL, n.programs=15,
+    estimateGenePrograms = function(method="pam", n.top.genes=Inf, genes=NULL, n.programs=15,
                                     z.adj=FALSE, gene.selection=ifelse(z.adj, "z.adj", "z"), smooth=TRUE,
                                     abs.scores=FALSE, name="gene.programs", cell.subset=NULL, n.cores=self$n.cores,
                                     verbose=self$verbose, max.z=5, min.z=0.5, min.change.frac=0.01,
                                     de.name="cluster.free.de", source=c("cluster.free.de", "shift.map"), shift.name="cluster.free.expr.shifts", ...) {
-      method <- match.arg(method); source <- match.arg(source)
+      if (!identical(method, "pam")) stop("method must be 'pam' (the 'leiden' and 'fabia' methods were removed)")
+      source <- match.arg(source)
       if (source == "shift.map") {   # the per-cell gene z-scores of the shift map (keep.genes = TRUE): already scattered over the neighbourhoods, no smoothing
         ev <- private$getResults(shift.name, "estimateShiftMap")$genes
         if (is.null(ev)) stop("the shift map holds no gene evidence: run estimateShiftMap(keep.genes = TRUE) first")
@@ -4634,31 +4585,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
       z.scores %<>% as.matrix() %>% na.omit()
 
-      if (method == "fabia") {
-        warning("fabia method is deprecated")
-        checkPackageInstalled('fabia', bioc=TRUE)
-        res <- estimateGeneProgramsFabia(z.scores, n.programs, ...)
-        fr <- res$fabia
-
-        bi.clusts <- fabia::extractBic(fr)
-        mask <- bi.clusts$bic[,"bixv"] %>% {sapply(., length) > 0}
-        res$scores.exact <- t(fr@Z[mask,, drop=FALSE])
-        res$scores.approx <- t(t(fr@L[,mask, drop=FALSE]) %*% (Matrix::t((z.scores[,rownames(fr@L)]) - fr@center) / fr@scaleData))
-        res$loadings <- fr@L[,mask, drop=FALSE]
-        res$gene.scores <- apply(bi.clusts$bic, 1, `[[`, "bixv")[mask, drop=FALSE]
-        res$bi.clusts <- bi.clusts
-
-        colnames(res$scores.exact) <- colnames(res$scores.approx) <-
-          colnames(res$loadings) <- names(res$gene.scores) <- paste0("P", 1:ncol(res$scores.exact))
-      } else {
-        if (method == "pam") {
-          clusters <- estimateGeneClustersPam(z.scores, n.programs=n.programs)
-        } else { # method == "leiden"
-          clusters <- estimateGeneClustersLeiden(z.scores, n.cores=n.cores, verbose=verbose, ...)
-        }
-
-        res <- geneProgramInfoByCluster(clusters, z.scores, verbose=verbose)
-      }
+      clusters <- estimateGeneClustersPam(z.scores, n.programs=n.programs)
+      res <- geneProgramInfoByCluster(clusters, z.scores, verbose=verbose)
 
       res$method <- method
       self$test.results[[name]] <- res
@@ -4716,8 +4644,6 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
                                     adj.list=NULL, legend.title="Score", palette=NULL, min.genes.per.prog=10,
                                     color.range=c("0.5%", "99.5%"), ...) {
       gene.progs <- private$getResults(name, "estimateGenePrograms")
-      if (gene.progs$method == "fabia")
-        stop("fabia is deprecated and plotting is not supported anymore")
 
       if (is.null(prog.ids)) {
         prog.ids <- (sapply(gene.progs$genes.per.clust, length) > min.genes.per.prog) %>% which()
@@ -4766,8 +4692,6 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     plotGeneProgramGenes = function(program.id, name="gene.programs", ordering=c("similarity", "loading"), max.genes=9, build.panel=TRUE, ncol=3, plots="z.adj", ...) {
       ordering <- match.arg(ordering)
       gene.progs <- private$getResults(name, "estimateGenePrograms")
-      if (gene.progs$method == "fabia")
-        stop("fabia is deprecated and plotting is not supported anymore")
 
       scores <- if (ordering == "similarity") gene.progs$sim.scores else gene.progs$loading.scores
       scores %<>% .[[program.id]]
@@ -5107,10 +5031,6 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @description The former name of `$plotCompositionSamples()`, kept for compatibility: calls it with the same arguments
     #' @param ... arguments of `$plotCompositionSamples()`
     plotCodaSamples = function(...) self$plotCompositionSamples(...),
-
-    #' @description The former name of `$plotCompositionSpace()`, kept for compatibility: calls it with the same arguments
-    #' @param ... arguments of `$plotCompositionSpace()`
-    plotCodaSpace = function(...) self$plotCompositionSpace(...),
 
     #' @description The former name of `$plotCompositionTree()`, kept for compatibility: calls it with the same arguments
     #' @param ... arguments of `$plotCompositionTree()`
@@ -5457,7 +5377,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       for (ct in names(mats)) if (is.null(attr(mats[[ct]], "n.cells")))
         attr(mats[[ct]], "n.cells") <- setNames(as.numeric(res$n.cells[ct, rownames(mats[[ct]])]), rownames(mats[[ct]]))
       D <- prepareJointExpressionDistance(mats, weighting = joint.weighting)
-      if (any(is.na(D))) D <- ape::additive(D) %>% `dimnames<-`(dimnames(D))   # pairs of samples that share no cell type
+      if (any(is.na(D))) D <- additiveCompletion(D)   # pairs of samples that share no cell type
       nc <- table(self$sample.per.cell); attr(D, "n.cells") <- setNames(as.numeric(nc[rownames(D)]), rownames(D))
       D
     },
@@ -5561,7 +5481,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       if (type == "DO") {
         ont.res <- lapply(ont.res, `[[`, genes) %>%
           lapply(function(x) if (length(x)) x@result else x) %>%
-          plyr::compact() %>%
+          compactList() %>%
           lapply(mutate, Type='DO')
       } else if (type == "GO") {
         ont.res <- lapply(ont.res, lapply, `[[`, genes)
@@ -5570,7 +5490,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       if (type %in% c("GO", "GSEA")) {
         ont.res %<>%
           lapply(lapply, function(x) if (length(x)) x@result else x) %>%
-          lapply(plyr::compact) %>%
+          lapply(compactList) %>%
           lapply(bind_rows, .id='Type')
       }
 

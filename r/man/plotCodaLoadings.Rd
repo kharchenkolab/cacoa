@@ -10,7 +10,7 @@ plotCodaLoadings(
   target.level = "target",
   alpha = 0.05,
   palette = NULL,
-  ordering = c("loading", "pvalue"),
+  ordering = c("loading", "magnitude", "pvalue"),
   show.pvals = TRUE,
   show.null = TRUE,
   plot.theme = ggplot2::theme_bw(),
@@ -32,7 +32,7 @@ plotCodaLoadings(
 
 \item{palette}{named colours per cell type (optional)}
 
-\item{ordering}{\code{"loading"} (default: by the loading) or \code{"pvalue"} (significant cell types first, by p-value)}
+\item{ordering}{\code{"loading"} (default: by the loading), \code{"magnitude"} (by the absolute loading, the largest on top) or \code{"pvalue"} (significant cell types first, by p-value)}
 
 \item{show.pvals}{print the adjusted p-values next to the points (default TRUE)}
 

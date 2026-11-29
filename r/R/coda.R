@@ -626,7 +626,7 @@ runCoda <- function(cnts, groups, n.seed=239, n.boot=1000, ref.cell.type=NULL, n
 #' @param ref.level,target.level labels for the axis annotation
 #' @param alpha significance threshold on the adjusted per-cell-type p-values (default 0.05)
 #' @param palette named colours per cell type (optional)
-#' @param ordering `"loading"` (default: by the loading) or `"pvalue"` (significant cell types first, by p-value)
+#' @param ordering `"loading"` (default: by the loading), `"magnitude"` (by the absolute loading, the largest on top) or `"pvalue"` (significant cell types first, by p-value)
 #' @param show.pvals print the adjusted p-values next to the points (default TRUE)
 #' @param show.null show the permutation band (default TRUE)
 #' @param plot.theme ggplot2 theme
@@ -651,7 +651,7 @@ runCoda <- function(cnts, groups, n.seed=239, n.boot=1000, ref.cell.type=NULL, n
 #' @return ggplot object
 #' @export
 plotCodaLoadings <- function(res, ref.level = "reference", target.level = "target", alpha = 0.05, palette = NULL,
-                             ordering = c("loading", "pvalue"), show.pvals = TRUE, show.null = TRUE, plot.theme = ggplot2::theme_bw(),
+                             ordering = c("loading", "magnitude", "pvalue"), show.pvals = TRUE, show.null = TRUE, plot.theme = ggplot2::theme_bw(),
                              legend.position = "bottom", significance = c("clr", "reference"), center = c("reference", "none"), title = NULL,
                              interval = c("jackknife", "model", "none"), interval.level = 0.95, min.effect = NULL) {
   ordering <- match.arg(ordering); significance <- match.arg(significance); center <- match.arg(center)
@@ -687,7 +687,7 @@ plotCodaLoadings <- function(res, ref.level = "reference", target.level = "targe
     pr <- perm[cts, , drop = FALSE]; if (use.ref) pr <- sweep(pr, 2, colMeans(perm[ref, , drop = FALSE])) + off   # back on the loading axis
     q <- apply(pr, 1, stats::quantile, c(0.025, 0.975), na.rm = TRUE); d$nlo <- (q[1, ] + shift) / log(2); d$nhi <- (q[2, ] + shift) / log(2)
   }
-  ord <- if (ordering == "loading") order(d$value) else order(d$sig, -d$padj, abs(d$value))
+  ord <- switch(ordering, loading = order(d$value), magnitude = order(abs(d$value)), pvalue = order(d$sig, -d$padj, abs(d$value)))
   d$label <- ifelse(d$reference, paste0(d$celltype, " (ref)"), d$celltype)
   d$label <- factor(d$label, levels = d$label[ord])
   sig.lab <- sprintf("padj < %.2g", alpha)

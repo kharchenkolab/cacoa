@@ -68,7 +68,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     cell.groups = NULL,
 
     #' @field embedding 2D embedding to visualize the cells in (default=NULL)
+    #' @field graph cell graph (igraph) given to the constructor, used by the cluster-free analyses in place of the data object's
     embedding = NULL,
+    graph = NULL,
 
     #' @field sample.per.cell Named factor with cell names (default=NULL)
     sample.per.cell = NULL,
@@ -140,6 +142,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param sample.groups.palette Color palette for the sample.groups (default=NULL)
     #' @param cell.groups.palette Color palette for the cell.groups (default=NULL)
     #' @param embedding embedding 2D embedding to visualize the cells in (default: extracted from `data.object`)
+    #' @param graph cell graph for the cluster-free analyses when the data object carries none (a count matrix): an igraph object or a
+    #'   cells x cells adjacency matrix (sparse, symmetric, names = cells); default NULL: the data object's graph
     #' @param graph.name graph name for Seurat object, ignored otherwise (default=NULL)
     #' @param assay.name assay name for Seurat object, ignored otherwise (default="RNA")
     #' @param n.cores Number of cores for parallelization (default=1)
@@ -166,7 +170,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     initialize=function(
       data.object, sample.metadata=NULL, sample.ids=NULL, formula=NULL, test=NULL, contrast=NULL, dispersion.formula=NULL,
       numeric.ref = "auto", block.vars=NULL, cell.groups=NULL, sample.per.cell=NULL, sample.groups.palette=NULL,
-      cell.groups.palette=NULL, embedding=NULL, n.cores=1, verbose=TRUE,
+      cell.groups.palette=NULL, embedding=NULL, graph=NULL, n.cores=1, verbose=TRUE,
       graph.name=NULL, assay.name="RNA", data.layer='data',
       plot.theme=ggplot2::theme_bw(), plot.params=NULL,
       sample.groups=NULL, ref.level=NULL, target.level=NULL
@@ -327,6 +331,11 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
       self$plot.theme <- plot.theme
       self$embedding <- embedding
+      if (!is.null(graph)) {
+        if (!inherits(graph, "igraph")) { graph <- methods::as(graph, "CsparseMatrix"); if (is.null(rownames(graph))) stop("graph: the adjacency matrix needs the cells as dimnames")
+          graph <- igraph::graph_from_adjacency_matrix(graph, mode = "undirected", weighted = TRUE, diag = FALSE) }
+        self$graph <- graph
+      }
       self$plot.params <- plot.params
     },
 
@@ -2940,25 +2949,25 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param alpha significance threshold on the adjusted per-cell-type p-values (default: option `alpha`)
     #' @param palette named colours per cell type (default: `cell.groups.palette`)
     #' @param name name of the `estimateComposition()` result (default: `"coda"`)
-    #' @param ordering `"loading"` (default) or `"pvalue"`
+    #' @param ordering `\"loading\"` (default: by the loading), `\"magnitude\"` (by the absolute loading, the largest on top) or `\"pvalue\"` (significant cell types first, by p-value)
     #' @param show.pvals print the adjusted p-values next to the points (default TRUE)
     #' @param show.null show the 95 % permutation range of each loading as a grey band (default TRUE)
     #' @param significance the test behind the filled points and p-values: `"clr"` (default: the primary test, relative to the
     #'   geometric mean of all cell types, reference-free) or `"reference"` (relative to the reference cell types; those p-values
     #'   are not adjusted for the data-driven choice of the reference, see [plotCodaLoadings()])
-    #' @param title plot title (one panel; with `center = "both"` each panel is titled by its centering)
-    #' @param center `"reference"` (default): loadings centred on the reference cell types; `"none"`: as they are (zero = the
+    #' @param title plot title
+    #' @param center `\"reference\"` (default: the loadings relative to the reference cell types) or `\"none\"` (relative to the geometric mean of all cell types)
     #'   geometric mean of all cell types); `"both"`: the two side by side (cowplot)
     #' @param ... passed to [plotCodaLoadings()] (e.g. `legend.position`)
-    #' @return ggplot2 object (`center = "both"`: a cowplot grid)
+    #' @return ggplot2 object
     #' @examples
     #' \dontrun{
     #' cao$estimateComposition()
     #' cao$plotComposition()
     #' cao$plotComposition(center = "both")
     #' }
-    plotComposition=function(alpha=NULL, palette=self$cell.groups.palette, name='coda', ordering=c('loading', 'pvalue'),
-                              show.pvals=TRUE, show.null=TRUE, significance=c("clr", "reference"), center=c("reference", "none", "both"), title=NULL, ...) {
+    plotComposition=function(alpha=NULL, palette=self$cell.groups.palette, name='coda', ordering=c('loading', 'magnitude', 'pvalue'),
+                              show.pvals=TRUE, show.null=TRUE, significance=c("clr", "reference"), center=c("reference", "none"), title=NULL, ...) {
       ordering <- match.arg(ordering); significance <- match.arg(significance); center <- match.arg(center); alpha <- private$opt("alpha", alpha)
       res <- private$getResults(name, 'estimateComposition()')
       if (identical(res$kind, "term")) {
@@ -2968,9 +2977,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       lab <- res$contrast$predicted$labels
       one <- function(ctr, title = NULL) plotCodaLoadings(res, ref.level = self$ref.level %||% lab$baseline %||% "reference", target.level = self$target.level %||% lab$target %||% "target",
                        alpha = alpha, palette = palette, ordering = ordering, show.pvals = show.pvals, show.null = show.null, significance = significance, center = ctr, title = title, plot.theme = self$plot.theme, ...)
-      if (center != "both") return(one(center, title))
-      checkPackageInstalled("cowplot", cran = TRUE)
-      cowplot::plot_grid(one("none", "relative to the geometric mean"), one("reference", "relative to the reference cell types"), ncol = 2)
+      one(center, title)
     },
 
     #' @description The samples behind the composition result: per cell type the samples' proportions by level of the tested variable,
@@ -3408,7 +3415,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       if (!is.null(scale)) {
         auto <- identical(scale, "auto"); if (auto) scale <- checkAutoScales(auto.scales)
         scale <- resolveScales(scale, length(self$sample.per.cell), floor.cells = 10, verbose = verbose); K <- length(scale)
-        g.s <- extractCellGraph(self$data.object); spc.s <- self$sample.per.cell
+        g.s <- private$fullGraph(); spc.s <- self$sample.per.cell
         g.s <- igraph::induced_subgraph(g.s, intersect(igraph::V(g.s)$name, names(spc.s)[!is.na(spc.s)]))
         kb <- lapply(scale, function(sc) private$kernelBetaForScale(g.s, sc, n.cores))
         mp <- if (moderate) list(moderate.perm = "trend", moderate.d0.max = moderate.d0.max) else list()
@@ -4380,7 +4387,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         n.s <- nlevels(droplevels(as.factor(self$sample.per.cell[rownames(inp$cm)])))
         scale <- resolveScales(scale, nrow(inp$cm), floor.cells = defaultNeighbourhoodSize(nrow(inp$cm), n.s), verbose = verbose); K <- length(scale); effect.scale <- match.arg(effect.scale)
         k.floor <- k %||% defaultNeighbourhoodSize(nrow(inp$cm), n.s)   # the smallest neighbourhood (a weakly connected centre's): the kNN unit size, so that it can be tested
-        cells <- rownames(inp$cm); g.s <- extractCellGraph(self$data.object); g.s <- igraph::induced_subgraph(g.s, cells); g.s <- igraph::permute(g.s, match(igraph::V(g.s)$name, cells))
+        cells <- rownames(inp$cm); g.s <- private$fullGraph(); g.s <- igraph::induced_subgraph(g.s, cells); g.s <- igraph::permute(g.s, match(igraph::V(g.s)$name, cells))
         kb <- lapply(scale, function(sc) private$kernelBetaForScale(g.s, sc, n.cores))
         if (verbose) message(sprintf("diffusion neighborhoods at %s of the cells%s, at least %d cells each (%.1f per sample)", paste(sprintf("%g %%", 100 * scale), collapse = ", "), if (auto) " (auto: one scale is chosen)" else if (K > 1) " (scale scan)" else "", k.floor, k.floor / n.s))
         sc <- scanShiftScales(cm = Matrix::t(inp$cm), sample.per.cell = self$sample.per.cell[cells], graph = g.s, design = model, meta = model$meta, scale = scale, beta = sapply(kb, `[[`, "beta"), min.size = k.floor,
@@ -4525,7 +4532,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
       z.smoothed <- z.scores
       z.smoothed@x[is.na(z.smoothed@x)] <- 0
-      z.smoothed %<>% smoothSignalOnGraph(filter=filter, graph=extractCellGraph(self$data.object),
+      z.smoothed %<>% smoothSignalOnGraph(filter=filter, graph=private$fullGraph(),
                                           n.cores=n.cores, progress=verbose, ...)
 
       z.smoothed[is.na(z.scores)] <- NA
@@ -4673,7 +4680,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       model <- private$resolveModel(formula = formula, test = test, block.vars = block.vars, verbose = verbose, what = "testGeneProgramsSplit()")
       if (is.null(genes)) genes <- private$selectGenes(Inf, gene.selection = "expression", min.expr.frac = min.gene.frac)
       inp <- private$getClusterFreeDEInput(genes, raw = TRUE)
-      cells <- rownames(inp$cm); g <- extractCellGraph(self$data.object); g <- igraph::induced_subgraph(g, cells)
+      cells <- rownames(inp$cm); g <- private$fullGraph(); g <- igraph::induced_subgraph(g, cells)
       t1 <- model$tests[[1]]; if (is.na(t1$variable %||% NA)) stop("the split test needs a test on one variable (test = \"var\" or \"var: B vs A\")")
       test.spec <- if (t1$kind == "contrast" && !is.na(t1$levels[["alt"]] %||% NA)) sprintf("%s: %s vs %s", t1$variable, t1$levels[["alt"]], t1$levels[["ref"]]) else t1$variable
       res <- splitTestGenePrograms(Matrix::t(inp$cm), self$sample.per.cell[cells], g, self$sample.meta, formula = model$formula.full %||% model$formula, test = test.spec,
@@ -5733,7 +5740,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     ## list with fields 'cm', 'adj.mat', 'is.ref', 'nns.per.cell'
     ## kNN neighbourhood lists of the cell graph for a size k, computed once per object and size (both cluster-free maps use them)
     cellGraph = function() {   # the cell graph of the analyses: without the cells of excluded samples (excludeSamples())
-      g <- extractCellGraph(self$data.object); spc <- self$sample.per.cell
+      g <- private$fullGraph(); spc <- self$sample.per.cell
       if (!anyNA(spc)) return(g)
       igraph::induced_subgraph(g, intersect(igraph::V(g)$name, names(spc)[!is.na(spc)]))
     },
@@ -5750,6 +5757,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         private$knn.cache[[key]] <- list(beta = sb$beta, median.size = stats::median(sb$size), self = sb$self, off.size = sb$off.size) }   # the probes' kernel diagonal and arriving-heat size: the cell as one cell of its neighborhood (heatLogDensity())
       private$knn.cache[[key]]
     },
+    fullGraph = function() self$graph %||% extractCellGraph(self$data.object),   # the graph given to the constructor, else the data object's
+
     getClusterFreeDEInput = function(genes, raw=FALSE, min.edge.weight=0.0, k=NULL) {
       cm <- self$getCountMatrix(raw=raw)
       genes <- intersect(genes, colnames(cm))

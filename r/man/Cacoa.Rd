@@ -550,6 +550,8 @@ cao$getGOEnvironment(org.db = org.Hs.eg.db::org.Hs.eg.db)
 
     \item{\code{embedding}}{2D embedding to visualize the cells in (default=NULL)}
 
+    \item{\code{graph}}{cell graph (igraph) given to the constructor, used by the cluster-free analyses in place of the data object's}
+
     \item{\code{sample.per.cell}}{Named factor with cell names (default=NULL)}
 
     \item{\code{model.matrices}}{Design model matrices for the analysis (default=NULL)}
@@ -732,6 +734,7 @@ cao$getGOEnvironment(org.db = org.Hs.eg.db::org.Hs.eg.db)
   sample.groups.palette = NULL,
   cell.groups.palette = NULL,
   embedding = NULL,
+  graph = NULL,
   n.cores = 1,
   verbose = TRUE,
   graph.name = NULL,
@@ -765,6 +768,8 @@ explored (\code{checkDesign()}, \code{screenCovariates()}); set the model later 
       \item{\code{sample.groups.palette}}{Color palette for the sample.groups (default=NULL)}
       \item{\code{cell.groups.palette}}{Color palette for the cell.groups (default=NULL)}
       \item{\code{embedding}}{embedding 2D embedding to visualize the cells in (default: extracted from \code{data.object})}
+      \item{\code{graph}}{cell graph for the cluster-free analyses when the data object carries none (a count matrix): an igraph object or a
+cells x cells adjacency matrix (sparse, symmetric, names = cells); default NULL: the data object's graph}
       \item{\code{n.cores}}{Number of cores for parallelization (default=1)}
       \item{\code{verbose}}{boolean Whether to provide verbose output with diagnostic messages (default=TRUE)}
       \item{\code{graph.name}}{graph name for Seurat object, ignored otherwise (default=NULL)}
@@ -3179,11 +3184,11 @@ data-driven choice of the reference, see \code{\link[=plotCodaLoadings]{plotCoda
   alpha = NULL,
   palette = self$cell.groups.palette,
   name = "coda",
-  ordering = c("loading", "pvalue"),
+  ordering = c("loading", "magnitude", "pvalue"),
   show.pvals = TRUE,
   show.null = TRUE,
   significance = c("clr", "reference"),
-  center = c("reference", "none", "both"),
+  center = c("reference", "none"),
   title = NULL,
   ...
 )}
@@ -3195,21 +3200,21 @@ data-driven choice of the reference, see \code{\link[=plotCodaLoadings]{plotCoda
       \item{\code{alpha}}{significance threshold on the adjusted per-cell-type p-values (default: option \code{alpha})}
       \item{\code{palette}}{named colours per cell type (default: \code{cell.groups.palette})}
       \item{\code{name}}{name of the \code{estimateComposition()} result (default: \code{"coda"})}
-      \item{\code{ordering}}{\code{"loading"} (default) or \code{"pvalue"}}
+      \item{\code{ordering}}{\verb{\\"loading\\"} (default: by the loading), \verb{\\"magnitude\\"} (by the absolute loading, the largest on top) or \verb{\\"pvalue\\"} (significant cell types first, by p-value)}
       \item{\code{show.pvals}}{print the adjusted p-values next to the points (default TRUE)}
       \item{\code{show.null}}{show the 95 \% permutation range of each loading as a grey band (default TRUE)}
       \item{\code{significance}}{the test behind the filled points and p-values: \code{"clr"} (default: the primary test, relative to the
 geometric mean of all cell types, reference-free) or \code{"reference"} (relative to the reference cell types; those p-values
 are not adjusted for the data-driven choice of the reference, see \code{\link[=plotCodaLoadings]{plotCodaLoadings()}})}
-      \item{\code{center}}{\code{"reference"} (default): loadings centred on the reference cell types; \code{"none"}: as they are (zero = the
+      \item{\code{center}}{\verb{\\"reference\\"} (default: the loadings relative to the reference cell types) or \verb{\\"none\\"} (relative to the geometric mean of all cell types)
 geometric mean of all cell types); \code{"both"}: the two side by side (cowplot)}
-      \item{\code{title}}{plot title (one panel; with \code{center = "both"} each panel is titled by its centering)}
+      \item{\code{title}}{plot title}
       \item{\code{...}}{passed to \code{\link[=plotCodaLoadings]{plotCodaLoadings()}} (e.g. \code{legend.position})}
     }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    ggplot2 object (\code{center = "both"}: a cowplot grid)
+    ggplot2 object
   }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}

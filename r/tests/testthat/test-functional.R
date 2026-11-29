@@ -15,3 +15,13 @@ test_that("the generics equal the methods, on the object and from a count matrix
   expect_true(inherits(asCacoa(cao), "Cacoa"))
   expect_error(suppressMessages(estimateComposition(cm)))
 })
+
+test_that("loadExampleData fetches from a file:// URL into the cache and reads the list; the cached copy is reused", {
+  src <- Sys.getenv("CACOA_TUTORIAL_DATA", "/scratch/users/peter.kharchenko/cacoa-dev/examples/tutorial_data")
+  skip_if_not(file.exists(file.path(src, "pf_tutorial.rds")), "pf_tutorial.rds not built")
+  d <- tempfile("cache"); pf <- suppressMessages(loadExampleData("pf", dir = d, url = paste0("file://", src)))
+  expect_true(file.exists(file.path(d, "pf_tutorial.rds"))); expect_setequal(names(pf), c("counts", "sample.meta", "sample.per.cell", "cell.groups", "embedding", "graph", "source"))
+  expect_gt(ncol(pf$counts), 10000); expect_equal(nrow(pf$counts), 2000); expect_equal(nrow(pf$sample.meta), 22); expect_equal(colnames(pf$counts), names(pf$sample.per.cell))
+  pf2 <- loadExampleData("pf", dir = d, url = "file:///nowhere"); expect_identical(dim(pf2$counts), dim(pf$counts))   # cached: no download
+  expect_error(loadExampleData("pf", dir = tempfile(), url = "file:///nowhere"), "could not download|cannot open")
+})

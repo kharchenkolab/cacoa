@@ -137,9 +137,13 @@ cao$plotCovariateScreen()
 ```
 
 ```{r sensitivity}
-cao$checkSensitivity()
+cao$checkSensitivity(covariate.sets = list(current = ~ Diagnosis, "plus Processing_site" = ~ Diagnosis + Processing_site,
+                                           "plus Age" = ~ Diagnosis + Age))
 cao$plotSensitivity()
 ```
+
+Without `covariate.sets`, the alternative models come from the screen: the model without each adjusting covariate, and with each
+covariate the screen found in several cell types.
 
 ## Where to go next
 

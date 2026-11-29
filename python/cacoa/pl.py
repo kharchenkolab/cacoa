@@ -65,13 +65,43 @@ def _cell_values(adata, values):
 
 
 def _label_groups(ax, xy, groups, fontsize):
-    g = pd.Series(np.asarray(groups)).astype(str)
+    g = pd.Series(np.asarray(groups)).astype(str); texts, anchors = [], []
     for c, idx in g.groupby(g.to_numpy()).groups.items():
         idx = np.asarray(idx)
         if len(idx) == 0:
             continue
-        ax.text(np.median(xy[idx, 0]), np.median(xy[idx, 1]), c, fontsize=fontsize, ha="center", va="center", zorder=5,
-                bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="0.3", lw=0.4, alpha=0.85))
+        x0, y0 = np.median(xy[idx, 0]), np.median(xy[idx, 1]); anchors.append((x0, y0))
+        texts.append(ax.text(x0, y0, c, fontsize=fontsize, ha="center", va="center", zorder=5,
+                             bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="0.3", lw=0.4, alpha=0.85)))
+    _repel(ax, texts, anchors)
+
+
+def _repel(ax, texts, anchors, n_iter: int = 200):
+    """Moves overlapping labels apart (a simple version of ggrepel): pairs of overlapping boxes are pushed apart along the
+    axis of least overlap, in display coordinates; a label that moved is joined to its anchor by a thin line."""
+    if len(texts) < 2:
+        return
+    fig = ax.figure; fig.canvas.draw(); r = fig.canvas.get_renderer()
+    bb = np.array([t.get_window_extent(r).expanded(1.05, 1.15).bounds for t in texts])   # x, y, w, h in pixels
+    pos = ax.transData.transform(np.array([t.get_position() for t in texts])); start = pos.copy(); w, h = bb[:, 2], bb[:, 3]
+    for _ in range(n_iter):
+        moved = False
+        for i in range(len(texts)):
+            dx = pos[i, 0] - pos[:, 0]; dy = pos[i, 1] - pos[:, 1]
+            ox = (w[i] + w) / 2 - np.abs(dx); oy = (h[i] + h) / 2 - np.abs(dy); hit = (ox > 0) & (oy > 0); hit[i] = False
+            for j in np.flatnonzero(hit):
+                if oy[j] < ox[j]:
+                    s = np.sign(dy[j]) if dy[j] != 0 else (1 if i < j else -1); pos[i, 1] += s * oy[j] / 2 + 0.5; pos[j, 1] -= s * oy[j] / 2 + 0.5
+                else:
+                    s = np.sign(dx[j]) if dx[j] != 0 else (1 if i < j else -1); pos[i, 0] += s * ox[j] / 2 + 0.5; pos[j, 0] -= s * ox[j] / 2 + 0.5
+                moved = True
+        if not moved:
+            break
+    inv = ax.transData.inverted()
+    for t, p_, a, s0 in zip(texts, pos, anchors, start):
+        t.set_position(inv.transform(p_))
+        if np.hypot(*(p_ - s0)) > 8:
+            ax.plot([a[0], inv.transform(p_)[0]], [a[1], inv.transform(p_)[1]], color="0.4", lw=0.5, zorder=4)
 
 
 def embedding(adata, values=None, title: str = "", basis: str = "X_umap", categorical: bool | None = None, cmap=None, symmetric: bool = True,
@@ -317,7 +347,8 @@ def _effect_dots(ax, d: pd.DataFrame, pal: dict, xlabel: str, sig_label: str, p_
         h.append(Line2D([], [], color="0.88", lw=8)); lab.append(null_label)
     if has_int:
         h.append(Line2D([], [], color="0.3", lw=1)); lab.append(interval_label)
-    ax.legend(h, lab, fontsize=7.5, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=len(h))
+    ax_h = ax.figure.get_figheight() * ax.get_position().height   # the legend 0.65 inch below the axes, whatever their height
+    ax.legend(h, lab, fontsize=7.5, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.65 / max(ax_h, 0.5)), ncol=len(h))
 
 
 def composition(comp, alpha: float = 0.05, order: str = "loading", center: str = "reference", interval: str = "jackknife", show_null: bool = True,
@@ -1071,3 +1102,36 @@ def composition_samples(comp, cell_types=None, n_top: int = 12, ncols: int = 5, 
     if show:
         plt.show()
     return axs
+
+
+def embeddings(adata, keys, titles=None, basis: str = "X_umap", ncols: int = 3, show: bool = True, **kw):
+    """Several embedding panels side by side (R: cowplot of plotEmbedding()): one per column of `adata.obs` in `keys`, numeric
+    columns on a sequential scale. Extra arguments go to `embedding()`."""
+    plt = _plt(); keys = list(keys); titles = titles or keys; nc = min(ncols, len(keys)); nr = int(np.ceil(len(keys) / nc))
+    fig, axs = plt.subplots(nr, nc, figsize=(5.3 * nc, 4.6 * nr), dpi=DPI, squeeze=False)
+    for a, k, t in zip(axs.ravel(), keys, titles):
+        v = adata.obs[k]; num = pd.api.types.is_numeric_dtype(v) and not pd.api.types.is_bool_dtype(v)
+        embedding(adata, k, t, basis=basis, ax=a, show=False, **({"symmetric": False, "cmap": "Spectral_r"} if num else {}), **kw)
+    for a in axs.ravel()[len(keys):]:
+        a.set_visible(False)
+    fig.tight_layout()
+    if show:
+        plt.show()
+    return axs
+
+
+def program_scores(adata, programs, n: int = 4, basis: str = "X_umap", show: bool = True):
+    """The first `n` gene programs' scores per cell on the embedding (the precision-weighted mean change of the program's genes)."""
+    plt = _plt(); names = list(programs.programs)[:n]
+    fig, axs = plt.subplots(1, len(names), figsize=(4.8 * len(names), 4.3), dpi=DPI, squeeze=False)
+    for a, p in zip(axs.ravel(), names):
+        embedding(adata, programs.scores[p].reindex(adata.obs_names), f"{p} ({len(programs.programs[p])} genes)", basis=basis, colorbar_label="score", ax=a, show=False)
+    fig.tight_layout()
+    if show:
+        plt.show()
+    return axs
+
+
+def figure(width: float, height: float, ncols: int = 1, **kw):
+    """A figure of `ncols` panels side by side at the package's resolution (`DPI`), for combining plots with `ax=`."""
+    return _figure(width, height, ncols=ncols, **kw)

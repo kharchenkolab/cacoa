@@ -26,10 +26,11 @@ md("""## The data
 An AnnData object: raw counts in `X`, the sample and the cell type of each cell in `obs`, the UMAP in `obsm`, the cell graph in
 `obsp["connectivities"]`, the sample table (one row per sample, with the covariates) in `uns["sample_meta"]`.""")
 code('''adata = load_example_data("pf")
+adata.obs["Diagnosis"] = adata.obs["sample"].map(adata.uns["sample_meta"]["Diagnosis"]).astype(str).to_numpy()
 adata''')
 code('''meta = adata.uns["sample_meta"]
 meta[["Diagnosis", "Gender", "Age", "Tobacco"]].head()''')
-code('''pl.embedding(adata, "cell_type", title="cell type");''')
+code('''pl.embeddings(adata, ["cell_type", "Diagnosis"], titles=["cell type", "diagnosis"]);''')
 
 md("""## The model
 
@@ -42,11 +43,14 @@ variable tests its slope.""")
 
 md("""## Composition
 
-Which cell types change in abundance: centered log-ratio loadings of the cell-type proportions, with p-values from relabeling
-whole samples.""")
+Which cell types change in abundance: the loadings of the cell-type proportions relative to a reference block (cell types
+unchanged among themselves, marked "(ref)"), with the grey band of loadings under relabeled samples, the jackknife interval,
+and p-values from relabeling whole samples.""")
 code('''comp = tl.composition(adata, FORMULA, TEST, sample_meta=meta, seed=1)
 pl.composition(comp);''')
 code('''comp.table().sort_values("padj").head()''')
+md("""Key options of the plot: `center="none"` shows the loadings relative to the geometric mean of all cell types, `order="magnitude"`
+puts the largest changes on top.""")
 md("""Key options: `n_randomizations` (default 999) sets the number of relabelings; `strata_key` names a column whose levels are
 relabeled separately.""")
 
@@ -55,15 +59,16 @@ md("""## Expression shifts per cell type
 How far the expression of each cell type moves between the conditions, beyond the variation among samples of one condition.
 The default statistic, gsd, sums per-gene changes against a sampling-noise model.""")
 code('''gs = tl.expression_shifts(adata, FORMULA, TEST, sample_meta=meta, n_permutations=N_PERM, seed=1)
-pl.expression_shifts(gs);''')
-code('''gs.results.sort_values("p")[["celltype", "statistic", "p", "padj"]].head()''')
+gs.results.sort_values("p")[["celltype", "statistic", "p", "padj"]].head()''')
+md("""The size of each shift comes from the distance model on the sample-to-sample distances of the pseudobulk profiles (the
+normalized shift, with the noise band of the relabelings and a jackknife interval); the plot takes the significance from gsd.""")
+code('''sh = tl.expression_shifts(adata, FORMULA, TEST, sample_meta=meta, statistic="distance", n_permutations=N_PERM, seed=1)
+pl.expression_shifts(sh, gsd=gs);''')
 md("""The genes behind a cell type's shift: the per-gene estimates and z-scores of the statistic.""")
 code('''top = gs.results.sort_values("p")["celltype"].iloc[0]
 gs.genes[top].sort_values("z", key=abs, ascending=False).head()''')
-md("""Key option: `statistic="distance"` fits the sample-to-sample distances of the pseudobulk profiles instead (a shift of the
-condition's samples and a change of their spread, each with its p-value).""")
-code('''sh = tl.expression_shifts(adata, FORMULA, TEST, sample_meta=meta, statistic="distance", n_permutations=N_PERM, seed=1)
-sh.wide.set_index("celltype")[["shift.norm", "p.shift", "var", "p.var"]].sort_values("p.shift").head()''')
+md("""The distance model also tests a change of the spread of the condition's samples (`effect="var"` in the plot).""")
+code('''sh.wide.set_index("celltype")[["shift.norm", "p.shift", "var.norm", "p.var"]].sort_values("p.shift").head()''')
 
 md("""## Differential expression per cell type
 
@@ -78,13 +83,25 @@ The maps test every cell on a diffusion neighborhood of the cell graph, at the n
 candidate scales chooses. The density map asks where cells of one condition are denser.""")
 code('''dm = tl.density_map(adata, FORMULA, TEST, sample_meta=meta, n_permutations=N_PERM, seed=1, n_cores=N_CORES)
 pl.density_map(adata, dm);''')
-code('''pl.map_summary(adata, dm).head()''')
+code('''pl.map_summary_plot(adata, dm);''')
 md("""The expression-shift map asks where expression moves.""")
 code('''sm = tl.shift_map(adata, FORMULA, TEST, sample_meta=meta, n_permutations=N_PERM, seed=1, n_cores=N_CORES)
 pl.shift_map(adata, sm);''')
-code('''pl.map_summary(adata, sm).head()''')
+code('''pl.map_summary_plot(adata, sm);''')
 md("""Key options: `scale` fixes the neighborhood scale (a share of the cells, default `"auto"` among 0.01, 0.03 and 0.05) and
 `keep_genes=True` keeps the per-gene evidence of the shift map for the gene programs (`tl.gene_programs`).""")
+
+md("""## Robustness
+
+Which covariates explain expression differences between samples, and whether the results depend on adjusting for them or on
+single samples.""")
+code('''screen = tl.screen_covariates(adata, covariates=["Gender", "Age", "Tobacco", "Processing_site"], sample_meta=meta, test=TEST, seed=1)
+pl.covariate_screen(screen);''')
+code('''models = {"current": FORMULA, "plus Processing_site": "~ Diagnosis + Processing_site", "plus Age": "~ Diagnosis + Age"}
+sens = tl.check_sensitivity(adata, FORMULA, TEST, meta, formulas=models, seed=1, current=sh, current_gsd=gs)
+pl.sensitivity(sens);''')
+md("""Without `formulas`, the alternative models come from the screen (`screen=screen`): the model without each adjusting covariate,
+and with each covariate the screen found in several cell types.""")
 
 md("""## Where to go next
 

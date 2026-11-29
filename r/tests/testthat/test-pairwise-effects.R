@@ -213,3 +213,16 @@ test_that("the fit is invariant to the units of a numeric covariate", {
   expect_equal(r1$wide[[1]]$shift, r2$wide[[1]]$shift, tolerance = 1e-6)
   expect_true(all(r1$wide[[1]]$shift > 0.05))
 })
+
+test_that("sampleDistanceMatrices (the core's loops) equals the plain formulas: centered correlation, l2, l1; a constant profile gives NA", {
+  set.seed(4); M <- matrix(rnorm(8 * 30), 8, 30, dimnames = list(paste0("s", 1:8), paste0("g", 1:30))); M[8, ] <- 0
+  D <- sampleDistanceMatrices(list(a = M), dist = "cor")$a
+  Xc <- sweep(M, 2, colMeans(M), "-"); U <- Xc / sqrt(rowSums(Xc^2)); ref <- 1 - tcrossprod(U); diag(ref) <- 0; ref[ref < 0 & ref > -1e-12] <- 0
+  expect_equal(D, ref, tolerance = 1e-12); expect_equal(dimnames(D), list(rownames(M), rownames(M)))
+  D0 <- sampleDistanceMatrices(list(a = M), dist = "cor", center.genes = FALSE)$a   # the zero profile has no norm without centering
+  expect_true(all(is.na(D0[8, 1:7]))); expect_equal(D0[8, 8], 0)
+  expect_equal(sampleDistanceMatrices(list(a = M), dist = "l2")$a, as.matrix(stats::dist(M)), tolerance = 1e-12, ignore_attr = TRUE)
+  expect_equal(sampleDistanceMatrices(list(a = M), dist = "l1")$a, as.matrix(stats::dist(M, method = "manhattan")), tolerance = 1e-12, ignore_attr = TRUE)
+  expect_equal(D0[1:7, 1:7], 1 - tcrossprod(M[1:7, ] / sqrt(rowSums(M[1:7, ]^2))) - diag(0, 7), tolerance = 1e-12, ignore_attr = TRUE)
+  expect_null(sampleDistanceMatrices(list(a = M, b = NULL), dist = "cor")$b)
+})

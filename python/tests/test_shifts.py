@@ -108,3 +108,19 @@ def test_equals_r(model):
     assert np.allclose(r.global_p.set_index("effect")["p"].reindex(g.index).to_numpy(dtype=float), g.to_numpy(dtype=float), atol=1e-12, equal_nan=True)
     for ct, first in js["perm_first"].items():   # the first relabeled statistics, as a check of the induced relabelings themselves
         assert np.allclose(r.perm_stats[ct][:3], np.asarray(first, dtype=float), rtol=1e-8, atol=1e-10, equal_nan=True), ct
+
+
+def test_sample_distances_core_equals_the_plain_formulas():
+    """The core's sample distances (shared with R) against the numpy formulas; a constant profile gives NaN under 'cor'."""
+    from cacoa import _core
+    rng = np.random.default_rng(4); M = rng.normal(size=(8, 30)); M[7] = 0.0
+    X = np.asfortranarray(M)
+    D = np.asarray(_core.sample_distances(X, 0, True, 1))
+    Xc = M - M.mean(axis=0); U = Xc / np.sqrt((Xc ** 2).sum(axis=1))[:, None]; ref = 1 - U @ U.T; np.fill_diagonal(ref, 0)
+    assert np.allclose(D, ref, atol=1e-12)
+    D0 = np.asarray(_core.sample_distances(X, 0, False, 1))   # the zero profile has no norm without centering
+    assert np.isnan(D0[7, :7]).all() and D0[7, 7] == 0
+    diff = M[:, None, :] - M[None, :, :]
+    assert np.allclose(np.asarray(_core.sample_distances(X, 1, False, 2)), np.sqrt((diff ** 2).sum(axis=2)), atol=1e-12)
+    assert np.allclose(np.asarray(_core.sample_distances(X, 2, False, 1)), np.abs(diff).sum(axis=2), atol=1e-12)
+    assert np.array_equal(np.asarray(_core.sample_distances(X, 0, True, 4)), D, equal_nan=True)   # thread counts agree bitwise

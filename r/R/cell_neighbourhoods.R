@@ -325,8 +325,11 @@ diffusionNeighbourhoodLists <- function(graph, scale, cover = 2L, seed = 1, beta
   cov <- integer(N); units <- list(); centres <- integer(0); sizes <- numeric(0); thr <- numeric(N); todo <- randomOrder(N, seed, draws)
   best.w <- matrix(0, N, 2); best.c <- matrix(0L, N, 2); n.smooth <- 0L   # the two centres reaching each cell most, and their weights there
   while (length(todo)) {
+    # the pool holds up to `pool` cells that are still uncovered, in the random order: the centre choice is sequential (a cell
+    # covered by an earlier centre is skipped), so the pool only batches the smoothing, whose cost is the Laplacian traversal
+    # per call and hardly depends on the number of columns; pools of covered cells would be calls for nothing
+    todo <- todo[cov[todo] < 1L & wide[todo]]; if (!length(todo)) break
     cand <- todo[seq_len(min(pool, length(todo)))]; todo <- todo[-seq_len(length(cand))]
-    cand <- cand[cov[cand] < 1L & wide[cand]]; if (!length(cand)) next
     I <- matrix(0, N, length(cand)); I[cbind(cand, seq_along(cand))] <- 1; rownames(I) <- cells
     K <- as.matrix(heatSmooth(I, beta, lap = lap, l.max = l.max, m = m, n.cores = n.cores, symmetric = sym)); K[K < 0] <- 0; n.smooth <- n.smooth + 1L
     for (j in seq_along(cand)) { c0 <- cand[j]; if (cov[c0] >= 1L) next   # covered by a centre earlier in the pool

@@ -1,3 +1,4 @@
+#include <cmath>
 #include "cacoa/smooth.hpp"
 
 #include <algorithm>
@@ -23,6 +24,15 @@ void chebyshevSmooth(const CscView &lap_view, const DenseView &X, double l_max, 
   require(m >= 2, "chebyshev_smooth_cpp: at least two coefficients needed");
   const SparseCols lap = sparseCols(lap_view);
   const double sc = 2.0 / l_max;
+  // Terms whose coefficients add up to less than 1e-15 of the largest one change the result below double precision
+  // (|T_k| <= 1 on the normalized spectrum): the recurrence stops before them. At the kernel strengths of the maps
+  // (beta 15-30 of a 50-term series) that is about half of the terms.
+  int m_eff = m;
+  {
+    double cmax = 0.0; for (int k = 0; k < m; ++k) cmax = std::max(cmax, std::fabs(coeffs[k]));
+    double tail = 0.0;
+    for (int k = m - 1; k >= 2; --k) { tail += std::fabs(coeffs[k]); if (tail > 1e-15 * cmax) { m_eff = k + 1; break; } if (k == 2) m_eff = 2; }
+  }
   const int n_chunks = std::max(1, std::min(n, std::max(1, n_cores) * 8));
   std::vector<int> bounds(n_chunks + 1);
   for (int c = 0; c <= n_chunks; ++c) bounds[c] = (int)((long long)n * c / n_chunks);
@@ -44,7 +54,7 @@ void chebyshevSmooth(const CscView &lap_view, const DenseView &X, double l_max, 
       lapRows(Xs, cur, c, 1.0, nullptr, 0.0);
       for (int i = bounds[c]; i < bounds[c + 1]; ++i) { old.row(i) = Xs.row(i); r.row(i) = 0.5 * coeffs[0] * Xs.row(i) + coeffs[1] * cur.row(i); }
     }, n_cores);
-    for (int k = 2; k < m; ++k) {
+    for (int k = 2; k < m_eff; ++k) {
       const double ck = coeffs[k];
       cacoa::parallelFor(0, n_chunks, [&](int c) {
         lapRows(cur, nw, c, 2.0, &old, 1.0);      // T_k = 2 (L' T_{k-1} - T_{k-1}) - T_{k-2}

@@ -206,10 +206,12 @@ def diffusion_neighbourhood_lists(gl: GraphLaplacian, scale: float, cover: int =
     todo = list(random_order(N, seed))
     best_w = np.zeros((N, 2)); best_c = np.zeros((N, 2), dtype=int); n_smooth = 0
     while todo:
+        # the pool holds up to `pool` cells still uncovered, in the random order (as R): the centre choice is sequential, so the
+        # pool only batches the smoothing, whose cost is the Laplacian traversal per call, not the number of columns
+        todo = [c for c in todo if cov[c] < 1 and wide[c]]
+        if not todo:
+            break
         cand = todo[:pool]; todo = todo[len(cand):]
-        cand = [c for c in cand if cov[c] < 1 and wide[c]]
-        if not cand:
-            continue
         I = np.zeros((N, len(cand))); I[cand, np.arange(len(cand))] = 1
         K = heat_smooth(I, beta, gl, m=m, n_cores=n_cores); K[K < 0] = 0; n_smooth += 1
         for j, c0 in enumerate(cand):

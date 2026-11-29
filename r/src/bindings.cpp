@@ -21,6 +21,7 @@
 #include "cacoa/shift_kernel.hpp"
 #include "cacoa/random_intercept.hpp"
 #include "cacoa/pseudobulk.hpp"
+#include "cacoa/sample_distances.hpp"
 #include "cacoa/permutations.hpp"
 #include "cf_accum_rcpp.h"
 #include <RcppEigen.h>
@@ -440,6 +441,14 @@ Rcpp::List random_intercept_contrast(const arma::mat& Y, const arma::mat& Fm, co
   for (arma::uword b = 0; b < P.n_cols; ++b) for (arma::uword i = 0; i < P.n_rows; ++i) { const int v = P(i, b) - 1; if (v < 0 || (arma::uword)v >= P.n_rows) stop("P has an index outside the samples"); Pm(i, b) = (arma::uword)v; }
   const cacoa::RandomInterceptResult r = cacoa::randomInterceptContrast(Y, Fm, cvec, group, Pm, grid, n_cores);
   return List::create(_["est"] = r.est, _["se"] = r.se, _["theta"] = r.theta, _["est.perm"] = r.est_perm, _["t.perm"] = r.t_perm, _["df"] = r.df);
+}
+
+// ---- sample distances ----
+// [[Rcpp::export]]
+NumericMatrix sample_distances_cpp(NumericMatrix M, int dist, bool center, int n_cores) {
+  if (dist < 0 || dist > 2) stop("dist: 0 (cor), 1 (l2) or 2 (l1)");
+  const arma::mat D = cacoa::sampleDistances(denseView(M), static_cast<cacoa::SampleDist>(dist), center, std::max(1, n_cores));
+  return Rcpp::wrap(D);
 }
 
 // ---- pseudobulk sums ----

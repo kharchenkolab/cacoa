@@ -52,6 +52,7 @@ add_library(cacoa_core
   src/pooled_stats.cpp
   src/pseudobulk.cpp
   src/random_intercept.cpp
+  src/sample_distances.cpp
   src/utils.cpp
 )
 target_include_directories(cacoa_core PUBLIC include ${CACOA_ARMA_INC} ${CACOA_EIGEN_INC} PRIVATE src)
@@ -73,6 +74,7 @@ add_executable(cacoa_core_tests
   tests/test_random_intercept.cpp
   tests/test_pseudobulk.cpp
   tests/test_permutations.cpp
+  tests/test_sample_distances.cpp
 )
 target_include_directories(cacoa_core_tests PRIVATE src)
 target_compile_definitions(cacoa_core_tests PRIVATE CACOA_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")

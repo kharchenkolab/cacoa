@@ -125,3 +125,17 @@ test_that("split-sample test of gene programs: discovery on one half, exact test
   r2 <- cao$testGeneProgramsSplit(scale = 0.3, n.permutations = 49, seed = 1, n.programs = 2, n.top.genes = 30, split.seed = 2, verbose = FALSE)
   expect_equal(r2$discovery.samples, r$discovery.samples); expect_equal(cao$test.results$gene.programs.split$summary$n.genes, r2$summary$n.genes)
 })
+
+test_that("a count matrix with a graph given to the constructor runs the cluster-free analyses (an igraph object or an adjacency matrix)", {
+  cao <- makeToyCacoa(n.per.group = c(A = 4, B = 4), cells.per.sample = 40, n.genes = 60, shift = 1.5)
+  cg <- cao$cell.groups; cells <- names(cg); g <- toyGraphS(cells, cg, per.cell = 6); cm <- cao$data.object
+  A <- igraph::as_adjacency_matrix(g, sparse = TRUE); A@x[] <- 1
+  for (gr in list(g, A)) {
+    cao2 <- suppressWarnings(suppressMessages(Cacoa$new(Matrix::t(cm), sample.metadata = cao$sample.meta, sample.per.cell = cao$sample.per.cell, cell.groups = cg, graph = gr,
+                                                        formula = ~ group, test = "group", n.cores = 1, verbose = FALSE)))
+    expect_true(inherits(cao2$graph, "igraph")); expect_setequal(igraph::V(cao2$graph)$name, cells)
+    s <- cao2$estimateShiftMap(scale = 0.3, n.permutations = 19, verbose = FALSE); expect_setequal(names(s$p.adj), cells)
+    cao2$estimateCellDensity(verbose = FALSE); d <- cao2$estimateDensityMap(scale = 0.3, n.permutations = 19, verbose = FALSE); expect_true(length(d$diff$p.adj %||% d$diff$adj %||% d$diff) > 0)
+  }
+  expect_error(Cacoa$new(Matrix::t(cm), sample.metadata = cao$sample.meta, sample.per.cell = cao$sample.per.cell, cell.groups = cg, graph = unname(A), formula = ~ group, test = "group", verbose = FALSE), "dimnames")
+})

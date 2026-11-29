@@ -331,15 +331,10 @@ sampleDistanceMatrices <- function(cm.per.type, dist = c("cor", "l2", "l1"), n.p
       pca <- stats::prcomp(M, center = TRUE, scale. = FALSE, rank. = k)
       M <- pca$x[, seq_len(k), drop = FALSE]
     }
-    if (dist == "cor") {
-      Xc <- if (center.genes) sweep(M, 2, colMeans(M), "-") else M
-      nrm <- sqrt(rowSums(Xc^2)); nrm[nrm < 1e-12] <- NA
-      U <- Xc / nrm
-      D <- 1 - tcrossprod(U); diag(D) <- 0
-      D[D < 0 & D > -1e-12] <- 0
-    } else {
-      D <- as.matrix(stats::dist(M, method = if (dist == "l2") "euclidean" else "manhattan"))
-    }
+    # the core (plain loops in a fixed order, shared with the Python interface): 1 - correlation of the rows (genes centered over
+    # the samples), Euclidean or Manhattan
+    storage.mode(M) <- "double"
+    D <- sample_distances_cpp(M, match(dist, c("cor", "l2", "l1")) - 1L, isTRUE(center.genes), 1L)
     dimnames(D) <- list(rownames(M), rownames(M))
     D
   })

@@ -87,15 +87,9 @@ def sample_distances(pb: Pseudobulk, dist: str = "cor", type_gene_frac: float = 
         n = len(M)
         if n < 2:
             out[ct] = pd.DataFrame(np.zeros((n, n)), index=M.index, columns=M.index); continue
-        X = M.to_numpy(dtype=float)
-        if dist == "cor":
-            Xc = X - X.mean(axis=0) if center_genes else X
-            nrm = np.sqrt((Xc ** 2).sum(axis=1)); nrm[nrm < 1e-12] = np.nan
-            U = Xc / nrm[:, None]; D = 1 - U @ U.T; np.fill_diagonal(D, 0); D[(D < 0) & (D > -1e-12)] = 0
-        elif dist in ("l2", "l1"):
-            diff = X[:, None, :] - X[None, :, :]
-            D = np.sqrt((diff ** 2).sum(axis=2)) if dist == "l2" else np.abs(diff).sum(axis=2)
-        else:
+        if dist not in ("cor", "l2", "l1"):
             raise ValueError("dist must be 'cor', 'l2' or 'l1'")
+        X = np.asfortranarray(M.to_numpy(dtype=float))   # the core's loops, shared with R: the same bits in both interfaces
+        D = np.asarray(_core.sample_distances(X, ("cor", "l2", "l1").index(dist), bool(center_genes), 1))
         out[ct] = pd.DataFrame(D, index=M.index, columns=M.index)
     return out

@@ -15,6 +15,7 @@
 #include "cacoa/local_fit.hpp"
 #include "cacoa/lowess.hpp"
 #include "cacoa/pseudobulk.hpp"
+#include "cacoa/sample_distances.hpp"
 #include "cacoa/random_intercept.hpp"
 #include "cacoa/types.hpp"
 #include "cacoa/perm_stats.hpp"
@@ -124,6 +125,11 @@ NB_MODULE(_core, m) {
     arma::vec out(p.shape(0)); for (size_t i = 0; i < p.shape(0); ++i) out[i] = cacoa::qnorm(p(i)); return toNumpy(out);
   }, "p"_a, "Quantiles of the standard normal distribution (AS 241, as R's qnorm).");
 
+  m.def("sample_distances", [](const FMat& M, int dist, bool center, int n_cores) {
+    if (dist < 0 || dist > 2) throw std::invalid_argument("dist: 0 (cor), 1 (l2) or 2 (l1)");
+    cacoa::DenseView v{(int)M.shape(0), (int)M.shape(1), M.data()};
+    return toNumpy(cacoa::sampleDistances(v, static_cast<cacoa::SampleDist>(dist), center, std::max(1, n_cores)));
+  }, "Sample x sample distances of a samples x genes profile matrix (Fortran order): dist 0 cor, 1 l2, 2 l1.");
   m.def("pseudobulk_sums", [](const Vec& data, const IVec& indices, const IVec& indptr, int nrow, int ncol, bool cells_are_rows,
                               const IVec& sample_of_cell, const IVec& type_of_cell, int n_samples, int n_types) {
     const cacoa::CscView cm = cscView(data, indices, indptr, nrow, ncol);

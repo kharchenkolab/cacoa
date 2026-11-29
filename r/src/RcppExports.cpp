@@ -597,6 +597,20 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// sample_distances_cpp
+NumericMatrix sample_distances_cpp(NumericMatrix M, int dist, bool center, int n_cores);
+RcppExport SEXP _cacoa_sample_distances_cpp(SEXP MSEXP, SEXP distSEXP, SEXP centerSEXP, SEXP n_coresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type M(MSEXP);
+    Rcpp::traits::input_parameter< int >::type dist(distSEXP);
+    Rcpp::traits::input_parameter< bool >::type center(centerSEXP);
+    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(sample_distances_cpp(M, dist, center, n_cores));
+    return rcpp_result_gen;
+END_RCPP
+}
 // pseudobulk_sums
 Rcpp::List pseudobulk_sums(SEXP cm, bool cells_are_rows, IntegerVector sample_of_cell, IntegerVector type_of_cell, int n_samples, int n_types);
 RcppExport SEXP _cacoa_pseudobulk_sums(SEXP cmSEXP, SEXP cells_are_rowsSEXP, SEXP sample_of_cellSEXP, SEXP type_of_cellSEXP, SEXP n_samplesSEXP, SEXP n_typesSEXP) {
@@ -731,6 +745,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_cacoa_cf_phi_moments", (DL_FUNC) &_cacoa_cf_phi_moments, 6},
     {"_cacoa_cluster_free_shift_stream", (DL_FUNC) &_cacoa_cluster_free_shift_stream, 32},
     {"_cacoa_random_intercept_contrast", (DL_FUNC) &_cacoa_random_intercept_contrast, 7},
+    {"_cacoa_sample_distances_cpp", (DL_FUNC) &_cacoa_sample_distances_cpp, 4},
     {"_cacoa_pseudobulk_sums", (DL_FUNC) &_cacoa_pseudobulk_sums, 6},
     {"_cacoa_sparse_transpose_subset", (DL_FUNC) &_cacoa_sparse_transpose_subset, 3},
     {"_cacoa_draw_permutations_core", (DL_FUNC) &_cacoa_draw_permutations_core, 8},

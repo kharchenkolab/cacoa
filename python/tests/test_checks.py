@@ -1,0 +1,73 @@
+"""Argument checks (unknown choices raise, as R's match.arg()), warnings for ignored arguments, the "not testable" sensitivity
+verdict, seed=None drawing a seed, and the warning for genes missing from the data."""
+import numpy as np
+import pandas as pd
+import pytest
+import scipy.sparse as sp
+
+pytest.importorskip("anndata")
+import matplotlib  # noqa: E402
+
+matplotlib.use("Agg")
+from cacoa import pl, tl  # noqa: E402
+from cacoa.composition import draw_permutations  # noqa: E402
+from cacoa.datasets import sim_cohort  # noqa: E402
+from cacoa.pseudobulk import pseudobulk  # noqa: E402
+from cacoa.sensitivity import _summary  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def cohort():
+    ad = sim_cohort(); meta = ad.uns["sample_meta"]
+    comp = tl.composition(ad, "~ treatment", "treatment", sample_meta=meta, n_randomizations=49, seed=1)
+    sh = tl.expression_shifts(ad, "~ treatment", "treatment", sample_meta=meta, statistic="distance", n_permutations=19, seed=1, min_cells_per_sample=3)
+    gs = tl.expression_shifts(ad, "~ treatment", "treatment", sample_meta=meta, n_permutations=19, seed=1)
+    return ad, meta, comp, sh, gs
+
+
+def test_unknown_choices_raise(cohort):
+    ad, meta, comp, sh, gs = cohort
+    with pytest.raises(ValueError, match="interval must be one of"):
+        pl.composition(comp, interval="ci", show=False)
+    pl.composition(comp, interval="none", show=False)
+    with pytest.raises(ValueError, match="order must be one of"):
+        pl.expression_shifts(sh, gsd=gs, order="pvalue", show=False)
+    with pytest.raises(ValueError, match="effect_scale must be one of"):
+        tl.density_map(ad, "~ treatment", "treatment", sample_meta=meta, scale=[0.1, 0.2], effect_scale="largest", n_permutations=9, seed=1)
+    screen = tl.screen_covariates(ad, covariates=["age"], sample_meta=meta, n_permutations=9, seed=1, min_cells_per_sample=3)
+    with pytest.raises(ValueError, match="location"):
+        pl.covariate_screen(screen, effect="dispersion", value="R2", show=False)
+    pl.contrast_tree(comp, alpha=0.2, show=False)
+
+
+def test_ignored_arguments_warn(cohort):
+    ad, meta, comp, sh, gs = cohort
+    with pytest.warns(UserWarning, match="ignored for a gsd result alone"):
+        pl.expression_shifts(gs, show_null=False, show=False)
+    import matplotlib.pyplot as plt
+    _, ax = plt.subplots()
+    with pytest.warns(UserWarning, match="gene margin is not drawn"):
+        pl.expression_shifts(sh, gsd=gs, show_genes=True, ax=ax, show=False)
+
+
+def test_not_testable_verdict():
+    tab = pd.DataFrame({"celltype": ["A", "A", "B", "B"], "model": ["current", "alt"] * 2, "estimate": [0.2, 0.25, 0.1, 0.1],
+                        "estimate_norm": [0.2, 0.25, 0.1, 0.1], "p": [0.01, 0.02, np.nan, 0.3], "padj": [0.02, 0.03, np.nan, 0.3]})
+    s = _summary(tab, None, None, untestable={"B"}).set_index("celltype")
+    assert s.loc["B", "verdict_magnitude"].startswith("not testable") and s.loc["B", "verdict_significance"] == "not testable"
+    assert not s.loc["A", "verdict"].startswith("not testable")
+
+
+def test_seed_none_draws_a_seed():
+    a = draw_permutations(30, 50, seed=None); b = draw_permutations(30, 50, seed=None)
+    assert not np.array_equal(a, b)
+    assert np.array_equal(draw_permutations(30, 50, seed=7), draw_permutations(30, 50, seed=7))
+
+
+def test_pseudobulk_warns_on_missing_genes():
+    rng = np.random.default_rng(1); n = 60
+    counts = sp.csc_matrix(rng.poisson(2, size=(5, n)).astype(float)); genes = [f"g{i}" for i in range(5)]
+    ct = pd.Series(["T"] * n); spc = pd.Series([f"s{i % 4}" for i in range(n)])
+    with pytest.warns(UserWarning, match="not in the data"):
+        pb = pseudobulk(counts, genes, ct, spc, min_cells_per_sample=3, genes=["g0", "g1", "zz"])
+    assert "zz" in pb.genes

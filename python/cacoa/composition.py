@@ -1,6 +1,6 @@
 """The composition test (R: lmCoda()): cell-type counts per sample on the centered log-ratio scale, fitted on the sample design
 with the contrast and tested by relabeling in the core. The observed loadings, standard errors and statistics are those of the
-R package; the relabelings are drawn here (free permutations of the samples, or within the levels of `strata`), so p-values
+R package; the relabelings are drawn here (the model's plan, or free permutations of the samples), so p-values
 agree with R's within Monte Carlo error.
 """
 from __future__ import annotations
@@ -208,7 +208,7 @@ def draw_permutations(n: int, n_randomizations: int, strata=None, seed: int | No
     strata : array-like of length n, optional
         Stratum of each sample; samples are permuted only within a stratum. None permutes all samples freely.
     seed : int, optional
-        Seed of the core's generator; None uses 1.
+        Seed of the core's generator; None draws one (as R).
     labels : array-like of length n, optional
         Label of each sample, passed to the core's plan codes; it does not change the random draws.
 
@@ -219,7 +219,9 @@ def draw_permutations(n: int, n_randomizations: int, strata=None, seed: int | No
     """
     stratum = np.zeros(n, dtype=np.int32) if strata is None else pd.factorize(np.asarray(strata))[0].astype(np.int32)
     label = np.arange(n, dtype=np.int32) if labels is None else pd.factorize(np.asarray(labels))[0].astype(np.int32)
-    return np.asfortranarray(_core.draw_permutations(np.ones(n, dtype=np.int32), stratum, label, None, None, None, int(n_randomizations), 1 if seed is None else int(seed)))
+    if seed is None:   # (as R: a seed from the random stream)
+        seed = int(np.random.default_rng().integers(1, 2 ** 31 - 1))
+    return np.asfortranarray(_core.draw_permutations(np.ones(n, dtype=np.int32), stratum, label, None, None, None, int(n_randomizations), int(seed)))
 
 
 def bh_adjust(p: np.ndarray) -> np.ndarray:
@@ -240,12 +242,12 @@ def bh_adjust(p: np.ndarray) -> np.ndarray:
     return np.minimum(q, 1.0)
 
 
-def composition(counts: pd.DataFrame, design: Design, n_randomizations: int = 999, seed: int | None = None, strata=None,
+def composition(counts: pd.DataFrame, design: Design, n_randomizations: int = 999, seed: int | None = None,
                 scheme: str = "auto", meta: pd.DataFrame | None = None, zero_pseudocount: float = 0.5, scale_pseudocount: bool = True,
                 n_cores: int = 1, random_baseline: bool = False) -> Composition:
     """Composition test of `design` on the cell-type counts per sample (rows = samples of the design, columns = cell types).
     With `meta` (the sample table) the relabelings follow the model's plan (R: permutationPlan(); the scheme "auto" as there);
-    otherwise free permutations, or within `strata`.
+    otherwise free permutations (relabeling within groups of samples: the formula's grouping term ``(1 | g)`` with ``meta``).
 
     `random_baseline=True` (R: `lmCoda(random.baseline = TRUE)`) fits the model's grouping term `(1 | g)` as a random baseline
     per level of `g` instead of restricting the relabelings to the levels: generalized least squares with the variance ratio
@@ -263,9 +265,7 @@ def composition(counts: pd.DataFrame, design: Design, n_randomizations: int = 99
     n_randomizations : int, default 999
         Number of relabelings for the p-values (all of them when the plan enumerates fewer); 0 fits without p-values.
     seed : int, optional
-        Seed of the relabelings (the core's generator); None uses 1.
-    strata : pandas.Series indexed by sample, or array-like in the design's row order, optional
-        Without ``meta``: permute the samples only within its levels; None permutes freely. Ignored with ``meta``.
+        Seed of the relabelings (the core's generator); None draws one (as R).
     scheme : str, default "auto"
         ``"block"`` (fit the full design ``F``, exchange its rows), ``"freedman-lane"`` (fit the contrast column with the
         nuisance columns, exchange residuals) or ``"auto"``: the plan's choice with ``meta``, else Freedman-Lane.
@@ -308,12 +308,12 @@ def composition(counts: pd.DataFrame, design: Design, n_randomizations: int = 99
         X, Z, cvec = design.F.to_numpy(), None, design.contrast.to_numpy()
     else:
         raise ValueError("scheme must be 'freedman-lane' or 'block'")
-    if strata is not None:
-        strata = np.asarray(pd.Series(strata).loc[design.F.index] if isinstance(strata, pd.Series) else strata)
+    if seed is None:   # (as R: a seed from the random stream)
+        seed = int(np.random.default_rng().integers(1, 2 ** 31 - 1))
     if plan is not None and n_randomizations > 0:
-        P = plan.draw(1 if seed is None else int(seed)); n_randomizations = P.shape[1]
+        P = plan.draw(int(seed)); n_randomizations = P.shape[1]
     else:
-        P = draw_permutations(n, n_randomizations, strata, seed) if n_randomizations > 0 else None
+        P = draw_permutations(n, n_randomizations, seed=seed) if n_randomizations > 0 else None
     r = _core.fit_and_randomize(np.asfortranarray(X), np.asfortranarray(Yc.to_numpy()), np.ascontiguousarray(cvec),
                                 None if Z is None else np.asfortranarray(Z), None if P is None else np.asfortranarray(P),
                                 n_randomizations, "two-sided", False, n_randomizations > 0, "none", "drop", "t", int(n_cores), True)
@@ -338,7 +338,7 @@ def composition(counts: pd.DataFrame, design: Design, n_randomizations: int = 99
         if g.isna().any():
             raise ValueError("missing values in the grouping variable")
         gc = pd.factorize(g.astype(str), sort=True)[0].astype(np.int32)
-        B = int(n_randomizations); Pm = draw_permutations(n, B, seed=1 if seed is None else int(seed))
+        B = int(n_randomizations); Pm = draw_permutations(n, B, seed=int(seed))
         from . import random_intercept_contrast
         rnd = random_intercept_contrast(Yc.to_numpy(), design.F.loc[Yc.index].to_numpy(), design.contrast.reindex(design.F.columns).to_numpy(), gc, Pm, n_cores=n_cores)
         est = np.asarray(rnd["est"], dtype=float); sev = np.asarray(rnd["se"], dtype=float); tt = est / sev; tpm = np.asarray(rnd["t_perm"], dtype=float)

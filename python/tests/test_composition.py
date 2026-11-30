@@ -39,8 +39,7 @@ def test_composition_matches_the_reference(fixture, model):
     d = build_design(meta, spec["formula"], spec["test"])
     cnts = read(ref / "coda__cnts.csv.gz"); cnts.index = cnts.index.astype(str)
     B = 1999 if (fixture, model) in FREE else 0
-    strata = None
-    r = composition(cnts, d, n_randomizations=B, seed=1, strata=strata)
+    r = composition(cnts, d, n_randomizations=B, seed=1)
     eff = read(ref / "coda__fit__effect.csv.gz")["value"]; se = read(ref / "coda__fit__se.csv.gz")["value"]; st = read(ref / "coda__fit__stat.obs.csv.gz")["value"]
     types = list(eff.index)
     assert set(types) == set(r.loadings.index)

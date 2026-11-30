@@ -72,3 +72,13 @@ test_that("sensitivity models keep the grouping terms of the model, and drop eac
   expect_true(all(c("current", "minus (1 | site)") %in% levels(s$table$model)))
   expect_equal(s$dropped, character(0))
 })
+
+test_that("a cell type with a single labeling under the current model is reported as not testable", {
+  sh <- data.frame(celltype = rep(c("A", "B"), each = 2), model = rep(c("current", "alt"), 2), effect = "shift",
+                   estimate = c(0.2, 0.25, 0.1, 0.1), estimate.norm = c(0.2, 0.25, 0.1, 0.1), p = c(0.01, 0.02, NA, 0.3),
+                   padj = c(0.02, 0.03, NA, 0.3), n.perm.distinct = c(140, 293930, 1, 293930), stringsAsFactors = FALSE)
+  s <- cacoa:::sensitivitySummary(sh, NULL); rownames(s) <- s$celltype
+  expect_match(s["B", "verdict.magnitude"], "^not testable"); expect_equal(s["B", "verdict.significance"], "not testable")
+  expect_false(grepl("not testable", s["A", "verdict"]))
+  expect_equal(cacoa:::shortMagnitudeVerdict("not testable (no relabeling)"), "not testable")
+})

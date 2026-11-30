@@ -9,6 +9,7 @@
 extractCellGroups <- function(object) UseMethod("extractCellGroups", object)
 
 #' @rdname extractCellGroups
+#' @exportS3Method
 extractCellGroups.Conos <- function(object) {
   if(is.null(object$clusters)) {
     stop('No cell groups specified and no clusterings found')
@@ -17,6 +18,7 @@ extractCellGroups.Conos <- function(object) {
 }
 
 #' @rdname extractCellGroups
+#' @exportS3Method
 extractCellGroups.Seurat <- function(object) {
   groups <- Seurat::Idents(object)
   if (length(unique(groups)) <= 1) {
@@ -36,6 +38,7 @@ extractCellGroups.Seurat <- function(object) {
 extractCellGraph <- function(object) UseMethod("extractCellGraph", object)
 
 #' @rdname extractCellGraph
+#' @exportS3Method
 extractCellGraph.Conos <- function(object) {
   if (is.null(object$graph)) {
     stop('No cell graph found in the object')
@@ -44,6 +47,7 @@ extractCellGraph.Conos <- function(object) {
 }
 
 #' @rdname extractCellGraph
+#' @exportS3Method
 extractCellGraph.Seurat <- function(object) {
   graph.name <- object@misc$graph.name
   if (!is.null(graph.name)) {
@@ -102,11 +106,13 @@ seuratAssayData <- function(object, layer, assay=object@misc$assay.name, check.c
 extractRawCountMatrices <- function(object, transposed=TRUE) UseMethod("extractRawCountMatrices", object)
 
 #' @rdname extractRawCountMatrices
+#' @exportS3Method
 extractRawCountMatrices.Conos <- function(object, transposed=TRUE) {
   return(lapply(object$samples, conos::getRawCountMatrix, transposed=transposed))
 }
 
 #' @rdname extractRawCountMatrices
+#' @exportS3Method
 extractRawCountMatrices.Seurat <- function(object, transposed=TRUE) {
   cnt <- seuratAssayData(object, 'counts')
   cms <- object$sample.per.cell %>% {split(names(.), .)} %>%
@@ -118,6 +124,7 @@ extractRawCountMatrices.Seurat <- function(object, transposed=TRUE) {
 }
 
 #' @rdname extractRawCountMatrices
+#' @exportS3Method
 extractRawCountMatrices.dgCMatrix <- function(object, transposed=TRUE) {
   if (isFALSE(attr(object, 'raw'))) stop("the matrix holds normalized values; the raw counts are needed")
   sample.per.cell <- attr(object, 'sample.per.cell')
@@ -144,6 +151,7 @@ extractRawCountMatrices.dgCMatrix <- function(object, transposed=TRUE) {
 extractJointCountMatrix <- function(object, raw=TRUE, ...) UseMethod("extractJointCountMatrix", object)
 
 #' @rdname extractJointCountMatrix
+#' @exportS3Method
 extractJointCountMatrix.Conos <- function(object, raw=TRUE) {
   return(object$getJointCountMatrix(raw=raw))
 }
@@ -151,6 +159,7 @@ extractJointCountMatrix.Conos <- function(object, raw=TRUE) {
 #' @param transposed logical: if TRUE, return the merged matrix transposed, cells x genes (default=TRUE)
 #' @param sparse logical: if TRUE, return a sparse dgCMatrix when the data are dense (default=TRUE)
 #' @rdname extractJointCountMatrix
+#' @exportS3Method
 extractJointCountMatrix.Seurat <- function(object, raw=TRUE, transposed=TRUE, sparse=TRUE) {
   if (raw) {
     dat <- seuratAssayData(object, 'counts') %>%
@@ -190,6 +199,7 @@ extractJointCountMatrix.Seurat <- function(object, raw=TRUE, transposed=TRUE, sp
 }
 
 #' @rdname extractJointCountMatrix
+#' @exportS3Method
 extractJointCountMatrix.dgCMatrix <- function(object, raw=TRUE) {
   if (attr(object, 'raw') == raw){
     return(object)
@@ -213,12 +223,14 @@ extractJointCountMatrix.dgCMatrix <- function(object, raw=TRUE) {
 extractOdGenes <- function(object, n.genes=NULL) UseMethod("extractOdGenes", object)
 
 #' @rdname extractOdGenes
+#' @exportS3Method
 extractOdGenes.Conos <- function(object, n.genes=NULL) {
   getOdGenesUniformly <- utils::getFromNamespace("getOdGenesUniformly", "conos")
   return(getOdGenesUniformly(object$samples, n.genes))
 }
 
 #' @rdname extractOdGenes
+#' @exportS3Method
 extractOdGenes.Seurat <- function(object, n.genes=NULL) {
   # the variable-feature statistics of the assay, for v3 assays (`@meta.features`) and Assay5 (`@meta.data`) alike
   hv <- tryCatch(SeuratObject::HVFInfo(object, method = "vst", assay = object@misc$assay.name), error = function(e) NULL)
@@ -243,11 +255,13 @@ extractOdGenes.Seurat <- function(object, n.genes=NULL) {
 extractSamplePerCell <- function(object) UseMethod("extractSamplePerCell", object)
 
 #' @rdname extractSamplePerCell
+#' @exportS3Method
 extractSamplePerCell.Conos <- function(object) {
   return(object$getDatasetPerCell())
 }
 
 #' @rdname extractSamplePerCell
+#' @exportS3Method
 extractSamplePerCell.Seurat <- function(object) {
   return(object$sample.per.cell)
 }
@@ -275,11 +289,13 @@ extractSampleGroups <- function(object, ref.level, target.level) {
 extractEmbedding <- function(object) UseMethod("extractEmbedding", object)
 
 #' @rdname extractEmbedding
+#' @exportS3Method
 extractEmbedding.Conos <- function(object) {
   return(object$embedding)
 }
 
 #' @rdname extractEmbedding
+#' @exportS3Method
 extractEmbedding.Seurat <- function(object) {
   if (!is.null(object@reductions$umap)){
     return(object@reductions$umap@cell.embeddings)
@@ -302,16 +318,19 @@ extractEmbedding.Seurat <- function(object) {
 extractGeneExpression <- function(object, gene) UseMethod("extractGeneExpression", object)
 
 #' @rdname extractGeneExpression
+#' @exportS3Method
 extractGeneExpression.Conos <- function(object, gene) {
   return(conos::getGeneExpression(object, gene))
 }
 
 #' @rdname extractGeneExpression
+#' @exportS3Method
 extractGeneExpression.Seurat <- function(object, gene) {
   return(extractJointCountMatrix(object, raw=FALSE, transposed=FALSE, sparse=FALSE)[gene,])
 }
 
 #' @rdname extractGeneExpression
+#' @exportS3Method
 extractGeneExpression.dgCMatrix <- function(object, gene) {
   return(object[,gene])
 }

@@ -134,7 +134,7 @@ test_that("permuted statistics equal direct recomputation on the relabelled desi
   meta <- sim$meta
   des <- cacoa:::buildDesignMatrices(meta, contrast = c("group", "B", "A"), formula = ~ group + batch)
   eff <- pairwiseEffectsFromDesign(sqrt(sim$D2), des, meta, dist = "l2")
-  pre <- cacoa:::inferencePrecompute(eff$G, eff$X, eff$Z, eff$contrast)
+  pre <- cacoa:::inferencePrecompute(eff$G, eff$X, eff$contrast)
   obs <- cacoa:::permutedStats(eff$G, eff$X, eff$Z, eff$contrast, eff$z.end, pre)
   expect_equal(unname(obs[c("shift", "var", "total")]), c(eff$shift, eff$var, eff$total))
   expect_equal(unname(obs["F"]), eff$F.shift)

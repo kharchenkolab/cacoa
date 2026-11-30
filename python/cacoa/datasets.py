@@ -59,15 +59,15 @@ def _cache_dir():
 def load_example_data(name: str = "ms", cache_dir=None, url: str | None = None, force: bool = False):
     """A tutorial data set, downloaded once into the cache directory (`~/.cache/cacoa`, or `XDG_CACHE_HOME`) and read as
     AnnData. "ms" (the default): the cortex of Schirmer et al. 2019 (multiple sclerosis lesions against control, 21 samples,
-    single-nucleus RNA-seq), 14 well-covered cell types, at most 1,800 nuclei per sample and 2,000 genes; "pf": the lungs of
+    single-nucleus RNA-seq), 14 well-covered cell types, at most 1,800 nuclei per sample and 5,000 genes; "pf": the lungs of
     Habermann et al. 2020 (GSE135893; idiopathic pulmonary fibrosis against control, 22 samples), thinned to about 15,000
     cells and 2,000 genes. Each with the Harmony kNN graph (`obsp["connectivities"]`), the UMAP and the sample table
     (`uns["sample_meta"]`); the same cells and genes as the R package's `loadExampleData()`.
 
     Parameters
     ----------
-    name : {"ms", "pf", "alz"}, default "ms"
-        The data set: ``"ms"`` (multiple sclerosis cortex), ``"pf"`` (pulmonary fibrosis lung) or ``"alz"``; the file
+    name : {"ms", "pf"}, default "ms"
+        The data set: ``"ms"`` (multiple sclerosis cortex) or ``"pf"`` (pulmonary fibrosis lung); the file
         ``<name>_tutorial.h5ad`` of the data record.
     cache_dir : str or pathlib.Path, optional
         Directory the file is downloaded to and read from; None uses ``$XDG_CACHE_HOME/cacoa`` or ``~/.cache/cacoa``.
@@ -85,8 +85,8 @@ def load_example_data(name: str = "ms", cache_dir=None, url: str | None = None, 
     """
     import os, urllib.request
     from pathlib import Path
-    if name not in ("ms", "pf", "alz"):
-        raise ValueError("name must be 'ms', 'pf' or 'alz'")
+    if name not in ("ms", "pf"):
+        raise ValueError("name must be 'ms' or 'pf'")
     base = (url or os.environ.get("CACOA_DATA_URL") or DATA_URL).rstrip("/"); file = f"{name}_tutorial.h5ad"
     path = Path(cache_dir) if cache_dir else _cache_dir(); path.mkdir(parents=True, exist_ok=True); path = path / file
     if force or not path.exists():

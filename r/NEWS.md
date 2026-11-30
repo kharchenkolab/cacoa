@@ -1,5 +1,24 @@
 # cacoa 0.5.0 (development, branch lm2)
 
+## Dead arguments removed; checks and consistency (2026-11-30)
+
+- Removed arguments that no longer did anything: `estimateClusterFreeDE(robust, wins, smooth, adjust.pvalues)` (from the
+  former fitter: use `robust.method`, `smoothClusterFreeZScores()`, and `estimateShiftMap()` for adjusted per-cell evidence),
+  `estimateComposition(n.seed, method)` (from the former `runCoda()`; the seed is the option `seed`),
+  `estimateCellDensity(sample.metadata)` and `estimateDensityMap(sample.metadata)` (the model defines what is tested), and
+  the internal `gsdMagnitudes(tau2)`, `inferencePrecompute(Z)`. `loadExampleData()` offers `"ms"` and `"pf"` only.
+- Sensitivity: a cell type whose samples allow a single labeling under the current model is reported as "not testable"
+  (both languages) instead of a verdict from its degenerate noise band.
+- The `extract*()` methods for Conos, Seurat and dgCMatrix are registered as S3 methods.
+- `plotEmbedding()` places the legend of a sample-table column in the emptiest corner of the embedding.
+- Python: `composition(strata)` and `tl.composition(strata_key)` removed (the formula's grouping term `(1 | g)` relabels within
+  groups); `seed=None` draws a seed everywhere, as in R (`tl.composition` defaults to `seed=1` like the other analyses);
+  unknown choices raise errors (`order`, `interval` (now with `"none"`), `effect_scale`, `normalization`, `alternative`,
+  `covariate_screen(value="R2")` with the dispersion); `pl.contrast_tree(alpha=)`; warnings when `show_genes` needs a new
+  figure, when a gsd result alone is given arguments it cannot use, and when `pseudobulk(genes=)` names genes not in the data;
+  `shift_map(k=)` sets the smallest neighborhood (R's `k`); the map's gene evidence carries the gene names, which
+  `gene_programs()` uses; `gene_programs(z_clip=)` caps the z-scores of the loadings and the mean |z| (R's `max.z`).
+
 ## Argument documentation; the map plots alike (2026-11-30)
 
 - Every argument of the R reference pages starts with the form it takes (character string, numeric vector, data.frame with

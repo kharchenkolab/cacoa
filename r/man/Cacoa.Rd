@@ -2982,13 +2982,11 @@ cao$plotCompositionTree()
     \preformatted{Cacoa$estimateComposition(
   n.permutations = NULL,
   name = "coda",
-  n.seed = 239,
   cells.to.remove = NULL,
   cells.to.remain = NULL,
   filter.empty.cell.types = TRUE,
   n.cores = self$n.cores,
   verbose = self$verbose,
-  method = "lda",
   formula = NULL,
   contrast = NULL,
   test = NULL,
@@ -3018,14 +3016,11 @@ corrected over the cell types, and with 999 relabelings and 30 cell types a sing
 attainable p-value. In a benchmark on real cohorts with planted changes, 9,999 relabelings raised the recall of the
 per-type test to that of the parametric tests at an unchanged false-call rate; a fit takes well under a second}
       \item{\code{name}}{character string: name of the results slot (default='coda')}
-      \item{\code{n.seed}}{integer: seed number for reproducibility (default=239; not used: the relabelings take the option \code{seed})}
       \item{\code{cells.to.remove}}{character vector of cell types, or NULL: cell types to remove (default=NULL: none)}
       \item{\code{cells.to.remain}}{character vector of cell types, or NULL: the only cell types to keep (default=NULL: all)}
       \item{\code{filter.empty.cell.types}}{logical: remove cell types without cells (default=TRUE)}
       \item{\code{n.cores}}{integer: number of cores to use for parallelization (default=self$n.cores)}
       \item{\code{verbose}}{logical: print messages (default=self$verbose)}
-      \item{\code{method}}{character string: one of 'lda', 'svm', 'cda', or 'cda.std' (default=lda; not used by the current
-log-ratio regression)}
       \item{\code{formula}}{formula or character string, e.g. \code{~ condition + batch}, or NULL: optional location formula for a temporary
 model (see \code{estimateExpressionShifts()}; NULL: the stored model)}
       \item{\code{contrast}}{character vector \code{c(variable, alt, ref)} or structured contrast list, or NULL: optional contrast for a
@@ -3330,7 +3325,6 @@ unit (power), unit sizes, and purity against the cell annotation (resolution), f
   test = NULL,
   verbose = self$verbose,
   n.cores = self$n.cores,
-  sample.metadata = self$sample.meta,
   block.vars = NULL,
   bandwidth = 0.05,
   smoothing = c("knn", "heat", "neighbourhood"),
@@ -3360,8 +3354,6 @@ default.}
 stored model's test)}
       \item{\code{verbose}}{logical: print messages (default=self$verbose)}
       \item{\code{n.cores}}{integer: number of cores to use for parallelization (default=self$n.cores)}
-      \item{\code{sample.metadata}}{data.frame (rows = samples): sample metadata (default: stored; not used by the method: the
-model's sample table is used)}
       \item{\code{block.vars}}{character vector of sample-table columns, or NULL: metadata columns defining permutation strata
 (default: stored)}
       \item{\code{bandwidth}}{numeric or NULL: KDE bandwidth multiplier (default=0.05). The full bandwidth is estimated by
@@ -3511,7 +3503,6 @@ cao$plotCellDensityVariation()
   auto.scale.test = TRUE,
   adjust = NULL,
   name = "cell.density",
-  sample.metadata = self$sample.meta,
   formula = NULL,
   contrast = NULL,
   test = NULL,
@@ -3553,8 +3544,6 @@ chosen scale are kept only as far as the choice itself stands up to relabeling (
 NULL: FALSE for type='subtract', TRUE for everything else)}
       \item{\code{name}}{Cacoa results slot name: slot with results from estimateCellDensity. New results will be appended there.
 (Default: 'cell.density')}
-      \item{\code{sample.metadata}}{data.frame (rows = samples): sample metadata (default=self$sample.meta; not used by the method:
-the model's sample table is used)}
       \item{\code{formula}}{formula or character string, or NULL: model formula for a temporary model (default=NULL: the current
 model)}
       \item{\code{contrast}}{character vector \code{c(variable, alt, ref)} or structured contrast list, or NULL: contrast for a temporary
@@ -4133,11 +4122,7 @@ covariate screen of one matrix).
   na.mode = "drop",
   alternative = "two-sided",
   min.n.obs.per.samp = 2,
-  adjust.pvalues = FALSE,
   keep.means = FALSE,
-  robust = FALSE,
-  smooth = TRUE,
-  wins = 0.01,
   n.permutations = NULL,
   lfc.pseudocount = 1e-05,
   block.vars = NULL,
@@ -4173,14 +4158,7 @@ contrast estimate)}
       \item{\code{na.mode}}{character string: handling of missing responses, 'drop' (default) or 'impute_weak'}
       \item{\code{alternative}}{character string: alternative hypothesis for the z-scores, 'two-sided' (default), 'greater' or 'less'}
       \item{\code{min.n.obs.per.samp}}{integer: minimal number of cells per sample for estimating z-scores (default: 2)}
-      \item{\code{adjust.pvalues}}{logical (default=FALSE; not used by the current linear-model fitter)}
       \item{\code{keep.means}}{logical: also return per-condition mean expression (default FALSE)}
-      \item{\code{robust}}{logical: whether to use median estimates instead of mean. Using median is more robust,
-but greatly increases the number of zeros in the data, leading to bias towards highly-expressed genes. (Default: FALSE;
-not used by the current linear-model fitter, see \code{robust.method})}
-      \item{\code{smooth}}{logical: whether to apply smoothing (default=TRUE; not used by the current linear-model fitter, see
-\code{smoothClusterFreeZScores()})}
-      \item{\code{wins}}{numeric: winsorizing fraction (default=0.01; not used by the current linear-model fitter)}
       \item{\code{n.permutations}}{integer or NULL: number of permutations (default=NULL: the object option \code{n.permutations})}
       \item{\code{lfc.pseudocount}}{numeric: pseudocount value for estimation of log2(fold-change) (default 1e-5)}
       \item{\code{block.vars}}{character vector of sample-table columns, or NULL: permutation strata (default NULL: stored)}
@@ -4763,7 +4741,7 @@ cao$plotGeneProgramScores()
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{program.id}}{integer: program id (index of the program)}
+      \item{\code{program.id}}{integer or character string: the program, by its index or its name}
       \item{\code{name}}{Cacoa results slot name: results of \code{estimateGenePrograms()} (default "gene.programs")}
       \item{\code{ordering}}{character string, \code{"similarity"} (default) or \code{"loading"}: ranking of the program's genes}
       \item{\code{max.genes}}{integer: number of top genes plotted (default=9)}

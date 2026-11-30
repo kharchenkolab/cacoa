@@ -224,10 +224,13 @@ class GeneEvidence:
         Summed precision 1 / se^2 over those neighborhoods (same sparsity as `beta`).
     units : pandas.DataFrame
         Per tested neighborhood and gene: ``unit`` (0-based center), ``gene`` (0-based index), ``beta`` and ``se``.
+    genes : list of str, optional
+        The gene of each column of ``beta`` / ``prec``.
     """
     beta: sp.csr_matrix
     prec: sp.csr_matrix
     units: pd.DataFrame
+    genes: list | None = None   # the gene of each column (set by shift_map)
 
     def z(self) -> sp.csr_matrix:
         """beta times the square root of the precision: the cell's z-score of the gene's change.
@@ -786,7 +789,7 @@ def shift_map(counts, gene_names, sample_of_cell, design: Design, meta: pd.DataF
     counts : scipy.sparse matrix (n_genes x n_cells)
         Raw counts of the tested genes.
     gene_names : sequence of str (n_genes,)
-        Names of the rows of `counts`; not used by the computation.
+        Names of the rows of `counts`; they label the columns of the per-gene evidence (``genes.genes``).
     sample_of_cell : array-like of str (n_cells,)
         The sample of each cell.
     design : Design
@@ -807,14 +810,14 @@ def shift_map(counts, gene_names, sample_of_cell, design: Design, meta: pd.DataF
     auto_scale_test_ : bool, default True
         Under "auto", raise each q-value to the relabeling p of the scale choice (`auto_scale_test()`).
     effect_scale : {"finest", "best"}, default "finest"
-        Scan mode: the statistic and shift reported are those of the smallest scale ("finest") or of each cell's best scale (any
-        other value).
+        Scan mode: the statistic and shift reported are those of the smallest scale ("finest") or of each cell's best scale ("best").
     n_permutations : int, default 499
         Number of relabelings.
     seed : int, default 1
         Seed of the relabelings and the neighborhoods.
     k : int, optional
-        Not used.
+        Smallest neighborhood in cells (R: `k`): a weakly connected center, whose kernel stays on itself, gets its `k` cells of
+        largest kernel weight; None uses ``default_neighbourhood_size()``.
     n_cores : int, default 1
         Threads of the core.
     **options
@@ -827,6 +830,8 @@ def shift_map(counts, gene_names, sample_of_cell, design: Design, meta: pd.DataF
         ``cells`` (per cell stat, p, q, shift, best scale, z-scores), ``scan``, ``scale``, ``scale_mode``, ``settings`` and
         ``genes``.
     """
+    from ._checks import check_choice
+    check_choice("effect_scale", effect_scale, ("finest", "best"))
     cm = sp.csc_matrix(counts); N = cm.shape[1]
     spc = pd.Series(np.asarray(sample_of_cell, dtype=object)).astype(str).where(pd.Series(sample_of_cell).notna(), None)
     samples = [s for s in design.F.index if s in meta.index and s in set(spc.dropna())]
@@ -848,7 +853,8 @@ def shift_map(counts, gene_names, sample_of_cell, design: Design, meta: pd.DataF
         auto = False; scales = resolve_scales(scale, N, floor)
     K = len(scales)
     beta = [solve_kernel_beta(gl, round(sc * N), n_vec=16, n_cores=n_cores)["beta"] for sc in scales]
-    sc = scan_shift_scales(cm, codes, gl, A, design, meta, samples, lib, scales, beta=beta, min_size=floor, n_permutations=n_permutations, seed=seed, groups=groups, n_cores=n_cores, **options)
+    min_size = int(k) if k is not None else floor   # R: k.floor, the smallest neighborhood (a weakly connected center's)
+    sc = scan_shift_scales(cm, codes, gl, A, design, meta, samples, lib, scales, beta=beta, min_size=min_size, n_permutations=n_permutations, seed=seed, groups=groups, n_cores=n_cores, **options)
     if auto or K == 1:
         j = 0 if K == 1 else choose_scan_scale(sc.Q, sc.p, sc.best)
         q = sc.Q[:, j].copy(); p = sc.P[:, j]; eff = sc.E[:, j]; st = sc.Z[:, j]; scale_used = float(scales[j])
@@ -863,5 +869,8 @@ def shift_map(counts, gene_names, sample_of_cell, design: Design, meta: pd.DataF
         return z
     cells = pd.DataFrame(dict(stat=st, p=p, q=q, shift=eff, best=scales[sc.best], z_pooled=tz(p), z_adj=tz(q)), index=cell_names if cell_names is not None else np.arange(N))
     jg = (0 if K == 1 else j) if (auto or K == 1) else 0
-    return ShiftMap(cells=cells, scan=sc, scale=scale_used, scale_mode=mode, settings=dict(sc.settings, scales=list(scales), beta=beta, n_permutations=sc.B, seed=seed),
-                    genes=sc.genes[jg] if sc.genes and sc.genes[jg] is not None else None)
+    ev = sc.genes[jg] if sc.genes and sc.genes[jg] is not None else None
+    if ev is not None:
+        ev.genes = [str(g) for g in gene_names]   # the columns of the evidence: the rows of `counts`
+    return ShiftMap(cells=cells, scan=sc, scale=scale_used, scale_mode=mode, settings=dict(sc.settings, scales=list(scales), beta=beta, min_size=min_size, n_permutations=sc.B, seed=seed),
+                    genes=ev)

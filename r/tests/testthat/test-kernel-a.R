@@ -1,7 +1,7 @@
 # Step 2 of the engine convergence: contrast statistics under relabeling in C++, against the R reference permutedStats().
 
 refPermStats <- function(G, X, Z, cvec, zend, P, scheme, bias = TRUE, need.var = TRUE) {
-  pre <- cacoa:::inferencePrecompute(G, X, Z, cvec)
+  pre <- cacoa:::inferencePrecompute(G, X, cvec)
   if (scheme == "block") return(t(apply(P, 2, function(p) cacoa:::permutedStats(G, X, Z, cvec, zend, pre, p, bias, need.var))))
   parts <- cacoa:::flGowerParts(G, X %*% cacoa:::contrastNullBasis(cvec))
   t(apply(P, 2, function(p) { Gs <- cacoa:::flGowerPermute(parts, p); pb <- pre; pb$trG <- sum(diag(Gs)); pb$dG <- diag(Gs)
@@ -18,7 +18,7 @@ test_that("kernel A contrast statistics equal the R reference over the grid (blo
     G <- cacoa:::gowerCenter(sim$D2); X <- des$F; cvec <- des$contrast.F
     Z <- cbind(1, as.numeric(sim$meta$group == "B")); zend <- list(num = c(1, 1), den = c(1, 0))
     P <- replicate(15, sample.int(nrow(X)))
-    pre <- cacoa:::inferencePrecompute(G, X, Z, cvec)
+    pre <- cacoa:::inferencePrecompute(G, X, cvec)
     for (scheme in c("block", "freedman-lane")) for (bias in c(TRUE, FALSE)) {
       ref <- refPermStats(G, X, Z, cvec, zend, P, scheme, bias)
       cpp <- if (scheme == "block") cacoa:::permuted_contrast_stats(G, X, Z, pre$A, pre$H, pre$a, cvec, pre$cXc, pre$q, zend$num, zend$den, P, integer(0), bias, TRUE) else {

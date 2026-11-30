@@ -5,7 +5,7 @@ test_that("the C++ permutation kernel reproduces the R statistics (block and Fre
   sim <- simulateIndividualModel(n.per.group = c(A = 8, B = 8), p = 40, group.effect = 0.3, batch.levels = c("x", "y"), batch.effect = 0.3)
   des <- suppressMessages(buildDesignMatrices(sim$meta, contrast = c("group", "B", "A"), formula = ~ group + batch))
   G <- cacoa:::gowerCenter(sim$D2); X <- des$F; cvec <- des$contrast.F
-  pre <- cacoa:::inferencePrecompute(G, X, matrix(1, nrow(X), 1), cvec)
+  pre <- cacoa:::inferencePrecompute(G, X, cvec)
   P <- replicate(25, sample.int(nrow(X)))
   f.r <- apply(P, 2, function(p) cacoa:::permutedStats(G, X, matrix(1, nrow(X), 1), cvec, list(num = 1, den = 1), pre, p, TRUE, FALSE)["F"])
   f.c <- as.numeric(cacoa:::permuted_contrast_F(G, pre$a, pre$H, pre$cXc, pre$q, P))

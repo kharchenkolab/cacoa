@@ -4,13 +4,13 @@
 #'
 #' Downloads a tutorial data set once into the user's cache directory (`tools::R_user_dir("cacoa", "cache")`, or `dir`) and
 #' reads it. `"ms"` (the default): the cortex of Schirmer et al. 2019 (multiple sclerosis lesions against control, 21
-#' samples, single-nucleus RNA-seq), 14 well-covered cell types, at most 1,800 nuclei per sample and 2,000 genes; `"pf"`: the
+#' samples, single-nucleus RNA-seq), 14 well-covered cell types, at most 1,800 nuclei per sample and 5,000 genes; `"pf"`: the
 #' lungs of Habermann et al. 2020 (GSE135893; idiopathic pulmonary fibrosis against control, 22 samples), thinned to about
 #' 15,000 cells and 2,000 genes. Each comes with the Harmony kNN graph, the UMAP and the sample table of the cacoa example
 #' notebooks: a list with `counts` (genes x cells), `sample.meta`, `sample.per.cell`, `cell.groups`, `embedding`, `graph`
 #' and `source`, the input of a `Cacoa` object. The same cells and genes ship for the Python package
 #' (`cacoa.datasets.load_example_data()`).
-#' @param name character string, one of `"ms"`, `"pf"` or `"alz"`: the data set
+#' @param name character string, `"ms"` or `"pf"`: the data set
 #' @param dir character string or NULL: cache directory (NULL, the default: the user's cache directory for cacoa)
 #' @param url character string: base URL of the files (default: `getOption("cacoa.example.data.url")`, the project's data
 #'   record); a `file://` URL serves a local copy
@@ -23,7 +23,7 @@
 #'                  cell.groups = ms$cell.groups, embedding = ms$embedding, graph = ms$graph, formula = ~ diagnosis, test = "diagnosis")
 #' }
 #' @export
-loadExampleData <- function(name = c("ms", "pf", "alz"), dir = NULL, url = getOption("cacoa.example.data.url", "https://zenodo.org/records/24677086/files"), force = FALSE) {
+loadExampleData <- function(name = c("ms", "pf"), dir = NULL, url = getOption("cacoa.example.data.url", "https://zenodo.org/records/24677086/files"), force = FALSE) {
   name <- match.arg(name); file <- sprintf("%s_tutorial.rds", name)
   dir <- dir %||% tools::R_user_dir("cacoa", "cache"); dir.create(dir, showWarnings = FALSE, recursive = TRUE)
   path <- file.path(dir, file)

@@ -61,7 +61,7 @@ def pseudobulk(counts: sp.spmatrix, gene_names, cell_types: pd.Series, sample_of
     genes : list of str, optional
         Explicit gene set (skips the gene filter; names not in ``gene_names`` get zero profiles); None applies the filter.
     normalization : str, default "library"
-        ``"library"``: divide by the summed library sizes of the entry's cells; any other value (R: ``"selected"``): by the
+        ``"library"``: divide by the summed library sizes of the entry's cells; ``"selected"`` (R's name): by the
         entry's total over the kept genes.
     scale : "median" or float, default "median"
         Multiplier before the log; ``"median"`` is the median per-cell library size of the cells used.
@@ -71,6 +71,8 @@ def pseudobulk(counts: sp.spmatrix, gene_names, cell_types: pd.Series, sample_of
     Pseudobulk
         ``profiles`` (per cell type, samples x genes), ``n_cells``, ``genes``, ``det_frac`` and ``scale``.
     """
+    from ._checks import check_choice
+    check_choice("normalization", normalization, ("library", "selected"))
     cm = sp.csc_matrix(counts)
     gene_names = list(gene_names)
     ct = pd.Series(cell_types).astype(object); sm = pd.Series(sample_of_cell).astype(object)
@@ -94,6 +96,10 @@ def pseudobulk(counts: sp.spmatrix, gene_names, cell_types: pd.Series, sample_of
         raise ValueError("no genes pass the expression filter")
     gidx = {g: i for i, g in enumerate(gene_names)}; gi = np.array([gidx.get(g, -1) for g in genes])   # a dict: list.index() per gene is quadratic
     ok = gi >= 0
+    if not ok.all():   # a common gene list across data sets: absent genes get zero profiles (unexpressed), but say which
+        import warnings
+        miss = [g for g, o in zip(genes, ok) if not o]
+        warnings.warn(f"{len(miss)} of {len(genes)} genes are not in the data and get zero profiles (e.g. {', '.join(map(str, miss[:5]))})", stacklevel=2)
 
     def pick(M, cols):
         out = np.zeros((len(genes), len(cols))); out[ok] = M[np.ix_(gi[ok], np.asarray(cols))]; return out   # one fancy index, no copy of the selected rows

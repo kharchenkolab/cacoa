@@ -91,6 +91,17 @@ def test_planted_program_is_recovered():
     assert len(found & plant) / len(plant) > 0.8 and len(found - plant) / max(len(found), 1) < 0.3
     sc = pr.scores[best].to_numpy(); fin = np.isfinite(sc)   # log10 changes diluted over the neighborhoods: the region scores clearly higher
     assert np.nanmean(sc[region & fin]) > 0.03 and np.nanmean(sc[region & fin]) > 3 * max(np.nanmean(sc[~region & fin]), 1e-6)
+    # the gene names travel with the evidence; z_clip caps the z-scores behind the loadings and the mean |z|
+    assert sm.genes.genes == genes
+    pr2 = gene_programs(sm.genes, n_programs=2, min_cell_frac=0.05, seed=1)
+    assert pr2.programs == pr.programs and (pr2.genes["mean_abs_z"] <= 5.0 + 1e-12).all()
+    pr3 = gene_programs(sm.genes, n_programs=2, min_cell_frac=0.05, seed=1, z_clip=1.0)
+    assert pr3.programs == pr.programs and (pr3.genes["mean_abs_z"] <= 1.0 + 1e-12).all()
+    # k: the smallest neighborhood (R: k.floor); a larger floor gives neighborhoods at least that size
+    from cacoa.graph import default_neighbourhood_size
+    assert sm.settings["min_size"] == default_neighbourhood_size(n_cells, n_s)
+    sm_k = shift_map(counts, genes, spc, d, meta, A, scale=0.1, n_permutations=19, seed=2, k=150)
+    assert sm_k.settings["min_size"] == 150
 
 
 def _planted_data(seed=4, n_cells=900, n_s=10, n_genes=120):

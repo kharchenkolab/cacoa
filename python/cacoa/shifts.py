@@ -719,7 +719,7 @@ def induce_permutation(p: np.ndarray, sub: np.ndarray, plan: Plan) -> np.ndarray
     return q
 
 
-def inference_precompute(G, X, Z, cvec) -> dict:
+def inference_precompute(G, X, cvec) -> dict:
     """The quantities of the location fit that do not change under relabeling.
 
     Parameters
@@ -728,8 +728,6 @@ def inference_precompute(G, X, Z, cvec) -> dict:
         Gower-centered matrix of the squared distances (``gower_center()``).
     X : numpy.ndarray (n_samples x columns)
         The location design.
-    Z : numpy.ndarray (n_samples x k)
-        The dispersion design (not used).
     cvec : numpy.ndarray, one weight per column of ``X``
         The contrast.
 
@@ -912,7 +910,7 @@ def permutation_stats_for_cell_type(eff: dict, plan: Plan, P: np.ndarray, bias_c
     """
     G, X, Z, cvec, z_end = eff["G"], eff["X"], eff["Z"], eff["contrast"], eff["z_end"]
     need_var = bool(np.all(np.isfinite(z_end[0])) and np.all(np.isfinite(z_end[1])))
-    pre = inference_precompute(G, X, Z, cvec)
+    pre = inference_precompute(G, X, cvec)
     obs = observed_stats(G, X, Z, cvec, z_end, bias_correct)
     B = P.shape[1] if P.ndim == 2 else 0
     perm = np.full((B, 5), np.nan)
@@ -975,7 +973,7 @@ def permutation_p_value(obs: float, perm: np.ndarray, alternative: str = "greate
     perm : numpy.ndarray (1-D)
         The relabeled statistics.
     alternative : str, default "greater"
-        ``"greater"``: count relabeled values >= obs; any other value (``"two.sided"``): compare absolute values.
+        ``"greater"``: count relabeled values >= obs; ``"two.sided"``: compare absolute values.
     exhaustive : bool, default False
         The relabelings are enumerated and include the identity: k / B instead of the add-one (k + 1) / (B + 1).
 
@@ -983,6 +981,8 @@ def permutation_p_value(obs: float, perm: np.ndarray, alternative: str = "greate
     -------
     float
     """
+    from ._checks import check_choice
+    check_choice("alternative", alternative, ("greater", "two.sided"))
     perm = perm[np.isfinite(perm)]
     if not np.isfinite(obs) or len(perm) == 0:
         return np.nan

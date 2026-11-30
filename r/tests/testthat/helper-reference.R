@@ -18,7 +18,7 @@ refClusterFreeShifts <- function(Y, pairs, samples, design, meta, gplan, P.globa
     X <- X[, keep, drop = FALSE]; cvec <- cF[keep]
     if (ncol(X) >= nrow(X) || !cacoa:::isEstimable(X, cvec)) next
     G <- cacoa:::gowerCenter(cacoa:::asSquaredDistance(D, "cor"))
-    pre <- cacoa:::inferencePrecompute(G, X, matrix(1, nrow(X), 1), cvec)
+    pre <- cacoa:::inferencePrecompute(G, X, cvec)
     eff <- cacoa:::estimatePairwiseEffects(NULL, X, cvec, NULL, NULL, TRUE, G = G)
     sub <- match(s, samples)
     if (gplan$scheme == "freedman-lane" || length(s) == n) {   # residual permutation (or every sample present): induced within the present samples

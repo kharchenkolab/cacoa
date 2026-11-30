@@ -1656,7 +1656,16 @@ significanceContourLayer <- function(embedding, significant, level = 0.5, color 
   ggplot2::geom_path(data = d, ggplot2::aes(x = .data$x, y = .data$y, group = .data$group), colour = color, linewidth = linewidth, inherit.aes = FALSE)
 }
 
-# a legend inside the panel's lower right corner, on a light background (the panel keeps its size)
+# the corner of an embedding (x, y in npc: 0.01 or 0.99) whose box of `frac` of the width and height holds the fewest cells
+emptiestCorner <- function(emb, frac = c(0.3, 0.25)) {
+  x <- emb[, 1]; y <- emb[, 2]; ok <- is.finite(x) & is.finite(y); x <- x[ok]; y <- y[ok]
+  rx <- range(x); ry <- range(y); ux <- (x - rx[1]) / diff(rx); uy <- (y - ry[1]) / diff(ry)
+  corners <- list(c(0.99, 0.01), c(0.99, 0.99), c(0.01, 0.99), c(0.01, 0.01))   # ties: lower right first
+  n <- vapply(corners, function(cn) sum((if (cn[1] > 0.5) ux > 1 - frac[1] else ux < frac[1]) & (if (cn[2] > 0.5) uy > 1 - frac[2] else uy < frac[2])), numeric(1))
+  corners[[which.min(n)]]
+}
+
+# a legend inside the panel's lower right corner (or at `position`), on a light background (the panel keeps its size)
 legendInside <- function(position = c(0.99, 0.01)) {
   bg <- ggplot2::element_rect(fill = grDevices::adjustcolor("white", 0.85), colour = NA)
   if (utils::packageVersion("ggplot2") >= "3.5.0")

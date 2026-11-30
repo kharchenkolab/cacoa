@@ -393,7 +393,7 @@ inducePermutation <- function(p, sub, sub.plan, plan = NULL) {
 # ---- statistics under a relabeling ---------------------------------------------------------------
 
 # Precompute what does not change when rows of X and Z are permuted
-inferencePrecompute <- function(G, X, Z, cvec) {
+inferencePrecompute <- function(G, X, cvec) {
   hi <- hatInfo(X); n <- nrow(X)
   a <- drop(t(hi$A) %*% cvec)
   list(n = n, q = hi$rank, XtXi = hi$XtXi, A = hi$A, H = hi$H, a = a, cXc = drop(crossprod(cvec, hi$XtXi %*% cvec)),
@@ -521,7 +521,7 @@ dispersionRandomizable <- function(X, cvec, plan) {
 permutationStatsForCellType <- function(eff, plan, P, bias.correct = TRUE, residual.scale = NULL) {
   G <- eff$G; X <- eff$X; Z <- eff$Z; cvec <- eff$contrast; z.end <- eff$z.end
   need.var <- all(is.finite(unlist(z.end)))
-  pre <- inferencePrecompute(G, X, Z, cvec)
+  pre <- inferencePrecompute(G, X, cvec)
   obs <- permutedStats(G, X, Z, cvec, z.end, pre, NULL, bias.correct, need.var)
   B <- ncol(P)
   perm <- matrix(NA_real_, B, 5, dimnames = list(NULL, c("F", "shift", "var", "total", "var.t")))

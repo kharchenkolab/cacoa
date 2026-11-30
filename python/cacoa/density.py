@@ -326,7 +326,7 @@ def group_permutation_test(stat, stats_perm, groups, alternative: str = "two.sid
     groups : array-like (n_cells,)
         Group label per cell (e.g. cell type); missing values are left out.
     alternative : {"two.sided", "greater"}, default "two.sided"
-        "two.sided" compares absolute means; any other value is one-sided on large values.
+        "two.sided" compares absolute means; "greater" is one-sided on large values.
     min_cells : int, default 10
         Groups with fewer cells of finite statistic are not tested (NaN).
 
@@ -335,6 +335,8 @@ def group_permutation_test(stat, stats_perm, groups, alternative: str = "two.sid
     pandas.DataFrame
         One row per group: ``group``, ``n.tested``, ``mean.stat``, ``p.perm`` and ``padj`` (BH).
     """
+    from ._checks import check_choice
+    check_choice("alternative", alternative, ("two.sided", "greater"))
     g = pd.Series(np.asarray(groups, dtype=object)); levels = sorted(str(v) for v in g.dropna().unique()); B = stats_perm.shape[0]
     ok = np.isfinite(stat); rows = []
     for lv in levels:
@@ -531,7 +533,7 @@ def density_map(A, sample_of_cell, design: Design, meta: pd.DataFrame, cell_name
     auto_scale_test_ : bool, default True
         Under "auto", raise each q-value to the relabeling p of the scale choice (`auto_scale_test()`).
     effect_scale : {"finest", "best"}, default "finest"
-        Scan mode: the effect reported is that of the smallest scale ("finest") or of each cell's best scale (any other value).
+        Scan mode: the effect reported is that of the smallest scale ("finest") or of each cell's best scale ("best").
     alternative : {"two-sided", "greater", "less"}, default "two-sided"
         Alternative of the test.
     kernel_alpha : float, default 0.3
@@ -551,6 +553,8 @@ def density_map(A, sample_of_cell, design: Design, meta: pd.DataFrame, cell_name
     DensityMap
         ``cells`` (per cell p, q, effect, best scale, z-scores), ``scan``, ``scale``, ``scale_mode`` and ``settings``.
     """
+    from ._checks import check_choice
+    check_choice("effect_scale", effect_scale, ("finest", "best")); check_choice("alternative", alternative, ("two-sided", "greater", "less"))
     spc = pd.Series(np.asarray(sample_of_cell, dtype=object))
     samples = [s for s in design.F.index if s in meta.index and s in set(spc.dropna().astype(str))]
     sidx = {s: i for i, s in enumerate(samples)}

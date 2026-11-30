@@ -130,7 +130,7 @@ def set_model(adata, formula: str, test: str, sample_key: str = "sample", sample
 
 
 def composition(adata, formula, test: str | None = None, sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,
-                n_randomizations: int = 999, seed: int | None = None, strata_key: str | None = None, exclude_types=None, **options):
+                n_randomizations: int = 999, seed: int | None = 1, exclude_types=None, **options):
     """The composition test on an AnnData object (R: cao$estimateComposition()): the cell-type counts per sample in centered
     log-ratio coordinates, `formula` and `test` on the sample table, relabeling p-values per cell type.
 
@@ -152,10 +152,8 @@ def composition(adata, formula, test: str | None = None, sample_key: str = "samp
         The sample table; None takes the model's, else the ``obs`` columns constant within every sample (`sample_table()`).
     n_randomizations : int, default 999
         Number of relabelings of the samples for the p-values (fewer when the model's plan enumerates all distinct ones).
-    seed : int, optional
-        Seed of the relabelings; None uses 1.
-    strata_key : str, optional
-        Column of the sample table within whose levels the samples are relabeled (Freedman-Lane), instead of the model's plan.
+    seed : int or None, default 1
+        Seed of the relabelings; None draws one.
     exclude_types : str or sequence of str, optional
         Cell types left out of the test (R: `cells.to.remove`), for instance types that occur in one condition only.
     **options
@@ -178,9 +176,6 @@ def composition(adata, formula, test: str | None = None, sample_key: str = "samp
     if exclude_types is not None:
         counts = counts.drop(columns=[t for t in ([exclude_types] if isinstance(exclude_types, str) else list(exclude_types)) if t in counts.columns])
     design = build_design(meta.loc[counts.index.intersection(meta.index)], formula, test)
-    if strata_key is not None:   # an explicit stratification instead of the model's plan
-        strata = meta.loc[design.F.index, strata_key].to_numpy()
-        return _composition(counts, design, n_randomizations=n_randomizations, seed=seed, strata=strata, scheme="freedman-lane", **options)
     return _composition(counts, design, n_randomizations=n_randomizations, seed=seed, meta=meta, **options)
 
 
@@ -538,10 +533,8 @@ def gene_programs(adata, formula, test: str | None = None, n_programs: int | Non
     formula, test, sample_meta = resolve_model(formula, test, sample_meta)
     from .programs import gene_programs as _programs
     sm = shift_map(adata, formula, test, sample_key=sample_key, group_key=group_key, graph_key=graph_key, sample_meta=sample_meta, seed=seed, n_cores=n_cores, keep_genes=True, **map_options)
-    counts = raw_counts(adata, layer=map_options.get("layer"), use_raw=map_options.get("use_raw", False))   # the map's own counts and gene list
-    det = np.asarray((counts > 0).mean(axis=1)).ravel(); o = np.argsort(-det, kind="stable"); gi = o[det[o] >= map_options.get("min_gene_frac", 0.01)]
-    genes = [adata.var_names[i] for i in gi]
-    return _programs(sm.genes, genes, cell_names=sm.cells.index, n_programs=n_programs, min_cell_frac=min_cell_frac, z_min=z_min, seed=seed), sm
+    # the gene names travel with the map's evidence
+    return _programs(sm.genes, cell_names=sm.cells.index, n_programs=n_programs, min_cell_frac=min_cell_frac, z_min=z_min, seed=seed), sm
 
 
 def gene_program_split_test(adata, formula, test: str | None = None, sample_key: str = "sample", group_key: str | None = "cell_type", graph_key: str = "connectivities",

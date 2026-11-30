@@ -93,7 +93,7 @@ test_that("C++ weighted kernels equal the R reference under relabeling: plain, h
     expect_equal(unname(tcppf), unname(treff), tolerance = 1e-8, info = paste("term fl", rob))
   }
   # with unit weights and no robust step the weighted kernels equal the fast kernels
-  pre <- cacoa:::inferencePrecompute(G, X, Z, cvec)
+  pre <- cacoa:::inferencePrecompute(G, X, cvec)
   fast <- cacoa:::permuted_contrast_stats(G, X, Z, pre$A, pre$H, pre$a, cvec, pre$cXc, pre$q, zend$num, zend$den, P, integer(0), TRUE, TRUE)
   slow <- cacoa:::permuted_contrast_stats_w(G, X, Z, base, cvec, zend$num, zend$den, P, FALSE, base, integer(0), TRUE, TRUE, 0L)
   expect_equal(unname(slow), unname(fast), tolerance = 1e-8)

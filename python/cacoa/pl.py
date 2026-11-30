@@ -10,6 +10,8 @@ import re
 import numpy as np
 import pandas as pd
 
+from ._checks import check_choice
+
 DPI = 150
 DIVERGING = ["#1f1fff", "#ececec", "#ff1f1f"]     # R's density and z palettes: blue, light grey, red
 SEQUENTIAL = ["#f5f5f5", "#f4a582", "#d6604d", "#b2182b", "#67001f"]   # adjusted z of the shift map: light grey to dark red
@@ -579,7 +581,7 @@ def composition(comp, alpha: float = 0.05, order: str = "loading", center: str =
         "(ref)"; the geometric mean of all cell types is the dashed line); "none": relative to the geometric mean.
     interval : str, default "jackknife"
         "jackknife": the 95 % interval from the leave-one-sample-out refits (the model interval when the result has none);
-        "model": the model-based 95 % interval; any other value (e.g. "none"): no interval.
+        "model": the model-based 95 % interval; "none": no interval.
     show_null : bool, default True
         Draw the grey band of 95 % of the loadings over the relabelings.
     show_pvals : bool, default True
@@ -604,6 +606,7 @@ def composition(comp, alpha: float = 0.05, order: str = "loading", center: str =
         raise ValueError("order must be 'loading', 'magnitude' or 'pvalue'")
     if center not in ("reference", "none"):
         raise ValueError("center must be 'reference' or 'none'")
+    check_choice("interval", interval, ("jackknife", "model", "none"))
     l = comp.loadings; cts = list(l.index); ref = [c for c in (comp.reference or []) if c in cts]
     off = float(l[ref].mean()) if ref else 0.0; shift = -off if center == "reference" else 0.0
     d = pd.DataFrame({"value": (l + shift) / ln2, "p_show": comp.p_adjusted.reindex(cts), "reference": [c in ref for c in cts]}, index=cts)
@@ -655,9 +658,9 @@ def expression_shifts(res, gsd=None, effect: str = "shift", alpha: float = 0.05,
         change, log2(s.alt / s.ref).
     alpha : float, default 0.05
         Adjusted p-value below which a point is filled.
-    order : str, default "magnitude"
-        "magnitude": rows by the effect (by its absolute value for "var"), the largest on top; any other value (e.g. "pvalue"):
-        significant cell types on top, by p-value.
+    order : {"magnitude", "significance"}, default "magnitude"
+        "magnitude": rows by the effect (by its absolute value for "var"), the largest on top; "significance": significant
+        cell types on top, by p-value.
     show_null : bool, default True
         Draw the grey band of 95 % of the effect over the relabelings.
     show_ci : bool, default True
@@ -684,8 +687,15 @@ def expression_shifts(res, gsd=None, effect: str = "shift", alpha: float = 0.05,
         The axes of the effect plot (not of the gene margin).
     """
     from scipy.stats import norm
+    import warnings
     plt = _plt()
+    check_choice("order", order, ("magnitude", "significance"))
+    check_choice("effect", effect, ("shift", "var"))
     if not hasattr(res, "wide"):   # a gsd result alone: its statistic per cell type
+        changed = [a for a, v, d0 in [("effect", effect, "shift"), ("show_null", show_null, True), ("show_ci", show_ci, True), ("show_genes", show_genes, None),
+                                     ("gene_fdr", gene_fdr, 0.1), ("title", title, None)] if v != d0]
+        if changed:   # R keeps gsd and the distance model in one result; here the gsd result has no band, interval or dispersion effect
+            warnings.warn(f"{', '.join(changed)} ignored for a gsd result alone: pass the distance-model result with gsd=", stacklevel=2)
         g = res.results.set_index("celltype")
         d = pd.DataFrame({"value": g["statistic"], "p_show": g["padj"], "lo": np.nan, "hi": np.nan, "nlo": np.nan, "nhi": np.nan}); d["sig"] = d["p_show"] < alpha
         d = d.loc[(d["value"] if order == "magnitude" else -d["p_show"]).sort_values(kind="stable").index]
@@ -720,7 +730,9 @@ def expression_shifts(res, gsd=None, effect: str = "shift", alpha: float = 0.05,
     pal = palette_ or palette(sorted(w.index.union(d.index)))
     counts = None
     if show_genes is None:
-        show_genes = use_gsd
+        show_genes = use_gsd and ax is None
+    elif show_genes and ax is not None:   # the margin needs its own axes next to the plot
+        warnings.warn("show_genes needs a new figure (ax=None): the gene margin is not drawn", stacklevel=2)
     if show_genes and gsd is not None and gsd.genes:
         from .composition import bh_adjust
         counts = pd.Series({k: int(np.sum(bh_adjust(2 * norm.sf(np.abs(v["z"].to_numpy()))) < gene_fdr)) for k, v in gsd.genes.items()})
@@ -959,10 +971,10 @@ def predicted_composition(comp, alpha: float = 0.05, palette_: dict | None = Non
     return ax
 
 
-def contrast_tree(comp, min_share: float = 0.05, ax=None, show: bool = True):
+def contrast_tree(comp, min_share: float = 0.05, alpha: float = 0.05, ax=None, show: bool = True):
     """The contrast tree as R draws it (`plotContrastTree()`): the sequential binary partition of the cell
     types that explains the compositional shift, leaves in the order of their loadings and colored by the reference-centered
-    loading (log2); significant nodes (adjusted p < 0.05) drawn filled.
+    loading (log2); significant nodes (adjusted p at most `alpha`) drawn filled.
 
     Parameters
     ----------
@@ -970,6 +982,8 @@ def contrast_tree(comp, min_share: float = 0.05, ax=None, show: bool = True):
         Result of ``tl.composition()`` (it must hold the contrast ``tree``).
     min_share : float in [0, 1], default 0.05
         Nodes explaining at least this share of the shift are labeled with the log2 ratio of their two sides and the share.
+    alpha : float in (0, 1), default 0.05
+        Adjusted p-value (BH over the nodes) at or below which a node is drawn filled (R: `plotContrastTree(alpha =)`).
     ax : matplotlib.axes.Axes, optional
         Axes to draw into; None: a new figure.
     show : bool, default True
@@ -1005,7 +1019,7 @@ def contrast_tree(comp, min_share: float = 0.05, ax=None, show: bool = True):
         x = (sides[0][0] + sides[1][0]) / 2; pos[node] = (x, h)
         for sx, sy in sides:
             ax.plot([sx, sx, x], [sy, h, h], color="black", lw=1.1, solid_capstyle="butt")
-        ax.scatter([x], [h], s=28, facecolor="black" if r.significant else "white", edgecolor="black", zorder=3)
+        ax.scatter([x], [h], s=28, facecolor="black" if r.padj <= alpha else "white", edgecolor="black", zorder=3)
         if r.share >= min_share:
             ax.text(x, h + 0.08, f"{r.log2_ratio:+.2f}  {100 * r.share:.0f}%", ha="center", va="bottom", fontsize=7.5, color="0.2")
     ref = set(comp.reference or []); off = comp.reference_mean
@@ -1255,6 +1269,9 @@ def covariate_screen(screen, effect: str = "location", mode: str | None = None, 
     """
     plt = _plt(); alpha = screen.settings.get("alpha", 0.05) if alpha is None else alpha
     mode = mode or ("partial" if "partial" in screen.modes else screen.modes[0]); t = screen.table; tb = t[t["mode"] == mode].copy()
+    check_choice("effect", effect, ("location", "dispersion")); check_choice("value", value, ("R2_adj", "R2", "neglog10p"))
+    if effect == "dispersion" and value == "R2":   # (as R) the screen computes only the chance-corrected R2 of the dispersion
+        raise ValueError('value="R2" is available for effect="location" only; the dispersion has the chance-corrected R2 ("R2_adj")')
     if effect == "dispersion":
         est, pv, pa = tb["R2_disp_adj"], tb["p_disp"], tb["padj_disp"]
     else:
@@ -1486,6 +1503,8 @@ def _short_mag(v: str) -> str:
         return "driven by one sample"
     if v.startswith("estimate changes"):
         return re.sub(r"^estimate changes by ([0-9]+%).*$", r"changes by \1", v)
+    if v.startswith("not testable"):
+        return "not testable"
     return "near zero" if v.startswith("near zero") else v
 
 

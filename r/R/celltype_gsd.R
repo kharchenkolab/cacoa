@@ -26,7 +26,7 @@ gsdGeneFit <- function(x, v, tau2, F, cF, d0 = 3) {
 #        a tenth of the summed residual variance, so that it stays positive when the donors barely differ);
 #   n.eff: breadth, the effective number of changed genes (sum b2)^2 / sum b4 with b2, b4 unbiased for the squared and fourth
 #        powers of the true change (normal errors with the gene's variance se^2)
-gsdMagnitudes <- function(f, vbar, tau2, breadth = TRUE) {
+gsdMagnitudes <- function(f, vbar, breadth = TRUE) {
   if (is.null(f)) return(c(total = NA_real_, std = NA_real_, n.eff = NA_real_))
   s2 <- f$rss / f$df; num <- f$beta^2 - f$c * s2
   ne <- NA_real_
@@ -211,13 +211,13 @@ gsdShiftsPerCellType <- function(cm, sample.per.cell, cell.groups, model, lib, m
       f <- gsdGeneFit(x, v, t2, Fd[pres, , drop = FALSE], cF, gsd.d0)   # the test's model: gene changes and z
       Fk <- Fm[pres, , drop = FALSE]; fm <- gsdGeneFit(x, v, t2, Fk, cFm, gsd.d0)   # magnitudes
       if (is.null(f) || is.null(fm)) next
-      vbar <- rowMeans(v); mag[k, 1:3] <- gsdMagnitudes(fm, vbar, t2); ng[k] <- nrow(x)
+      vbar <- rowMeans(v); mag[k, 1:3] <- gsdMagnitudes(fm, vbar); ng[k] <- nrow(x)
       gn <- rownames(cm)[pr$genes + 1L]
       gt[[types[k]]] <- data.frame(gene = gn, beta = f$beta, se = f$se, z = f$z, stringsAsFactors = FALSE)[order(-abs(f$z)), ]
       rownames(gt[[types[k]]]) <- NULL
       if (influence) {
         jk <- t(vapply(seq_along(pres), function(i) gsdMagnitudes(gsdGeneFit(x[, -i, drop = FALSE], v[, -i, drop = FALSE], t2, Fk[-i, , drop = FALSE], cFm, gsd.d0),
-                                                                 rowMeans(v[, -i, drop = FALSE]), t2, breadth = FALSE)[1:2], numeric(2)))
+                                                                 rowMeans(v[, -i, drop = FALSE]), breadth = FALSE)[1:2], numeric(2)))
         ok <- stats::complete.cases(jk); nj <- sum(ok)
         if (nj >= 3) {
           mag[k, 4:5] <- sqrt((nj - 1) / nj * colSums(sweep(jk[ok, , drop = FALSE], 2, colMeans(jk[ok, , drop = FALSE]))^2))
@@ -230,7 +230,7 @@ gsdShiftsPerCellType <- function(cm, sample.per.cell, cell.groups, model, lib, m
       }
       if (!is.null(P0)) for (bb in seq_len(ncol(P0))) {
         fp <- gsdGeneFit(x, v, t2, Fm[P0[, bb], , drop = FALSE][pres, , drop = FALSE], cFm, gsd.d0)
-        if (!is.null(fp)) { mm0 <- gsdMagnitudes(fp, vbar, t2, breadth = FALSE); null.mag$total[bb, k] <- mm0[1]; null.mag$std[bb, k] <- mm0[2] }
+        if (!is.null(fp)) { mm0 <- gsdMagnitudes(fp, vbar, breadth = FALSE); null.mag$total[bb, k] <- mm0[1]; null.mag$std[bb, k] <- mm0[2] }
       }
     }
     z <- stats::qnorm(0.975)

@@ -117,7 +117,8 @@ class Sensitivity:
     settings: dict = field(default_factory=dict)
 
 
-def _summary(tab: pd.DataFrame, influence: pd.DataFrame | None, band: pd.DataFrame | None, alpha=0.05, rel_change=0.5, influence_rel=0.2) -> pd.DataFrame:
+def _summary(tab: pd.DataFrame, influence: pd.DataFrame | None, band: pd.DataFrame | None, alpha=0.05, rel_change=0.5, influence_rel=0.2,
+             untestable=()) -> pd.DataFrame:
     """R's sensitivitySummary(): per cell type the magnitude and significance verdicts."""
     rows = []
     for ct, d in tab.groupby("celltype", sort=False):
@@ -162,6 +163,8 @@ def _summary(tab: pd.DataFrame, influence: pd.DataFrame | None, band: pd.DataFra
                    else "no significant effect in the current model" if (not cur_sig and infl_sample) else f"driven by sample {infl_sample}" if infl_sample
                    else "sign sensitive to the adjustment set" if not same_sign else f"significance sensitive to the adjustment set ({', '.join(flip)})" if sig_change
                    else f"estimate changes by {100 * max_rel:.0f}% ({worst})" if np.isfinite(max_rel) and max_rel > rel_change else "robust")
+        if ct in untestable:   # a single labeling under the current model: band and influence are degenerate (R: the same)
+            v_mag = "not testable (no relabeling)"; v_sig = "not testable"; verdict = "not testable: the samples allow no relabeling under the current model"
         rows.append(dict(celltype=ct, estimate_current=est0, same_sign=same_sign, n_significant=n_sig, n_models=m, max_rel_change=max_rel, most_changing_model=worst,
                          influential_sample=infl_sample, influence_rel=infl_rel, band_lo=lo, band_hi=hi, verdict_magnitude=v_mag, verdict_significance=v_sig, verdict=verdict))
     return pd.DataFrame(rows)
@@ -268,7 +271,15 @@ def check_sensitivity(adata, formula, test: str | None = None, sample_meta: pd.D
         if {"null.shift.lo", "null.shift.hi"} <= set(w.columns):
             band = w[["null.shift.lo", "null.shift.hi"]].rename(columns={"null.shift.lo": "lo", "null.shift.hi": "hi"})
         infl = cur_sh.influence.get("shift") if cur_sh.influence else None
-    summ = _summary(tab, infl, band, alpha=alpha)
+    untestable = set()   # the labelings of the test that gives the significance (gsd induces the global relabelings per cell type)
+    src = current_gsd if (significance == "gsd" and current_gsd is not None) else cur_sh
+    if src is not None and "n.perm.distinct" in src.results.columns:
+        r0 = src.results[src.results["effect"] == "shift"] if "effect" in src.results.columns else src.results
+        untestable = set(r0.loc[r0["n.perm.distinct"] < 1.5, "celltype"])
+    sk = getattr(src, "skipped", None)   # cell types the test skipped for having a single arrangement of their samples
+    if sk is not None and len(sk) and {"celltype", "reason"} <= set(sk.columns):
+        untestable |= set(sk.loc[sk["reason"].astype(str).str.contains("single arrangement"), "celltype"])
+    summ = _summary(tab, infl, band, alpha=alpha, untestable=untestable)
     return Sensitivity(table=tab, summary=summ, formulas=formulas, dropped=dropped, analysis="expression.shifts",
                        settings=dict(alpha=alpha, n_permutations=n_permutations, significance=significance, jackknife=jackknife))
 

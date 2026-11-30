@@ -201,6 +201,11 @@ sensitivitySummary <- function(sh, infl, alpha = 0.05, rel.change = 0.5, influen
       else if (!is.na(sig.change) && sig.change) sprintf("significance sensitive to the adjustment set (%s)", flipped.by)
       else if (is.finite(max.rel) && max.rel > rel.change) sprintf("estimate changes by %.0f%% (%s)", 100 * max.rel, as.character(worst))
       else "robust"
+    # a cell type whose samples allow a single labeling under the current model (e.g. present in batches of one condition only)
+    # cannot be tested: its band and influence are degenerate, so neither size nor significance can be judged
+    if (nrow(cur.row) == 1 && is.finite(cur.row$n.perm.distinct %||% NA_real_) && cur.row$n.perm.distinct < 1.5) {
+      v.mag <- "not testable (no relabeling)"; v.sig <- "not testable"; verdict <- "not testable: the samples allow no relabeling under the current model"
+    }
     data.frame(celltype = d$celltype[1], estimate.current = est0, same.sign = same.sign, n.significant = n.sig, n.models = m,
                max.rel.change = max.rel, most.changing.model = as.character(worst), influential.sample = infl.sample,
                influence.rel = infl.rel, band.lo = if (!is.null(wb) && nrow(wb) == 1) wb$null.shift.lo else NA_real_,
@@ -302,6 +307,7 @@ checkCompositionSensitivity <- function(cnts, model, meta, formulas = NULL, scre
 # short forms of the two verdicts for plot strips
 shortMagnitudeVerdict <- function(v) {
   out <- v
+  out[startsWith(v, "not testable")] <- "not testable"
   out[startsWith(v, "driven by sample")] <- "driven by one sample"
   out[startsWith(v, "estimate changes")] <- sub("^estimate changes by ([0-9]+%).*$", "changes by \\1", v[startsWith(v, "estimate changes")])
   out[startsWith(v, "near zero")] <- "near zero"

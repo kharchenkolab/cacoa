@@ -1844,7 +1844,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
       gg <- rlang::exec(sccore::embeddingPlot, !!!params)
       if (exists("legend.keys", inherits = FALSE) && isTRUE(params$show.legend)) {   # a sample-table column: readable keys, the legend inside the box
-        gg <- gg + guides(colour = guide_legend(override.aes = list(size = 3, alpha = 1))) + legendInside()
+        gg <- gg + guides(colour = guide_legend(override.aes = list(size = 3, alpha = 1))) + legendInside(emptiestCorner(embedding))
       }
       gg
     },
@@ -2809,14 +2809,11 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
     #' @description Estimate cell loadings
     #' @param name character string: name of the results slot (default='coda')
-    #' @param n.seed integer: seed number for reproducibility (default=239; not used: the relabelings take the option `seed`)
     #' @param cells.to.remove character vector of cell types, or NULL: cell types to remove (default=NULL: none)
     #' @param cells.to.remain character vector of cell types, or NULL: the only cell types to keep (default=NULL: all)
     #' @param filter.empty.cell.types logical: remove cell types without cells (default=TRUE)
     #' @param n.cores integer: number of cores to use for parallelization (default=self$n.cores)
     #' @param verbose logical: print messages (default=self$verbose)
-    #' @param method character string: one of 'lda', 'svm', 'cda', or 'cda.std' (default=lda; not used by the current
-    #'   log-ratio regression)
     #' @return resulting cell loadings
     #' @examples
     #' \dontrun{
@@ -2863,9 +2860,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param block.vars character vector of sample-table columns, or NULL: metadata columns defining permutation strata
     #'   (default: stored)
     #' @param ... further arguments passed to the underlying function
-    estimateComposition=function(n.permutations=NULL, name='coda', n.seed=239,
+    estimateComposition=function(n.permutations=NULL, name='coda',
                                   cells.to.remove=NULL, cells.to.remain=NULL, 
-                                  filter.empty.cell.types=TRUE, n.cores=self$n.cores, verbose=self$verbose, method="lda",
+                                  filter.empty.cell.types=TRUE, n.cores=self$n.cores, verbose=self$verbose,
                                   formula=NULL, contrast=NULL, test=NULL, perm.method="auto", random.baseline=FALSE, statistic=c("t", "coef"), zero.pseudocount=0.5,
                                   basis.type = c("default"), ref.method = c("block", "pvalue"), ref.block.thresh = 0.05, ref.size.frac = 0.5, ref.p.thresh = 0.3, ref.min.size = 1, ref.max.size = 3,
                                   block.vars = NULL, ...) {
@@ -3135,8 +3132,6 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param name character string: name of the results slot (default 'cell.density')
     #' @param test character string or vector (see `Cacoa$new()`), or NULL: optional test for a temporary model (NULL: the
     #'   stored model's test)
-    #' @param sample.metadata data.frame (rows = samples): sample metadata (default: stored; not used by the method: the
-    #'   model's sample table is used)
     #' @param block.vars character vector of sample-table columns, or NULL: metadata columns defining permutation strata
     #'   (default: stored)
     #' @param smoothing character string, one of `"knn"`, `"heat"`, `"neighbourhood"`: graph method only: `"knn"` (default):
@@ -3152,7 +3147,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   comparable setting. The effective size per cell is stored as `unit.size`
     #' @param n.hops integer: neighborhood radius in graph hops for `smoothing = "neighbourhood"` (default 1)
     estimateCellDensity = function(bins=400, method='graph', name='cell.density', beta=30, estimate.variation=TRUE, contrast=NULL,
-                                   formula=NULL, test=NULL, verbose=self$verbose, n.cores=self$n.cores, sample.metadata=self$sample.meta,
+                                   formula=NULL, test=NULL, verbose=self$verbose, n.cores=self$n.cores,
                                    block.vars=NULL, bandwidth=0.05, smoothing=c("knn", "heat", "neighbourhood"), k=NULL, target.size=NULL, n.hops=1, ...){
       smoothing <- match.arg(smoothing)
       sample.per.cell <- self$sample.per.cell
@@ -3368,8 +3363,6 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   NULL: FALSE for type='subtract', TRUE for everything else)
     #' @param name Cacoa results slot name: slot with results from estimateCellDensity. New results will be appended there.
     #'   (Default: 'cell.density')
-    #' @param sample.metadata data.frame (rows = samples): sample metadata (default=self$sample.meta; not used by the method:
-    #'   the model's sample table is used)
     #' @param formula formula or character string, or NULL: model formula for a temporary model (default=NULL: the current
     #'   model)
     #' @param contrast character vector `c(variable, alt, ref)` or structured contrast list, or NULL: contrast for a temporary
@@ -3487,7 +3480,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   (each cell's scale of the smallest p)
     #' @param kernel.alpha numeric: pseudo-count of a heat-kernel density on the log scale, as a fraction of the mean density
     #'   (default 0.3; the diffusion neighborhoods, and `smoothing = "heat"` with `transform = "log"`)
-    estimateDensityMap=function(type='permutation', auto.scale.test=TRUE, adjust=NULL, name='cell.density', sample.metadata=self$sample.meta, 
+    estimateDensityMap=function(type='permutation', auto.scale.test=TRUE, adjust=NULL, name='cell.density', 
                                      formula=NULL, contrast=NULL, test=NULL, block.vars=NULL, perm.method="auto", statistic=c("t", "coef"),
                                      robust.method="none", na.mode="drop", alternative="two-sided", return.residuals=FALSE, return.sampled.stats=FALSE,
                                      n.permutations=NULL, smooth=TRUE, adjust.method=c("perm-fdr", "bh", "spatial-fdr", "neighbourhood", "max-t"),
@@ -4291,19 +4284,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   Default: 0.01.
     #' @param min.n.samp.per.cond integer: minimal number of samples per condition for estimating z-scores (default: 2)
     #' @param min.n.obs.per.samp integer: minimal number of cells per sample for estimating z-scores (default: 2)
-    #' @param robust logical: whether to use median estimates instead of mean. Using median is more robust,
-    #'   but greatly increases the number of zeros in the data, leading to bias towards highly-expressed genes. (Default: FALSE;
-    #'   not used by the current linear-model fitter, see `robust.method`)
-    #' @param adjust.pvalues logical (default=FALSE; not used by the current linear-model fitter)
-    #' @param wins numeric: winsorizing fraction (default=0.01; not used by the current linear-model fitter)
     #' @param n.permutations integer or NULL: number of permutations (default=NULL: the object option `n.permutations`)
     #' @param lfc.pseudocount numeric: pseudocount value for estimation of log2(fold-change) (default 1e-5)
     #' @param min.edge.weight numeric: minimal weight of the graph edges kept for the neighborhoods (default=0.6)
     #' @param verbose logical: print messages (default=self$verbose)
     #' @param n.cores integer: number of cores to use for parallelization (default=self$n.cores)
     #' @param name character string: name of the results slot (default='cluster.free.de')
-    #' @param smooth logical: whether to apply smoothing (default=TRUE; not used by the current linear-model fitter, see
-    #'   `smoothClusterFreeZScores()`)
     #' @return list with sparce matrices containing various DE metrics with genes as columns and cells as rows:
     #'   - `z`: DE Z-scores
     #'   - `reference` mean or median expression in reference samples
@@ -4335,8 +4321,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     estimateClusterFreeDE=function(n.top.genes=Inf, genes=NULL, max.z=20, min.expr.frac=0.01, min.n.samp.per.cond=2,
                                    sample.per.cell=self$sample.per.cell, formula=NULL, test=NULL, contrast=NULL,
                                    perm.method = "auto", statistic = c("t", "coef"), robust.method = "none", na.mode = "drop", alternative = "two-sided",
-                                   min.n.obs.per.samp=2, adjust.pvalues=FALSE, keep.means=FALSE, robust=FALSE,
-                                   smooth=TRUE, wins=0.01, n.permutations=NULL, lfc.pseudocount=1e-5, block.vars=NULL,
+                                   min.n.obs.per.samp=2, keep.means=FALSE, n.permutations=NULL, lfc.pseudocount=1e-5, block.vars=NULL,
                                    min.edge.weight=0.6, verbose=self$verbose, n.cores=self$n.cores, 
                                    name="cluster.free.de", ...){
       statistic <- match.arg(statistic); n.permutations <- private$opt("n.permutations", n.permutations)
@@ -4908,7 +4893,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
 
     #' @description Plot gene program genes
-    #' @param program.id integer: program id (index of the program)
+    #' @param program.id integer or character string: the program, by its index or its name
     #' @param ordering character string, `"similarity"` (default) or `"loading"`: ranking of the program's genes
     #' @param max.genes integer: number of top genes plotted (default=9)
     #' @param build.panel logical: plot in a grid (default=TRUE)

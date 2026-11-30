@@ -126,7 +126,7 @@ class GenePrograms:
         return f"GenePrograms({len(self.programs)} programs over {sum(len(g) for g in self.programs.values())} genes; silhouette {self.settings.get('silhouette', float('nan')):.3f})"
 
 
-def gene_programs(evidence, gene_names, cell_names=None, n_programs: int | None = None, candidates=range(2, 11), min_cell_frac: float = 0.01, z_min: float = 2.0,
+def gene_programs(evidence, gene_names=None, cell_names=None, n_programs: int | None = None, candidates=range(2, 11), min_cell_frac: float = 0.01, z_min: float = 2.0,
                   z_clip: float = 5.0, max_genes: int = 2000, seed: int = 1) -> GenePrograms:
     """Programs from a `GeneEvidence` (see the module docstring): genes changed in enough tested cells, clustered by the
     precision-weighted correlation of their change profiles (k-medoids; the number given or chosen by the silhouette).
@@ -135,8 +135,8 @@ def gene_programs(evidence, gene_names, cell_names=None, n_programs: int | None 
     ----------
     evidence : GeneEvidence
         Per-cell gene evidence (``ShiftMap.genes`` from ``shift_map(..., keep_genes=True)``); at least 10 cells carry evidence.
-    gene_names : sequence of str (n_genes,)
-        Names of the columns of the evidence (the rows of the map's count matrix).
+    gene_names : sequence of str (n_genes,), optional
+        Names of the columns of the evidence; None takes them from ``evidence.genes`` (set by ``shift_map``).
     cell_names : array-like (n_cells,), optional
         Index of ``scores``; None uses 0..cells-1.
     n_programs : int, optional
@@ -148,7 +148,8 @@ def gene_programs(evidence, gene_names, cell_names=None, n_programs: int | None 
     z_min : float, default 2.0
         abs(z) at which a gene counts as changed in a cell.
     z_clip : float, default 5.0
-        Not used.
+        The z-scores are clipped to +-`z_clip` for the program loadings and the mean |z| per gene (R: `max.z`), so that a few
+        extreme cells do not carry a correlation; the clustering uses the precision-weighted estimates and is not affected.
     max_genes : int, default 2000
         At most this many genes are clustered (those changed in the largest share of cells).
     seed : int, default 1
@@ -159,7 +160,13 @@ def gene_programs(evidence, gene_names, cell_names=None, n_programs: int | None 
     GenePrograms
         ``programs`` (genes per program), ``scores`` (n_cells x programs), ``loadings``, ``genes``, ``similarity`` and ``settings``.
     """
+    if gene_names is None:
+        gene_names = getattr(evidence, "genes", None)
+        if gene_names is None:
+            raise ValueError("gene_names is needed: the evidence carries no gene names")
     beta = sp.csr_matrix(evidence.beta); prec = sp.csr_matrix(evidence.prec); n_cells, n_genes = beta.shape
+    if len(gene_names) != n_genes:
+        raise ValueError(f"{len(gene_names)} gene names for {n_genes} columns of evidence")
     tested = np.flatnonzero(np.asarray((prec > 0).sum(axis=1)).ravel() > 0)
     if len(tested) < 10:
         raise ValueError("fewer than 10 cells carry gene evidence")
@@ -179,7 +186,7 @@ def gene_programs(evidence, gene_names, cell_names=None, n_programs: int | None 
     k = max(ks, key=lambda kk: sil[kk]); lab = labs[k]
     names = np.asarray(list(gene_names))[keep]
     programs = {f"P{c + 1}": [str(g) for g in names[lab == c]] for c in range(k)}
-    scores = np.zeros((n_cells, k)); Zt = z[:, keep].toarray()
+    scores = np.zeros((n_cells, k)); Zt = np.clip(z[:, keep].toarray(), -z_clip, z_clip)   # (R: max.z) a few extreme cells do not carry a loading
     for c in range(k):
         cols = np.flatnonzero(lab == c)
         w = prec[:, keep[cols]]; bw = beta[:, keep[cols]].multiply(w)

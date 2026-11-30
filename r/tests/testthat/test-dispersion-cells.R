@@ -15,7 +15,7 @@ test_that("fixed dispersion columns: C++ kernels match the R reference and keep 
   s <- simCellDistances(seed = 2); m <- buildCacoaModel(s$meta, formula = ~ group, test = "group")
   e <- cacoa:::pairwiseEffectsFromDesign(s$D, m$tests[[1]]$design, s$meta, dist = "cor")
   expect_true(e$cell.number.adjust); expect_equal(colnames(e$Z)[ncol(e$Z)], ".inv.n.cells"); expect_equal(e$z.fixed, ncol(e$Z))
-  pre <- cacoa:::inferencePrecompute(e$G, e$X, e$Z, e$contrast)
+  pre <- cacoa:::inferencePrecompute(e$G, e$X, e$contrast)
   set.seed(3); P <- replicate(20, sample.int(nrow(e$X)))
   ref <- t(apply(P, 2, function(p) cacoa:::permutedStats(e$G, e$X, e$Z, e$contrast, e$z.end, pre, p, TRUE, TRUE, z.fixed = e$z.fixed)))
   cpp <- cacoa:::permuted_contrast_stats(e$G, e$X, e$Z, pre$A, pre$H, pre$a, e$contrast, pre$cXc, pre$q, e$z.end$num, e$z.end$den, P,

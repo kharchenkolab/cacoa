@@ -85,7 +85,7 @@ def gsd_gene_fit(x, v, tau2, F, cF, d0: float = 3):
     return dict(beta=beta, se=se, z=beta / se, rss=rss, df=df, c=cc)
 
 
-def gsd_magnitudes(f, vbar, tau2, breadth: bool = True) -> np.ndarray:
+def gsd_magnitudes(f, vbar, breadth: bool = True) -> np.ndarray:
     """(total, std, n.eff) from a fit (R: gsdMagnitudes()): the bias-corrected summed squared change, the same over the summed
     donor-level variance, and the effective number of changed genes.
 
@@ -95,8 +95,6 @@ def gsd_magnitudes(f, vbar, tau2, breadth: bool = True) -> np.ndarray:
         A fit of ``gsd_gene_fit()``; None gives NaNs.
     vbar : numpy.ndarray, one value per gene
         Mean sampling variance of each gene over the samples.
-    tau2 : numpy.ndarray, one value per gene
-        Gene-wise extra variance (not used in the computation).
     breadth : bool, default True
         Compute the effective number of changed genes; False leaves it NaN.
 
@@ -421,12 +419,12 @@ def gsd_shifts_per_cell_type(counts: sp.spmatrix, gene_names, sample_of_cell, ce
         Fk = Fm[pres]; fm = gsd_gene_fit(x, v, t2, Fk, cFm, gsd_d0)
         if f is None or fm is None:
             continue
-        vbar = v.mean(axis=1); mag[k, :3] = gsd_magnitudes(fm, vbar, t2); ng[k] = x.shape[0]
+        vbar = v.mean(axis=1); mag[k, :3] = gsd_magnitudes(fm, vbar); ng[k] = x.shape[0]
         gn = [gene_names[i] for i in np.asarray(pr["genes"])]
         o = np.argsort(-np.abs(f["z"]), kind="stable")
         gt[types[k]] = pd.DataFrame(dict(gene=np.array(gn)[o], beta=f["beta"][o], se=f["se"][o], z=f["z"][o]))
         if influence:
-            jk = np.array([gsd_magnitudes(gsd_gene_fit(np.delete(x, i, 1), np.delete(v, i, 1), t2, np.delete(Fk, i, 0), cFm, gsd_d0), np.delete(v, i, 1).mean(axis=1), t2, breadth=False)[:2]
+            jk = np.array([gsd_magnitudes(gsd_gene_fit(np.delete(x, i, 1), np.delete(v, i, 1), t2, np.delete(Fk, i, 0), cFm, gsd_d0), np.delete(v, i, 1).mean(axis=1), breadth=False)[:2]
                            for i in range(len(pres))])
             ok = np.all(np.isfinite(jk), axis=1); nj = int(ok.sum())
             if nj >= 3:
@@ -439,7 +437,7 @@ def gsd_shifts_per_cell_type(counts: sp.spmatrix, gene_names, sample_of_cell, ce
             for bb in range(P0.shape[1]):
                 fp = gsd_gene_fit(x, v, t2, Fm[P0[:, bb]][pres], cFm, gsd_d0)
                 if fp is not None:
-                    m0 = gsd_magnitudes(fp, vbar, t2, breadth=False); null_total[bb, k] = m0[0]; null_std[bb, k] = m0[1]
+                    m0 = gsd_magnitudes(fp, vbar, breadth=False); null_total[bb, k] = m0[0]; null_std[bb, k] = m0[1]
     label = test_label(design); z975 = 1.959963984540054
     n_dist_rep = np.round(np.minimum(n_dist, np.inf if ex else B))
     p_floor = np.where(np.isfinite(floors), floors, np.where(np.isfinite(n_dist) & (n_dist <= B), (1 + swaps) / n_dist, 1 / (B + 1)))

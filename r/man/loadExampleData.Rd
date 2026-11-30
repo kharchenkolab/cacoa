@@ -7,7 +7,7 @@
 loadExampleData(
   name = c("ms", "pf", "alz"),
   dir = NULL,
-  url = getOption("cacoa.example.data.url", "https://zenodo.org/records/24652982/files"),
+  url = getOption("cacoa.example.data.url", "https://zenodo.org/records/24677086/files"),
   force = FALSE
 )
 }

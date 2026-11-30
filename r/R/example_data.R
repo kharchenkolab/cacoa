@@ -23,7 +23,7 @@
 #'                  cell.groups = ms$cell.groups, embedding = ms$embedding, graph = ms$graph, formula = ~ diagnosis, test = "diagnosis")
 #' }
 #' @export
-loadExampleData <- function(name = c("ms", "pf", "alz"), dir = NULL, url = getOption("cacoa.example.data.url", "https://zenodo.org/records/24652982/files"), force = FALSE) {
+loadExampleData <- function(name = c("ms", "pf", "alz"), dir = NULL, url = getOption("cacoa.example.data.url", "https://zenodo.org/records/24677086/files"), force = FALSE) {
   name <- match.arg(name); file <- sprintf("%s_tutorial.rds", name)
   dir <- dir %||% tools::R_user_dir("cacoa", "cache"); dir.create(dir, showWarnings = FALSE, recursive = TRUE)
   path <- file.path(dir, file)

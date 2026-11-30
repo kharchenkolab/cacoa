@@ -34,7 +34,7 @@ def sim_cohort(as_anndata: bool = True):
     return ad
 
 
-DATA_URL = "https://zenodo.org/records/24652982/files"   # the project's data record; CACOA_DATA_URL overrides it (a file:// URL serves a local copy)
+DATA_URL = "https://zenodo.org/records/24677086/files"   # the project's data record; CACOA_DATA_URL overrides it (a file:// URL serves a local copy)
 
 
 def _cache_dir():

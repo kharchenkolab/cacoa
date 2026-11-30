@@ -62,7 +62,9 @@ def set_model(adata, formula: str, test: str, sample_key: str = "sample", sample
 def composition(adata, formula, test: str | None = None, sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,
                 n_randomizations: int = 999, seed: int | None = None, strata_key: str | None = None, exclude_types=None, **options):
     """The composition test on an AnnData object: `formula` and `test` on the sample table (from `obs`, or `sample_meta`).
-    `exclude_types` leaves cell types out of the test (R: `cells.to.remove`), for instance types that occur in one condition only."""
+    `exclude_types` leaves cell types out of the test (R: `cells.to.remove`), for instance types that occur in one condition only.
+    `random_baseline=True` fits the formula's grouping term `(1 | g)` as a random baseline per level (R:
+    `estimateComposition(random.baseline = TRUE)`; see cacoa.composition.composition)."""
     from .model import resolve_model
     formula, test, sample_meta = resolve_model(formula, test, sample_meta)
     from .composition import composition as _composition

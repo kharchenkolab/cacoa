@@ -726,6 +726,13 @@ drawSeeded <- function(plan, B, seed) {
   if (identical(plan$draws %||% "core", "core")) drawPermutations(plan, B, seed = seed) else withSeed(seed, drawPermutations(plan, B))
 }
 
+# B free permutations of n samples (n x B, 1-based) from the core's generator: the same draws as Python's
+# composition.draw_permutations(n, B, seed=seed); `seed = NULL` takes one from R's stream
+freePermutations <- function(n, B, seed = NULL) {
+  if (is.null(seed)) seed <- sample.int(.Machine$integer.max, 1L)
+  draw_permutations_core(rep(1L, n), integer(n), seq_len(n) - 1L, integer(n), integer(n), integer(0), as.integer(B), as.numeric(seed))
+}
+
 withSeed <- function(seed, expr) {
   had <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
   old <- if (had) get(".Random.seed", envir = globalenv()) else NULL

@@ -173,7 +173,7 @@ lmCoda <- function(cnts, model, perm.method = c("block", "freedman-lane"), rando
     if (length(model$random.vars) > 1) stop("one grouping term is supported in the composition model")
     gv <- as.character(model$meta[rownames(design) %||% rownames(cnts), model$random.vars]); if (anyNA(gv)) stop("missing values in the grouping variable")
     n.perm <- as.integer(list(...)$n.permutations %||% max(n.perm, 499L))   # free relabelings of the transformed residuals: the requested number, not the number of distinct within-level relabelings
-    Pm <- withSeed(list(...)$seed %||% 1L, vapply(seq_len(n.perm), function(b) sample.int(nrow(design)), integer(nrow(design))))
+    Pm <- freePermutations(nrow(design), n.perm, list(...)$seed %||% 1L)   # the core's generator: the same draws as Python's
     Yc <- B.ilr %*% t(psi); colnames(Yc) <- cell.types
     rnd <- randomInterceptContrast(Yc, design, contrast.vec, gv, Pm, n.cores = list(...)$n.cores %||% 1L)
     ell.contrast.obs <- rnd$est; ell.contrast.perm <- rnd$t.perm * rnd$se; rownames(ell.contrast.perm) <- cell.types

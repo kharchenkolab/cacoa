@@ -38,6 +38,7 @@ class Composition:
     counts: pd.DataFrame | None = None          # samples x cell types: the counts tested
     levels: tuple = ("reference", "target")     # the contrast's endpoints, for labels
     design: object = None                       # the model's Design (for the per-sample diagnostics)
+    random: dict | None = None                  # random baseline (random_baseline=True): group, theta and icc per cell type, the global test
 
     def table(self, center: str = "none") -> pd.DataFrame:
         """One row per cell type: the loading (natural log; `center="reference"`: relative to the reference block), its standard
@@ -110,10 +111,22 @@ def bh_adjust(p: np.ndarray) -> np.ndarray:
 
 def composition(counts: pd.DataFrame, design: Design, n_randomizations: int = 999, seed: int | None = None, strata=None,
                 scheme: str = "auto", meta: pd.DataFrame | None = None, zero_pseudocount: float = 0.5, scale_pseudocount: bool = True,
-                n_cores: int = 1) -> Composition:
+                n_cores: int = 1, random_baseline: bool = False) -> Composition:
     """Composition test of `design` on the cell-type counts per sample (rows = samples of the design, columns = cell types).
     With `meta` (the sample table) the relabelings follow the model's plan (R: permutationPlan(); the scheme "auto" as there);
-    otherwise free permutations, or within `strata`."""
+    otherwise free permutations, or within `strata`.
+
+    `random_baseline=True` (R: `lmCoda(random.baseline = TRUE)`) fits the model's grouping term `(1 | g)` as a random baseline
+    per level of `g` instead of restricting the relabelings to the levels: generalized least squares with the variance ratio
+    estimated by REML per cell type, tested by its t statistic on `n_randomizations` free relabelings of the whitened residuals,
+    on which the whole fit (the variance ratio included) is repeated. Every level that holds one value of the tested variable
+    then contributes to the estimate. Needs `meta` and one grouping term; the result has no leave-one-out loadings (R draws the
+    model interval) and carries `random` (the grouping variable, the variance ratio and the intraclass correlation per cell type)."""
+    if random_baseline:
+        if meta is None or len(design.block_vars) != 1:
+            raise ValueError("random_baseline=True needs the sample table (meta) and one grouping term (1 | g) in the formula")
+        if n_randomizations < 1:
+            raise ValueError("random_baseline=True needs relabelings (n_randomizations >= 1)")
     counts = counts.loc[design.F.index]
     Yc = clr_coordinates(counts, zero_pseudocount, scale_pseudocount)
     n = len(Yc)
@@ -149,11 +162,28 @@ def composition(counts: pd.DataFrame, design: Design, n_randomizations: int = 99
         T = np.nansum(r["sampled_stats"] ** 2, axis=1)   # per relabeling, over the cell types
         add1 = 0.0 if exhaustive else 1.0
         gp = (np.sum(T >= gstat - 1e-12) + add1) / (n_randomizations + add1)
-    loadings = pd.Series(r["effect"], index=types); se = pd.Series(r["se"], index=types)
+    loadings = pd.Series(r["effect"], index=types); se = pd.Series(r["se"], index=types); df = int(r["df"][0])
     extra = {}
     if n_randomizations > 0:
         tp = np.asarray(r["sampled_stats"], dtype=float).T * np.asarray(r["se"], dtype=float)[:, None]; ep = np.asarray(r["sampled_effects"], dtype=float).T
         bad = ~np.isfinite(tp); tp[bad] = ep[bad]
+    rnd = None
+    if random_baseline:   # R: lmCoda(random.baseline = TRUE): GLS loadings and their t statistics on free relabelings from the core's generator
+        g = meta.loc[Yc.index, design.block_vars[0]]
+        if g.isna().any():
+            raise ValueError("missing values in the grouping variable")
+        gc = pd.factorize(g.astype(str), sort=True)[0].astype(np.int32)
+        B = int(n_randomizations); Pm = draw_permutations(n, B, seed=1 if seed is None else int(seed))
+        from . import random_intercept_contrast
+        rnd = random_intercept_contrast(Yc.to_numpy(), design.F.loc[Yc.index].to_numpy(), design.contrast.reindex(design.F.columns).to_numpy(), gc, Pm, n_cores=n_cores)
+        est = np.asarray(rnd["est"], dtype=float); sev = np.asarray(rnd["se"], dtype=float); tt = est / sev; tpm = np.asarray(rnd["t_perm"], dtype=float)
+        loadings = pd.Series(est, index=types); se = pd.Series(sev, index=types); stat = pd.Series(tt, index=types); df = int(rnd["df"])
+        p = pd.Series((np.sum(np.abs(tpm) >= np.abs(tt)[:, None] - 1e-12, axis=1) + 1) / (B + 1), index=types)
+        gstat = float(np.sum(tt ** 2)); gperm = np.sum(tpm ** 2, axis=0); gp = float((np.sum(gperm >= gstat) + 1) / (B + 1))
+        tp = tpm * sev[:, None]; n_randomizations = B
+        theta = pd.Series(np.asarray(rnd["theta"], dtype=float), index=types)
+        extra["random"] = {"group": design.block_vars[0], "theta": theta, "icc": theta / (1 + theta), "global_stat": gstat, "global_p": gp}
+    if n_randomizations > 0:
         P = pd.DataFrame(tp, index=types); extra["null_loadings"] = P
         ref = reference_block(loadings, P)
         extra["reference"] = ref; extra["reference_mean"] = float(loadings[ref].mean())
@@ -161,6 +191,10 @@ def composition(counts: pd.DataFrame, design: Design, n_randomizations: int = 99
         extra["tree"] = contrast_tree(loadings, P)
     Fm = design.F.loc[Yc.index].to_numpy(); cF = design.contrast.reindex(design.F.columns).to_numpy(); Y = Yc.to_numpy()
     ser, loo = _reference_se_and_loo(Fm, cF, Y, extra.get("reference", []), types)
+    if rnd is not None:   # the reference-relative errors from the GLS fit of each log ratio (R: remlVarianceRatio() per cell type); no jackknife
+        loo = None
+        if extra.get("reference"):   # (without a reference block R keeps the least-squares errors here)
+            ser = _reference_se_random(Fm, cF, Y, extra["reference"], types, gc)
     if ser is not None:
         extra["se_reference"] = ser
     if loo is not None:
@@ -171,7 +205,7 @@ def composition(counts: pd.DataFrame, design: Design, n_randomizations: int = 99
         pass
     lv = (str(design.reference), str(design.target)) if design.target is not None else (f"{design.tested} - 1", design.tested)
     return Composition(loadings=loadings, se=se, stat=stat, p_value=p,
-                       p_adjusted=pd.Series(bh_adjust(p.to_numpy()), index=types), df=int(r["df"][0]), global_stat=gstat, global_p=gp,
+                       p_adjusted=pd.Series(bh_adjust(p.to_numpy()), index=types), df=df, global_stat=gstat, global_p=gp,
                        clr=Yc, n_randomizations=n_randomizations, counts=counts, levels=lv, design=design, **extra)
 
 
@@ -254,6 +288,47 @@ def _reference_se_and_loo(F: np.ndarray, c: np.ndarray, Y: np.ndarray, ref: list
     if n >= 4:
         loo = np.vstack([c @ np.linalg.lstsq(np.delete(F, i, axis=0), np.delete(Y, i, axis=0), rcond=None)[0] for i in range(n)])
     return ser, loo
+
+
+REML_GRID = np.concatenate([[0.0], 10 ** np.linspace(-2, 2, 25)])
+
+
+def group_whitener(g: np.ndarray, theta: float):
+    """V^(-1/2) of a random intercept per group with variance ratio theta, as a function of a samples x k matrix (R:
+    groupWhitener()): M - k_b mean_b(M), k_b = 1 - 1 / sqrt(1 + m_b theta) per group b of size m_b."""
+    m = np.bincount(g)[g].astype(float); k = 1 - 1 / np.sqrt(1 + m * theta)
+
+    def W(M):
+        M = np.asarray(M, dtype=float); M2 = M.reshape(len(g), -1); S = np.zeros((g.max() + 1, M2.shape[1])); np.add.at(S, g, M2)
+        out = M2 - (S[g] / m[:, None]) * k[:, None]
+        return out.reshape(M.shape)
+    return W
+
+
+def reml_variance_ratio(Y: np.ndarray, F: np.ndarray, g: np.ndarray, grid=REML_GRID) -> float:
+    """The restricted maximum likelihood estimate of theta for the columns of Y (one common value), profiled over `grid` (R:
+    remlVarianceRatio())."""
+    Y = np.asarray(Y, dtype=float).reshape(len(g), -1); n = F.shape[0]; mb = np.bincount(g).astype(float); best, arg = np.inf, grid[0]
+    for th in grid:
+        W = group_whitener(g, th); Fw = W(F); Q, R = np.linalg.qr(Fw); p = np.linalg.matrix_rank(Fw)
+        res = W(Y) - Q @ (Q.T @ W(Y)); rss = np.sum(res ** 2, axis=0)
+        if n - p < 1 or np.any(rss <= 0):
+            continue
+        crit = float(np.sum((n - p) * np.log(rss / (n - p))) + Y.shape[1] * (np.sum(np.log(1 + mb * th)) + 2 * np.sum(np.log(np.abs(np.diag(R)[:p])))))
+        if crit < best:
+            best, arg = crit, th
+    return float(arg)
+
+
+def _reference_se_random(F: np.ndarray, c: np.ndarray, Y: np.ndarray, ref: list, types, g: np.ndarray) -> pd.Series:
+    """Standard errors of the loadings relative to the reference block under the random baseline: per cell type the GLS fit of
+    its log ratio to the block, with its own REML variance ratio (R: lmCoda(random.baseline = TRUE), `se.ref`)."""
+    idx = [list(types).index(t) for t in ref]; Yr = Y - Y[:, idx].mean(axis=1, keepdims=True); out = np.empty(Y.shape[1])
+    for j in range(Y.shape[1]):
+        th = reml_variance_ratio(Yr[:, j], F, g); W = group_whitener(g, th); Fw = W(F); yw = W(Yr[:, j])
+        XtXi = np.linalg.inv(Fw.T @ Fw); res = yw - Fw @ (XtXi @ (Fw.T @ yw)); rank = np.linalg.matrix_rank(Fw)
+        out[j] = np.sqrt(float(c @ XtXi @ c) * float(res @ res) / (len(g) - rank))
+    return pd.Series(out, index=types)
 
 
 def endpoint_rows(design: Design) -> tuple:

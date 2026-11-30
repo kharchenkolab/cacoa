@@ -1,5 +1,20 @@
 # cacoa 0.5.0 (development, branch lm2)
 
+## The same relabelings in R and Python; the random baseline in Python (2026-11-30)
+
+- The analyses hand their `seed` to the core's generator itself. Until now R seeded it with a number drawn from R's stream after
+  `set.seed(seed)`, so the random (not enumerated) relabelings differed from Python's despite the note of 2026-11-28; R and
+  Python now give identical p-values from the same seed. Every p-value from drawn relabelings changes once, within Monte Carlo
+  error (enumerated relabelings and all observed statistics are unchanged). The covariate screen and the random-baseline
+  composition test (`random.baseline = TRUE`) also draw from the core now (`freePermutations()`), instead of `sample.int()`.
+- Huber fits count tied relabelings within 1e-7 |t| (they agree only to about 1e-9, the fit's convergence), instead of 1e-12.
+- Python: `composition(..., random_baseline=True)` (also through `tl.composition`), the random-baseline composition test of
+  `estimateComposition(random.baseline = TRUE)`: the same estimates, p-values, reference block and errors as R on the same seed.
+- Python: `tl.set_model()` returns the model every analysis uses, printed as `cao$setModel()` prints it; the analyses accept
+  it in place of formula and test.
+- The tutorials are rendered locally (`tools/render_tutorials.sh`) and committed with their results; CI only formats them
+  (`CONTRIBUTING.md`).
+
 ## Release hygiene (2026-11-29)
 
 - `R CMD check` of the self-contained source package (`tools/sync_core.sh`) is clean of NOTEs: Rd cross-references and usage

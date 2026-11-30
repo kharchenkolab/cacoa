@@ -7,11 +7,11 @@
 describeMetadata(meta, max.missing.frac = 0.3, max.levels.frac = 1/3)
 }
 \arguments{
-\item{meta}{data.frame of sample metadata (rows = samples)}
+\item{meta}{data.frame, one row per sample (row names = sample ids): sample metadata}
 
-\item{max.missing.frac}{columns with more missing values than this fraction get role \code{mostly-missing}}
+\item{max.missing.frac}{numeric in (0, 1): columns with more missing values than this fraction get role \code{mostly-missing}}
 
-\item{max.levels.frac}{factors with more than \code{max.levels.frac * n} levels get role \code{high-cardinality}}
+\item{max.levels.frac}{numeric in (0, 1): factors with more than \code{max.levels.frac * n} levels get role \code{high-cardinality}}
 }
 \value{
 data.frame with columns \code{column}, \code{type} (factor / numeric / logical / character / date / other),

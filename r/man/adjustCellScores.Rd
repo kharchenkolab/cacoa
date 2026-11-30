@@ -18,10 +18,10 @@ adjustCellScores(
 \arguments{
 \item{z}{named numeric vector of signed per-cell z-scores (\code{NA} for cells that were not tested)}
 
-\item{p}{per-cell p-values (default: two-sided normal p-values from \code{z}; pass one-sided p-values with
-\code{alternative = "greater"} for a one-sided statistic such as the expression shift)}
+\item{p}{numeric vector or NULL: per-cell p-values (NULL, the default: two-sided normal p-values from \code{z}; pass one-sided
+p-values with \code{alternative = "greater"} for a one-sided statistic such as the expression shift)}
 
-\item{method}{\code{"bh"} (Benjamini-Hochberg over the tested cells), \code{"spatial-fdr"} (weighted BH with weights
+\item{method}{character string: \code{"bh"} (Benjamini-Hochberg over the tested cells), \code{"spatial-fdr"} (weighted BH with weights
 \code{1 / (1 + degree)}, so that cells in dense regions, whose neighbourhoods overlap most, count less; the spatial FDR
 of Milo), \code{"neighbourhood"} (a covering set of index cells is tested, weighted BH over those neighbourhoods
 with weights inverse to their overlap, and every cell inherits the smallest adjusted p-value of the index
@@ -29,16 +29,17 @@ neighbourhoods it belongs to; the neighbourhood-level testing of Milo without it
 \code{"perm-fdr"} (pooled permutation FDR, see \code{\link[=permutationFDR]{permutationFDR()}}: the expected number of cells exceeding a threshold
 under the permutations, pooled over cells, against the observed number; no per-cell p-value floor; needs \code{perm})}
 
-\item{nn.list}{list of 0-based neighbour indices per cell (needed for \code{"spatial-fdr"} and \code{"neighbourhood"})}
+\item{nn.list}{list or NULL: integer vectors of 0-based neighbour indices per cell (needed for \code{"spatial-fdr"} and
+\code{"neighbourhood"})}
 
-\item{weights}{optional per-cell weights for \code{"spatial-fdr"}}
+\item{weights}{numeric vector or NULL: optional per-cell weights for \code{"spatial-fdr"}}
 
-\item{alternative}{\code{"two.sided"} (default) or \code{"greater"}: how \code{p} relates to \code{z} and how \code{z.adj} is derived}
+\item{alternative}{character string: \code{"two.sided"} (default) or \code{"greater"}: how \code{p} relates to \code{z} and how \code{z.adj} is derived}
 
-\item{seed}{seed of the index-cell sampling}
+\item{seed}{integer: seed of the index-cell sampling}
 
-\item{perm}{for \code{"perm-fdr"}: the permuted statistics, either a permutations x cells matrix on the scale of \code{z}, or a
-list \verb{(grid, hist)} of pooled exceedance histograms (see \code{\link[=permutationFDR]{permutationFDR()}})}
+\item{perm}{matrix, list or NULL: for \code{"perm-fdr"}, the permuted statistics, either a permutations x cells matrix on the scale
+of \code{z}, or a list \verb{(grid, hist)} of pooled exceedance histograms (see \code{\link[=permutationFDR]{permutationFDR()}})}
 }
 \value{
 list: \code{p.adj} (per cell), \code{z.adj} (signed z-scores of the adjusted p-values; 0 when \code{p.adj} is 1),

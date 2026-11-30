@@ -7,7 +7,7 @@
 addZScores(df)
 }
 \arguments{
-\item{df}{Data.frame with the columns "pval", "padj" and "log2FoldChange"}
+\item{df}{data.frame of DE results with the numeric columns "pval", "padj" and "log2FoldChange"}
 }
 \value{
 Updated data.frame with Z scores

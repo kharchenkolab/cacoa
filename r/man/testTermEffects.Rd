@@ -26,40 +26,46 @@ testTermEffects(
 )
 }
 \arguments{
-\item{D.list}{named list of sample x sample distance matrices (one per cell type)}
+\item{D.list}{list of sample x sample distance matrices, one per cell type (named by cell type; row/column names =
+sample ids), e.g. from \code{\link[=sampleDistanceMatrices]{sampleDistanceMatrices()}}}
 
-\item{design}{sample-level design from \code{buildDesignMatrices()}}
+\item{design}{list: sample-level design from \code{\link[=buildDesignMatrices]{buildDesignMatrices()}}}
 
-\item{meta}{sample metadata (rows named by sample)}
+\item{meta}{data.frame, one row per sample (row names = sample ids): sample metadata}
 
-\item{dispersion.formula}{dispersion formula (default: the tested variable)}
+\item{dispersion.formula}{formula or NULL: dispersion formula (NULL, the default: the tested variable)}
 
-\item{dist}{distance type of the matrices}
+\item{dist}{character string, \code{"cor"} (default), \code{"l2"} or \code{"l1"}: distance type of the matrices}
 
-\item{permutation}{\code{"auto"}, \code{"block"} or \code{"freedman-lane"} (see \code{\link[=permutationPlan]{permutationPlan()}}). Under \code{"freedman-lane"} (exchange of residuals) the shift F of
-every relabeled data set is put on the scale of the observed one (\code{residual.scale = "average"} restores the single average factor)}
+\item{permutation}{character string: \code{"auto"}, \code{"block"} or \code{"freedman-lane"} (see \code{\link[=permutationPlan]{permutationPlan()}}). Under
+\code{"freedman-lane"} (exchange of residuals) the shift F of every relabeled data set is put on the scale of the observed one
+(\code{residual.scale = "average"} restores the single average factor)}
 
-\item{n.permutations}{number of permutations}
+\item{n.permutations}{integer: number of permutations}
 
-\item{block.vars}{metadata columns defining additional permutation strata}
+\item{block.vars}{character vector or NULL: metadata columns defining additional permutation strata (NULL: the design's
+\code{block.vars})}
 
-\item{min.samp.per.level}{minimum samples per level of the tested factor}
+\item{min.samp.per.level}{integer: minimum samples per level of the tested factor}
 
-\item{seed}{integer seed (default: drawn from R's RNG, so \code{set.seed()} applies)}
+\item{seed}{integer or NULL: seed of the relabelings (NULL: drawn from R's random stream, so \code{set.seed()} applies)}
 
-\item{alpha}{significance level used for flags}
+\item{alpha}{numeric in (0, 1): significance level used for flags}
 
-\item{n.cores}{cores for the per-cell-type loop (results do not depend on it)}
+\item{n.cores}{integer: cores for the per-cell-type loop (results do not depend on it)}
 
-\item{return.perm.stats}{keep the permutation statistics per cell type}
+\item{return.perm.stats}{logical: keep the permutation statistics per cell type}
 
-\item{verbose}{print notes}
+\item{verbose}{logical: print notes}
 
-\item{robust, na.mode, robust.k}{robust fit (\code{"none"}, \code{"huber"}, \code{"winsor"}), treatment of samples absent from a cell type
-(\code{"drop"}, \code{"impute_weak"}) and robust tuning constant}
+\item{robust}{character string: robust fit, \code{"none"} (default), \code{"huber"} or \code{"winsor"}}
 
-\item{draws}{\code{"core"} (default) or \code{"r"}: the generator of the relabelings (see \code{\link[=permutationPlan]{permutationPlan()}}); with \code{"core"} the Python
-interface draws the same relabelings from the same seed}
+\item{na.mode}{character string: treatment of samples absent from a cell type, \code{"drop"} (default) or \code{"impute_weak"}}
+
+\item{robust.k}{numeric: robust tuning constant}
+
+\item{draws}{character string, \code{"core"} (default) or \code{"r"}: the generator of the relabelings (see \code{\link[=permutationPlan]{permutationPlan()}}); with
+\code{"core"} the Python interface draws the same relabelings from the same seed}
 }
 \value{
 list like \code{\link[=testPairwiseEffects]{testPairwiseEffects()}}: \code{results} (one row per cell type: \code{R2}, \code{R2.adj}, \code{R2.partial},

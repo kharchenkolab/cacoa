@@ -28,76 +28,88 @@ gsdResidualScale <- function(crosses.levels = FALSE, residual.scale = NULL) as.i
 
 #' Cluster-free expression shifts for one contrast
 #'
-#' @param cm genes x cells sparse count matrix
-#' @param sample.per.cell factor of sample per cell (named by cell, aligned to `colnames(cm)`)
-#' @param nns.per.cell list (per cell) of neighbour indices (0-based, as returned by the graph adjacency)
-#' @param design sample-level design of a contrast test (`buildDesignMatrices()` output or a `cacoaModel`)
-#' @param meta sample metadata
-#' @param statistic test of each neighbourhood: `"gsd"` (default) tests every gene of the neighbourhood and combines them: per gene the contrast
-#'   estimate over its variance (the noise model's prediction moderated towards the residual variance of each relabeled fit),
-#'   combined over genes as the maximum over gamma = 1, 2, 4, 8 and the max of the standardized log sum of |z|^gamma
-#'   (adaptive: many small or few large changes); `"distance"`: the sample distance matrix of the neighbourhood's profiles tested
-#'   with a pseudo-F (`dist`, the previous method). gsd needs `profile = "normalized"` and `weighting = "noise"`, and handles any
-#'   single-df contrast (two groups, a numeric variable, covariates; block relabeling or Freedman-Lane)
-#' @param dist distance between two samples' neighbourhood profiles (`statistic = "distance"`). With `profile = "normalized"`: `"cor"` (default;
-#'   1 - the correlation of the gene-centred, noise-weighted profiles: genes are centred across the unit's samples and
-#'   scaled by sqrt of their weight) or `"euclidean"` (the weighted squared Euclidean distance). With `profile = "raw"`:
-#'   `"cor"` (1 - Pearson correlation of the two samples' profiles over genes, without centring genes across samples),
-#'   `"cosine"` or `"js"`
-#' @param profile `"normalized"` (default): per neighbourhood and sample, the summed counts over the summed library sizes of the
-#'   sample's cells (`lib`), transformed as log10(scale p + 1), with noise weights (`weighting`); `"raw"`: the mean raw
-#'   count per cell, log10(1e3 x + 1) (`log.vectors`), unweighted (the previous default)
-#' @param lib library size per cell over all genes (named by cell or aligned to `colnames(cm)`); needed for
-#'   `profile = "normalized"` (default: the column sums of `cm`, i.e. over the profile genes only)
-#' @param profile.scale transform scale of the normalized profiles: `"median"` (default; the median library size, so that the
-#'   pseudocount is about one count per typical cell) or a number
-#' @param weighting `"noise"` (default): gene weights 1 / (predicted sampling variance + between-sample floor) from a
-#'   label-free noise model (Poisson variance of the transform plus within-unit heterogeneity, see
+#' @param cm sparse matrix (dgCMatrix, genes x cells) of counts; column names = cell ids
+#' @param sample.per.cell factor named by cell: sample of each cell (aligned to `colnames(cm)`)
+#' @param nns.per.cell list with one integer vector per cell (optionally named by cell): neighbour indices (0-based, as returned
+#'   by the graph adjacency)
+#' @param design list: sample-level design of a contrast test ([buildDesignMatrices()] output, or a `cacoaModel`, whose first test
+#'   is used)
+#' @param meta data.frame, one row per sample (row names = sample ids): sample metadata
+#' @param statistic character string, test of each neighbourhood: `"gsd"` (default) tests every gene of the neighbourhood and
+#'   combines them: per gene the contrast estimate over its variance (the noise model's prediction moderated towards the residual
+#'   variance of each relabeled fit), combined over genes as the maximum over gamma = 1, 2, 4, 8 and the max of the standardized
+#'   log sum of |z|^gamma (adaptive: many small or few large changes); `"distance"`: the sample distance matrix of the
+#'   neighbourhood's profiles tested with a pseudo-F (`dist`, the previous method). gsd needs `profile = "normalized"` and
+#'   `weighting = "noise"`, and handles any single-df contrast (two groups, a numeric variable, covariates; block relabeling or
+#'   Freedman-Lane)
+#' @param dist character string: distance between two samples' neighbourhood profiles (`statistic = "distance"`). With `profile =
+#'   "normalized"`: `"cor"` (default; 1 - the correlation of the gene-centred, noise-weighted profiles: genes are centred across
+#'   the unit's samples and scaled by sqrt of their weight) or `"euclidean"` (the weighted squared Euclidean distance). With
+#'   `profile = "raw"`: `"cor"` (1 - Pearson correlation of the two samples' profiles over genes, without centring genes across
+#'   samples), `"cosine"` or `"js"`
+#' @param profile character string: `"normalized"` (default): per neighbourhood and sample, the summed counts over the summed
+#'   library sizes of the sample's cells (`lib`), transformed as log10(scale p + 1), with noise weights (`weighting`); `"raw"`:
+#'   the mean raw count per cell, log10(1e3 x + 1) (`log.vectors`), unweighted (the previous default)
+#' @param lib numeric vector (named by cell, or aligned to `colnames(cm)`) or NULL: library size per cell over all genes; needed
+#'   for `profile = "normalized"` (default: the column sums of `cm`, i.e. over the profile genes only)
+#' @param profile.scale character string `"median"` or a positive number: transform scale of the normalized profiles; `"median"`
+#'   (default: the median library size, so that the pseudocount is about one count per typical cell) or a number
+#' @param weighting character string: `"noise"` (default): gene weights 1 / (predicted sampling variance + between-sample floor)
+#'   from a label-free noise model (Poisson variance of the transform plus within-unit heterogeneity, see
 #'   [fitShiftNoiseCurves()]); `"none"`: unweighted
-#' @param sample.floor include the between-sample variance floor tau2(mu) in the gene weights (default TRUE)
-#' @param noise.correction subtract each sample's predicted noise: for `"cor"` the squared norms of the weighted
-#'   profiles are disattenuated (|z|^2 - c, floored at 5 % of |z|^2), for `"euclidean"` the distance is reduced by
-#'   c_a + c_b. Default FALSE: in thin units (few cells per sample) the predicted noise approaches the profile norm and the
-#'   corrected correlations clamp at +-1 (the test then degenerates); on the benchmark the correction added about 0.01 recall
-#'   for `"cor"`, while for `"euclidean"` it is sensitive to a misfitted noise model
-#' @param noise.curves fitted noise curves ([fitShiftNoiseCurves()] output with the same `scale`); default: fitted on
-#'   `n.fit.units` random units of the data
-#' @param n.fit.units units used to fit the noise curves (default 200)
-#' @param min.n.obs.per.samp minimum cells of a sample inside the neighbourhood (default 3)
-#' @param min.samp.per.level minimum samples per compared level (default 2)
-#' @param permutation,n.permutations,block.vars,seed permutation settings (see [permutationPlan()]); `block.vars` defaults to the model's
-#' @param max.enumerate enumerate all relabelings when there are at most this many (and at most `n.permutations`); the permutation p is
-#'   then exact (the identity included, no +1). Default 0: always random draws (the cluster-free maps)
-#' @param adjust max-statistic adjustment of the z-scores across cells (default TRUE)
-#' @param smooth median-filter the shifts and adjusted z-scores over the graph (default TRUE)
-#' @param wins winsorizing fraction for the adjustment (default 0.025)
-#' @param adjust.method `"bh"` (the default with gsd: BH on `p.source`, by default the pooled p), `"perm-fdr"` (the default
-#'   with the distance map: pooled permutation FDR over cells, see [permutationFDR()]; no per-cell floor), `"spatial-fdr"`,
-#'   `"neighbourhood"` or `"max-t"`, see [adjustCellScores()]
-#' @param p.source per-cell p-values for the BH-type adjustments (default `"pooled"` with gsd, `"permutation"` with the
-#'   distance map): `"permutation"` (calibrated but floored at
-#'   1 / (n.permutations + 1), so with many cells and sparse signal BH may call nothing), `"pooled"` (the cell's
-#'   standardized z against the pooled null of all cells' permuted z-scores, see [pooledPermutationP()]: no floor,
-#'   calibrated with enough permutations; about 2,000 keep the far tail within a factor of 2, 10,000 make it exact),
-#'   `"z"` (the normal tail of the permutation-standardized z-score: no floor, but anti-conservative in the tail by
-#'   orders of magnitude) or `"parametric"` (F statistic; not calibrated for this statistic)
-#' @param z.grid thresholds of the permutation-standardized z at which the pooled null exceedance counts are
+#' @param sample.floor logical: include the between-sample variance floor tau2(mu) in the gene weights (default TRUE)
+#' @param noise.correction logical: subtract each sample's predicted noise: for `"cor"` the squared norms of the weighted profiles
+#'   are disattenuated (|z|^2 - c, floored at 5 % of |z|^2), for `"euclidean"` the distance is reduced by c_a + c_b. Default
+#'   FALSE: in thin units (few cells per sample) the predicted noise approaches the profile norm and the corrected correlations
+#'   clamp at +-1 (the test then degenerates); on the benchmark the correction added about 0.01 recall for `"cor"`, while for
+#'   `"euclidean"` it is sensitive to a misfitted noise model
+#' @param noise.curves list or NULL: fitted noise curves ([fitShiftNoiseCurves()] output with the same `scale`); default: fitted
+#'   on `n.fit.units` random units of the data
+#' @param n.fit.units integer: units used to fit the noise curves (default 200)
+#' @param min.n.obs.per.samp integer: minimum cells of a sample inside the neighbourhood (default 3)
+#' @param min.samp.per.level integer: minimum samples per compared level (default 2)
+#' @param permutation character string: `"auto"` (default), `"block"` or `"freedman-lane"`, the relabeling scheme (see
+#'   [permutationPlan()])
+#' @param n.permutations integer: number of relabelings of the samples (default 199)
+#' @param block.vars character vector of metadata columns defining permutation strata, or NULL (default: the design's
+#'   `block.vars`)
+#' @param seed integer: seed of the relabelings (and of the label-free random choices)
+#' @param max.enumerate integer: enumerate all relabelings when there are at most this many (and at most `n.permutations`); the
+#'   permutation p is then exact (the identity included, no +1). Default 0: always random draws (the cluster-free maps)
+#' @param adjust logical: max-statistic adjustment of the z-scores across cells (default TRUE)
+#' @param smooth logical: median-filter the shifts and adjusted z-scores over the graph (default TRUE)
+#' @param wins numeric: winsorizing fraction for the adjustment (default 0.025)
+#' @param adjust.method character string or NULL (statistic-dependent default): `"bh"` (the default with gsd: BH on `p.source`, by
+#'   default the pooled p), `"perm-fdr"` (the default with the distance map: pooled permutation FDR over cells, see
+#'   [permutationFDR()]; no per-cell floor), `"spatial-fdr"`, `"neighbourhood"` or `"max-t"`, see [adjustCellScores()]
+#' @param p.source character string or NULL (statistic-dependent default): per-cell p-values for the BH-type adjustments (default
+#'   `"pooled"` with gsd, `"permutation"` with the distance map): `"permutation"` (calibrated but floored at 1 / (n.permutations +
+#'   1), so with many cells and sparse signal BH may call nothing), `"pooled"` (the cell's standardized z against the pooled null
+#'   of all cells' permuted z-scores, see [pooledPermutationP()]: no floor, calibrated with enough permutations; about 2,000 keep
+#'   the far tail within a factor of 2, 10,000 make it exact), `"z"` (the normal tail of the permutation-standardized z-score: no
+#'   floor, but anti-conservative in the tail by orders of magnitude) or `"parametric"` (F statistic; not calibrated for this
+#'   statistic)
+#' @param z.grid numeric vector: thresholds of the permutation-standardized z at which the pooled null exceedance counts are
 #'   accumulated for `"perm-fdr"` and the pooled p-values (default -6 to 25 in steps of 0.02)
-#' @param groups optional factor of cell groups (named by cell): the kernel then also accumulates the sum of the
-#'   permuted z-scores per group, from which `group.test` gives the exact group-level permutation test (the mean z of
-#'   the group's cells against its permutation distribution; one-sided) with BH across groups; the permutation
-#'   distribution of the group means is stored as `attr(group.test, "perm.means")`
-#' @param return.perm return the permutations x cells matrix of the permuted statistics as `stats.perm` (default
-#'   FALSE; `n.permutations` x cells doubles, NaN where a cell is not tested under a relabeling)
-#' @param post post-processing on the cell graph (default `"averaged"` with gsd, `"none"` with the distance map): `"none"`, `"averaged"` (the shift statistic averaged over
-#'   each cell and its graph neighbours, under every permutation alike, before the pooled FDR: an exact test of the
-#'   one-hop-larger unit with calibrated q-values, [averageOverNeighbours()]; needs `adjust.method = "perm-fdr"` (or `"bh"` with the pooled p) and
-#'   keeps the permutation matrix in memory) or `"inherit"` (every cell takes the smallest q among itself and its
-#'   graph neighbours after the test, [inheritNeighbourQ()])
-#' @param pooled.statistic statistic pooled over cells for the pooled p-values and FDR: `"standardized"` (default) or `"raw"` (the shift F itself)
-#' @param vectorize permutation loop of the complete-sample cells as matrix products (default TRUE; FALSE for the reference loop)
-#' @param nns.graph the 1-hop graph neighbourhoods used by `post` (list of 0-based indices per cell, the cell
-#'   itself included; default: `nns.per.cell`, which is the 1-hop graph unless a kNN unit was passed)
+#' @param groups factor named by cell, or NULL: optional cell groups; the kernel then also accumulates the sum of the permuted
+#'   z-scores per group, from which `group.test` gives the exact group-level permutation test (the mean z of the group's cells
+#'   against its permutation distribution; one-sided) with BH across groups; the permutation distribution of the group means is
+#'   stored as `attr(group.test, "perm.means")`
+#' @param return.perm logical: return the permutations x cells matrix of the permuted statistics as `stats.perm` (default FALSE;
+#'   `n.permutations` x cells doubles, NaN where a cell is not tested under a relabeling)
+#' @param post character string or NULL (statistic-dependent default): post-processing on the cell graph (default `"averaged"`
+#'   with gsd, `"none"` with the distance map): `"none"`, `"averaged"` (the shift statistic averaged over each cell and its graph
+#'   neighbours, under every permutation alike, before the pooled FDR: an exact test of the one-hop-larger unit with calibrated
+#'   q-values, [averageOverNeighbours()]; needs `adjust.method = "perm-fdr"` (or `"bh"` with the pooled p) and keeps the
+#'   permutation matrix in memory) or `"inherit"` (every cell takes the smallest q among itself and its graph neighbours after the
+#'   test, [inheritNeighbourQ()])
+#' @param pooled.statistic character string: statistic pooled over cells for the pooled p-values and FDR: `"standardized"`
+#'   (default) or `"raw"` (the shift F itself)
+#' @param vectorize logical: permutation loop of the complete-sample cells as matrix products (default TRUE; FALSE for the
+#'   reference loop)
+#' @param nns.graph list with one integer vector of 0-based indices per cell (named by cell), or NULL: the 1-hop graph
+#'   neighbourhoods used by `post` (the cell itself included; default: `nns.per.cell`, which is the 1-hop graph unless a kNN unit
+#'   was passed)
 #' @details Label permutations (the block scheme) are applied as global relabelings of the samples: in a neighbourhood
 #'   where some samples are absent, a present sample takes the design row of the sample it is mapped to, so that one
 #'   permutation means the same relabeling in every cell and statistics pooled over cells (the group test, the
@@ -105,46 +117,49 @@ gsdResidualScale <- function(crosses.levels = FALSE, residual.scale = NULL) as.i
 #'   relabeling that leaves fewer than `min.samp.per.level` present samples at a compared level (`n.perm` counts the
 #'   relabelings under which each cell was tested). Residual permutations (Freedman-Lane) act on the present samples'
 #'   residuals and are induced within each cell's sample set.
-#' @param log.vectors log10(1e3 x + 1) transform of the mean profiles with `profile = "raw"` (default TRUE)
-#' @param n.cores threads for the per-cell loop (C++)
-#' @param verbose progress
-#' @param robust `"none"`, `"huber"` or `"winsor"`. With `statistic = "distance"`: down-weight samples with outlying residual
-#'   distances (re-estimated under every relabeling). With `statistic = "gsd"`: `"winsor"` winsorizes each gene's sample values
-#'   in the neighbourhood before the test (label-free: at the median +- `winsor.k` robust sd, the sd being the larger of the sample's
-#'   predicted noise and the MAD-based spread), `"huber"` is not available
-#' @param robust.k robust tuning constant (`statistic = "distance"`)
-#' @param neighbourhood.gene.frac both statistics: in each cell's neighbourhood, use the genes of `cm` detected in at least this
-#'   fraction of the neighbourhood's cells (pooled over samples, label-free; default 0.05), so that genes specific to a population
-#'   are analyzed where they are expressed (the rule of the per-cell-type analyses); 0 uses every gene of `cm` present in the
-#'   neighbourhood
-#' @param centres tested centres given explicitly (1-based indices of `nns.per.cell`; gsd with `post = "averaged"`): only their
-#'   neighbourhoods are tested and each one's statistic is scattered to its cells, as with `centres.per.cell`, whose greedy
-#'   cover they replace (default NULL); the neighbourhoods of the other cells may be empty ([diffusionNeighbourhoodLists()])
-#' @param centres.per.cell gsd with `post = "averaged"`: test the neighbourhoods of only a subset of cells (the centres), chosen
-#'   so that each cell has about `centres.per.cell` centres among its graph neighbours (an integer; default 2, about 12-14 % of
-#'   the cells). Each tested neighbourhood's statistic, observed and permuted alike, is passed to all cells of the
-#'   neighbourhood, and a cell's statistic is the mean over the tested neighbourhoods that contain it (typically 20-30), so
+#' @param log.vectors logical: log10(1e3 x + 1) transform of the mean profiles with `profile = "raw"` (default TRUE)
+#' @param n.cores integer: threads for the per-cell loop (C++)
+#' @param verbose logical: progress
+#' @param robust character string: `"none"`, `"huber"` or `"winsor"`. With `statistic = "distance"`: down-weight samples with
+#'   outlying residual distances (re-estimated under every relabeling). With `statistic = "gsd"`: `"winsor"` winsorizes each
+#'   gene's sample values in the neighbourhood before the test (label-free: at the median +- `winsor.k` robust sd, the sd being
+#'   the larger of the sample's predicted noise and the MAD-based spread), `"huber"` is not available
+#' @param robust.k numeric: robust tuning constant (`statistic = "distance"`)
+#' @param neighbourhood.gene.frac numeric in [0, 1); both statistics: in each cell's neighbourhood, use the genes of `cm` detected
+#'   in at least this fraction of the neighbourhood's cells (pooled over samples, label-free; default 0.05), so that genes
+#'   specific to a population are analyzed where they are expressed (the rule of the per-cell-type analyses); 0 uses every gene of
+#'   `cm` present in the neighbourhood
+#' @param centres integer vector or NULL: tested centres given explicitly (1-based indices of `nns.per.cell`; gsd with `post =
+#'   "averaged"`): only their neighbourhoods are tested and each one's statistic is scattered to its cells, as with
+#'   `centres.per.cell`, whose greedy cover they replace (default NULL); the neighbourhoods of the other cells may be empty
+#'   ([diffusionNeighbourhoodLists()])
+#' @param centres.per.cell integer, `Inf` or NULL: gsd with `post = "averaged"`: test the neighbourhoods of only a subset of cells
+#'   (the centres), chosen so that each cell has about `centres.per.cell` centres among its graph neighbours (an integer; default
+#'   2, about 12-14 % of the cells). Each tested neighbourhood's statistic, observed and permuted alike, is passed to all cells of
+#'   the neighbourhood, and a cell's statistic is the mean over the tested neighbourhoods that contain it (typically 20-30), so
 #'   every cell is still tested exactly. Larger values test more neighbourhoods (slower, marginally smoother); `Inf` or `NULL`
 #'   tests every cell's neighbourhood (the full map, for example for very small populations)
-#' @param gsd.variance gsd per-gene variance: `"moderated"` (default) or `"model"` (the noise model only)
-#' @param gsd.gamma gsd combination over genes: 0 (default, adaptive) or one of 1, 2, 4, 8, 99 (max) alone. Under residual exchange (a continuous covariate
-#'   without a grouping term) the variance of the contrast and the expected residual sum of squares differ between relabelings; gsd takes
-#'   both from its noise model for every relabeling and gene and removes the dependence between the relabeled contrast and the residuals of
-#'   the relabeled fit, so that the relabeled statistics are on the scale of the observed one (`residual.scale`:
-#'   `"independent"`, the default; `"relabeling"` without the last step, more sensitive but above the nominal level in some designs;
-#'   `"average"` the former single average factor). The standardizations over relabelings inside the statistic (of the combinations over
-#'   genes, and of a neighborhood's statistic) include the observed data set, so that it is treated exactly as the relabeled ones
-#'   (`gsd.symmetric = FALSE`: over the relabeled data sets only, the former behavior)
-#' @param gsd.d0 prior degrees of freedom of the model variance in the moderated variance (default 3)
-#' @param gsd.symmetric,residual.scale see `gsd.gamma`; `residual.scale = NULL` (default) is `"independent"`, or `"average"` when the residuals leave the
-#'   levels of a fitted factor (`residuals.within = FALSE` in [permutationPlan()])
-#' @param noise.smoother smoother of the noise curves (see [fitShiftNoiseCurves()]): `"core"` (default), the core's exact
-#'   local quadratic fit, shared with the Python interface
-#' @param draws generator of the relabelings (see [permutationPlan()]) and of the label-free choices (the centre order, the unit subset
-#'   of the noise fit): `"core"` (default) or `"r"`
-#' @param keep.genes with `statistic = "gsd"`: keep, per tested neighbourhood, the contrast estimate and error of every gene (the
-#'   observed labels), scattered to the cells (`genes`, see [scatterGeneEvidence()]); the input of the gene programs
-#' @param winsor.k winsorization threshold of `robust = "winsor"` with gsd, in robust sd units (default 3)
+#' @param gsd.variance character string: gsd per-gene variance: `"moderated"` (default) or `"model"` (the noise model only)
+#' @param gsd.gamma numeric: gsd combination over genes: 0 (default, adaptive) or one of 1, 2, 4, 8, 99 (max) alone. Under
+#'   residual exchange (a continuous covariate without a grouping term) the variance of the contrast and the expected residual sum
+#'   of squares differ between relabelings; gsd takes both from its noise model for every relabeling and gene and removes the
+#'   dependence between the relabeled contrast and the residuals of the relabeled fit, so that the relabeled statistics are on the
+#'   scale of the observed one (`residual.scale`: `"independent"`, the default; `"relabeling"` without the last step, more
+#'   sensitive but above the nominal level in some designs; `"average"` the former single average factor). The standardizations
+#'   over relabelings inside the statistic (of the combinations over genes, and of a neighborhood's statistic) include the
+#'   observed data set, so that it is treated exactly as the relabeled ones (`gsd.symmetric = FALSE`: over the relabeled data sets
+#'   only, the former behavior)
+#' @param gsd.d0 numeric: prior degrees of freedom of the model variance in the moderated variance (default 3)
+#' @param gsd.symmetric logical: see `gsd.gamma` (default TRUE)
+#' @param residual.scale character string or NULL: see `gsd.gamma`; NULL (default) is `"independent"`, or `"average"` when the
+#'   residuals leave the levels of a fitted factor (`residuals.within = FALSE` in [permutationPlan()])
+#' @param noise.smoother character string, `"core"` or `"loess"`: smoother of the noise curves (see [fitShiftNoiseCurves()]):
+#'   `"core"` (default), the core's exact local quadratic fit, shared with the Python interface
+#' @param draws character string: generator of the relabelings (see [permutationPlan()]) and of the label-free choices (the centre
+#'   order, the unit subset of the noise fit): `"core"` (default) or `"r"`
+#' @param keep.genes logical: with `statistic = "gsd"`: keep, per tested neighbourhood, the contrast estimate and error of every
+#'   gene (the observed labels), scattered to the cells (`genes`, see [scatterGeneEvidence()]); the input of the gene programs
+#' @param winsor.k numeric: winsorization threshold of `robust = "winsor"` with gsd, in robust sd units (default 3)
 #' @return list: `stat` (the neighbourhood statistic per cell: the shift F, or the gsd combination), `p.value` (exact permutation p), `p.pooled` (pooled-null p, no floor), `p.param` (NA for gsd),
 #'   `z.pooled` (the tail z of `p.pooled`, `qnorm(1 - p)`), `z.std` (the permutation-standardized
 #'   statistic: observed minus permutation mean over permutation sd; the input of the max-t adjustment and of the
@@ -349,24 +364,28 @@ clusterFreeExpressionShifts <- function(cm, sample.per.cell, nns.per.cell, desig
 #' (every cell under every relabeling). A cell's scan statistic is its smallest p over the scales and its q-value the
 #' pooled permutation false discovery rate of that statistic (against the same quantity under every relabeling; no
 #' Bonferroni factor), as [scanDensityScales()]. Each scale's own permutation FDR is kept (`Q`): the single-scale map.
-#' @param cm genes x cells count matrix (the columns in the order of the graph's vertices)
-#' @param sample.per.cell named factor of samples per cell
-#' @param graph igraph cell graph over the columns of `cm` (reordered to them)
-#' @param design,meta the model and its sample metadata (see [clusterFreeExpressionShifts()])
-#' @param scale scales: shares of the cells (one or several)
-#' @param beta kernel strength per scale (default NULL: solved for the scale)
-#' @param cover tested neighbourhoods per cell (default 2)
-#' @param min.size smallest neighbourhood (cells; default NULL: the kNN unit size [defaultNeighbourhoodSize()] of the cells and
-#'   samples, so that a neighbourhood centred on a weakly connected cell, whose kernel stays on itself, still holds enough cells
-#'   per sample to be tested)
-#' @param neighbourhoods the neighbourhoods per scale, built beforehand ([diffusionNeighbourhoodLists()] on this graph, in the
-#'   order of `scale`; default NULL: built here); they are label-free, so a calibration over relabelings reuses them
-#' @param n.permutations number of relabelings
-#' @param seed seed of the relabelings and of the centres (the same for every scale)
-#' @param groups optional cell groups (the group-level test per scale)
-#' @param n.cores cores
-#' @param verbose print the neighbourhoods per scale
-#' @param ... further arguments of [clusterFreeExpressionShifts()] (`lib`, `profile`, `weighting`, `neighbourhood.gene.frac`, `gsd.d0`, `permutation`, `block.vars`, `robust`, ...)
+#' @param cm sparse matrix (dgCMatrix, genes x cells) of counts (the columns in the order of the graph's vertices)
+#' @param sample.per.cell factor named by cell: sample of each cell
+#' @param graph `igraph` cell graph over the columns of `cm` (reordered to them)
+#' @param design list: design of a contrast test from [buildDesignMatrices()], or a `cacoaModel` (see
+#'   [clusterFreeExpressionShifts()])
+#' @param meta data.frame, one row per sample (row names = sample ids): the sample metadata of the model
+#' @param scale numeric vector in (0, 1): scales, as shares of the cells (one or several)
+#' @param beta numeric vector (one per scale) or NULL: kernel strength per scale (NULL or NA: solved for the scale)
+#' @param cover integer: tested neighbourhoods per cell (default 2)
+#' @param min.size integer or NULL: smallest neighbourhood (cells; default NULL: the kNN unit size [defaultNeighbourhoodSize()] of
+#'   the cells and samples, so that a neighbourhood centred on a weakly connected cell, whose kernel stays on itself, still holds
+#'   enough cells per sample to be tested)
+#' @param neighbourhoods list or NULL: the neighbourhoods per scale, one [diffusionNeighbourhoodLists()] result per scale, built
+#'   beforehand ([diffusionNeighbourhoodLists()] on this graph, in the order of `scale`; default NULL: built here); they are
+#'   label-free, so a calibration over relabelings reuses them
+#' @param n.permutations integer: number of relabelings
+#' @param seed integer: seed of the relabelings and of the centres (the same for every scale)
+#' @param groups factor named by cell or NULL: optional cell groups (the group-level test per scale)
+#' @param n.cores integer: cores
+#' @param verbose logical: print the neighbourhoods per scale
+#' @param ... further named arguments of [clusterFreeExpressionShifts()] (`lib`, `profile`, `weighting`,
+#'   `neighbourhood.gene.frac`, `gsd.d0`, `permutation`, `block.vars`, `robust`, ...)
 #' @return list: `q` and `p` (the scan), `best` (index of the scale of the smallest p per cell), `P`, `E`, `Q` (cells x
 #'   scales: pooled p, shift estimate, per-scale q), `Z` (the standardized statistic per scale), `scales` (data.frame: `scale`, `beta`, `size` (median effective
 #'   size of the centres), `n.centres`), `neighbourhoods` (per scale), `group.test` (per scale), `settings` (of the first scale), `cells`, `B`, `time`

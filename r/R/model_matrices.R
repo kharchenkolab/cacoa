@@ -28,13 +28,14 @@
 #' `X = F c / c'c` (one column whose coefficient is the contrast) and `Z = F N` with `N` an orthonormal basis of
 #' the null space of `c`; `[X, Z]` spans the same space as `F`. Freedman-Lane permutations residualize on `Z`.
 #'
-#' @param data data.frame of sample-level covariates (rows = samples)
-#' @param contrast contrast specification (see above)
-#' @param formula right-hand-side formula; default `~ <contrast variables> + <blockVars>`
-#' @param numericRef `"auto"` or a named list of numeric anchors
-#' @param na.action NA handler for `model.frame`
-#' @param verbosity `"none"`, `"warn"`, `"info"` or `"debug"`
-#' @param blockVars metadata columns added to the default formula
+#' @param data data.frame, one row per sample (row names = sample ids): sample-level covariates
+#' @param contrast character vector (a `c(var, alt, ref)` triple), list (structured contrast) or named numeric vector
+#'   (coefficient weights): contrast specification (see above)
+#' @param formula formula or character string or NULL: right-hand-side formula (NULL: `~ <contrast variables> + <blockVars>`)
+#' @param numericRef character string `"auto"` or named list (names = numeric covariates): numeric anchors
+#' @param na.action function: NA handler for `model.frame` (e.g. `stats::na.pass`)
+#' @param verbosity character string: `"none"`, `"warn"`, `"info"` or `"debug"`
+#' @param blockVars character vector or NULL: metadata columns added to the default formula
 #' @param ... deprecated arguments (`numericRefRows`, `tol`, `validate`, `computeQrZ`, `buildBlocks`), accepted and ignored
 #' @return list: `F`, `contrast.F`, `X`, `Z`, `contrast.X`, `meta`, `formula_used` (the formula after pruning
 #'   non-varying terms), `formula_coded` (with the coding applied), `contrast_spec`, `contrast_endpoints_F`,

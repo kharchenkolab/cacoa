@@ -14,18 +14,19 @@ plotSensitivity(
 )
 }
 \arguments{
-\item{x}{\code{cacoaSensitivity}}
+\item{x}{\code{cacoaSensitivity} from \code{\link[=checkSensitivity]{checkSensitivity()}} or \code{\link[=checkCompositionSensitivity]{checkCompositionSensitivity()}}}
 
-\item{effect}{effect to show (default: the result's, \code{"shift"} or \code{"loading"})}
+\item{effect}{character string or NULL: effect to show (default: the result's, \code{"shift"} or \code{"loading"})}
 
-\item{cell.types}{optional subset}
+\item{cell.types}{character vector or NULL: optional subset of cell types}
 
-\item{normalized}{plot normalized estimates (default TRUE)}
+\item{normalized}{logical: plot normalized estimates (default TRUE)}
 
-\item{interval}{\code{"jackknife"} (default): the jackknife 95 \% interval as an error bar and the leave-one-sample-out range as a thin
-line, for every model that has them (\code{jackknife = TRUE} in \code{checkSensitivity()}; the current model always); \code{"none"}}
+\item{interval}{character string: \code{"jackknife"} (default): the jackknife 95 \% interval as an error bar and the
+leave-one-sample-out range as a thin line, for every model that has them (\code{jackknife = TRUE} in \code{checkSensitivity()}; the
+current model always); \code{"none"}}
 
-\item{plot.theme}{ggplot2 theme}
+\item{plot.theme}{ggplot2 theme: theme added to the plot}
 }
 \value{
 ggplot2 object: cell types as panels (titled with the magnitude and significance verdicts), models on the y-axis,

@@ -31,39 +31,51 @@ splitTestGenePrograms(
 )
 }
 \arguments{
-\item{cm}{genes x cells sparse count matrix of the tested genes (as \code{\link[=scanShiftScales]{scanShiftScales()}})}
+\item{cm}{sparse matrix (dgCMatrix, genes x cells) of counts of the tested genes (as \code{\link[=scanShiftScales]{scanShiftScales()}})}
 
-\item{sample.per.cell}{sample of each cell (named by cell)}
+\item{sample.per.cell}{factor or character vector named by cell: sample of each cell}
 
-\item{graph}{igraph cell graph over the columns of \code{cm}}
+\item{graph}{\code{igraph} cell graph (vertex names = cell ids) over the columns of \code{cm}}
 
-\item{sample.meta}{sample table}
+\item{sample.meta}{data.frame, one row per sample (row names = sample ids): sample table}
 
-\item{formula, test, block.vars}{the model, as \code{\link[=buildCacoaModel]{buildCacoaModel()}} (built per half)}
+\item{formula}{formula or character string: the model's location formula, as in \code{\link[=buildCacoaModel]{buildCacoaModel()}} (built per half)}
 
-\item{discovery}{the discovery samples (default: \code{\link[=splitSamples]{splitSamples()}} with \code{split.seed})}
+\item{test}{character string: what to test, as in \code{\link[=buildCacoaModel]{buildCacoaModel()}} (\code{"var"} or \code{"var: B vs A"})}
 
-\item{split.seed}{seed of the split}
+\item{block.vars}{character vector or NULL: metadata columns defining permutation strata, as in \code{\link[=buildCacoaModel]{buildCacoaModel()}}}
 
-\item{scale}{the neighbourhood scale (share of the cells; one value)}
+\item{discovery}{character vector of sample ids or NULL: the discovery samples (default: \code{\link[=splitSamples]{splitSamples()}} with \code{split.seed})}
 
-\item{n.permutations, seed}{relabelings of each shift map}
+\item{split.seed}{integer: seed of the split}
 
-\item{n.programs}{number of programs (PAM)}
+\item{scale}{numeric in (0, 1): the neighbourhood scale (share of the cells; one value)}
 
-\item{n.top.genes}{genes clustered: those changed (|z| >= \code{min.z}) in the most cells of the discovery map (default 1000)}
+\item{n.permutations}{integer: relabelings of each shift map}
 
-\item{min.z, max.z, min.change.frac}{the z-score clipping and the gene filter of \code{estimateGenePrograms()}}
+\item{seed}{integer: seed of the relabelings of each shift map}
 
-\item{alpha}{the FDR level of the calls counted in \code{summary}}
+\item{n.programs}{integer: number of programs (PAM)}
 
-\item{groups}{optional cell groups (the group-level test per program)}
+\item{n.top.genes}{integer: genes clustered: those changed (|z| >= \code{min.z}) in the most cells of the discovery map (default
+1000)}
 
-\item{lib}{library sizes of the cells (default: the column sums of \code{cm}; given when \code{cm} holds a gene subset)}
+\item{min.z, max.z}{numeric: the z-score clipping of \code{estimateGenePrograms()} (|z| below \code{min.z} set to 0, clipped at \code{max.z})}
 
-\item{n.cores, verbose}{as elsewhere}
+\item{min.change.frac}{numeric in [0, 1): the gene filter of \code{estimateGenePrograms()} (share of the cells with a nonzero z)}
 
-\item{...}{further arguments of \code{\link[=scanShiftScales]{scanShiftScales()}}}
+\item{alpha}{numeric in (0, 1): the FDR level of the calls counted in \code{summary}}
+
+\item{groups}{factor named by cell or NULL: optional cell groups (the group-level test per program)}
+
+\item{lib}{numeric vector named by cell, or NULL: library sizes of the cells (default: the column sums of \code{cm}; given when \code{cm}
+holds a gene subset)}
+
+\item{n.cores}{integer: threads}
+
+\item{verbose}{logical: progress messages}
+
+\item{...}{further named arguments of \code{\link[=scanShiftScales]{scanShiftScales()}}}
 }
 \value{
 list: \code{discovery.samples}, \code{test.samples}, \code{programs} (as \code{estimateGenePrograms()}: \code{genes.per.clust}, \code{program.scores}

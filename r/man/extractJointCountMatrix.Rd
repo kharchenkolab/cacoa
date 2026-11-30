@@ -16,15 +16,16 @@ extractJointCountMatrix(object, raw = TRUE, ...)
 \method{extractJointCountMatrix}{dgCMatrix}(object, raw = TRUE)
 }
 \arguments{
-\item{object}{object from which to extract the cell groups}
+\item{object}{Conos or Seurat object, or a cells x genes dgCMatrix built by \code{Cacoa$new()}: the object from which to extract
+the joint count matrix}
 
-\item{raw}{boolean If TRUE, return merged "raw" count matrices (default=TRUE)}
+\item{raw}{logical: if TRUE, return merged "raw" count matrices; otherwise normalized values (default=TRUE)}
 
-\item{...}{additional parameters to be passed to extractJointCountMatrix}
+\item{...}{further arguments passed to the method (for Seurat objects: \code{transposed}, \code{sparse})}
 
-\item{transposed}{boolean If TRUE, return merged transposed count matrices (default=TRUE)}
+\item{transposed}{logical: if TRUE, return the merged matrix transposed, cells x genes (default=TRUE)}
 
-\item{sparse}{boolean If TRUE, return merged the sparse dgCMatrix matrix (default=TRUE)}
+\item{sparse}{logical: if TRUE, return a sparse dgCMatrix when the data are dense (default=TRUE)}
 }
 \description{
 Extract the joint count matrix from the object

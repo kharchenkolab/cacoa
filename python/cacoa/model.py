@@ -9,7 +9,7 @@ and one grouping term `(1 | g)`, which is removed from the fixed design and repo
   (`a:b`). A numeric tested variable keeps the intercept.
 - contrast: +1 on the target level, -1 on the reference level, interactions of the tested factor with a numeric covariate at the
   covariate's mean over the samples; a numeric test puts 1 on its column.
-- X = F c / |c|^2 (the direction of the contrast), Z = F N with N an orthonormal basis of the null space of c (the nuisance
+- X = F c / ``|c|^2`` (the direction of the contrast), Z = F N with N an orthonormal basis of the null space of c (the nuisance
   directions; only their span matters).
 """
 from __future__ import annotations
@@ -27,6 +27,35 @@ CONTROL_LIKE = {"control", "ctrl", "ctl", "healthy", "normal", "wt", "wildtype",
 
 @dataclass
 class Design:
+    """The design matrices of a formula and a test on the sample table (from `build_design()`).
+
+    Attributes
+    ----------
+    F : pandas.DataFrame (rows = samples, columns = design columns)
+        The full design: the tested factor in cell-means coding (reference level first), the other terms as R names them.
+    contrast : pandas.Series (index = columns of ``F``)
+        The contrast: +1 on the target level, -1 on the reference level; a numeric test puts 1 on its column.
+    X : pandas.DataFrame (n_samples x 1)
+        The direction of the contrast, ``F c / |c|^2`` (column ``"contrast"``).
+    Z : pandas.DataFrame (samples x nuisance directions) or None
+        ``F N`` with ``N`` an orthonormal basis of the null space of the contrast; None when there is none.
+    tested : str
+        The tested variable (a column of the sample table).
+    reference : str or None
+        The reference level of a tested factor; None for a numeric test.
+    target : str or None
+        The target level of a tested factor; None for a numeric test.
+    block_vars : list of str
+        The grouping variables of the formula's ``(1 | g)`` terms, removed from the fixed design.
+    formula : str
+        The fixed formula (grouping terms removed).
+    notes : list of str
+        Notes on the choices made: the reference level, dropped samples or constant columns, interaction anchors.
+    numeric_ref : dict of str to float
+        The numeric covariates interacting with the tested factor and their means (where the contrast is taken).
+    numeric_endpoints : tuple of float or None
+        A numeric test: the values compared, ``(mean, mean + 1)``; None for a factor.
+    """
     F: pd.DataFrame
     contrast: pd.Series
     X: pd.DataFrame
@@ -42,7 +71,19 @@ class Design:
 
 
 def split_grouping(formula: str) -> tuple[str, list[str]]:
-    """Remove `(1 | g)` terms from the formula; return the fixed formula and the grouping variables."""
+    """Remove `(1 | g)` terms from the formula; return the fixed formula and the grouping variables.
+
+    Parameters
+    ----------
+    formula : str
+        Model formula, e.g. ``"~ diagnosis + age + (1 | batch)"``.
+
+    Returns
+    -------
+    tuple of (str, list of str)
+        The formula without its grouping terms (``"~ 1"`` when nothing is left) and the grouping variables, e.g.
+        ``("~ diagnosis + age", ["batch"])``.
+    """
     groups = re.findall(r"\(\s*1\s*\|\s*([A-Za-z_.][A-Za-z0-9_.]*)\s*\)", formula)
     fixed = re.sub(r"\+?\s*\(\s*1\s*\|\s*[A-Za-z_.][A-Za-z0-9_.]*\s*\)", "", formula)
     fixed = re.sub(r"~\s*\+", "~", fixed).strip()
@@ -52,7 +93,20 @@ def split_grouping(formula: str) -> tuple[str, list[str]]:
 
 
 def choose_reference(x: pd.Series) -> tuple[str, list[str], str]:
-    """R's chooseReferenceLevel(): an explicit (non-alphabetical) category order, a control-like name, else the most frequent."""
+    """R's chooseReferenceLevel(): an explicit (non-alphabetical) category order, a control-like name, else the most frequent.
+
+    Parameters
+    ----------
+    x : pandas.Series
+        The values of the tested variable over the samples; a categorical whose category order is not alphabetical gives its
+        first level. Needs at least two observed levels.
+
+    Returns
+    -------
+    tuple of (str, list of str, str)
+        The reference level, the observed levels, and the reason: ``"explicit-order"``, ``"control-like"`` (exactly one level
+        named like a control, e.g. ``"control"``, ``"healthy"``, ``"wt"``) or ``"most-frequent"``.
+    """
     xx = x.dropna()
     if isinstance(x.dtype, pd.CategoricalDtype):
         levels = [str(l) for l in x.cat.categories if l in set(xx)]
@@ -79,8 +133,27 @@ def _r_name(col: str) -> str:
 
 
 def build_design(meta: pd.DataFrame, formula: str, test: str, reference: str | None = None) -> Design:
-    """Design matrices of `formula` on the sample table `meta` for `test`: a column name (two levels: target vs reference), or
-    `"var: target vs reference"`; a numeric column gives its slope."""
+    """Design matrices of `formula` on the sample table `meta` for `test` (R: buildDesignMatrices()).
+
+    Parameters
+    ----------
+    meta : pandas.DataFrame (rows = samples, columns = covariates)
+        The sample table; samples with a missing value in a formula variable are dropped from the design.
+    formula : str
+        Model formula over the columns of `meta`, e.g. ``"~ diagnosis + age + (1 | batch)"``; ``(1 | g)`` terms become
+        block variables.
+    test : str
+        The tested variable: a column name (a factor with two levels, or a numeric column whose slope is tested), or
+        ``"var: target vs reference"`` for a factor with more levels or to fix the reference.
+    reference : str, optional
+        Reference level of the tested factor; overrides the one in `test` and the automatic choice (`choose_reference()`).
+
+    Returns
+    -------
+    Design
+        The design matrices ``F``, ``X``, ``Z``, the ``contrast``, the tested variable with its ``target`` and ``reference``
+        levels, the ``block_vars`` and the ``notes``.
+    """
     fixed, block_vars = split_grouping(formula)
     m = re.fullmatch(r"\s*([A-Za-z_.][A-Za-z0-9_.]*)\s*(?::\s*(.+?)\s+vs\s+(.+?))?\s*", test)
     if not m:
@@ -176,7 +249,27 @@ _REASONS = {"control-like": "matched a control-like name", "explicit-order": "fi
 @dataclass
 class Model:
     """The model every analysis uses (R: `cao$setModel()`): the formula, the test, the sample table, the design and the
-    relabeling plan of the samples. Pass it to the analyses in place of `formula` and `test`."""
+    relabeling plan of the samples. Pass it to the analyses in place of `formula` and `test`; printing it shows the summary.
+
+    Attributes
+    ----------
+    formula : str
+        The model formula, e.g. ``"~ diagnosis + age + (1 | batch)"``.
+    test : str
+        The tested variable as given, e.g. ``"diagnosis"`` or ``"diagnosis: MS vs Control"``.
+    meta : pandas.DataFrame (rows = samples, columns = covariates)
+        The sample table of the model's samples.
+    design : Design
+        The design matrices and the contrast (see `build_design()`).
+    plan : cacoa.plan.Plan
+        How the samples are relabeled for the p-values: the scheme, the strata, the number of distinct relabelings and the
+        smallest attainable p-value (``p_floor``).
+    reference_reason : str or None
+        How the reference level was chosen: ``"user"``, ``"explicit-order"``, ``"control-like"`` or ``"most-frequent"``; None
+        for a numeric test.
+    issues : list of tuple of (str, str)
+        The design issues as (severity, message), severity ``"error"``, ``"warning"`` or ``"note"``.
+    """
     formula: str
     test: str
     meta: pd.DataFrame
@@ -187,9 +280,18 @@ class Model:
 
     @property
     def samples(self) -> list:
+        """The samples of the design (list of str)."""
         return list(self.design.F.index)
 
     def summary(self) -> str:
+        """The printed description of the model.
+
+        Returns
+        -------
+        str
+            The formula and grouping terms, the test with its reference level, the adjusting covariates, the relabeling scheme
+            with its number of distinct relabelings and smallest p-value, the number of samples used and the issues.
+        """
         d, p = self.design, self.plan
         lines = [f"Model: {self.formula}"]
         if d.block_vars:
@@ -217,7 +319,13 @@ class Model:
         return "\n".join(lines)
 
     def n_exchangeable(self) -> int:
-        """Samples that take another value of the tested variable in some relabeling."""
+        """The number of samples that take another value of the tested variable in some relabeling.
+
+        Returns
+        -------
+        int
+            The count of such samples (out of `samples`).
+        """
         p = self.plan; in_set = p.in_set.astype(bool)
         if p.scheme != "block":
             return int(in_set.sum())
@@ -236,8 +344,29 @@ class Model:
 
 
 def set_model(meta: pd.DataFrame, formula: str, test: str, samples=None, n_permutations: int = 999, block_vars=None) -> Model:
-    """The model of `formula` and `test` on the sample table `meta` (rows: samples; `samples` restricts them), with its relabeling
-    plan and the design checks, as R's `cao$setModel()` prints them. The analyses take it in place of `formula` and `test`."""
+    """The model of `formula` and `test` on the sample table `meta`, with its relabeling plan and the design checks, as R's
+    `cao$setModel()` prints them. The analyses take it in place of `formula` and `test`.
+
+    Parameters
+    ----------
+    meta : pandas.DataFrame (rows = samples, columns = covariates)
+        The sample table.
+    formula : str
+        Model formula over the columns of `meta`, e.g. ``"~ diagnosis + age + (1 | batch)"``.
+    test : str
+        The tested variable: a column name, or ``"var: target vs reference"`` (see `build_design()`).
+    samples : collection of str, optional
+        The samples to use (rows of `meta`); None uses all rows.
+    n_permutations : int, default 999
+        Number of relabelings drawn for the p-values when they are not enumerated; sets the smallest attainable p-value.
+    block_vars : sequence of str, optional
+        Variables within whose levels the tested variable is exchanged; None takes the formula's ``(1 | g)`` terms.
+
+    Returns
+    -------
+    Model
+        The formula, test, sample table, ``design``, relabeling ``plan`` and ``issues``.
+    """
     from .plan import build_plan
     m = meta if samples is None else meta.loc[[s for s in meta.index if s in set(samples)]]
     design = build_design(m, formula, test)
@@ -264,7 +393,23 @@ def set_model(meta: pd.DataFrame, formula: str, test: str, samples=None, n_permu
 
 
 def resolve_model(formula, test, meta):
-    """`formula` may be a Model: its formula and test, and its sample table unless `meta` is given."""
+    """Resolve the arguments of an analysis: `formula` may be a Model, giving its formula and test, and its sample table unless
+    `meta` is given.
+
+    Parameters
+    ----------
+    formula : str or Model
+        Model formula, or a model from `set_model()`.
+    test : str or None
+        The tested variable; required when `formula` is a string, else overrides the model's test.
+    meta : pandas.DataFrame (rows = samples, columns = covariates) or None
+        The sample table; None takes the model's (or stays None for a string formula).
+
+    Returns
+    -------
+    tuple of (str, str, pandas.DataFrame or None)
+        The formula, the test and the sample table.
+    """
     if isinstance(formula, Model):
         return formula.formula, (test or formula.test), (meta if meta is not None else formula.meta)
     if test is None:

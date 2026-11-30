@@ -24,46 +24,50 @@ plotCodaLoadings(
 )
 }
 \arguments{
-\item{res}{result of \code{lmCoda()} (as stored by \code{cao$estimateCellLoadings()})}
+\item{res}{list: result of \code{lmCoda()} (as stored by \code{cao$estimateCellLoadings()})}
 
-\item{ref.level, target.level}{labels for the axis annotation}
+\item{ref.level, target.level}{character strings: labels for the axis annotation}
 
-\item{alpha}{significance threshold on the adjusted per-cell-type p-values (default 0.05)}
+\item{alpha}{numeric in (0, 1): significance threshold on the adjusted per-cell-type p-values (default 0.05)}
 
-\item{palette}{named colours per cell type (optional)}
+\item{palette}{color palette (character vector named by cell type) or NULL: colors per cell type (NULL: all grey)}
 
-\item{ordering}{\code{"loading"} (default: by the loading), \code{"magnitude"} (by the absolute loading, the largest on top) or \code{"pvalue"} (significant cell types first, by p-value)}
+\item{ordering}{character string: \code{"loading"} (default: by the loading), \code{"magnitude"} (by the absolute loading, the largest
+on top) or \code{"pvalue"} (significant cell types first, by p-value)}
 
-\item{show.pvals}{print the adjusted p-values next to the points (default TRUE)}
+\item{show.pvals}{logical: print the adjusted p-values next to the points (default TRUE)}
 
-\item{show.null}{show the permutation band (default TRUE)}
+\item{show.null}{logical: show the permutation band (default TRUE)}
 
 \item{plot.theme}{ggplot2 theme}
 
-\item{legend.position}{legend position (default "bottom"; "none" hides it)}
+\item{legend.position}{character string: legend position (default "bottom"; "none" hides it)}
 
-\item{significance}{the test behind the filled points, the p-values and the band: \code{"clr"} (default: the primary per-cell-type
-test, each cell type relative to the geometric mean of all cell types, which does not depend on the reference) or
-\code{"reference"} (relative to the reference cell types). The reference-relative p-values are not adjusted for the choice of
-that set, which is made from the same data: in data without any change, cell types outside it fall below p = 0.05 in about
-13 \% of cases (5 \% expected). Use them to describe the centred display, not to call changes.}
+\item{significance}{character string: the test behind the filled points, the p-values and the band: \code{"clr"} (default: the
+primary per-cell-type test, each cell type relative to the geometric mean of all cell types, which does not depend on the
+reference) or \code{"reference"} (relative to the reference cell types). The reference-relative p-values are not adjusted for the
+choice of that set, which is made from the same data: in data without any change, cell types outside it fall below p = 0.05
+in about 13 \% of cases (5 \% expected). Use them to describe the centered display, not to call changes.}
 
-\item{center}{\code{"reference"} (default): the loadings centred on the reference cell types (zero = no change relative to them; the
-geometric mean of all cell types is marked by a dashed line), or \code{"none"}: the loadings as they are (zero = the geometric
-mean; the reference block's mean is marked). The band is the null of the test behind the points placed on the same axis}
+\item{center}{character string: \code{"reference"} (default): the loadings centered on the reference cell types (zero = no change
+relative to them; the geometric mean of all cell types is marked by a dashed line), or \code{"none"}: the loadings as they are
+(zero = the geometric mean; the reference block's mean is marked). The band is the null of the test behind the points placed
+on the same axis}
 
-\item{title}{plot title (optional)}
+\item{title}{character string or NULL: plot title (NULL: none)}
 
-\item{interval}{the interval drawn around each loading: \code{"jackknife"} (default: from the loadings refitted with each sample left out,
-as for the expression shifts and the sensitivity plots; a fit with a random baseline falls back to the model interval), \code{"model"}
-(the model-based interval of the least-squares fit on the log ratios, t quantile with the residual degrees of freedom) or
-\code{"none"} (\code{TRUE} / \code{FALSE} are read as \code{"jackknife"} / \code{"none"}). With \code{center = "reference"} it is the interval of the loading
-relative to the reference cell types. It is not the test: the filled points and the p-values come from the permutations}
+\item{interval}{character string or logical: the interval drawn around each loading: \code{"jackknife"} (default: from the loadings
+refitted with each sample left out, as for the expression shifts and the sensitivity plots; a fit with a random baseline
+falls back to the model interval), \code{"model"} (the model-based interval of the least-squares fit on the log ratios, t quantile with
+the residual degrees of freedom) or \code{"none"} (\code{TRUE} / \code{FALSE} are read as \code{"jackknife"} / \code{"none"}). With
+\code{center = "reference"} it is the interval of the loading relative to the reference cell types. It is not the test: the filled
+points and the p-values come from the permutations}
 
-\item{interval.level}{level of the interval (default 0.95)}
+\item{interval.level}{numeric in (0, 1): level of the interval (default 0.95)}
 
-\item{min.effect}{optional fold change (e.g. 1.5) marked by dotted lines at +- log2(\code{min.effect}): a cell type whose interval lies
-beyond a line changes by at least that factor relative to the zero of the axis (see \code{\link[=codaLoadingsTable]{codaLoadingsTable()}})}
+\item{min.effect}{numeric > 1 or NULL: fold change (e.g. 1.5) marked by dotted lines at +- log2(\code{min.effect}): a cell type
+whose interval lies beyond a line changes by at least that factor relative to the zero of the axis (see
+\code{\link[=codaLoadingsTable]{codaLoadingsTable()}}); NULL: no lines}
 }
 \value{
 ggplot object

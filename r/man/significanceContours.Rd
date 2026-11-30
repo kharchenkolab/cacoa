@@ -15,20 +15,21 @@ significanceContours(
 )
 }
 \arguments{
-\item{embedding}{cells x 2 matrix with cell names as row names}
+\item{embedding}{numeric matrix (cells x 2) with cell names as row names}
 
 \item{significant}{logical vector named by cell (\code{NA} = not tested; counts as not significant)}
 
-\item{level}{fraction of significant cells enclosed by the outline (default 0.5: regions where significant cells are the majority)}
+\item{level}{numeric in (0, 1): fraction of significant cells enclosed by the outline (default 0.5: regions where
+significant cells are the majority)}
 
-\item{bandwidth}{kernel bandwidth on each axis (default: 1/30 of the axis range)}
+\item{bandwidth}{numeric vector of length 2 or NULL: kernel bandwidth on each axis (NULL: 1/30 of the axis range)}
 
-\item{n}{grid size per axis (default 200)}
+\item{n}{integer: grid size per axis (default 200)}
 
-\item{min.cells}{expected cells per grid cell below which the grid point is masked (default 1)}
+\item{min.cells}{numeric: expected cells per grid cell below which the grid point is masked (default 1)}
 
-\item{min.area}{closed loops enclosing less than this fraction of the embedding's bounding box are dropped (default 0.001:
-specks around a handful of cells)}
+\item{min.area}{numeric in (0, 1): closed loops enclosing less than this fraction of the embedding's bounding box are
+dropped (default 0.001: specks around a handful of cells)}
 }
 \value{
 data.frame of contour paths (\code{x}, \code{y}, \code{group}), empty when there is nothing to outline

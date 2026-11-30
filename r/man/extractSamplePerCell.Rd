@@ -13,7 +13,7 @@ extractSamplePerCell(object)
 \method{extractSamplePerCell}{Seurat}(object)
 }
 \arguments{
-\item{object}{object from which to extract the sample/dataset per cell}
+\item{object}{Conos or Seurat object: the object from which to extract the sample/dataset per cell}
 }
 \description{
 Extract the sample/dataset per cell from the object

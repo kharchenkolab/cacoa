@@ -31,9 +31,9 @@ balanceVector <- function(plus, minus, cell.types) {
 #' exact permutation p-value from the same relabelings as the per-cell-type test (the balance of the permuted loadings),
 #' Benjamini-Hochberg adjustment over the nodes, and the share of the shift it explains (`share`; `cum.share` accumulates
 #' the shares in decreasing order). The leaves of the tree are the cell types in the order of their loadings.
-#' @param res result of [lmCoda()] (as stored by `cao$estimateCellLoadings()`), with the permutation null of the loadings
-#' @param split `"effect"` (default) or `"evidence"`, see above
-#' @param alpha significance level of the adjusted node p-values (`significant`)
+#' @param res list: result of [lmCoda()] (as stored by `cao$estimateCellLoadings()`), with the permutation null of the loadings
+#' @param split character string: `"effect"` (default) or `"evidence"`, see above
+#' @param alpha numeric in (0, 1): significance level of the adjusted node p-values (`significant`)
 #' @return list: `nodes` (data.frame, one row per balance in the order of construction (root first): `node`, `parent`,
 #'   `depth`, `n.plus`, `n.minus`, `plus`, `minus` (the sides, comma-separated), `effect` (balance coordinate),
 #'   `log.ratio` and `log2.ratio` (difference of the mean clr loadings of the sides), `sd.null`, `p`, `padj`,
@@ -84,10 +84,11 @@ contrastTree <- function(res, split = c("effect", "evidence"), alpha = 0.05) {
 #' cell type's change relative to a set of cell types that do not change among themselves, which the clr loadings (relative
 #' to the geometric mean of all cell types) do not: when one large cell type expands, every other cell type's clr loading is
 #' negative.
-#' @param l named clr loadings of the contrast
-#' @param P their permutation null (cell types x relabelings)
-#' @param p.thresh p-value below which two groups are kept apart (default 0.05)
-#' @param size.frac groups at least this fraction of the largest group's size compete for the reference (default 0.5)
+#' @param l numeric vector named by cell type: clr loadings of the contrast
+#' @param P numeric matrix (cell types x relabelings): permutation null of the loadings
+#' @param p.thresh numeric in (0, 1): p-value below which two groups are kept apart (default 0.05)
+#' @param size.frac numeric in (0, 1]: groups at least this fraction of the largest group's size compete for the reference
+#'   (default 0.5)
 #' @return list: `idx`, `celltypes`, `mean` (mean loading of the block), `clusters` (all groups after the merging), `sizes`,
 #'   `p.pairs` (cell types x cell types, the pairwise permutation p-values), `p.thresh`, `size.frac`, `method = "block"`
 #' @export

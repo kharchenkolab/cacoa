@@ -33,7 +33,18 @@ def _figure(w: float, h: float, ncols: int = 1, **kw):
 
 def palette(categories) -> dict:
     """One color per category, the same in every plot of the package: blue and red for two (the conditions, reference first),
-    the tab10 colors up to ten, evenly spaced hues for more."""
+    the tab10 colors up to ten, evenly spaced hues for more.
+
+    Parameters
+    ----------
+    categories : iterable of str
+        The categories, in order; with two, the first gets blue and the second red.
+
+    Returns
+    -------
+    dict of str to color
+        Category -> color (a hex string or an RGB(A) tuple).
+    """
     plt = _plt(); cats = list(categories)
     if len(cats) == 2:   # two conditions: R's blue for the first (the reference), red for the second
         return dict(zip(cats, ["#4575b4", "#d73027"]))
@@ -122,14 +133,68 @@ def embedding(adata, values=None, title: str = "", basis: str = "X_umap", catego
               vmin: float | None = None, vmax: float | None = None, size: float | None = None, alpha: float | None = None, label: bool | None = None,
               legend: bool | None = None, groups=None, outline=None, outline_level: float = 0.5, colorbar_label: str = "", palette_: dict | None = None,
               font_size: float = 7, seed: int = 1, ax=None, show: bool = True):
-    """The cells on `adata.obsm[basis]`, colored by `values` (a column name of `adata.obs`, or one value per cell; None: grey).
-    Categorical values get one color per level, labeled at the level's median position (`label`, the default for more than
-    two levels) or in a legend (`legend`, the default otherwise); numeric values a color scale (symmetric about 0 by default),
-    with cells without a finite value in light grey. Cells are drawn in a fixed random order for categories, so that no level
-    hides another, and by increasing magnitude for values. `groups` (a column name or one label per cell) labels the groups
-    at their median positions on a numeric plot; `outline` (a boolean per cell, e.g. the significant cells) draws the outline
-    of the regions where those cells make up at least `outline_level` of the cells (see `significance_contours()`). Point size
-    and alpha follow the number of cells unless given."""
+    """The cells on `adata.obsm[basis]`, colored by `values` (R: plotEmbedding()).
+
+    Categorical values get one color per level, labeled at the level's densest region or in a legend; numeric values a color
+    scale (symmetric about 0 by default), with cells without a finite value in light grey. Cells are drawn in a fixed random
+    order for categories, so that no level hides another, and by increasing magnitude for values. Point size and alpha follow
+    the number of cells unless given.
+
+    Parameters
+    ----------
+    adata : anndata.AnnData
+        The cells, with the embedding in ``obsm[basis]`` (its first two columns are drawn).
+    values : str, array-like (n_cells,) or pandas.Series, optional
+        A column name of ``adata.obs``, or one value per cell (a Series is aligned to ``adata.obs_names``); None: all cells grey.
+    title : str, default ""
+        Panel title, top left.
+    basis : str, default "X_umap"
+        Key of ``adata.obsm`` with the coordinates.
+    categorical : bool, optional
+        Draw `values` as categories (True) or on a color scale (False); None: categories for a
+        pandas categorical or non-numeric values.
+    cmap : str or matplotlib.colors.Colormap, optional
+        Colormap for numeric values; None: blue-grey-red when `symmetric`, light grey to dark red otherwise.
+    symmetric : bool, default True
+        Numeric values: a scale symmetric about 0 (limits at the 99th percentile of ``|value|``), cells drawn by increasing ``|value|``;
+        False: limits at the 1st and 99th percentiles, cells drawn by increasing value.
+    vmin : float, optional
+        Lower limit of the color scale; None: from the percentiles (see `symmetric`).
+    vmax : float, optional
+        Upper limit of the color scale; None: from the percentiles (see `symmetric`).
+    size : float, optional
+        Point area in points^2; None: larger points for fewer cells.
+    alpha : float in [0, 1], optional
+        Point opacity; None: more transparent for more cells (numeric values are drawn somewhat more opaque).
+    label : bool, optional
+        Categorical values: write each level's name at its densest region; None: when there are more than two levels.
+    legend : bool, optional
+        Categorical values: draw a legend of the levels; None: when the levels are not labeled.
+    groups : str or array-like (n_cells,), optional
+        Numeric values only: a column name of ``adata.obs`` or one label per cell; each group's name is written at its
+        densest region.
+    outline : array-like of bool (n_cells,), optional
+        Cells whose regions to outline (e.g. the significant cells); see `significance_contours()`. None: no outline.
+    outline_level : float in (0, 1), default 0.5
+        Local fraction of `outline` cells at which the outline is drawn.
+    colorbar_label : str, default ""
+        Label of the color bar (numeric values).
+    palette_ : dict of str to color, optional
+        Level -> color for categorical values (must cover every level); None: ``palette()`` of the levels.
+    font_size : float, default 7
+        Font size of the labels and legend; the title is 3 points larger.
+    seed : int, default 1
+        Seed of the random drawing order of the cells for categorical values.
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw into; None: a new figure.
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+        The axes drawn into.
+    """
     plt = _plt()
     if ax is None:
         ax = _figure(5.2, 4.6)[1]
@@ -157,7 +222,7 @@ def embedding(adata, values=None, title: str = "", basis: str = "X_umap", catego
             if legend:
                 from matplotlib.lines import Line2D
                 h = [Line2D([], [], marker="o", ls="", color=pal[c], markersize=6) for c in levels]
-                ax.legend(h, levels, frameon=False, fontsize=font_size + 1, loc="center left", bbox_to_anchor=(1.0, 0.5), handletextpad=0.2)
+                ax.legend(h, levels, frameon=True, framealpha=0.85, edgecolor="none", fontsize=font_size + 1, loc="best", handletextpad=0.2)   # inside the box: panels keep one size
         else:
             v = v.astype(float); fin = np.isfinite(v)
             ax.scatter(xy[~fin, 0], xy[~fin, 1], s=s, c="#e6e6e6", alpha=a, lw=0, rasterized=True)
@@ -195,10 +260,35 @@ def _kde2d(x, y, h, gx, gy, chunk: int = 50000):
 
 
 def significance_contours(xy, significant, level: float = 0.5, bandwidth=None, n: int = 200, min_cells: float = 1, min_area: float = 0.001) -> list:
-    """Outline of the significant regions of a cell map (R: significanceContours()): the local fraction of significant cells,
-    a two-dimensional kernel density of the significant cells over that of all cells on an `n` x `n` grid, contoured at
-    `level`; grid points with fewer than `min_cells` expected cells are masked, and closed loops enclosing less than
-    `min_area` of the bounding box are dropped. Returns a list of (k, 2) arrays."""
+    """Outline of the significant regions of a cell map (R: significanceContours()).
+
+    The local fraction of significant cells, a two-dimensional kernel density of the significant cells over that of all cells on
+    an `n` x `n` grid, contoured at `level`; grid points with fewer than `min_cells` expected cells are masked, and loops
+    enclosing less than `min_area` of the bounding box are dropped.
+
+    Parameters
+    ----------
+    xy : numpy.ndarray (cells, 2)
+        Cell coordinates (further columns are ignored; cells with non-finite coordinates are left out).
+    significant : array-like of bool (n_cells,)
+        Which cells are significant; with fewer than 10 no outline is returned.
+    level : float in (0, 1), default 0.5
+        Fraction of significant cells at which to draw the contour.
+    bandwidth : tuple of float (x, y), optional
+        Kernel bandwidth in each direction, as in R's MASS::kde2d (four standard deviations);
+        None: 1/30 of the range of the cells.
+    n : int, default 200
+        Number of grid points along each axis.
+    min_cells : float, default 1
+        Grid points where fewer cells than this are expected are set to 0 (no contour through empty space).
+    min_area : float, default 0.001
+        Smallest area of a kept loop, as a fraction of the grid's bounding box.
+
+    Returns
+    -------
+    list of numpy.ndarray (k, 2)
+        The contour lines, each a sequence of x, y points; empty when there is nothing to outline.
+    """
     import contourpy
     xy = np.asarray(xy, dtype=float)[:, :2]; sig = np.asarray(significant, dtype=bool)
     ok = np.isfinite(xy).all(axis=1); sig = sig & ok
@@ -225,48 +315,127 @@ def _map_scale_index(m) -> int:
     return sc.index(m.scale) if m.scale is not None and m.scale in sc else 0
 
 
-def density_map(adata, dm, alpha: float = 0.05, group_key: str | None = "cell_type", basis: str = "X_umap", panels=("groups", "effect", "z"),
-                show: bool = True):
-    """The density map as R draws it (`plotDiffCellDensity(outline = TRUE)`): the cell types, the density change (log2 fold
-    change) and the adjusted z-score, with the outline of the regions where the cells at adjusted p < `alpha` are the majority."""
-    plt = _plt(); panels = [p for p in panels if p != "groups" or group_key is not None]
-    fig, ax = _figure(5.0 * len(panels), 4.4, ncols=len(panels)); ax = np.atleast_1d(ax)
-    c = dm.cells.reindex(adata.obs_names); sig = (c["q"] < alpha).to_numpy()
+MAP_PANELS = ("effect", "z", "z_adj")
+
+
+def _map_panels(adata, c, panels, alpha, group_key, basis, outline, show, effect_kw, z_kw, titles):
+    """The panels of a cluster-free map (R: plotDensityMap() / plotShiftMap(), argument `panels`): "effect" (the magnitude),
+    "z" (the unadjusted z-score, against the pooled null) and "z_adj" (the adjusted z-score), in the order given, each with the
+    cell types labeled and, with `outline`, the outline of the regions where the cells at adjusted p < `alpha` are the
+    majority. One panel draws one plot."""
+    plt = _plt(); panels = [panels] if isinstance(panels, str) else list(panels)
+    bad = [p for p in panels if p not in MAP_PANELS]
+    if bad or not panels:
+        raise ValueError(f"panels must be one or more of {MAP_PANELS}")
+    fig, ax = _figure(5.0 * len(panels), 4.6, ncols=len(panels)); ax = np.atleast_1d(ax)
+    sig = (c["q"] < alpha).to_numpy() if outline else None
+    col = {"effect": c[effect_kw.pop("column")], "z": c["z_pooled"], "z_adj": c["z_adj"]}
     for a, p in zip(ax, panels):
-        if p == "groups":
-            embedding(adata, group_key, "cell type", basis=basis, ax=a, show=False)
-        elif p == "effect":
-            embedding(adata, c["effect"], "density change (log2 FC)", basis=basis, outline=sig, colorbar_label="log2 FC", ax=a, show=False)
-        elif p == "z":
-            embedding(adata, c["z_adj"], "adjusted z", basis=basis, outline=sig, colorbar_label="z adj.", ax=a, show=False)
+        kw = effect_kw if p == "effect" else z_kw[p]
+        embedding(adata, col[p], titles[p], basis=basis, groups=group_key, outline=sig, ax=a, show=False, **kw)
     fig.tight_layout()
     if show:
         plt.show()
     return ax
 
 
-def shift_map(adata, sm, alpha: float = 0.05, group_key: str | None = "cell_type", basis: str = "X_umap", show: bool = True):
-    """The expression-shift map as R draws it (`plotClusterFreeExpressionShifts(adjusted = TRUE, outline = TRUE)`): the shift
-    magnitude and the adjusted z-score per cell, with the cell types labeled and the outline of the regions where the cells
-    at adjusted p < `alpha` are the majority."""
-    from .shiftmap import qnorm_upper
-    plt = _plt(); fig, ax = _figure(10.5, 4.6, ncols=2)
-    c = sm.cells.reindex(adata.obs_names); q = c["q"].to_numpy(); sig = q < alpha
-    with np.errstate(all="ignore"):
-        z = np.maximum(qnorm_upper(np.clip(q, 1e-300, 1)), 0)
-    z[~np.isfinite(q)] = np.nan
-    embedding(adata, c["shift"], "expression shift", basis=basis, symmetric=False, cmap=_cmap(["#ffffcc", "#fed976", "#fd8d3c", "#e31a1c", "#800026"], "ylorrd"),
-              groups=group_key, outline=sig, colorbar_label="shift", ax=ax[0], show=False)
-    embedding(adata, z, "adjusted z-score", basis=basis, symmetric=False, vmin=0, groups=group_key, outline=sig, colorbar_label="z (adj.)", ax=ax[1], show=False)
-    fig.tight_layout()
-    if show:
-        plt.show()
-    return ax
+def density_map(adata, dm, panels=MAP_PANELS, alpha: float = 0.05, group_key: str | None = "cell_type", basis: str = "X_umap",
+                outline: bool = True, show: bool = True):
+    """The density map (R: `plotDensityMap()`), one panel per entry of `panels`, each with the cell types labeled
+    and the outline of the regions where the cells at adjusted p < `alpha` are the majority.
+
+    Parameters
+    ----------
+    adata : anndata.AnnData
+        The cells, with the embedding in ``obsm[basis]``.
+    dm : DensityMap
+        Result of ``tl.density_map()``; its ``cells`` table is aligned to ``adata.obs_names``.
+    panels : str or sequence of str, default ("effect", "z", "z_adj")
+        Panels to draw, in order, one or more of "effect" (the density change, log2 fold change),
+        "z" (the unadjusted z-score against the pooled null) and "z_adj" (the adjusted z-score).
+    alpha : float, default 0.05
+        Adjusted p-value (``cells["q"]``) below which a cell counts as significant for the outline.
+    group_key : str or None, default "cell_type"
+        Column of ``adata.obs`` whose labels (the cell types) are written on the panels; None: no labels.
+    basis : str, default "X_umap"
+        Key of ``adata.obsm`` with the coordinates.
+    outline : bool, default True
+        Outline the regions where the significant cells are the majority (see `significance_contours()`).
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    numpy.ndarray of matplotlib.axes.Axes
+        One axes per panel, in the order of `panels`.
+    """
+    c = dm.cells.reindex(adata.obs_names)
+    return _map_panels(adata, c, panels, alpha, group_key, basis, outline, show,
+                       effect_kw=dict(column="effect", colorbar_label="log2 FC"),
+                       z_kw={"z": dict(colorbar_label="z (pooled)"), "z_adj": dict(colorbar_label="z (adj.)")},
+                       titles={"effect": "density change (log2 FC)", "z": "z-score (pooled null)", "z_adj": "adjusted z-score"})
+
+
+def shift_map(adata, sm, panels=MAP_PANELS, alpha: float = 0.05, group_key: str | None = "cell_type", basis: str = "X_umap",
+              outline: bool = True, show: bool = True):
+    """The expression-shift map (R: `plotShiftMap()`), one panel per entry of `panels`, each with the cell types
+    labeled and the outline of the regions where the cells at adjusted p < `alpha` are the majority.
+
+    Parameters
+    ----------
+    adata : anndata.AnnData
+        The cells, with the embedding in ``obsm[basis]``.
+    sm : ShiftMap
+        Result of ``tl.shift_map()``; its ``cells`` table is aligned to ``adata.obs_names``.
+    panels : str or sequence of str, default ("effect", "z", "z_adj")
+        Panels to draw, in order, one or more of "effect" (the shift magnitude),
+        "z" (the unadjusted z-score against the pooled null) and "z_adj" (the adjusted z-score).
+    alpha : float, default 0.05
+        Adjusted p-value (``cells["q"]``) below which a cell counts as significant for the outline.
+    group_key : str or None, default "cell_type"
+        Column of ``adata.obs`` whose labels (the cell types) are written on the panels; None: no labels.
+    basis : str, default "X_umap"
+        Key of ``adata.obsm`` with the coordinates.
+    outline : bool, default True
+        Outline the regions where the significant cells are the majority (see `significance_contours()`).
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    numpy.ndarray of matplotlib.axes.Axes
+        One axes per panel, in the order of `panels`.
+    """
+    c = sm.cells.reindex(adata.obs_names)
+    zk = dict(symmetric=False, vmin=0)
+    return _map_panels(adata, c, panels, alpha, group_key, basis, outline, show,
+                       effect_kw=dict(column="shift", symmetric=False, cmap=_cmap(["#ffffcc", "#fed976", "#fd8d3c", "#e31a1c", "#800026"], "ylorrd"), colorbar_label="shift"),
+                       z_kw={"z": dict(colorbar_label="z (pooled)", **zk), "z_adj": dict(colorbar_label="z (adj.)", **zk)},
+                       titles={"effect": "expression shift", "z": "z-score (pooled null)", "z_adj": "adjusted z-score"})
 
 
 def map_summary(adata, m, group_key: str = "cell_type", alpha: float = 0.05) -> pd.DataFrame:
-    """Per cell type of a density or shift map: the cells tested, the share called at adjusted p < `alpha`, the median effect,
-    and the group test stored with the map (the group's mean statistic against its relabeled values; p and BH-adjusted p)."""
+    """Per cell type of a density or shift map: the cells tested, the share called at adjusted p < `alpha`, the
+    median effect, and the group test stored with the map (the group's mean statistic against its relabeled values).
+
+    Parameters
+    ----------
+    adata : anndata.AnnData
+        The cells, with the groups in ``obs[group_key]``.
+    m : DensityMap or ShiftMap
+        Result of ``tl.density_map()`` or ``tl.shift_map()``.
+    group_key : str, default "cell_type"
+        Column of ``adata.obs`` with the groups (cell types) to summarize over.
+    alpha : float, default 0.05
+        Adjusted p-value below which a cell counts as significant in ``frac_significant``.
+
+    Returns
+    -------
+    pandas.DataFrame (rows = groups)
+        Columns ``n_cells`` (cells with a finite adjusted p), ``frac_significant``, ``median_effect`` and, when the map holds a
+        group test, ``p`` (permutation p) and ``padj`` (BH across groups);
+        sorted by ``p``, else by decreasing ``frac_significant``.
+    """
     c = m.cells.reindex(adata.obs_names); g = adata.obs[group_key].astype(str).to_numpy()
     eff = c["effect"] if "effect" in c.columns else c["shift"]
     d = pd.DataFrame({"group": g, "q": c["q"].to_numpy(), "effect": eff.to_numpy()})
@@ -279,9 +448,33 @@ def map_summary(adata, m, group_key: str = "cell_type", alpha: float = 0.05) -> 
 
 
 def map_summary_plot(adata, m, group_key: str = "cell_type", alpha: float = 0.05, signed: bool | None = None, ax=None, show: bool = True):
-    """The per-cell-type test of a map as R draws it (`plotClusterFreeSummary()`): -log10 of the group p-value (signed by the
-    direction of the median effect for a density map), blue where significant after BH across the cell types, labeled with
-    the share of cells called at adjusted p < `alpha`."""
+    """The per-cell-type test of a map as R draws it (`plotClusterFreeSummary()`): -log10 of the group p-value
+    (signed by the direction of the median effect for a density map), blue where significant after BH across the cell types,
+    labeled with the share of cells called at adjusted p < `alpha`.
+
+    Parameters
+    ----------
+    adata : anndata.AnnData
+        The cells, with the groups in ``obs[group_key]``.
+    m : DensityMap or ShiftMap
+        Result of ``tl.density_map()`` or ``tl.shift_map()``, computed with the cell types as groups
+        (it must hold the group test).
+    group_key : str, default "cell_type"
+        Column of ``adata.obs`` with the groups (cell types).
+    alpha : float, default 0.05
+        Threshold for both the BH-adjusted group p-value (blue bars) and the per-cell adjusted p-value (the percentage labels).
+    signed : bool, optional
+        Sign each bar by the direction of the group's median effect; None: signed for a density map, unsigned for a shift map.
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw into; None: a new figure.
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+        The axes drawn into.
+    """
     plt = _plt(); s = map_summary(adata, m, group_key, alpha)
     if "p" not in s.columns:
         raise ValueError("the map holds no group test: compute it with the cell types as groups")
@@ -368,13 +561,43 @@ def _effect_dots(ax, d: pd.DataFrame, pal: dict, xlabel: str, sig_label: str, p_
 
 def composition(comp, alpha: float = 0.05, order: str = "loading", center: str = "reference", interval: str = "jackknife", show_null: bool = True,
                 show_pvals: bool = True, palette_: dict | None = None, title: str | None = None, ax=None, show: bool = True):
-    """The composition loadings as R draws them (`plotCodaLoadings()`): one point per cell type (log2), filled where the
-    adjusted p-value of the composition test is below `alpha`, with the jackknife interval from the leave-one-out refits
-    (`interval="model"`: the model-based interval; `"none"`), the grey band of 95 % of the null loadings from the
-    relabelings, and the adjusted p-values on the right. `center="reference"` (default) shows each cell type relative to the
-    reference block (the largest set of cell types unchanged among themselves, marked "(ref)"; the geometric mean of all
-    cell types is the dashed line), `center="none"` relative to the geometric mean. `order`: by the loading (default), by its
-    magnitude (the largest on top) or by the p-value. Points take the cell-type colors of `palette()` unless `palette_` is given."""
+    """The composition loadings as R draws them (`plotCodaLoadings()`): one point per cell type (log2), filled
+    where the adjusted p-value of the composition test is below `alpha`, with an interval, the grey band of 95 % of the null
+    loadings from the relabelings, and the adjusted p-values on the right.
+
+    Parameters
+    ----------
+    comp : Composition
+        Result of ``tl.composition()``.
+    alpha : float, default 0.05
+        Adjusted p-value at or below which a point is filled.
+    order : {"loading", "magnitude", "pvalue"}, default "loading"
+        Row order, bottom to top: by the loading, by its absolute value (the largest on top) or by the p-value
+        (the smallest on top).
+    center : {"reference", "none"}, default "reference"
+        "reference": loadings relative to the reference block (the largest set of cell types unchanged among themselves, marked
+        "(ref)"; the geometric mean of all cell types is the dashed line); "none": relative to the geometric mean.
+    interval : str, default "jackknife"
+        "jackknife": the 95 % interval from the leave-one-sample-out refits (the model interval when the result has none);
+        "model": the model-based 95 % interval; any other value (e.g. "none"): no interval.
+    show_null : bool, default True
+        Draw the grey band of 95 % of the loadings over the relabelings.
+    show_pvals : bool, default True
+        Write the adjusted p-values on the right.
+    palette_ : dict of str to color, optional
+        Cell type -> color; None: ``palette()`` of the cell types, so that the colors match the other plots.
+    title : str, optional
+        Panel title, top left; None: no title.
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw into; None: a new figure.
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+        The axes drawn into.
+    """
     from scipy.stats import t as tdist
     plt = _plt(); ln2 = np.log(2)
     if order not in ("loading", "magnitude", "pvalue"):
@@ -413,12 +636,53 @@ def composition(comp, alpha: float = 0.05, order: str = "loading", center: str =
 def expression_shifts(res, gsd=None, effect: str = "shift", alpha: float = 0.05, order: str = "magnitude", show_null: bool = True, show_ci: bool = True,
                       show_pvals: bool = True, show_genes: bool | None = None, gene_fdr: float = 0.1, palette_: dict | None = None, title: str | None = None,
                       ax=None, show: bool = True):
-    """The expression shift per cell type as R draws it (`plotExpressionShifts()`): the distance model's normalized shift
-    (`effect="var"`: the dispersion change, log2(s.alt / s.ref)) as a point in the cell-type color, the grey band of 95 % of
-    its values over the relabelings, the jackknife 95 % interval, and the adjusted p-values. `res` is the distance-model
-    result (`statistic="distance"`); with `gsd` (the gsd result of the same model) the shift's significance and p-values are
-    gsd's, as in R, and a margin counts the genes changed at gene-level FDR `gene_fdr` (`show_genes`, default with `gsd`).
-    A gsd result alone draws its statistic per cell type. `order`: by magnitude (default) or significance."""
+    """The expression shift per cell type as R draws it (`plotExpressionShifts()`): the distance model's
+    normalized shift (or dispersion change) as a point in the cell-type color, the grey band of 95 % of its values over the
+    relabelings, the jackknife 95 % interval, and the adjusted p-values. With `gsd` the shift's significance and p-values are
+    gsd's, as in R, and a margin counts the genes changed per cell type. A gsd result alone draws its statistic per cell type.
+
+    Parameters
+    ----------
+    res : ExpressionShifts or GsdShifts
+        Result of ``tl.expression_shifts(..., statistic="distance")``; or a gsd result (``tl.expression_shifts()`` with the
+        default ``statistic="gsd"``) alone, which draws the gsd statistic and ignores `gsd`, `effect`, `show_null`, `show_ci`,
+        `show_genes`, `gene_fdr` and `title`.
+    gsd : GsdShifts, optional
+        Result of ``tl.expression_shifts(..., statistic="gsd")`` on the same model; its adjusted p-values replace the distance
+        model's (with ``effect="shift"`` only). None: the distance model's own p-values.
+    effect : {"shift", "var"}, default "shift"
+        "shift": the normalized shift (distance between the condition means over the within-group spread); "var": the dispersion
+        change, log2(s.alt / s.ref).
+    alpha : float, default 0.05
+        Adjusted p-value below which a point is filled.
+    order : str, default "magnitude"
+        "magnitude": rows by the effect (by its absolute value for "var"), the largest on top; any other value (e.g. "pvalue"):
+        significant cell types on top, by p-value.
+    show_null : bool, default True
+        Draw the grey band of 95 % of the effect over the relabelings.
+    show_ci : bool, default True
+        Draw the jackknife 95 % interval.
+    show_pvals : bool, default True
+        Write the adjusted p-values on the right.
+    show_genes : bool, optional
+        Add a margin with the number of genes at gene-level FDR `gene_fdr` per cell type (needs `gsd`, and a new figure, i.e.
+        ``ax=None``); None: when `gsd` is given and ``effect="shift"``.
+    gene_fdr : float, default 0.1
+        BH-adjusted gene-level p-value below which a gene counts in the margin.
+    palette_ : dict of str to color, optional
+        Cell type -> color; None: ``palette()`` of the cell types, so that the colors match the other plots.
+    title : str, optional
+        Panel title, top left; None: no title.
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw into; None: a new figure.
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+        The axes of the effect plot (not of the gene margin).
+    """
     from scipy.stats import norm
     plt = _plt()
     if not hasattr(res, "wide"):   # a gsd result alone: its statistic per cell type
@@ -497,9 +761,34 @@ def _sample_groups(res, sample_meta: pd.DataFrame, variable: str | None):
 
 
 def sample_influence(res, sample_meta: pd.DataFrame, effect: str = "shift", normalized: bool = True, variable: str | None = None, ax=None, show: bool = True):
-    """The influence of single samples on the distance model's effect per cell type, as R draws it (`plotSampleInfluence()`):
-    the change of the effect when the sample is left out, in standard errors of the effect (`normalized`), samples ordered by
-    group and by their mean influence, grey where the sample is not in the cell type's estimate, the group in the first column."""
+    """The influence of single samples on the distance model's effect per cell type, as R draws it
+    (`plotSampleInfluence()`): a samples x cell types heatmap of the change of the effect when the sample is left out, samples
+    ordered by group and by their mean influence, grey where the sample is not in the cell type's estimate, the group in the
+    first column.
+
+    Parameters
+    ----------
+    res : ExpressionShifts
+        Result of ``tl.expression_shifts(..., statistic="distance")`` with the influence computed (the default).
+    sample_meta : pandas.DataFrame (rows = samples)
+        The sample table (e.g. ``tl.sample_table()``), with the tested variable and `variable` as columns.
+    effect : {"shift", "var", "total"}, default "shift"
+        Which effect's influence to draw.
+    normalized : bool, default True
+        Express the change in standard errors of the cell type's effect; False: in the effect's own units.
+    variable : str, optional
+        Column of `sample_meta` that groups the samples; None: the model's tested variable, its two levels in the design's order
+        (reference first).
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw into; None: a new figure.
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+        The axes drawn into.
+    """
     from matplotlib.colors import TwoSlopeNorm
     plt = _plt()
     if res.influence is None or effect not in res.influence:
@@ -541,9 +830,31 @@ def sample_influence(res, sample_meta: pd.DataFrame, effect: str = "shift", norm
 
 
 def shift_detail(res, cell_type: str, sample_meta: pd.DataFrame, variable: str | None = None, label_samples: bool = True, show: bool = True):
-    """One cell type's distance-model fit as R draws it (`plotExpressionShiftDetail()`): the samples on a classical MDS of the
-    adjusted distances, the squared pair distances within each condition and between them (with the normalized effects),
-    and the per-sample dispersion by condition (leverage-corrected)."""
+    """One cell type's distance-model fit as R draws it (`plotExpressionShiftDetail()`): the samples on a
+    classical MDS of the adjusted distances, the squared pair distances within each condition and between them (with the
+    normalized effects; for a two-level grouping only), and the per-sample dispersion by group (leverage-corrected).
+
+    Parameters
+    ----------
+    res : ExpressionShifts
+        Result of ``tl.expression_shifts(..., statistic="distance")``.
+    cell_type : str
+        The cell type to draw (a key of ``res.fits``).
+    sample_meta : pandas.DataFrame (rows = samples)
+        The sample table (e.g. ``tl.sample_table()``), with the tested variable and `variable` as columns.
+    variable : str, optional
+        Column of `sample_meta` that groups the samples; None: the model's tested variable, its two levels in the design's order
+        (reference first).
+    label_samples : bool, default True
+        Name the samples on the MDS panel (only with at most 40 samples).
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    numpy.ndarray of matplotlib.axes.Axes
+        The panels: MDS, pair distances (two-level grouping only) and dispersion.
+    """
     plt = _plt(); f = res.fits[cell_type]; A = res.adjusted_distances[cell_type]; samples = list(A.index)
     D2 = A.to_numpy() ** 2 if res.settings.get("dist") == "l2" else A.to_numpy()
     g, var = _sample_groups(res, sample_meta, variable); g = g.reindex(samples); two = hasattr(g, "cat") and len(g.cat.categories) == 2
@@ -593,9 +904,28 @@ def shift_detail(res, cell_type: str, sample_meta: pd.DataFrame, variable: str |
 
 
 def predicted_composition(comp, alpha: float = 0.05, palette_: dict | None = None, ax=None, show: bool = True):
-    """The fitted cell-type proportions at the two endpoints of the contrast with their 95 % intervals, as R draws them
-    (`plotPredictedComposition()`): pale bars for the reference, full bars for the target, stars where the adjusted p-value of
-    the composition test is below 0.05, 0.01, 0.001."""
+    """The fitted cell-type proportions at the two endpoints of the contrast with their 95 % intervals,
+    as R draws them (`plotPredictedComposition()`): pale bars for the reference, full bars for the target, stars by the
+    adjusted p-value of the composition test (``*`` below `alpha`, ``**`` below 0.01, ``***`` below 0.001).
+
+    Parameters
+    ----------
+    comp : Composition
+        Result of ``tl.composition()`` with a two-endpoint contrast (it must hold ``predicted``).
+    alpha : float, default 0.05
+        Adjusted p-value below which a cell type gets one star.
+    palette_ : dict of str to color, optional
+        Cell type -> color; None: ``palette()`` of the cell types, so that the colors match the other plots.
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw into; None: a new figure.
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+        The axes drawn into.
+    """
     from matplotlib.colors import to_rgba
     plt = _plt(); pr = comp.predicted
     if pr is None:
@@ -630,10 +960,26 @@ def predicted_composition(comp, alpha: float = 0.05, palette_: dict | None = Non
 
 
 def contrast_tree(comp, min_share: float = 0.05, ax=None, show: bool = True):
-    """The contrast tree as R draws it (`plotContrastTree()`): the sequential binary partition of the cell types that explains
-    the compositional shift, leaves in the order of their loadings and colored by the reference-centered loading (log2);
-    nodes explaining at least `min_share` of the shift are labeled with the log2 ratio of their two sides and the share,
-    significant nodes (adjusted p < 0.05) drawn filled."""
+    """The contrast tree as R draws it (`plotContrastTree()`): the sequential binary partition of the cell
+    types that explains the compositional shift, leaves in the order of their loadings and colored by the reference-centered
+    loading (log2); significant nodes (adjusted p < 0.05) drawn filled.
+
+    Parameters
+    ----------
+    comp : Composition
+        Result of ``tl.composition()`` (it must hold the contrast ``tree``).
+    min_share : float in [0, 1], default 0.05
+        Nodes explaining at least this share of the shift are labeled with the log2 ratio of their two sides and the share.
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw into; None: a new figure.
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+        The axes drawn into.
+    """
     from matplotlib.colors import TwoSlopeNorm
     plt = _plt(); t = comp.tree
     if t is None:
@@ -677,9 +1023,28 @@ def contrast_tree(comp, min_share: float = 0.05, ax=None, show: bool = True):
 
 
 def design_associations(meta: pd.DataFrame, covariates=None, test: str | None = None, ax=None, show: bool = True):
-    """The associations among the covariates of the sample table as R draws them (`plotDesign("associations")`): bias-corrected
-    Cramer's V for two factors, the correlation ratio for a factor and a number, |Spearman| for two numbers; the tested
-    variable's column is framed."""
+    """The associations among the covariates of the sample table as R draws them
+    (`plotDesign("associations")`): bias-corrected Cramer's V for two factors, the correlation ratio for a factor and a number,
+    ``|Spearman|`` for two numbers; values of at least 0.3 are written in the tiles.
+
+    Parameters
+    ----------
+    meta : pandas.DataFrame (rows = samples)
+        The sample table (e.g. ``tl.sample_table()``).
+    covariates : sequence of str, optional
+        Columns of `meta` to show; None: the columns usable as covariates (``design.usable_covariates()``).
+    test : str, optional
+        The tested variable: added first if not among `covariates`, its column framed. None: no frame.
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw into; None: a new figure.
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+        The axes drawn into.
+    """
     from .design import association_matrix, usable_covariates
     from matplotlib.patches import Rectangle
     plt = _plt(); cov = list(covariates) if covariates is not None else usable_covariates(meta)
@@ -707,9 +1072,30 @@ def design_associations(meta: pd.DataFrame, covariates=None, test: str | None = 
 
 
 def design_balance(meta: pd.DataFrame, test: str, covariates=None, levels=None, ncols: int = 3, show: bool = True):
-    """Each covariate against the tested variable as R draws it (`plotDesign("balance")`): for a factor the share of samples per
-    level (stacked bars), for a number box plots with the samples; a numeric tested variable gets scatter plots. `levels`: the
-    order of the tested variable's levels (default: its category order, else alphabetical)."""
+    """Each covariate against the tested variable as R draws it (`plotDesign("balance")`): for a factor the
+    share of samples per level (stacked bars), for a number box plots with the samples; a numeric tested variable gets scatter
+    plots.
+
+    Parameters
+    ----------
+    meta : pandas.DataFrame (rows = samples)
+        The sample table (e.g. ``tl.sample_table()``).
+    test : str
+        Column of `meta` with the tested variable.
+    covariates : sequence of str, optional
+        Columns of `meta` to show, one panel each (`test` is skipped); None: the columns usable as covariates.
+    levels : sequence of str, optional
+        Order of the tested variable's levels; None: its category order, else alphabetical. Ignored for a numeric `test`.
+    ncols : int, default 3
+        Panels per row.
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    numpy.ndarray of matplotlib.axes.Axes (rows, cols)
+        The panels; unused ones are hidden.
+    """
     from .design import usable_covariates
     plt = _plt(); cov = [c for c in (list(covariates) if covariates is not None else usable_covariates(meta)) if c != test]
     if not cov:
@@ -755,7 +1141,27 @@ def design_balance(meta: pd.DataFrame, test: str, covariates=None, levels=None, 
 
 
 def de_counts(de, alpha: float = 0.05, palette_: dict | None = None, ax=None, show: bool = True):
-    """The number of genes at adjusted p < `alpha` per cell type, as R draws it (`plotNumberOfDEGenes()`), in the cell-type colors."""
+    """The number of genes at adjusted p < `alpha` per cell type, as R draws it (`plotNumberOfDEGenes()`), in the
+    cell-type colors.
+
+    Parameters
+    ----------
+    de : DEResults
+        Result of ``tl.de_per_cell_type()``.
+    alpha : float, default 0.05
+        Adjusted p-value below which a gene counts.
+    palette_ : dict of str to color, optional
+        Cell type -> color; None: ``palette()`` of the cell types, so that the colors match the other plots.
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw into; None: a new figure.
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+        The axes drawn into.
+    """
     plt = _plt(); n = pd.Series({k: int((v["padj"] < alpha).sum()) for k, v in de.results.items()}).sort_values(kind="stable")
     pal = palette_ or palette(sorted(n.index))
     if ax is None:
@@ -769,8 +1175,31 @@ def de_counts(de, alpha: float = 0.05, palette_: dict | None = None, ax=None, sh
 
 
 def volcano(de, cell_type: str, alpha: float = 0.05, lfc: float = 1.0, n_labels: int = 15, ax=None, show: bool = True):
-    """The volcano plot of one cell type's differential expression: log2 fold change against -log10 p; genes at adjusted p <
-    `alpha` and |log2 FC| >= `lfc` in red (up) and blue (down), the `n_labels` most significant of them named."""
+    """The volcano plot of one cell type's differential expression: log2 fold change against -log10 p; genes at
+    adjusted p < `alpha` and ``|log2 FC|`` >= `lfc` in red (up) and blue (down), the `n_labels` most significant of them named.
+
+    Parameters
+    ----------
+    de : DEResults
+        Result of ``tl.de_per_cell_type()``.
+    cell_type : str
+        The cell type to draw (a key of ``de.results``).
+    alpha : float, default 0.05
+        Adjusted p-value below which a gene can be colored; the dashed horizontal line is at the least significant such gene.
+    lfc : float, default 1.0
+        Smallest ``|log2 fold change|`` of a colored gene (the dashed vertical lines).
+    n_labels : int, default 15
+        Number of colored genes named, the most significant first.
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw into; None: a new figure.
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+        The axes drawn into.
+    """
     plt = _plt(); r = de.results[cell_type].copy()
     gene = r["Gene"] if "Gene" in r.columns else pd.Series(r.index, index=r.index)
     x = r["log2FoldChange"].to_numpy(dtype=float); y = -np.log10(np.clip(r["pvalue"].to_numpy(dtype=float), 1e-300, 1)); padj = r["padj"].to_numpy(dtype=float)
@@ -794,10 +1223,36 @@ def volcano(de, cell_type: str, alpha: float = 0.05, lfc: float = 1.0, n_labels:
 
 def covariate_screen(screen, effect: str = "location", mode: str | None = None, value: str = "R2_adj", alpha: float | None = None, cluster: bool = True,
                      ax=None, show: bool = True):
-    """The covariate screen as R draws it (`plotCovariateScreen()`): covariates by cell types (the summary columns first),
-    filled by the chance-corrected R2 (`value="R2"`: raw; `"neglog10p"`), grey where it is negative, a dot where the
-    adjusted p-value is below `alpha`, a ring where a covariate is significant alone but not next to the others, and the
-    per-covariate global p-value (max-statistic across cell types) in the last column."""
+    """The covariate screen as R draws it (`plotCovariateScreen()`): covariates by cell types (the summary
+    columns first), filled by the chance-corrected R2, grey where it is negative, a dot where the adjusted p-value is below
+    `alpha`, a ring where a covariate is significant alone but not next to the others, and the per-covariate global p-value
+    (max-statistic across cell types) in the last column.
+
+    Parameters
+    ----------
+    screen : CovariateScreen
+        Result of ``tl.screen_covariates()``.
+    effect : {"location", "dispersion"}, default "location"
+        Association with the samples' positions (location) or with their spread (dispersion).
+    mode : {"partial", "marginal"}, optional
+        The covariate alone ("marginal") or next to the others ("partial"); None: "partial" when the screen has it, else its
+        first mode. Rings are drawn only in the partial mode with the marginal one computed.
+    value : {"R2_adj", "R2", "neglog10p"}, default "R2_adj"
+        Tile fill: the chance-corrected R2, the raw R2 (location only) or -log10 of the p-value.
+    alpha : float, optional
+        Adjusted p-value for the dots and rings; None: the screen's own (``screen.settings["alpha"]``, default 0.05).
+    cluster : bool, default True
+        Order the covariates and cell types by hierarchical clustering (with more than two of each); False: in the screen's order.
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw into; None: a new figure.
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+        The axes drawn into.
+    """
     plt = _plt(); alpha = screen.settings.get("alpha", 0.05) if alpha is None else alpha
     mode = mode or ("partial" if "partial" in screen.modes else screen.modes[0]); t = screen.table; tb = t[t["mode"] == mode].copy()
     if effect == "dispersion":
@@ -857,9 +1312,27 @@ def covariate_screen(screen, effect: str = "location", mode: str | None = None, 
 
 
 def covariate_summary(screen, mode: str | None = None, ax=None, show: bool = True):
-    """The covariate screen summarized per covariate as R draws it (`plotCovariateSummary()`): the median chance-corrected R2
-    across cell types, labeled with the number of cell types where the covariate is significant (and, in red, those with a
-    dispersion association)."""
+    """The covariate screen summarized per covariate as R draws it (`plotCovariateSummary()`): the median
+    chance-corrected R2 (location) across cell types, labeled with the number of cell types where the covariate is significant
+    (and, in red, those with a dispersion association), at the screen's own `alpha`.
+
+    Parameters
+    ----------
+    screen : CovariateScreen
+        Result of ``tl.screen_covariates()``.
+    mode : {"partial", "marginal"}, optional
+        The covariate alone ("marginal") or next to the others ("partial"); None: "partial" when the screen has
+        it, else its first mode.
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw into; None: a new figure.
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+        The axes drawn into.
+    """
     plt = _plt(); mode = mode or ("partial" if "partial" in screen.modes else screen.modes[0]); a = screen.settings.get("alpha", 0.05)
     tb = screen.table[(screen.table["mode"] == mode) & ~screen.table["summary"]]
     agg = tb.groupby("covariate").agg(value=("R2_adj", "median"), n_types=("p", lambda x: int(np.isfinite(x).sum())), n_sig=("padj", lambda x: int((x < a).sum())),
@@ -887,8 +1360,24 @@ def covariate_summary(screen, mode: str | None = None, ax=None, show: bool = Tru
 
 
 def variance_partition(parts: pd.DataFrame, ax=None, show: bool = True):
-    """The variance partition per cell type as R draws it (`plotVariancePartition()`): stacked bars of the unique fraction of
-    each covariate, the shared and the residual fraction (negative chance-corrected parts drawn as zero)."""
+    """The variance partition per cell type as R draws it (`plotVariancePartition()`): stacked bars of the
+    unique fraction of each covariate, the shared and the residual fraction (negative chance-corrected parts drawn as zero).
+
+    Parameters
+    ----------
+    parts : pandas.DataFrame (rows = cell types)
+        Result of ``tl.variance_partition()``: one column per covariate (2-4) with its unique fraction, plus ``shared`` and
+        ``residual``.
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw into; None: a new figure.
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+        The axes drawn into.
+    """
     plt = _plt(); comps = [c for c in parts.columns if c not in ("shared", "residual")] + ["shared", "residual"]
     P = parts[comps].clip(lower=0).copy(); P["residual"] = np.maximum(0, 1 - P.drop(columns="residual").sum(axis=1))
     P = P.loc[(1 - parts["residual"]).sort_values(kind="stable").index]
@@ -908,11 +1397,45 @@ def variance_partition(parts: pd.DataFrame, ax=None, show: bool = True):
 
 def sample_map(D: pd.DataFrame, sample_meta: pd.DataFrame, color_by: str, shape_by: str | None = None, title: str = "", dist: str = "l2",
                test_covariates=None, adjusted=(), n_permutations: int = 199, seed: int = 1, levels=None, ax=None, show: bool = True):
-    """The samples on a classical MDS of a sample distance (`tl.sample_space()`), as R draws its sample maps
-    (`plotSampleDistances()`): colored by `color_by` (a factor, or a numeric scale), shaped by `shape_by`, with the
-    chance-corrected R2 and permutation p of each of `test_covariates` (default: the colored and shaped variables) on the
-    distances in the subtitle (`adjusted`: variables regressed out of `D`, reported as removed). `dist`: how `D` enters the
-    R2 ("l2": Euclidean, squared; "cor": as it is)."""
+    """The samples on a classical MDS of a sample distance, as R draws its sample maps (`plotSampleDistances()`),
+    with the chance-corrected R2 and permutation p of each of `test_covariates` on the distances in the subtitle.
+
+    Parameters
+    ----------
+    D : pandas.DataFrame (n_samples x n_samples)
+        Sample distances, from ``tl.sample_space()``.
+    sample_meta : pandas.DataFrame (rows = samples)
+        The sample table, covering the samples of `D`.
+    color_by : str
+        Column of `sample_meta` that colors the points: a factor (legend) or a number (color bar).
+    shape_by : str, optional
+        Column of `sample_meta` that sets the point shapes; None: all circles.
+    title : str, default ""
+        Panel title, top left.
+    dist : {"l2", "cor"}, default "l2"
+        How `D` enters the MDS and the R2: "l2" Euclidean (squared; e.g. ``space="composition"``), "cor" as it is (the expression
+        space's correlation distance).
+    test_covariates : sequence of str, optional
+        Columns of `sample_meta` tested on `D` for the subtitle; None: `color_by` and `shape_by`.
+    adjusted : sequence of str, default ()
+        Variables already regressed out of `D` (``tl.sample_space(adjust_for=...)``): reported as removed instead of tested.
+    n_permutations : int, default 199
+        Permutations of the subtitle's tests.
+    seed : int, default 1
+        Seed of the permutations.
+    levels : sequence of str, optional
+        Order and set of `color_by`'s levels, colored by ``palette()`` (blue and red for two); None: its category order with
+        ``palette()`` for a categorical column, else alphabetical with the tab10 colors.
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw into; None: a new figure.
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+        The axes drawn into.
+    """
     from .screen import screen_covariates as _screen
     plt = _plt(); samples = list(D.index); m = sample_meta.loc[samples]
     n = len(samples); J = np.eye(n) - 1 / n; Bm = -0.5 * J @ (D.to_numpy() ** 2 if dist == "l2" else D.to_numpy()) @ J
@@ -977,9 +1500,28 @@ def _short_sig(v: str) -> str:
 
 
 def sensitivity(sens, cell_types=None, ncols: int = 3, interval: bool = True, show: bool = True):
-    """The sensitivity analysis as R draws it (`plotSensitivity()`): one panel per cell type, titled with the magnitude and
-    significance verdicts, the models on the y-axis (the current one in red), the estimate with its jackknife 95 % interval
-    and the leave-one-sample-out range (light band), filled where significant, over the noise band of shuffled labels."""
+    """The sensitivity analysis as R draws it (`plotSensitivity()`): one panel per cell type, titled with the
+    magnitude and significance verdicts, the models on the y-axis (the current one in red), the estimate filled where
+    significant, over the noise band of shuffled labels. Robust cell types come first, by decreasing estimate.
+
+    Parameters
+    ----------
+    sens : Sensitivity
+        Result of ``tl.check_sensitivity()`` (expression shifts) or ``tl.check_composition_sensitivity()`` (composition).
+    cell_types : sequence of str, optional
+        Cell types to draw (in the plot's order); None: all.
+    ncols : int, default 3
+        Panels per row.
+    interval : bool, default True
+        Draw the jackknife 95 % interval and the leave-one-sample-out range (light band) of each estimate.
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    numpy.ndarray of matplotlib.axes.Axes (rows, cols)
+        The panels; unused ones are hidden.
+    """
     plt = _plt(); t = sens.table; s = sens.summary.copy(); alpha = sens.settings.get("alpha", 0.05); coda = sens.analysis == "composition"
     s = s.assign(_r=s["verdict"] != "robust", _e=-s["estimate_current"].abs()).sort_values(["_r", "_e"], kind="stable")
     cts = [c for c in s["celltype"] if cell_types is None or c in cell_types]; models = list(dict.fromkeys(t["model"]))[::-1]
@@ -1045,11 +1587,32 @@ def _sample_heatmap(ax, m: pd.DataFrame, groups: pd.Series | None, title: str, l
 
 
 def fit_diagnostics(res, sample_meta: pd.DataFrame, resid_thresh: float | None = None, influence_se: float = 1.0, variable: str | None = None, show: bool = True):
-    """The fit diagnostics as R draws them (`plotFitDiagnostics()`): two samples x cell types heatmaps. Left, how far each
-    sample lies from the model's fit (composition: the studentized residual of the cell type's log ratio; expression shifts:
-    the distance of the sample's profile from its fitted position relative to a typical sample, log2); right, how much the
-    cell type's effect changes when the sample is left out, in standard errors. Marked tiles lie beyond `resid_thresh`
-    (default 3, or 1 for the shifts) and `influence_se`."""
+    """The fit diagnostics as R draws them (`plotFitDiagnostics()`): two samples x cell types heatmaps. Left,
+    how far each sample lies from the model's fit (composition: the studentized residual of the cell type's log ratio;
+    expression shifts: the distance of the sample's profile from its fitted position relative to a typical sample, log2);
+    right, how much the cell type's effect changes when the sample is left out, in standard errors.
+
+    Parameters
+    ----------
+    res : Composition or ExpressionShifts
+        Result of ``tl.composition()``, or of ``tl.expression_shifts(..., statistic="distance")`` with the influence computed.
+    sample_meta : pandas.DataFrame (rows = samples)
+        The sample table (e.g. ``tl.sample_table()``), with the tested variable and `variable` as columns.
+    resid_thresh : float, optional
+        Left-panel tiles beyond this absolute value are marked with a dot; None: 3 for the composition, 1 for the shifts.
+    influence_se : float, default 1.0
+        Right-panel tiles beyond this many standard errors are marked with a dot.
+    variable : str, optional
+        Column of `sample_meta` that groups the samples; None: the model's tested variable, its two levels in the design's order
+        (reference first).
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    numpy.ndarray of matplotlib.axes.Axes (2,)
+        The residual and the influence panel.
+    """
     from .screen import shift_sample_residuals
     plt = _plt(); coda = hasattr(res, "loadings")
     if coda:
@@ -1076,11 +1639,32 @@ def fit_diagnostics(res, sample_meta: pd.DataFrame, resid_thresh: float | None =
 
 
 def composition_samples(comp, cell_types=None, n_top: int = 12, ncols: int = 5, influence_se: float = 1.0, resid_thresh: float = 3.0, show: bool = True):
-    """The samples behind the composition result as R draws them (`plotCodaSamples()`): one panel per cell type (default the
-    `n_top` with the smallest p-values), the samples' proportions by condition on a logarithmic axis, the fitted proportion
-    at the two endpoints with its 95 % interval behind them, samples without cells of the type as open points, and the
-    samples that carry the result named (omission changes the loading by more than `influence_se` standard errors, or a
-    studentized residual beyond `resid_thresh`)."""
+    """The samples behind the composition result as R draws them (`plotCodaSamples()`): one panel per
+    cell type, the samples' proportions by condition on a logarithmic axis, the fitted proportion at the two endpoints with its
+    95 % interval behind them, samples without cells of the type as open points, and the samples that carry the result named.
+
+    Parameters
+    ----------
+    comp : Composition
+        Result of ``tl.composition()`` with a two-level contrast.
+    cell_types : sequence of str, optional
+        Cell types to draw, in order; None: the `n_top` with the smallest adjusted p-values.
+    n_top : int, default 12
+        Number of cell types drawn when `cell_types` is None.
+    ncols : int, default 5
+        Panels per row.
+    influence_se : float, default 1.0
+        Name a sample whose omission changes the loading by more than this many standard errors.
+    resid_thresh : float, default 3.0
+        Name a sample whose studentized residual is beyond this absolute value.
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    numpy.ndarray of matplotlib.axes.Axes (rows, cols)
+        The panels; unused ones are hidden.
+    """
     plt = _plt(); d = comp.sample_diagnostics(); des = comp.design
     if des.target is None:
         raise ValueError("the sample panels need a two-level contrast")
@@ -1121,8 +1705,31 @@ def composition_samples(comp, cell_types=None, n_top: int = 12, ncols: int = 5, 
 
 
 def embeddings(adata, keys, titles=None, basis: str = "X_umap", ncols: int = 3, show: bool = True, **kw):
-    """Several embedding panels side by side (R: cowplot of plotEmbedding()): one per column of `adata.obs` in `keys`, numeric
-    columns on a sequential scale. Extra arguments go to `embedding()`."""
+    """Several embedding panels side by side (R: cowplot of plotEmbedding()), one per column of `adata.obs` in
+    `keys`, numeric columns on a sequential scale.
+
+    Parameters
+    ----------
+    adata : anndata.AnnData
+        The cells, with the embedding in ``obsm[basis]``.
+    keys : sequence of str
+        Columns of ``adata.obs`` to draw, one panel each.
+    titles : sequence of str, optional
+        Panel titles, one per key; None: the keys.
+    basis : str, default "X_umap"
+        Key of ``adata.obsm`` with the coordinates.
+    ncols : int, default 3
+        Panels per row.
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+    **kw
+        Forwarded to ``embedding()`` for every panel (e.g. ``size``, ``font_size``).
+
+    Returns
+    -------
+    numpy.ndarray of matplotlib.axes.Axes (rows, cols)
+        The panels; unused ones are hidden.
+    """
     plt = _plt(); keys = list(keys); titles = titles or keys; nc = min(ncols, len(keys)); nr = int(np.ceil(len(keys) / nc))
     fig, axs = plt.subplots(nr, nc, figsize=(5.3 * nc, 4.6 * nr), dpi=DPI, squeeze=False)
     for a, k, t in zip(axs.ravel(), keys, titles):
@@ -1137,7 +1744,27 @@ def embeddings(adata, keys, titles=None, basis: str = "X_umap", ncols: int = 3, 
 
 
 def program_scores(adata, programs, n: int = 4, basis: str = "X_umap", show: bool = True):
-    """The first `n` gene programs' scores per cell on the embedding (the precision-weighted mean change of the program's genes)."""
+    """The first `n` gene programs' scores per cell on the embedding (the precision-weighted mean change of
+    the program's genes), one panel each.
+
+    Parameters
+    ----------
+    adata : anndata.AnnData
+        The cells, with the embedding in ``obsm[basis]``.
+    programs : GenePrograms
+        The programs, the first element of ``tl.gene_programs()``; its scores are aligned to ``adata.obs_names``.
+    n : int, default 4
+        Number of programs drawn, in the result's order.
+    basis : str, default "X_umap"
+        Key of ``adata.obsm`` with the coordinates.
+    show : bool, default True
+        Call ``plt.show()`` at the end; False leaves the figure open for changes.
+
+    Returns
+    -------
+    numpy.ndarray of matplotlib.axes.Axes (1, n)
+        The panels.
+    """
     plt = _plt(); names = list(programs.programs)[:n]
     fig, axs = plt.subplots(1, len(names), figsize=(4.8 * len(names), 4.3), dpi=DPI, squeeze=False)
     for a, p in zip(axs.ravel(), names):
@@ -1149,5 +1776,22 @@ def program_scores(adata, programs, n: int = 4, basis: str = "X_umap", show: boo
 
 
 def figure(width: float, height: float, ncols: int = 1, **kw):
-    """A figure of `ncols` panels side by side at the package's resolution (`DPI`), for combining plots with `ax=`."""
+    """A figure of `ncols` panels side by side at the package's resolution (`DPI`), for combining plots with `ax=`.
+
+    Parameters
+    ----------
+    width : float
+        Figure width in inches.
+    height : float
+        Figure height in inches.
+    ncols : int, default 1
+        Number of panels side by side.
+    **kw
+        Forwarded to ``matplotlib.pyplot.subplots()`` (e.g. ``sharey=True``, ``gridspec_kw``).
+
+    Returns
+    -------
+    tuple of (matplotlib.figure.Figure, matplotlib.axes.Axes or numpy.ndarray of Axes)
+        The figure and its axes (an array when ``ncols > 1``).
+    """
     return _figure(width, height, ncols=ncols, **kw)

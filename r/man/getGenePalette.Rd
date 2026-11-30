@@ -11,11 +11,11 @@ getGenePalette(
 )
 }
 \arguments{
-\item{genes}{character vector Type of genes (default=c("up", "down" or "all"))}
+\item{genes}{character string: type of genes, one of "up", "down" or "all" (default "up")}
 
-\item{neutral.col}{character string (default="white")}
+\item{neutral.col}{character string (default="white"): color of the zero end of the scale}
 
-\item{bidirectional}{boolean (default=FALSE)}
+\item{bidirectional}{logical (default=FALSE): a down-neutral-up scale instead of one for \code{genes}}
 }
 \value{
 palette function

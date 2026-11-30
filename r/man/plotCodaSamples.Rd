@@ -18,21 +18,24 @@ plotCodaSamples(
 )
 }
 \arguments{
-\item{res}{result of \code{lmCoda()} with the counts (as stored by \code{cao$estimateCellLoadings()})}
+\item{res}{list: result of \code{lmCoda()} with the counts (as stored by \code{cao$estimateCellLoadings()})}
 
-\item{cell.types}{cell types to show (default: the \code{n.top} with the smallest p-values)}
+\item{cell.types}{character vector or NULL: cell types to show (NULL: the \code{n.top} with the smallest p-values)}
 
-\item{n.top}{number of cell types shown by default (12)}
+\item{n.top}{integer: number of cell types shown by default (12)}
 
-\item{pair.by}{optional column of the sample metadata; samples sharing a value are joined by a line}
+\item{pair.by}{character string or NULL: column of the sample metadata; samples sharing a value are joined by a line
+(NULL: no lines)}
 
-\item{influence.se, resid.thresh}{thresholds for naming a sample (defaults 1 standard error of the loading; residual 3)}
+\item{influence.se, resid.thresh}{numeric: thresholds for naming a sample (defaults 1 standard error of the loading;
+residual 3)}
 
-\item{palette}{named colours of the levels of the tested variable (optional)}
+\item{palette}{color palette (character vector named by level of the tested variable) or NULL: colors of the levels
+(NULL: Brewer "Set1")}
 
-\item{label.samples}{name the flagged samples (default TRUE)}
+\item{label.samples}{logical: name the flagged samples (default TRUE)}
 
-\item{ncol}{number of panel columns (default: chosen from the number of cell types)}
+\item{ncol}{integer or NULL: number of panel columns (NULL: chosen from the number of cell types)}
 
 \item{plot.theme}{ggplot2 theme}
 }

@@ -14,17 +14,17 @@ defaultNeighbourhoodSize(
 )
 }
 \arguments{
-\item{n.cells}{number of cells in the graph}
+\item{n.cells}{integer: number of cells in the graph}
 
-\item{n.samples}{number of samples}
+\item{n.samples}{integer: number of samples}
 
-\item{per.sample}{cells per sample (default 10)}
+\item{per.sample}{integer: cells per sample (default 10)}
 
-\item{min.k}{lower bound (default 100)}
+\item{min.k}{integer: lower bound in cells (default 100)}
 
-\item{max.frac}{upper bound as a fraction of the cells (default 0.01)}
+\item{max.frac}{numeric in (0, 1): upper bound as a fraction of the cells (default 0.01)}
 
-\item{min.per.sample}{the cap's own floor in cells per sample (default 5)}
+\item{min.per.sample}{integer: the cap's own floor in cells per sample (default 5)}
 }
 \value{
 integer neighbourhood size

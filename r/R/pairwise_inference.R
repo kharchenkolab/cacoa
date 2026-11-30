@@ -143,33 +143,35 @@ wholeUnitCells <- function(design, meta, samples, info, block.vars, strata) {
 #'
 #' Decides which samples may swap labels, within which strata, and which scheme to use.
 #'
-#' @param design output of `buildDesignMatrices()`
-#' @param meta sample metadata (rows named by sample)
-#' @param samples samples taking part (default: all rows of the design)
-#' @param scheme `"auto"`, `"block"` (the tested variable, i.e. the rows of the design, is exchanged within the strata) or
-#'   `"freedman-lane"` (residuals of the model without the tested variable are exchanged). `"auto"`: block, except for a model
-#'   with a continuous covariate and no grouping variable (`block.vars`, which include the grouping terms `(1 | g)` of the model),
-#'   where residuals are exchanged. Residuals are exchanged within the levels of the model's discrete covariates (and `block.vars`),
-#'   as the tested variable is under `"block"`: for a fitted factor with a level per pair of samples, the exchange among all samples
-#'   is valid but found an added effect in 16 % of the tests where the exchange within the levels found it in 31 % (gsd) and
-#'   15 % against 59 % (distance model). With a grouping variable the rows are exchanged within its levels also when a
-#'   continuous covariate is present: the groups are not fitted, so the covariate's coefficient in the model without the tested
-#'   variable is fitted partly to the group baselines, and residuals exchanged within groups are not comparable with the observed
-#'   ones (9-11 % false positives at a nominal 5 % in calibration; 4-7 % with the exchange of rows)
-#' @param block.vars additional metadata columns defining strata
-#' @param residuals.within `TRUE` (default): under `"freedman-lane"` the residuals are exchanged within the levels of the discrete
-#'   covariates of the model and of `block.vars`. `FALSE`: within the levels of `block.vars` only, i.e. among all samples when there
-#'   are none (the behavior before 2026-11; of use when the levels are so small that too few relabelings exist)
-#' @param whole.levels `TRUE` (default): under `"block"` with one grouping variable, its levels that hold one value of the tested
-#'   variable (a condition per donor, several samples per donor) are exchanged as wholes among the levels with the same make-up
-#'   (the same number of samples in every cell of the other discrete covariates): the label, with every covariate, moves with the
-#'   level. The test then rests on the levels as the independent units. `FALSE`: such levels keep their value in every relabeling
-#' @param n.permutations requested number of permutations; when fewer distinct relabelings exist they are
+#' @param design list: output of [buildDesignMatrices()] (or a `cacoaModel`)
+#' @param meta data.frame, one row per sample (row names = sample ids): sample metadata
+#' @param samples character vector of sample ids taking part (default: all rows of the design)
+#' @param scheme character string: `"auto"`, `"block"` (the tested variable, i.e. the rows of the design, is exchanged within the
+#'   strata) or `"freedman-lane"` (residuals of the model without the tested variable are exchanged). `"auto"`: block, except for
+#'   a model with a continuous covariate and no grouping variable (`block.vars`, which include the grouping terms `(1 | g)` of the
+#'   model), where residuals are exchanged. Residuals are exchanged within the levels of the model's discrete covariates (and
+#'   `block.vars`), as the tested variable is under `"block"`: for a fitted factor with a level per pair of samples, the exchange
+#'   among all samples is valid but found an added effect in 16 % of the tests where the exchange within the levels found it in
+#'   31 % (gsd) and 15 % against 59 % (distance model). With a grouping variable the rows are exchanged within its levels also
+#'   when a continuous covariate is present: the groups are not fitted, so the covariate's coefficient in the model without the
+#'   tested variable is fitted partly to the group baselines, and residuals exchanged within groups are not comparable with the
+#'   observed ones (9-11 % false positives at a nominal 5 % in calibration; 4-7 % with the exchange of rows)
+#' @param block.vars character vector or NULL: additional metadata columns defining strata
+#' @param residuals.within logical: `TRUE` (default): under `"freedman-lane"` the residuals are exchanged within the levels of the
+#'   discrete covariates of the model and of `block.vars`. `FALSE`: within the levels of `block.vars` only, i.e. among all samples
+#'   when there are none (the behavior before 2026-11; of use when the levels are so small that too few relabelings exist)
+#' @param whole.levels logical: `TRUE` (default): under `"block"` with one grouping variable, its levels that hold one value of
+#'   the tested variable (a condition per donor, several samples per donor) are exchanged as wholes among the levels with the same
+#'   make-up (the same number of samples in every cell of the other discrete covariates): the label, with every covariate, moves
+#'   with the level. The test then rests on the levels as the independent units. `FALSE`: such levels keep their value in every
+#'   relabeling
+#' @param n.permutations integer: requested number of permutations; when fewer distinct relabelings exist they are
 #'   enumerated exhaustively
-#' @param max.enumerate largest number of relabelings that is enumerated
-#' @param draws `"core"` (default): the relabelings are drawn by the core's portable generator, which the Python interface
-#'   shares, so that both languages draw the same relabelings from the same seed (seeded from R's stream, so `set.seed()` fixes
-#'   them); `"r"`: with `sample.int()`, the generator before 2026-11-28. The choice is kept in the plan and read by [drawPermutations()]
+#' @param max.enumerate integer: largest number of relabelings that is enumerated
+#' @param draws character string: `"core"` (default): the relabelings are drawn by the core's portable generator, which the Python
+#'   interface shares, so that both languages draw the same relabelings from the same seed (seeded from R's stream, so
+#'   `set.seed()` fixes them); `"r"`: with `sample.int()`, the generator before 2026-11-28. The choice is kept in the plan and
+#'   read by [drawPermutations()]
 #' @return list with `scheme`, `in.set` (logical over `samples`), `strata` (factor), `labels`, `unit` and `slot` (whole levels: per
 #'   sample the index of its level, 0 when it is exchanged on its own, and the cell by which samples of two levels are matched), `info`,
 #'   `n.distinct` (may be `Inf`-like large; see `log.n.distinct`), `exhaustive`, `p.floor`, `label.swap`, `notes`. `label.swap`: the
@@ -279,11 +281,14 @@ distinctLabelPermutations <- function(labels) {
 #' swapped in. Used by the per-column fitter (`performLMPermutations()`) so composition, density and cluster-free
 #' DE share the shift tests' permutations.
 #'
-#' @param model a `cacoaModel` or a `buildDesignMatrices()` design with `F` and `meta`
-#' @param draws see [permutationPlan()]
-#' @param scheme,n.permutations,block.vars see [permutationPlan()]; `block.vars` defaults to the model's
-#' @param seed seed for the draws (`NULL`: current RNG state)
-#' @param samples sample set (default: rows of the design)
+#' @param model `cacoaModel` from [buildCacoaModel()] (or `cao$model`), or a list from [buildDesignMatrices()] with `F` and
+#'   `meta`
+#' @param draws character string, `"core"` or `"r"`: see [permutationPlan()]
+#' @param scheme character string, `"auto"`, `"block"` or `"freedman-lane"`: see [permutationPlan()]
+#' @param n.permutations integer: number of permutations (see [permutationPlan()])
+#' @param block.vars character vector or NULL: metadata columns defining permutation strata (NULL: the model's `block.vars`)
+#' @param seed integer or NULL: seed for the draws (NULL: taken from R's random stream)
+#' @param samples character vector of sample ids (default: rows of the design)
 #' @return list: `plan`, `P` (n x B integer matrix), `cells` (list of integer vectors, row indices), `unit` and `slot` (whole levels of
 #'   a grouping variable, see [permutationPlan()]), `samples`
 #' @export
@@ -302,11 +307,11 @@ modelPermutations <- function(model, scheme = "auto", n.permutations = 999, bloc
 
 #' Draw permutations according to a plan
 #'
-#' @param plan output of [permutationPlan()]
-#' @param B number of permutations (ignored when the plan is exhaustive)
-#' @param engine `"core"` (the core's portable generator, the default of the plan, shared with the
-#'   Python interface: the same `seed` gives the same relabelings there)
-#' @param seed seed of the core's generator (`engine = "core"`); taken from R's stream when `NULL`
+#' @param plan list: output of [permutationPlan()]
+#' @param B integer: number of permutations (ignored when the plan is exhaustive)
+#' @param engine character string: `"core"` (the core's portable generator, the default of the plan, shared with the
+#'   Python interface: the same `seed` gives the same relabelings there) or `"r"` (`sample.int()`)
+#' @param seed integer or NULL: seed of the core's generator (`engine = "core"`); taken from R's stream when `NULL`
 #' @return integer matrix (n x B); column b is `p` such that sample i takes the labels of sample `p[i]`
 #'   (i.e. the permuted design is `X[p, ]`); identity for samples outside the permuted set
 #' @export
@@ -573,31 +578,39 @@ permutationPValue <- function(obs, perm, alternative = c("greater", "two.sided")
 #' cell type's samples, so the statistics are coupled across cell types and can be combined by their maximum
 #' (global p-value and familywise-adjusted per-cell-type p-values).
 #'
-#' @param D.list named list of sample x sample distance matrices (one per cell type)
-#' @param design sample-level design from `buildDesignMatrices()`
-#' @param meta sample metadata (rows named by sample)
-#' @param dispersion.formula,dist,bias.correct,influence,min.samp.per.level passed to [pairwiseEffectsFromDesign()]
-#' @param permutation `"auto"`, `"block"` or `"freedman-lane"` (see [permutationPlan()]). Under `"freedman-lane"` (exchange of residuals) the shift F of
-#'   every relabeled data set is put on the scale of the observed one (`residual.scale = "average"` restores the single average factor)
-#' @param residual.scale scale of the relabeled shift F under the exchange of residuals: `NULL` (default) is `"independent"`, or `"average"`
-#'   when the residuals leave the levels of a fitted factor; also `"relabeling"`
-#' @param draws `"core"` (default) or `"r"`: the generator of the relabelings (see [permutationPlan()]); with `"core"` the Python
-#'   interface draws the same relabelings from the same seed
-#' @param n.permutations number of permutations
-#' @param block.vars metadata columns defining additional permutation strata
-#' @param seed integer seed (default: drawn from R's RNG, so `set.seed()` applies)
-#' @param alpha significance level used for flags
-#' @param n.cores cores for the per-cell-type loop (results do not depend on it)
-#' @param return.perm.stats keep the permutation statistics per cell type
-#' @param verbose print notes
+#' @param D.list list of sample x sample distance matrices, one per cell type (named by cell type; row/column names =
+#'   sample ids), e.g. from [sampleDistanceMatrices()]
+#' @param design list: sample-level design from [buildDesignMatrices()]
+#' @param meta data.frame, one row per sample (row names = sample ids): sample metadata
+#' @param dispersion.formula formula or character string or NULL: dispersion model, passed to [pairwiseEffectsFromDesign()]
+#' @param dist character string, `"cor"`, `"l2"` or `"l1"`: distance type, passed to [pairwiseEffectsFromDesign()]
+#' @param bias.correct,influence logical: passed to [pairwiseEffectsFromDesign()]
+#' @param min.samp.per.level integer: passed to [pairwiseEffectsFromDesign()]
+#' @param permutation character string: `"auto"`, `"block"` or `"freedman-lane"` (see [permutationPlan()]). Under
+#'   `"freedman-lane"` (exchange of residuals) the shift F of every relabeled data set is put on the scale of the observed one
+#'   (`residual.scale = "average"` restores the single average factor)
+#' @param residual.scale character string or NULL: scale of the relabeled shift F under the exchange of residuals: `NULL`
+#'   (default) is `"independent"`, or `"average"` when the residuals leave the levels of a fitted factor; also `"relabeling"`
+#' @param draws character string, `"core"` (default) or `"r"`: the generator of the relabelings (see [permutationPlan()]); with
+#'   `"core"` the Python interface draws the same relabelings from the same seed
+#' @param n.permutations integer: number of permutations
+#' @param block.vars character vector or NULL: metadata columns defining additional permutation strata (NULL: the design's
+#'   `block.vars`)
+#' @param seed integer or NULL: seed of the relabelings (NULL: drawn from R's random stream, so `set.seed()` applies)
+#' @param alpha numeric in (0, 1): significance level used for flags
+#' @param n.cores integer: cores for the per-cell-type loop (results do not depend on it)
+#' @param return.perm.stats logical: keep the permutation statistics per cell type
+#' @param verbose logical: print notes
 #' @return list: `results` (data.frame, one row per cell type), `global` (max-statistic p per effect),
 #'   `fits` (per cell type), `skipped` (data.frame of skipped cell types and reasons), `plan` (global plan),
 #'   `perm.stats` (optional), `call.info`
 #' @export
-#' @param robust,na.mode,robust.k robust fit (`"none"`, `"huber"`, `"winsor"`), treatment of samples absent from a cell type
-#' @param cell.number.adjust per-sample 1 / n.cells term in the dispersion design, `var` at equal cell numbers (default TRUE; needs the
-#'   `n.cells` attribute of the distance matrices)
-#'   (`"drop"`, `"impute_weak"`) and robust tuning constant; recorded in `call.info`
+#' @param robust character string: robust fit, `"none"`, `"huber"` or `"winsor"` (recorded in `call.info`)
+#' @param na.mode character string: treatment of samples absent from a cell type, `"drop"` or `"impute_weak"` (see
+#'   [pairwiseEffectsFromDesign()])
+#' @param robust.k numeric: robust tuning constant (in robust standard deviations)
+#' @param cell.number.adjust logical: add a per-sample 1 / n.cells term to the dispersion design, `var` at equal cell numbers
+#'   (default TRUE; needs the `n.cells` attribute of the distance matrices)
 testPairwiseEffects <- function(D.list, design, meta, dispersion.formula = NULL, dist = c("cor", "l2", "l1"),
                                 permutation = c("auto", "block", "freedman-lane"), n.permutations = 999,
                                 block.vars = NULL, bias.correct = TRUE, influence = FALSE, min.samp.per.level = 3,

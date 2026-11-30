@@ -7,15 +7,15 @@
 fitFPrior(v, df1, covariate = NULL, d0.max = Inf, span = 0.3)
 }
 \arguments{
-\item{v}{variances (one per column; \code{NA}, zero or infinite values are left out of the fit)}
+\item{v}{numeric vector of variances (one per column; \code{NA}, zero or infinite values are left out of the fit)}
 
-\item{df1}{their degrees of freedom (one value or one per variance)}
+\item{df1}{numeric (one value) or numeric vector (one per variance): their degrees of freedom}
 
-\item{covariate}{optional per-column covariate of the trend (e.g. the column mean)}
+\item{covariate}{numeric vector (one per variance) or NULL: covariate of the trend (e.g. the column mean; NULL: no trend)}
 
-\item{d0.max}{cap on the prior degrees of freedom (default \code{Inf}, none)}
+\item{d0.max}{numeric: cap on the prior degrees of freedom (default \code{Inf}, none)}
 
-\item{span}{lowess span of the trend (default 0.3)}
+\item{span}{numeric in (0, 1]: lowess span of the trend (default 0.3)}
 }
 \value{
 list: \code{var} (prior variance per column), \code{df} (prior degrees of freedom, capped), \code{df.fit} (as fitted),

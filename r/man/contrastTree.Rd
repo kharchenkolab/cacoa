@@ -7,11 +7,11 @@
 contrastTree(res, split = c("effect", "evidence"), alpha = 0.05)
 }
 \arguments{
-\item{res}{result of \code{\link[=lmCoda]{lmCoda()}} (as stored by \code{cao$estimateCellLoadings()}), with the permutation null of the loadings}
+\item{res}{list: result of \code{\link[=lmCoda]{lmCoda()}} (as stored by \code{cao$estimateCellLoadings()}), with the permutation null of the loadings}
 
-\item{split}{\code{"effect"} (default) or \code{"evidence"}, see above}
+\item{split}{character string: \code{"effect"} (default) or \code{"evidence"}, see above}
 
-\item{alpha}{significance level of the adjusted node p-values (\code{significant})}
+\item{alpha}{numeric in (0, 1): significance level of the adjusted node p-values (\code{significant})}
 }
 \value{
 list: \code{nodes} (data.frame, one row per balance in the order of construction (root first): \code{node}, \code{parent},

@@ -13,9 +13,11 @@ asCacoa(x, ...)
 \method{asCacoa}{default}(x, ...)
 }
 \arguments{
-\item{x}{a \code{Cacoa} object (returned as is), a genes x cells count matrix, a Seurat object or a Conos object}
+\item{x}{\code{Cacoa} object (returned as is), matrix (genes x cells counts; sparse dgCMatrix accepted), Seurat object or
+Conos object}
 
-\item{...}{the arguments of \code{Cacoa$new()}: \code{sample.per.cell}, \code{cell.groups}, \code{sample.metadata}, \code{formula}, \code{test}, \code{n.cores}, ...}
+\item{...}{named arguments: the arguments of \code{Cacoa$new()}: \code{sample.per.cell}, \code{cell.groups}, \code{sample.metadata}, \code{formula},
+\code{test}, \code{n.cores}, ...}
 }
 \value{
 a \code{Cacoa} object

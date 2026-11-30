@@ -15,26 +15,19 @@ kernelEffectiveSize(
 )
 }
 \arguments{
-\item{graph}{igraph cell graph}
+\item{graph}{igraph object: the cell graph (vertices named by cell)}
 
-\item{beta}{kernel strength (as in \code{estimateCellDensity})}
+\item{beta}{numeric: kernel strength (as in \code{estimateCellDensity})}
 
-\item{n.vec}{number of probe vectors (default 24)}
+\item{n.vec}{integer: number of probe vectors (default 24)}
 
-\item{m}{Chebyshev order (default 50)}
+\item{m}{integer: Chebyshev order (default 50)}
 
-\item{n.cores}{cores for the smoothing}
+\item{n.cores}{integer: number of cores for the smoothing}
 
-\item{seed}{seed of the probe}
+\item{seed}{integer: seed of the probe}
 
-\item{draws}{see \code{\link[=diffusionNeighbourhoodLists]{diffusionNeighbourhoodLists()}}
-The same probes give the kernel's diagonal, \verb{K_ii = E[v_i (K v)_i]} (\code{self}: the share of a cell's heat that stays on
-the cell), and the effective number of cells the heat arriving from the other cells represents,
-\verb{(r_i - K_ii)^2 / sum_\{k != i\} K_ik^2} (\code{off.size}), which the density map uses to count the cell as one cell of its
-neighborhood (\code{\link[=heatLogDensity]{heatLogDensity()}}). The diagonal estimate is noisy where it is small (a well-connected cell keeps about
-one cell's share, below the probe's standard error \verb{sqrt(sum_\{k != i\} K_ik^2 / n.vec)}), so \code{self} is the estimate
-less two standard errors, floored at one cell's share \code{1 / size}: a weakly connected cell's self-mass is taken as
-measured, a well-connected cell's as the one cell it is.}
+\item{draws}{character string, \code{"core"} (default) or \code{"r"}: see \code{\link[=diffusionNeighbourhoodLists]{diffusionNeighbourhoodLists()}}}
 }
 \value{
 list with \code{size}, \code{row.sum}, \code{self} and \code{off.size} (per cell) and \code{beta}
@@ -44,4 +37,11 @@ For the kernel K used by the graph density (\code{sccore::heatFilter}), the effe
 over is \verb{r_i^2 / sum_k K_ik^2} with \verb{r_i = sum_k K_ik} (the size of an equally weighted neighbourhood with the same
 variance). Both sums are estimated by a Hutchinson probe: \verb{sum_k K_ik^2 = E[(K v)_i^2]} for random \code{v} of +-1 and
 \verb{r_i = (K 1)_i}, which costs one smoothing of \code{n.vec + 1} vectors.
+The same probes give the kernel's diagonal, \verb{K_ii = E[v_i (K v)_i]} (\code{self}: the share of a cell's heat that stays on
+the cell), and the effective number of cells the heat arriving from the other cells represents,
+\verb{(r_i - K_ii)^2 / sum_\{k != i\} K_ik^2} (\code{off.size}), which the density map uses to count the cell as one cell of its
+neighborhood (\code{\link[=heatLogDensity]{heatLogDensity()}}). The diagonal estimate is noisy where it is small (a well-connected cell keeps about
+one cell's share, below the probe's standard error \verb{sqrt(sum_\{k != i\} K_ik^2 / n.vec)}), so \code{self} is the estimate
+less two standard errors, floored at one cell's share \code{1 / size}: a weakly connected cell's self-mass is taken as
+measured, a well-connected cell's as the one cell it is.
 }

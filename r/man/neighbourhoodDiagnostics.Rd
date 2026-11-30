@@ -13,15 +13,15 @@ neighbourhoodDiagnostics(
 )
 }
 \arguments{
-\item{nn}{neighbourhood lists (see \code{\link[=knnNeighbourhoodLists]{knnNeighbourhoodLists()}})}
+\item{nn}{list named by cell of 0-based integer vectors: neighbourhood lists (see \code{\link[=knnNeighbourhoodLists]{knnNeighbourhoodLists()}})}
 
-\item{sample.per.cell}{factor of samples named by cell}
+\item{sample.per.cell}{factor named by cell: samples per cell}
 
-\item{cell.groups}{optional factor of cell groups named by cell}
+\item{cell.groups}{factor named by cell, or NULL: optional cell groups}
 
-\item{min.cells}{cells per sample below which a sample is dropped from a unit's test (default 3)}
+\item{min.cells}{integer: cells per sample below which a sample is dropped from a unit's test (default 3)}
 
-\item{k}{the requested minimum size (reported; default: the smallest unit)}
+\item{k}{integer or NULL: the requested minimum size (reported; default: the smallest unit)}
 }
 \value{
 list: \code{size} (quantiles of the unit size), \code{per.sample} (data.frame: sample, median cells per unit,

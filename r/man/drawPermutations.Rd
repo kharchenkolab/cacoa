@@ -12,14 +12,14 @@ drawPermutations(
 )
 }
 \arguments{
-\item{plan}{output of \code{\link[=permutationPlan]{permutationPlan()}}}
+\item{plan}{list: output of \code{\link[=permutationPlan]{permutationPlan()}}}
 
-\item{B}{number of permutations (ignored when the plan is exhaustive)}
+\item{B}{integer: number of permutations (ignored when the plan is exhaustive)}
 
-\item{engine}{\code{"core"} (the core's portable generator, the default of the plan, shared with the
-Python interface: the same \code{seed} gives the same relabelings there)}
+\item{engine}{character string: \code{"core"} (the core's portable generator, the default of the plan, shared with the
+Python interface: the same \code{seed} gives the same relabelings there) or \code{"r"} (\code{sample.int()})}
 
-\item{seed}{seed of the core's generator (\code{engine = "core"}); taken from R's stream when \code{NULL}}
+\item{seed}{integer or NULL: seed of the core's generator (\code{engine = "core"}); taken from R's stream when \code{NULL}}
 }
 \value{
 integer matrix (n x B); column b is \code{p} such that sample i takes the labels of sample \code{p[i]}

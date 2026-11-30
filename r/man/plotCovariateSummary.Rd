@@ -7,9 +7,9 @@
 plotCovariateSummary(x, mode = NULL, plot.theme = ggplot2::theme_bw())
 }
 \arguments{
-\item{x}{\code{cacoaCovariateScreen}}
+\item{x}{\code{cacoaCovariateScreen} from \code{\link[=screenCovariates]{screenCovariates()}} or \code{\link[=screenResidualCovariates]{screenResidualCovariates()}}}
 
-\item{mode}{\code{"partial"} (default when available) or \code{"marginal"}}
+\item{mode}{character string or NULL: \code{"partial"} (NULL: the default when available) or \code{"marginal"}}
 
 \item{plot.theme}{ggplot2 theme}
 }

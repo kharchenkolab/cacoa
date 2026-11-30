@@ -7,9 +7,9 @@
 wrap_strings(strings, width)
 }
 \arguments{
-\item{strings}{Text strings}
+\item{strings}{character vector: text strings}
 
-\item{width}{Max length before inserting line shift}
+\item{width}{integer: max length before inserting line shift}
 }
 \value{
 Text strings with inserted line shifts

@@ -16,22 +16,23 @@ pseudobulkPerCellType(
 )
 }
 \arguments{
-\item{cms}{list (per sample) of cell x gene count matrices}
+\item{cms}{list of sparse count matrices (cells x genes, dgCMatrix), one per sample (named by sample)}
 
-\item{cell.groups}{named factor of cell type per cell}
+\item{cell.groups}{factor named by cell: cell type of each cell}
 
-\item{sample.per.cell}{named factor of sample per cell}
+\item{sample.per.cell}{factor named by cell: sample of each cell}
 
-\item{min.cells.per.sample}{minimum cells for a (cell type, sample) entry (default 10)}
+\item{min.cells.per.sample}{integer: minimum cells for a (cell type, sample) entry (default 10)}
 
-\item{min.gene.frac}{gene filter (see above)}
+\item{min.gene.frac}{numeric in (0, 1): gene filter (see above)}
 
-\item{genes}{optional explicit gene set (skips the gene filter)}
+\item{genes}{character vector or NULL: optional explicit gene set (skips the gene filter)}
 
-\item{normalization}{\code{"library"} (default): normalize by the full library sizes, as above; \code{"selected"}: the previous
-normalization, by the total over the selected genes with \code{scale = 1e3}}
+\item{normalization}{character string: \code{"library"} (default): normalize by the full library sizes, as above; \code{"selected"}: the
+previous normalization, by the total over the selected genes with \code{scale = 1e3}}
 
-\item{scale}{transform scale: \code{"median"} (default with \code{"library"}: the median per-cell library size) or a number}
+\item{scale}{character string \code{"median"} or numeric: transform scale, \code{"median"} (default with \code{"library"}: the median per-cell
+library size) or a number}
 }
 \value{
 list: \code{cm.per.type} (per cell type: sample x gene matrix, absent samples as \code{NA} rows),

@@ -24,19 +24,20 @@ if (getRversion() >= "2.15.1"){
 #' @title Cacoa R6 class
 #'
 #' @description The class encompasses etc etc
-#' @param sample.groups a two-level factor on the sample names describing the conditions being compared (default: stored vector)
-#' @param cell.groups vector Indicates cell groups with cell IDs as names (default: stored vector)
-#' @param n.cores numeric Number of cores for parallelization
-#' @param verbose boolean Whether to show progress
-#' @param ref.level reference sample group level (default=self$ref.level)
-#' @param name string Field name where the test results are stored
-#' @param n.top.genes numeric Number of top genes for estimation
-#' @param p.adj numeric Cut-off for adjusted p-values (default=0.05)
-#' @param p.adjust.method character string Method for calculating adjusted p-values (default="BH")
-#' @param gene.selection character string Method to select top genes, "z" selects genes by cluster-free Z-score change, "lfc" uses log2(fold-change) instead,
-#' "expression" picks the most expressed genes and "od" picks overdispersed genes.  Default: "z".
-#' @param excluded.genes List of genes to exclude during estimation. For example, a list of mitochondrial genes.
-#' @param sample.subset subset data for analysis only to the given samples
+#' @param sample.groups factor named by sample (two levels): the conditions being compared (default: stored vector)
+#' @param cell.groups factor named by cell (one cell type per cell): cell groups (default: stored vector)
+#' @param n.cores integer: number of cores for parallelization
+#' @param verbose logical: whether to show progress
+#' @param ref.level character string: reference sample group level (default=self$ref.level)
+#' @param name character string: name of the results slot where the test results are stored
+#' @param n.top.genes integer: number of top genes for estimation
+#' @param p.adj numeric in (0, 1): cut-off for adjusted p-values (default=0.05)
+#' @param p.adjust.method character string: method for calculating adjusted p-values (default="BH")
+#' @param gene.selection character string: method to select top genes, "z" selects genes by cluster-free Z-score change,
+#'   "lfc" uses log2(fold-change) instead, "expression" picks the most expressed genes and "od" picks overdispersed genes.
+#'   Default: "z".
+#' @param excluded.genes character vector of gene names to exclude during estimation, e.g. the mitochondrial genes
+#' @param sample.subset character vector of sample names: subset data for analysis only to the given samples
 #' @export Cacoa
 Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
   public = list(
@@ -122,36 +123,48 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
     #' @description Initialize Cacoa class
     #'
-    #' @param data.object Object used to initialize the Cacoa class: a raw count matrix (genes x cells), a Conos object, a Seurat object or a
-    #'   SingleCellExperiment (counts from its "counts" assay; `sample.per.cell` and `cell.groups` may name colData columns; the embedding
-    #'   from `reducedDim` and the cell graph from `colPair` when present). The packages of these containers are optional.
-    #' @param sample.metadata data.frame; rows = samples, columns = covariates. Row names must be sample IDs.
-    #' @param formula character or formula (e.g. "~ condition + batch"). Optional; the default is `~ <test variables> + <block.vars>`.
-    #' @param test what to test: a metadata column name (`"condition"`), several (`c("condition", "sex")`), `"all"`,
-    #'   an explicit comparison (`"condition: disease vs control"` or `c("condition", "disease", "control")`), or a
-    #'   structured contrast list (see `buildDesignMatrices()`). Optional: without a model the object can still be
-    #'   explored (`checkDesign()`, `screenCovariates()`); set the model later with `setModel()`.
-    #' @param contrast expert synonym of `test` (a `c(var, alt, ref)` triple or a structured contrast).
-    #' @param dispersion.formula formula for the dispersion (heterogeneity) model (default: the test variables).
-    #' @param numeric.ref reference points for numeric covariates in the contrast specification. `"auto"` or named list of numeric anchors (e.g., `list(age=35)`).
-    #' @param sample.groups deprecated: named vector of group per sample (old two-group API); becomes a `condition` metadata column and `test = "condition"`.
-    #' @param ref.level deprecated: the reference level of `sample.groups` (old two-group API).
-    #' @param target.level deprecated: the target level of `sample.groups` (old two-group API).
-    #' @param block.vars optional list of covariates in sample.metadata on which to form randomizaton blocks
-    #' @param sample.ids character scalar naming the column in `sample.metadata` that contains sample IDs.
-    #' @param cell.groups vector Indicates cell groups with cell names (default: extracted from `data.object`)
-    #' @param sample.per.cell vector Sample name per cell (default: extracted from `data.object`)
-    #' @param sample.groups.palette Color palette for the sample.groups (default=NULL)
-    #' @param cell.groups.palette Color palette for the cell.groups (default=NULL)
-    #' @param embedding embedding 2D embedding to visualize the cells in (default: extracted from `data.object`)
-    #' @param graph cell graph for the cluster-free analyses when the data object carries none (a count matrix): an igraph object or a
-    #'   cells x cells adjacency matrix (sparse, symmetric, names = cells); default NULL: the data object's graph
-    #' @param graph.name graph name for Seurat object, ignored otherwise (default=NULL)
-    #' @param assay.name assay name for Seurat object, ignored otherwise (default="RNA")
-    #' @param n.cores Number of cores for parallelization (default=1)
-    #' @param verbose boolean Whether to provide verbose output with diagnostic messages (default=TRUE)
-    #' @param plot.theme ggplot2 plot theme (default=ggplot2::theme_bw())
-    #' @param plot.params list with parameters, replacing defaults from \link[sccore:embeddingPlot]{embeddingPlot} (default=NULL)
+    #' @param data.object matrix (genes x cells; sparse dgCMatrix accepted) of raw counts, or a Conos, Seurat or
+    #'   SingleCellExperiment object: the data to analyze (SingleCellExperiment: counts from its "counts" assay;
+    #'   `sample.per.cell` and `cell.groups` may name colData columns; the embedding from `reducedDim` and the cell graph from
+    #'   `colPair` when present). The packages of these containers are optional.
+    #' @param sample.metadata data.frame, one row per sample (row names = sample ids, or see `sample.ids`), columns = covariates
+    #' @param formula formula or character string over the sample table, e.g. `~ condition + batch` or
+    #'   `"~ condition + age + (1 | batch)"`. Optional; the default is `~ <test variables> + <block.vars>`.
+    #' @param test character string or character vector, or list (structured contrast): what to test: a metadata column name
+    #'   (`"condition"`), several (`c("condition", "sex")`), `"all"`, an explicit comparison (`"condition: disease vs control"`
+    #'   or `c("condition", "disease", "control")`), or a structured contrast list (see `buildDesignMatrices()`). Optional:
+    #'   without a model the object can still be explored (`checkDesign()`, `screenCovariates()`); set the model later with
+    #'   `setModel()`.
+    #' @param contrast character vector `c(var, alt, ref)` or list (structured contrast): expert synonym of `test`
+    #' @param dispersion.formula formula: the dispersion (heterogeneity) model (default NULL: the test variables)
+    #' @param numeric.ref `"auto"` or named list of numeric anchors (e.g., `list(age=35)`): reference points for numeric
+    #'   covariates in the contrast specification
+    #' @param sample.groups named vector (names = samples), deprecated: group per sample (old two-group API); becomes a
+    #'   `condition` metadata column and `test = "condition"`
+    #' @param ref.level character string, deprecated: the reference level of `sample.groups` (old two-group API)
+    #' @param target.level character string, deprecated: the target level of `sample.groups` (old two-group API)
+    #' @param block.vars character vector of sample-table columns, or NULL (none): covariates in sample.metadata on which to
+    #'   form randomization blocks
+    #' @param sample.ids character string: name of the column in `sample.metadata` that contains sample IDs (used when the
+    #'   table has no row names)
+    #' @param cell.groups factor named by cell (one cell type per cell), or for a SingleCellExperiment a colData column name:
+    #'   cell groups (default NULL: extracted from `data.object`)
+    #' @param sample.per.cell factor named by cell (one sample per cell), or for a SingleCellExperiment a colData column name:
+    #'   sample per cell (default NULL: extracted from `data.object`)
+    #' @param sample.groups.palette vector of colors (named by sample group): colors of the sample groups (default NULL:
+    #'   red and blue)
+    #' @param cell.groups.palette vector of colors named by cell group: colors of the cell groups (default NULL: rainbow)
+    #' @param embedding matrix (cells x 2, row names = cells): 2D embedding to visualize the cells in (default NULL:
+    #'   extracted from `data.object`)
+    #' @param graph igraph object or matrix (cells x cells adjacency; sparse, symmetric, dimnames = cells): cell graph for the
+    #'   cluster-free analyses when the data object carries none (a count matrix); default NULL: the data object's graph
+    #' @param graph.name character string: graph name for Seurat object (or colPair of a SingleCellExperiment), ignored
+    #'   otherwise (default=NULL: the first graph)
+    #' @param assay.name character string: assay name for Seurat object, ignored otherwise (default="RNA")
+    #' @param n.cores integer: number of cores for parallelization (default=1)
+    #' @param verbose logical: whether to provide verbose output with diagnostic messages (default=TRUE)
+    #' @param plot.theme ggplot2 theme: theme of all plots (default=ggplot2::theme_bw())
+    #' @param plot.params list of arguments, replacing defaults from \link[sccore:embeddingPlot]{embeddingPlot} (default=NULL)
     #' @return a new 'Cacoa' object
     #' @examples
     #' # Is it highly recommended that sample.metadata and cell.groups are assigned in the initialization call.
@@ -168,7 +181,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cell.groups <- my.named.annotation.factor
     #' cao <- Cacoa$new(data.object = con, sample.metadata = sample.metadata, sample.id=sample.id, formula = formula, contrast = contrast, cell.groups = cell.groups)
     #' }
-    #' @param data.layer Seurat data layer to use for normalized expression (default `'data'`; `'scale.data'` usually holds the variable genes only)
+    #' @param data.layer character string: Seurat data layer to use for normalized expression (default `'data'`; `'scale.data'`
+    #'   usually holds the variable genes only)
     initialize=function(
       data.object, sample.metadata=NULL, sample.ids=NULL, formula=NULL, test=NULL, contrast=NULL, dispersion.formula=NULL,
       numeric.ref = "auto", block.vars=NULL, cell.groups=NULL, sample.per.cell=NULL, sample.groups.palette=NULL,
@@ -393,7 +407,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Get analysis options
-    #' @param name optional option name; all options when `NULL`
+    #' @param name character string: option name; all options when `NULL`
     #' @return the option value, or the list of all options
     getOptions = function(name = NULL) {
       if (is.null(self$options)) self$options <- cacoaDefaultOptions()
@@ -405,15 +419,17 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' Resolves what to test (`test` grammar), builds the design, checks it, determines the permutation plan and
     #' stores the result as `cao$model`. The constructor calls this when it receives `formula` / `test` / `contrast`;
     #' call it directly to change the model after exploration (`checkDesign()`, `screenCovariates()`).
-    #' @param formula location formula (default: `~ <test variables> + <block.vars>`)
-    #' @param test what to test (see `Cacoa$new()`)
-    #' @param contrast expert synonym of `test`
-    #' @param dispersion.formula dispersion formula (default: the test variables)
-    #' @param block.vars metadata columns defining permutation strata (default: stored)
-    #' @param numeric.ref anchors for numeric covariates (default: stored)
-    #' @param numeric.step step for numeric tests (default: option)
-    #' @param permutation permutation scheme (default: option `"auto"`)
-    #' @param verbose print the model summary (default: option)
+    #' @param formula formula or character string over the sample table, e.g. `~ condition + age + (1 | batch)`: location
+    #'   formula (default: `~ <test variables> + <block.vars>`)
+    #' @param test character string or character vector, or list (structured contrast): what to test (see `Cacoa$new()`)
+    #' @param contrast character vector `c(var, alt, ref)` or list (structured contrast): expert synonym of `test`
+    #' @param dispersion.formula formula: dispersion formula (default: the test variables)
+    #' @param block.vars character vector of sample-table columns: permutation strata (default: stored)
+    #' @param numeric.ref `"auto"` or named list of numeric anchors: anchors for numeric covariates (default: stored)
+    #' @param numeric.step numeric: step for numeric tests (default: option)
+    #' @param permutation character string, one of `"auto"`, `"block"`, `"freedman-lane"`: permutation scheme (default:
+    #'   option `"auto"`)
+    #' @param verbose logical: print the model summary (default: option)
     #' @return the model (class `cacoaModel`), invisibly
     #' @examples
     #' \dontrun{
@@ -447,12 +463,16 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' problems (a covariate that fully determines the test variable, nesting, single-sample or empty cells, rank
     #' deficiency), collinearity (GVIF), the degrees-of-freedom budget, permutation feasibility per test and
     #' over-adjustment candidates (covariates strongly tied to the test variable).
-    #' @param formula optional model to check instead of the stored one (a temporary model is built)
-    #' @param test optional model to check instead of the stored one (a temporary model is built)
-    #' @param contrast optional model to check instead of the stored one (a temporary model is built)
-    #' @param covariates covariates to examine (default: all usable metadata columns)
-    #' @param block.vars permutation strata (default: stored)
-    #' @param verbose print the report (default: option)
+    #' @param formula formula or character string, or NULL: optional model to check instead of the stored one (a temporary
+    #'   model is built)
+    #' @param test character string or character vector, or list, or NULL: optional model to check instead of the stored
+    #'   one (a temporary model is built; see `Cacoa$new()`)
+    #' @param contrast character vector `c(var, alt, ref)` or list, or NULL: optional model to check instead of the stored
+    #'   one (a temporary model is built)
+    #' @param covariates character vector of sample-table columns: covariates to examine (default NULL: all usable
+    #'   metadata columns)
+    #' @param block.vars character vector of sample-table columns: permutation strata (default NULL: stored)
+    #' @param verbose logical: print the report (default: option)
     #' @return object of class `cacoaDesignCheck` (see [checkDesign()]), also stored in `cao$cache$design.check`
     #' @examples
     #' \dontrun{
@@ -475,8 +495,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Plot the design check
-    #' @param type `"associations"` (default), `"balance"` or `"issues"`
-    #' @param covariates optional subset of covariates
+    #' @param type character string, one of `"associations"` (default), `"balance"` or `"issues"`: the plot
+    #' @param covariates character vector of sample-table columns, or NULL (all): optional subset of covariates
     #' @param ... passed to [plotDesignCheck()]
     #' @return ggplot2 object
     plotDesign = function(type = c("associations", "balance", "issues"), covariates = NULL, ...) {
@@ -497,7 +517,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   are not recomputed.
     #' @param samples character vector of sample ids to exclude (the complete list: a second call replaces the first); `NULL`
     #'   or empty restores all samples
-    #' @param verbose print what was done
+    #' @param verbose logical: print what was done (default: option)
     #' @return the object, invisibly; `cao$excluded.samples` holds the excluded ids
     excludeSamples = function(samples = NULL, verbose = NULL) {
       verbose <- private$opt("verbose", verbose)
@@ -523,8 +543,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
     #' @description Sample groups of a test: a factor (reference, target) for two-level contrasts, the variable
     #'   itself for numeric tests or term tests
-    #' @param test test index or label within the stored model (default: the primary test)
-    #' @param model model to take the test from (default: stored)
+    #' @param test integer index or character string label of a test within the model (default NULL: the primary test)
+    #' @param model `cacoaModel` object (see `setModel()`): model to take the test from (default: stored)
     #' @return named vector over samples (`NULL` when the test has no variable, e.g. coefficient contrasts)
     getSampleGroups = function(test = NULL, model = self$model) {
       if (is.null(model)) return(NULL)
@@ -553,23 +573,26 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' `analysis = "composition"`: the compositional contrast ([lmCoda()]) refitted on the stored cell-type counts; the size
     #' is the loading of each cell type (log2, relative to the geometric mean of all cell types), the significance its
     #' permutation test (see [checkCompositionSensitivity()]).
-    #' @param analysis `"expression.shifts"` (default) or `"composition"`
+    #' @param analysis character string, `"expression.shifts"` (default) or `"composition"`
     #' @param covariate.sets `"auto"` (default, see above) or a named list of location formulas
-    #' @param screen.name results slot of a covariate screen used to propose additions (default "covariate.screen")
-    #' @param top.k number of screened covariates to try adding (default 3)
-    #' @param name results slot (default "sensitivity" for the expression shifts, "composition.sensitivity" for the composition)
-    #' @param shifts.name results slot of the expression shifts the sensitivity refers to (default "expression.shifts")
-    #' @param coda.name results slot of the compositional result the sensitivity refers to (default "coda")
-    #' @param jackknife leave-one-sample-out refits under every alternative model (default TRUE), which give each estimate its
-    #'   jackknife standard error and leave-one-out range (shown by `plotSensitivity()`); the current model always has them
-    #' @param n.permutations number of permutations of the refits (default: the object option `n.permutations`, 999); the
+    #' @param screen.name Cacoa results slot name: covariate screen used to propose additions (default "covariate.screen")
+    #' @param top.k integer: number of screened covariates to try adding (default 3)
+    #' @param name character string, or NULL: results slot (default "sensitivity" for the expression shifts,
+    #'   "composition.sensitivity" for the composition)
+    #' @param shifts.name Cacoa results slot name: the expression shifts the sensitivity refers to (default "expression.shifts")
+    #' @param coda.name Cacoa results slot name: the compositional result the sensitivity refers to (default "coda")
+    #' @param jackknife logical: leave-one-sample-out refits under every alternative model (default TRUE), which give each
+    #'   estimate its jackknife standard error and leave-one-out range (shown by `plotSensitivity()`); the current model always
+    #'   has them
+    #' @param n.permutations integer: number of permutations of the refits (default: the option `n.permutations`, 999); the
     #'   gsd refits use the main result's count, so that their p-values have the resolution of the current model's
-    #' @param significance expression shifts only: `"main"` (default: the test of the stored result, gsd or distance) or `"distance"`
-    #'   (the distance model's own test, faster: no gsd refits)
-    #' @param cell.groups cell annotation of the gsd refits (default: the object's; the one the stored result was computed with)
-    #' @param verbose defaults from options (permutations capped at 499)
-    #' @param n.cores defaults from options (permutations capped at 499)
-    #' @param seed defaults from options (permutations capped at 499)
+    #' @param significance character string, expression shifts only: `"main"` (default: the test of the stored result, gsd or
+    #'   distance) or `"distance"` (the distance model's own test, faster: no gsd refits)
+    #' @param cell.groups factor named by cell (one cell type per cell): cell annotation of the gsd refits (default: the
+    #'   object's; the one the stored result was computed with)
+    #' @param verbose logical: print progress and the result (default: option)
+    #' @param n.cores integer: number of cores (default: option)
+    #' @param seed integer, or NULL (R's random number generator): random seed (default: option)
     #' @return `cacoaSensitivity` (see [checkSensitivity()]), also stored in `cao$test.results[[name]]`
     checkSensitivity = function(analysis = c("expression.shifts", "composition"), covariate.sets = "auto", screen.name = "covariate.screen", top.k = 3, name = NULL,
                                 shifts.name = "expression.shifts", coda.name = "coda", jackknife = TRUE, n.permutations = NULL, significance = c("main", "distance"),
@@ -634,10 +657,11 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Forest plot of a sensitivity analysis (see [plotSensitivity()])
-    #' @param analysis `"expression.shifts"` (default) or `"composition"`: which stored sensitivity to plot when `name` is not given
-    #' @param name results slot (default "sensitivity" or "composition.sensitivity", by `analysis`)
-    #' @param interval `"jackknife"` (default): jackknife 95 % intervals and leave-one-sample-out ranges of the estimates, where
-    #'   computed; `"none"`
+    #' @param analysis character string, `"expression.shifts"` (default) or `"composition"`: which stored sensitivity to plot
+    #'   when `name` is not given
+    #' @param name Cacoa results slot name, or NULL (default "sensitivity" or "composition.sensitivity", by `analysis`)
+    #' @param interval character string, `"jackknife"` (default): jackknife 95 % intervals and leave-one-sample-out ranges of the
+    #'   estimates, where computed; `"none"`
     #' @param ... passed to [plotSensitivity()] (`effect`, `cell.types`, `normalized`)
     #' @return ggplot2 object
     plotSensitivity = function(analysis = c("expression.shifts", "composition"), name = NULL, interval = c("jackknife", "none"), ...) {
@@ -652,35 +676,37 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' explains is reported alone (`marginal`) and after adjusting for the other screened covariates (`partial`),
     #' as chance-corrected R2 with permutation p-values (BH over the whole grid) and a per-covariate global p-value
     #' across cell types; a dispersion association is reported alongside. Ends with a suggested model (not applied).
-    #' @param covariates covariates to screen (default: all usable metadata columns); transform strings allowed
-    #' @param space `"expression"` (per cell type; default) or `"composition"` (ILR coordinates of the cell-type counts, one
-    #'   row); `"expression.shifts"` is accepted as the earlier name
-    #' @param summary.rows with `space = "expression"`, rows screened next to the cell types on the combined sample spaces
-    #'   (see `getSampleDistanceMatrix()`): any of `"expression"` (all cell types, weighted by cells), `"expression.equal"`
-    #'   (all cell types, equal weights), `"pseudobulk"` (all cells pooled) and `"composition"`; default
+    #' @param covariates character vector of sample-table columns, transform strings allowed (e.g. `"log(age)"`): covariates
+    #'   to screen (default NULL: all usable metadata columns)
+    #' @param space character string, `"expression"` (per cell type; default) or `"composition"` (ILR coordinates of the cell-type
+    #'   counts, one row); `"expression.shifts"` is accepted as the earlier name
+    #' @param summary.rows character vector, with `space = "expression"`, rows screened next to the cell types on the combined
+    #'   sample spaces (see `getSampleDistanceMatrix()`): any of `"expression"` (all cell types, weighted by cells),
+    #'   `"expression.equal"` (all cell types, equal weights), `"pseudobulk"` (all cells pooled) and `"composition"`; default
     #'   `c("expression", "composition")`. They are adjusted among themselves and do not enter the global p-values or the
     #'   suggested model.
-    #' @param mode `"both"` (default), `"partial"` or `"marginal"`
-    #' @param adjust.for optional formula of covariates always adjusted for
-    #' @param dist as in `estimateExpressionShifts()`
-    #' @param n.pcs as in `estimateExpressionShifts()`
-    #' @param cell.groups as in `estimateExpressionShifts()`
-    #' @param min.cells.per.sample as in `estimateExpressionShifts()`
-    #' @param min.gene.frac as in `estimateExpressionShifts()`
-    #' @param genes as in `estimateExpressionShifts()`
-    #' @param min.samples.per.type cell types with fewer samples are skipped (default 6)
-    #' @param p.values `"permutation"` (default) or `"analytic"` (instant preview, approximate)
-    #' @param n.permutations number of permutations (default: the object option `n.permutations`, 999)
-    #' @param name results slot (default "covariate.screen")
-    #' @param verbose defaults from options
-    #' @param n.cores defaults from options
-    #' @param seed defaults from options
+    #' @param mode character string, `"both"` (default), `"partial"` or `"marginal"`
+    #' @param adjust.for formula or character string, or NULL (none): covariates always adjusted for
+    #' @param dist character string, or NULL (option `dist`): distance, as in `estimateExpressionShifts()`
+    #' @param n.pcs integer, or NULL: as in `estimateExpressionShifts()`
+    #' @param cell.groups factor named by cell (one cell type per cell): as in `estimateExpressionShifts()`
+    #' @param min.cells.per.sample integer: as in `estimateExpressionShifts()`
+    #' @param min.gene.frac numeric in (0, 1): as in `estimateExpressionShifts()`
+    #' @param genes character vector of gene names, or NULL (all): as in `estimateExpressionShifts()`
+    #' @param min.samples.per.type integer: cell types with fewer samples are skipped (default 6)
+    #' @param p.values character string, `"permutation"` (default) or `"analytic"` (instant preview, approximate)
+    #' @param n.permutations integer: number of permutations (default: the option `n.permutations`, 999)
+    #' @param name character string: name of the results slot (default "covariate.screen")
+    #' @param verbose logical (default: option)
+    #' @param n.cores integer: number of cores (default: option)
+    #' @param seed integer, or NULL (R's random number generator): random seed (default: option)
     #' @return `cacoaCovariateScreen` (see [screenCovariates()]), also stored in `cao$test.results[[name]]`
     #' @examples
     #' \dontrun{
     #' cao$screenCovariates(); cao$plotCovariateScreen(); cao$plotCovariateSummary()
     #' }
-    #' @param robust `"none"` (default, option `robust`), `"huber"` or `"winsor"`: robust location / dispersion statistics
+    #' @param robust character string, `"none"` (default, option `robust`), `"huber"` or `"winsor"`: robust location /
+    #'   dispersion statistics
     screenCovariates = function(covariates = NULL, space = c("expression", "composition"), mode = c("both", "partial", "marginal"),
                                 adjust.for = NULL, dist = NULL, n.pcs = NULL, cell.groups = self$cell.groups, min.cells.per.sample = 10,
                                 min.gene.frac = 0.01, genes = NULL, min.samples.per.type = 6, summary.rows = c("expression", "composition"),
@@ -727,14 +753,15 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' The estimator must have been run with `return.residuals = TRUE`. Residuals are turned into sample distances
     #' and screened marginally for every usable covariate that is not in the model (see
     #' [screenResidualCovariates()]); `plotCovariateScreen(name = <result.name>)` plots the result.
-    #' @param name name of the stored result (`"cell.density"` or `"cluster.free.de"`)
-    #' @param covariates covariates to screen (default: all usable columns not in the model)
-    #' @param n.permutations number of permutations (default: option, at most 499)
-    #' @param seed integer seed (default: option)
-    #' @param n.cores cores (default: option)
-    #' @param verbose print the summary (default: option)
-    #' @param robust `"none"`, `"huber"` or `"winsor"` (default: option)
-    #' @param result.name where to store the screen (default: `<name>.residual.screen`)
+    #' @param name Cacoa results slot name of the stored result (`"cell.density"` or `"cluster.free.de"`)
+    #' @param covariates character vector of sample-table columns: covariates to screen (default NULL: all usable columns not
+    #'   in the model)
+    #' @param n.permutations integer: number of permutations (default: option, at most 499)
+    #' @param seed integer, or NULL (R's random number generator): random seed (default: option)
+    #' @param n.cores integer: number of cores (default: option)
+    #' @param verbose logical: print the summary (default: option)
+    #' @param robust character string, `"none"`, `"huber"` or `"winsor"` (default: option)
+    #' @param result.name character string: results slot where to store the screen (default: `<name>.residual.screen`)
     #' @return object of class `cacoaCovariateScreen`
     #' @examples
     #' \dontrun{
@@ -761,7 +788,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Heatmap of the covariate screen (see [plotCovariateScreen()])
-    #' @param name results slot (default "covariate.screen")
+    #' @param name Cacoa results slot name (default "covariate.screen")
     #' @param ... passed to [plotCovariateScreen()] (`effect`, `mode`, `value`, `cell.types`, `covariates`, `cluster`, `alpha`)
     #' @return ggplot2 object
     plotCovariateScreen = function(name = "covariate.screen", ...) {
@@ -769,7 +796,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Summary bars of the covariate screen (see [plotCovariateSummary()])
-    #' @param name results slot (default "covariate.screen")
+    #' @param name Cacoa results slot name (default "covariate.screen")
     #' @param ... passed to [plotCovariateSummary()]
     #' @return ggplot2 object
     plotCovariateSummary = function(name = "covariate.screen", ...) {
@@ -778,12 +805,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
     #' @description Variance partition of 2-4 covariates per cell type: unique, shared and residual fractions
     #'   of the between-sample variation (chance-corrected). For questions like "is this disease or medication?"
-    #' @param covariates 2-4 covariates
-    #' @param space `"expression.shifts"` (default) or `"composition"`
-    #' @param cell.types optional subset
-    #' @param dist as in `estimateExpressionShifts()`
-    #' @param n.pcs as in `estimateExpressionShifts()`
-    #' @param return.table return the partition table instead of the plot
+    #' @param covariates character vector of 2-4 sample-table columns: the covariates to partition
+    #' @param space character string, `"expression.shifts"` (default) or `"composition"`
+    #' @param cell.types character vector of cell types, or NULL (all): optional subset
+    #' @param dist character string, or NULL (option `dist`): as in `estimateExpressionShifts()`
+    #' @param n.pcs integer, or NULL: as in `estimateExpressionShifts()`
+    #' @param return.table logical: return the partition table instead of the plot
     #' @return ggplot2 object (or a matrix: cell types x components)
     plotVariancePartition = function(covariates, space = c("expression.shifts", "composition"), cell.types = NULL, dist = NULL, n.pcs = NULL,
                                      return.table = FALSE) {
@@ -802,10 +829,10 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
     #' @description Drill-down for one cell type: MDS of the adjusted distances, the pair-distance boxplots that
     #'   define shift / var / total, per-sample dispersion by group, and the level x level table for term tests
-    #' @param cell.type cell type
-    #' @param test test label or index (default: first test)
-    #' @param label.samples label the samples in the distance panel (default FALSE)
-    #' @param name results slot (default "expression.shifts")
+    #' @param cell.type character string: cell type
+    #' @param test character string label or integer index of a test (default NULL: first test)
+    #' @param label.samples logical: label the samples in the distance panel (default FALSE)
+    #' @param name Cacoa results slot name (default "expression.shifts")
     #' @return cowplot grid of ggplot2 panels
     plotExpressionShiftDetail = function(cell.type, test = NULL, name = "expression.shifts", label.samples = FALSE) {
       res <- private$getResults(name, "estimateExpressionShifts()")
@@ -848,36 +875,40 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' Term tests (a factor with more than two levels) report \code{location} and \code{dispersion} instead, plus
     #' a pairwise table over the levels. Unset arguments fall back to the stored options (`cao$getOptions()`).
     #'
-    #' @param test what to test (default: the stored model's tests). Giving `test`, `formula` or `contrast` builds
+    #' @param test character string or character vector, or list (see `Cacoa$new()`): what to test (default: the stored
+    #'   model's tests). Giving `test`, `formula` or `contrast` builds
     #'   a temporary model for this call; `cao$setModel()` changes the stored one.
-    #' @param formula location formula for a temporary model
-    #' @param contrast expert synonym of `test`
-    #' @param dispersion.formula dispersion formula for a temporary model
-    #' @param dist `"cor"` (gene-centred cosine; default from options), `"l2"` or `"l1"` (`l1` does not separate shift
-    #'   from dispersion and is discouraged)
-    #' @param permutation `"auto"`, `"block"` or `"freedman-lane"` (default from options)
-    #' @param n.permutations number of permutations (default from options)
-    #' @param block.vars metadata columns defining additional permutation strata (default: stored)
-    #' @param cell.groups cell annotations (default: stored)
-    #' @param sample.per.cell cell annotations (default: stored)
-    #' @param n.pcs optional number of principal components to reduce the pseudobulk profiles to before the distance
-    #' @param min.cells.per.sample minimum cells per (cell type, sample) of the test (default 5 with gsd, 10 with the distance test)
-    #' @param min.cells.magnitude with `statistic = "gsd"`: minimum cells per (cell type, sample) of the distance model that gives
-    #'   the magnitudes, the `var` / `total` tests, the noise bands and the jackknife (default 10). Profiles of fewer cells are
-    #'   dominated by sampling noise, which shrinks the distance-based shift; the gsd test models that noise gene by gene and
-    #'   keeps the thinner samples. Cell types tested by gsd with too few such samples get a p-value without a magnitude
-    #' @param min.samp.per.level minimum samples at each compared level per cell type (default 2 with gsd, from options with the distance test)
-    #' @param min.gene.frac gene filter: fraction of cells expressing the gene (default 0.01)
-    #' @param genes optional gene subset
-    #' @param bias.correct correct the shift for within-group dispersion (default TRUE)
-    #' @param cell.number.adjust model the per-sample sampling noise in the dispersions with a 1 / (number of cells) term, so that the
-    #'   dispersion change (`var`) is compared at equal cell numbers (default TRUE; otherwise a condition with fewer cells per sample
-    #'   appears more dispersed)
-    #' @param influence compute leave-one-sample-out effects and jackknife standard errors (default TRUE)
-    #' @param seed integer seed (default from options; `NULL` draws from R's RNG)
-    #' @param name results slot (default "expression.shifts")
-    #' @param verbose defaults from options
-    #' @param n.cores defaults from options
+    #' @param formula formula or character string over the sample table: location formula for a temporary model
+    #' @param contrast character vector `c(var, alt, ref)` or list (structured contrast): expert synonym of `test`
+    #' @param dispersion.formula formula: dispersion formula for a temporary model
+    #' @param dist character string, `"cor"` (gene-centred cosine; default from options), `"l2"` or `"l1"` (`l1` does not separate
+    #'   shift from dispersion and is discouraged)
+    #' @param permutation character string, `"auto"`, `"block"` or `"freedman-lane"` (default from options)
+    #' @param n.permutations integer: number of permutations (default from options)
+    #' @param block.vars character vector of sample-table columns: additional permutation strata (default: stored)
+    #' @param cell.groups factor named by cell (one cell type per cell): cell annotations (default: stored)
+    #' @param sample.per.cell factor named by cell (one sample per cell): sample of each cell (default: stored)
+    #' @param n.pcs integer, or NULL (no reduction): number of principal components to reduce the pseudobulk profiles to
+    #'   before the distance
+    #' @param min.cells.per.sample integer: minimum cells per (cell type, sample) of the test (default 5 with gsd, 10 with the
+    #'   distance test)
+    #' @param min.cells.magnitude integer, with `statistic = "gsd"`: minimum cells per (cell type, sample) of the distance model
+    #'   that gives the magnitudes, the `var` / `total` tests, the noise bands and the jackknife (default 10). Profiles of fewer
+    #'   cells are dominated by sampling noise, which shrinks the distance-based shift; the gsd test models that noise gene by
+    #'   gene and keeps the thinner samples. Cell types tested by gsd with too few such samples get a p-value without a magnitude
+    #' @param min.samp.per.level integer: minimum samples at each compared level per cell type (default 2 with gsd, from options
+    #'   with the distance test)
+    #' @param min.gene.frac numeric in (0, 1): gene filter: fraction of cells expressing the gene (default 0.01)
+    #' @param genes character vector of gene names, or NULL (all genes): optional gene subset
+    #' @param bias.correct logical: correct the shift for within-group dispersion (default TRUE)
+    #' @param cell.number.adjust logical: model the per-sample sampling noise in the dispersions with a 1 / (number of cells)
+    #'   term, so that the dispersion change (`var`) is compared at equal cell numbers (default TRUE; otherwise a condition with
+    #'   fewer cells per sample appears more dispersed)
+    #' @param influence logical: compute leave-one-sample-out effects and jackknife standard errors (default TRUE)
+    #' @param seed integer: random seed (default from options; `NULL` draws from R's RNG)
+    #' @param name character string: name of the results slot (default "expression.shifts")
+    #' @param verbose logical (default from options)
+    #' @param n.cores integer: number of cores (default from options)
     #' @param ... deprecated arguments of the previous implementation (`dist.type`, `perm.method`, `pairFormula`,
     #'   `pairContrast`, `alternative`, `robust.method`, `na.mode`, `top.n.genes`, `gene.selection`, ...) are
     #'   accepted with a message and otherwise ignored
@@ -893,17 +924,20 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cao$estimateExpressionShifts()
     #' cao$plotExpressionShifts()
     #' }
-    #' @param robust `"none"` (default, option `robust`), `"huber"` or `"winsor"`: down-weight samples whose residual distance is
-    #'   outlying, re-estimated under every relabeling
-    #' @param na.mode samples absent from a cell type: `"drop"` (default, option `na.mode`) fits the present samples; `"impute_weak"` keeps
-    #'   them with a near-zero weight (same sample set in every cell type, levels stay represented)
-    #' @param robust.k robust tuning constant (default: option `robust.k`, 1.345)
-    #' @param statistic `"gsd"` (default: per-gene test combined over genes, see above) or `"distance"` (the distance test)
-    #' @param type.gene.frac per cell type, the genes (of those passing `min.gene.frac`) detected in at least this fraction of the
-    #'   type's cells, for both the gsd test and the distance model (default: option `type.gene.frac`, 0.05; see [typeGeneSets()])
-    #' @param neighbourhood.gene.frac earlier name of `type.gene.frac`
-    #' @param winsor.k gsd with `robust = "winsor"`: winsorization threshold in robust sd units (default 3)
-    #' @param gsd.d0 gsd: prior degrees of freedom of the moderated per-gene variance (default 3); see [gsdShiftsPerCellType()]
+    #' @param robust character string, `"none"` (default, option `robust`), `"huber"` or `"winsor"`: down-weight samples whose
+    #'   residual distance is outlying, re-estimated under every relabeling
+    #' @param na.mode character string, for samples absent from a cell type: `"drop"` (default, option `na.mode`) fits the present
+    #'   samples; `"impute_weak"` keeps them with a near-zero weight (same sample set in every cell type, levels stay represented)
+    #' @param robust.k numeric: robust tuning constant (default: option `robust.k`, 1.345)
+    #' @param statistic character string, `"gsd"` (default: per-gene test combined over genes, see above) or `"distance"` (the
+    #'   distance test)
+    #' @param type.gene.frac numeric in (0, 1): per cell type, the genes (of those passing `min.gene.frac`) detected in at least
+    #'   this fraction of the type's cells, for both the gsd test and the distance model (default: option `type.gene.frac`, 0.05;
+    #'   see [typeGeneSets()])
+    #' @param neighbourhood.gene.frac numeric in (0, 1): earlier name of `type.gene.frac`
+    #' @param winsor.k numeric, gsd with `robust = "winsor"`: winsorization threshold in robust sd units (default 3)
+    #' @param gsd.d0 numeric, gsd: prior degrees of freedom of the moderated per-gene variance (default 3); see
+    #'   [gsdShiftsPerCellType()]
     estimateExpressionShifts = function(test = NULL, formula = NULL, contrast = NULL, dispersion.formula = NULL,
                                                  statistic = c("gsd", "distance"),
                                                  dist = NULL, permutation = NULL, n.permutations = NULL, block.vars = NULL,
@@ -1018,12 +1052,13 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'
     #' Dot plot of the genes with the largest per-gene z-scores of the shift test in the selected cell types: genes changed at
     #' gene-level FDR `gene.fdr` as dots sized by |z| and coloured by the log2 fold change, the others as small grey dots.
-    #' @param name results slot (default "expression.shifts")
-    #' @param test test label or index (default: the first test)
-    #' @param cell.types cell types to show, in this order (default: the significant ones by the size of the shift, at most 6)
-    #' @param n.genes top genes per cell type (default 8)
-    #' @param gene.fdr gene-level FDR of the coloured dots (default 0.1)
-    #' @param alpha significance level for the default cell types (default from options)
+    #' @param name Cacoa results slot name (default "expression.shifts")
+    #' @param test character string label or integer index of a test (default: the first test)
+    #' @param cell.types character vector of cell types, or NULL: cell types to show, in this order (default: the significant
+    #'   ones by the size of the shift, at most 6)
+    #' @param n.genes integer: top genes per cell type (default 8)
+    #' @param gene.fdr numeric in (0, 1): gene-level FDR of the colored dots (default 0.1)
+    #' @param alpha numeric in (0, 1): significance level for the default cell types (default from options)
     #' @return ggplot2 object
     plotExpressionShiftGenes = function(name = "expression.shifts", test = NULL, cell.types = NULL, n.genes = 8, gene.fdr = 0.1, alpha = NULL) {
       alpha <- private$opt("alpha", alpha)
@@ -1049,25 +1084,26 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' significance of the shift is the gsd test's; the dispersion change is tested by the distance model. The grey band is the
     #' 95 % range of the effect over the test's relabelings (the size noise alone gives); the optional bar is the jackknife 95 %
     #' interval (how firmly the samples determine the size, not a test).
-    #' @param name results slot (default "expression.shifts")
-    #' @param test test label or index (default: the first test)
-    #' @param effect `"shift"` (default) or `"var"`
-    #' @param show.null show the relabeling band (default TRUE)
-    #' @param show.ci show the jackknife 95 % interval (default TRUE)
-    #' @param show.pvalues print the p-values: `"adjusted"` (default), `"raw"` or `"none"`
-    #' @param show.genes add a margin with the number of genes changed at gene-level FDR `gene.fdr` (gsd runs; default FALSE).
-    #'   The count depends on power (samples, cells): a cross-check, not a ranking
-    #' @param gene.fdr FDR for `show.genes` (default 0.1)
-    #' @param significance which p-value marks significance: `"padj"` (BH across cell types; default), `"p.fwer"` or `"p"`
-    #' @param alpha significance level (default from options)
-    #' @param order `"magnitude"` (default) or `"significance"`
-    #' @param show.provenance add the provenance subtitle (default from options)
-    #' @param legend.position legend position (default "bottom"; "none" hides it)
-    #' @param cell.types optional subset of cell types
+    #' @param name Cacoa results slot name (default "expression.shifts")
+    #' @param test character string label or integer index of a test (default: the first test)
+    #' @param effect character string, `"shift"` (default) or `"var"`
+    #' @param show.null logical: show the relabeling band (default TRUE)
+    #' @param show.ci logical: show the jackknife 95 % interval (default TRUE)
+    #' @param show.pvalues character string: print the p-values: `"adjusted"` (default), `"raw"` or `"none"`
+    #' @param show.genes logical, or NULL: add a margin with the number of genes changed at gene-level FDR `gene.fdr` (default:
+    #'   for gsd runs, as Python). The count depends on power (samples, cells): a cross-check, not a ranking
+    #' @param gene.fdr numeric in (0, 1): FDR for `show.genes` (default 0.1)
+    #' @param significance character string: which p-value marks significance: `"padj"` (BH across cell types; default),
+    #'   `"p.fwer"` or `"p"`
+    #' @param alpha numeric in (0, 1): significance level (default from options)
+    #' @param order character string, `"magnitude"` (default) or `"significance"`
+    #' @param show.provenance logical: add the provenance subtitle (default from option `plot.provenance`)
+    #' @param legend.position character string: legend position (default "bottom"; "none" hides it)
+    #' @param cell.types character vector of cell types, or NULL (all): optional subset of cell types
     #' @param ... ignored (accepted for backward compatibility: `effects`, `normalized`, `type`, `order.by`, ...)
     #' @return ggplot2 object
     plotExpressionShifts = function(name = "expression.shifts", test = NULL, effect = c("shift", "var"), show.null = TRUE, show.ci = TRUE,
-                                             show.pvalues = c("adjusted", "raw", "none"), show.genes = FALSE, gene.fdr = 0.1,
+                                             show.pvalues = c("adjusted", "raw", "none"), show.genes = NULL, gene.fdr = 0.1,
                                              significance = c("padj", "p.fwer", "p"), alpha = NULL, order = c("magnitude", "significance"),
                                              show.provenance = NULL, legend.position = "bottom", cell.types = NULL, ...) {
       effect <- match.arg(effect); significance <- match.arg(significance); show.pvalues <- match.arg(show.pvalues); order <- match.arg(order)
@@ -1087,7 +1123,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       } else NULL
       if (!any(df$effect %in% c("shift", "var"))) stop("no shift / var effects in these results (whole-factor results of an older version?): rerun estimateExpressionShifts()")
       w <- res$wide[[tl]]
-      counts <- NULL
+      counts <- NULL; show.genes <- show.genes %||% (gsd && effect == "shift" && length(res$genes[[tl]]) > 0)
       if (show.genes && length(res$genes[[tl]])) counts <- vapply(res$genes[[tl]], function(g) sum(stats::p.adjust(2 * stats::pnorm(-abs(g$z)), "BH") < gene.fdr), numeric(1))
       sig.label <- sprintf("%s%s < %.2g", if (gsd && effect == "shift") "gsd " else "", significance, alpha)
       plotShiftMagnitudes(w, effect = effect, show.null = show.null, show.ci = show.ci, show.pvalues = show.pvalues, show.genes = show.genes,
@@ -1097,13 +1133,14 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Leave-one-sample-out influence on the expression-shift effects (replaces `plotExpressionShiftResiduals`)
-    #' @param name results slot (default "expression.shifts")
-    #' @param effect `"shift"` (default), `"var"` or `"total"`
-    #' @param test test label or index (default: the first contrast test)
-    #' @param cell.types optional subset of cell types
-    #' @param normalized express the change relative to the effect's jackknife SE (default TRUE)
-    #' @param color.by optional column of the sample metadata that colours the samples (default: the tested variable)
-    #' @param layout `"auto"` (default: a heatmap up to 120 samples, dots per cell type above), `"heatmap"` or `"dots"`
+    #' @param name Cacoa results slot name (default "expression.shifts")
+    #' @param effect character string, `"shift"` (default), `"var"` or `"total"`
+    #' @param test character string label or integer index of a test (default: the first contrast test)
+    #' @param cell.types character vector of cell types, or NULL (all): optional subset of cell types
+    #' @param normalized logical: express the change relative to the effect's jackknife SE (default TRUE)
+    #' @param color.by character string, a sample-table column: colors the samples (default NULL: the tested variable)
+    #' @param layout character string, `"auto"` (default: a heatmap up to 120 samples, dots per cell type above), `"heatmap"` or
+    #'   `"dots"`
     #' @return ggplot2 heatmap: samples x cell types, the change in the effect when the sample is left out
     plotSampleInfluence = function(name = "expression.shifts", effect = c("shift", "var", "total"), test = NULL, cell.types = NULL, normalized = TRUE,
                                    color.by = NULL, layout = c("auto", "heatmap", "dots")) {
@@ -1133,15 +1170,16 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   the distance of the sample's profile from its fitted position relative to a typical sample, log2; cell density: the mean
     #'   standardized residual of the cell type's cells). Right, how much the cell type's effect changes when the sample is left
     #'   out, in standard errors of the effect. Marked tiles are beyond `resid.thresh` and `influence.se`.
-    #' @param analysis `"composition"`, `"expression.shifts"` or `"cell.density"`
-    #' @param name result name (default: the analysis' default slot)
-    #' @param what `"both"` (default), `"residual"` or `"influence"`
-    #' @param color.by optional column of the sample metadata that colours the samples (default: the tested variable); a variable that is
-    #'   not in the model shows whether it is related to the residuals or to the influence of single samples
-    #' @param layout `"auto"` (default: a heatmap up to 120 samples, dots per cell type above), `"heatmap"` or `"dots"`
-    #' @param cell.types optional subset of cell types
-    #' @param resid.thresh,influence.se marking thresholds (defaults: residual 3, or a sample twice as far from the fit as typical for
-    #'   the expression shifts; 1 standard error)
+    #' @param analysis character string, `"composition"`, `"expression.shifts"` or `"cell.density"`
+    #' @param name Cacoa results slot name, or NULL (default: the analysis' default slot)
+    #' @param what character string, `"both"` (default), `"residual"` or `"influence"`
+    #' @param color.by character string, a sample-table column: colors the samples (default NULL: the tested variable); a
+    #'   variable that is not in the model shows whether it is related to the residuals or to the influence of single samples
+    #' @param layout character string, `"auto"` (default: a heatmap up to 120 samples, dots per cell type above), `"heatmap"`
+    #'   or `"dots"`
+    #' @param cell.types character vector of cell types, or NULL (all): optional subset of cell types
+    #' @param resid.thresh,influence.se numeric (`resid.thresh` NULL: the default below): marking thresholds (defaults: residual
+    #'   3, or a sample twice as far from the fit as typical for the expression shifts; 1 standard error)
     #' @return ggplot2 object (a two-panel grid for `what = "both"`)
     plotFitDiagnostics = function(analysis = c("composition", "expression.shifts", "cell.density"), name = NULL, what = c("both", "residual", "influence"),
                                   cell.types = NULL, resid.thresh = NULL, influence.se = 1, color.by = NULL, layout = c("auto", "heatmap", "dots")) {
@@ -1208,40 +1246,48 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Estimate differential gene expression per cell type between conditions
-    #' @param cell.groups factor specifying cell types (default=self$cell.groups)
-    #' @param sample.meta data.frame Sample-level metadata (rows = samples, columns = covariates) (default=self$sample.meta)
-    #' @param formula formula|character Design formula specifying covariates to model (default=NULL)
-    #' @param contrast character length-3 Contrast triplet c(var, ref, target) indicating the grouping variable and the two levels to compare (default=NULL)
-    #' @param name character string Slot in which to save the results (default='de')
-    #' @param test character string: "DESeq2.Wald" (default), "DESeq2.LRT", "edgeR", "limma-voom", "Wilcoxon.*", "t-test.*". A grouping
-    #'   term `(1 | g)` of the model is fitted by "limma-voom" as a random intercept per level of `g` (one within-level correlation
-    #'   shared by all genes, `limma::duplicateCorrelation()`; generalized least squares), which also allows a tested variable that takes
-    #'   one value per level (e.g. a condition per donor). The other tests fit it as a fixed term, with a warning. The estimated
-    #'   correlation per cell type is stored in the attribute `block.correlation` of the result. When the tested variable varies within
-    #'   the levels of `g` (e.g. a processing cohort) and `g` has an association of at least 0.3 with it ([covariateAssociation()]),
-    #'   limma-voom warns and suggests `g` as a fixed covariate: in null data with 4 such cohorts the random intercept called false genes
-    #'   in 9-31 % of the analyses, the fixed covariate at the nominal rate (balanced pairs are not affected)
-    #' @param resampling.method character which resampling method should be used "loo" for leave-one-out or "bootstrap", (default=NULL, i.e. no resampling)
-    #' @param n.resamplings numeric Number of resamplings to perform (default=30)
-    #' @param seed.resampling numeric Seed to use for resamplings, input to set.seed() (default=239)
-    #' @param min.cell.frac numeric Minimum fraction of cells to use to perform DE (default=0.05)
-    #' @param common.genes boolean Whether to investigate common genes across cell groups (default=FALSE)
-    #' @param n.cores integer Number of cores for parallelization (default=self$n.cores)
-    #' @param cooks.cutoff boolean cooksCutoff for DESeq2 (default=FALSE)
-    #' @param independent.filtering boolean independentFiltering parameter for DESeq2 (default=FALSE)
-    #' @param min.cell.count numeric minimum number of cells that need to be present in a given cell type in a given sample in order to be taken into account (default=10)
-    #' @param n.cells.subsample integer Number of cells to subsample (default=NULL)
-    #' @param verbose boolean Whether to provide verbose output with diagnostic messages (default=self$verbose)
-    #' @param fix.n.samples Samples to be provided if resampling.method='fix.samples'.
-    #' @param genes.to.omit character Genes to omit from calculations (default = NULL)
+    #' @param cell.groups factor named by cell (one cell type per cell): cell types (default=self$cell.groups)
+    #' @param sample.meta data.frame (rows = samples, columns = covariates): sample-level metadata (default=self$sample.meta)
+    #' @param formula formula or character string, e.g. `~ condition + batch`, or NULL (the stored model): design formula
+    #'   specifying covariates to model (default=NULL)
+    #' @param contrast character vector of length 3 `c(var, ref, target)`, or NULL (the stored model): contrast triplet indicating
+    #'   the grouping variable and the two levels to compare (default=NULL)
+    #' @param name character string: slot in which to save the results (default='de')
+    #' @param test character string: "DESeq2.Wald" (default), "DESeq2.LRT", "edgeR", "limma-voom", "Wilcoxon.*",
+    #'   "t-test.*". A grouping term `(1 | g)` of the model is fitted by "limma-voom" as a random intercept per level of `g`
+    #'   (one within-level correlation shared by all genes, `limma::duplicateCorrelation()`; generalized least squares), which
+    #'   also allows a tested variable that takes one value per level (e.g. a condition per donor). The other tests fit it as a
+    #'   fixed term, with a warning. The estimated correlation per cell type is stored in the attribute `block.correlation` of
+    #'   the result. When the tested variable varies within the levels of `g` (e.g. a processing cohort) and `g` has an
+    #'   association of at least 0.3 with it ([covariateAssociation()]), limma-voom warns and suggests `g` as a fixed
+    #'   covariate: in null data with 4 such cohorts the random intercept called false genes in 9-31 % of the analyses, the
+    #'   fixed covariate at the nominal rate (balanced pairs are not affected)
+    #' @param resampling.method character string, one of `"loo"` (leave-one-out), `"fix.cells"` or `"fix.samples"`, or NULL:
+    #'   resampling method (default=NULL, i.e. no resampling; set to `"fix.cells"` when `n.cells.subsample` is given)
+    #' @param n.resamplings integer: number of resamplings to perform (default=30)
+    #' @param seed.resampling integer: seed to use for resamplings, input to set.seed() (default=239)
+    #' @param min.cell.frac numeric in (0, 1): minimum fraction of cells expressing a gene to use it for DE (default=0.05)
+    #' @param common.genes logical: whether to investigate common genes across cell groups (default=FALSE)
+    #' @param n.cores integer: number of cores for parallelization (default=self$n.cores)
+    #' @param cooks.cutoff logical: cooksCutoff for DESeq2 (default=FALSE)
+    #' @param independent.filtering logical: independentFiltering parameter for DESeq2 (default=FALSE)
+    #' @param min.cell.count integer: minimum number of cells that need to be present in a given cell type in a given sample in
+    #'   order to be taken into account (default=10)
+    #' @param n.cells.subsample integer or NULL (no subsampling): number of cells to subsample per cell type and sample in the
+    #'   resamples (default=NULL)
+    #' @param verbose logical: whether to provide verbose output with diagnostic messages (default=self$verbose)
+    #' @param fix.n.samples integer or NULL: number of samples per side kept in each resample, required with
+    #'   resampling.method='fix.samples' (default=NULL)
+    #' @param genes.to.omit character vector of gene names, or NULL: genes to omit from calculations (default = NULL)
     #' @param ... additional parameters
     #' @return A list of DE genes
     #' @examples
     #' \dontrun{
     #' cao$estimateDEPerCellType()
     #' }
-    #' @param sample.per.cell named factor of sample per cell (default: stored)
-    #' @param test.spec what to test (see `Cacoa$new()`); builds a temporary model for this call
+    #' @param sample.per.cell factor named by cell (one sample per cell): sample of each cell (default: stored)
+    #' @param test.spec character string or vector, or NULL (the stored model): what to test (see `Cacoa$new()`); builds a
+    #'   temporary model for this call
     estimateDEPerCellType=function(cell.groups=self$cell.groups, sample.meta=self$sample.meta, sample.per.cell=self$sample.per.cell,
                                    formula=NULL, contrast=NULL, test.spec=NULL, name='de', test='DESeq2.Wald', resampling.method=NULL, 
                                    n.resamplings=30, seed.resampling=239, min.cell.frac=0.05, common.genes=FALSE, 
@@ -1369,10 +1415,11 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Estimate DE stability per cell type
-    #' @param de.name character string DE results slot name (default='de')
-    #' @param name character string Name for storing results (default='de.jaccards')
-    #' @param top.n.genes numeric Number of top DE genes to return (default=NULL)
-    #' @param p.val.cutoff numeric The p-value cutoff to apply for returned DE values (default=NULL)
+    #' @param de.name character string: DE results slot name (default='de')
+    #' @param name character string: name for storing results (default='de.jaccards')
+    #' @param top.n.genes integer or NULL: number of top DE genes to compare (default=NULL); give exactly one of
+    #'   `top.n.genes` and `p.val.cutoff`
+    #' @param p.val.cutoff numeric in (0, 1) or NULL: the p-value cutoff to apply for compared DE genes (default=NULL)
     #' @return A ggplot2 object
     #' @examples
     #' \dontrun{
@@ -1398,12 +1445,14 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Estimate DE stability per gene
-    #' @param de.name character string DE results slot name (default='de')
-    #' @param top.n.genes numeric Number of top DE genes counted as "kept" in a resample when `p.adj.cutoff` is NULL (default=500)
-    #' @param p.adj.cutoff numeric A gene counts as kept in a resample when its rank there is within the number of genes called at this
-    #'   adjusted p-value in the full data (default 0.05). With `NULL`, the fixed `top.n.genes` is used, which says nothing when fewer genes
-    #'   than that are called: every called gene is then within the top and has stability 1
-    #' @param visualize boolean Whether to visualize results (default=FALSE)
+    #' @param de.name character string: DE results slot name (default='de')
+    #' @param top.n.genes integer: number of top DE genes counted as "kept" in a resample when `p.adj.cutoff` is NULL
+    #'   (default=500)
+    #' @param p.adj.cutoff numeric in (0, 1) or NULL: a gene counts as kept in a resample when its rank there is within the
+    #'   number of genes called at this adjusted p-value in the full data (default 0.05). With `NULL`, the fixed `top.n.genes`
+    #'   is used, which says nothing when fewer genes than that are called: every called gene is then within the top and has
+    #'   stability 1
+    #' @param visualize logical: whether to visualize results (default=FALSE)
     #' @return A ggplot2 object
     #' @examples
     #' \dontrun{
@@ -1488,14 +1537,15 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Plot DE stability per cell type
-    #' @param name character string DE stability results slot name (default='de.jaccards')
-    #' @param notch boolean Whether to show notches on plot (default=FALSE)
-    #' @param show.jitter boolean Whether to show jitter on plots (default=TRUE)
-    #' @param jitter.alpha numeric Parameter for jitter (default=0.05)
-    #' @param show.pairs boolean Whether to show pairs (default=FALSE)
-    #' @param sort.order boolean Whether to show notches in the boxplot version (default=TRUE)
-    #' @param pallete plot palette (default=self$cell.groups.palette)
-    #' @param set.fill (default=TRUE)
+    #' @param name character string: DE stability results slot name (default='de.jaccards')
+    #' @param notch logical: whether to show notches on plot (default=FALSE)
+    #' @param show.jitter logical: whether to show jitter on plots (default=TRUE)
+    #' @param jitter.alpha numeric in (0, 1): opacity of the jittered points (default=0.05)
+    #' @param show.pairs logical: whether to show pairs (default=FALSE)
+    #' @param sort.order logical: whether to order the cell types by their median Jaccard index (default=TRUE)
+    #' @param pallete color palette (vector of colors named by cell type), or NULL (ggplot2's colors): the point colors
+    #'   (default=self$cell.groups.palette)
+    #' @param set.fill logical: whether to fill the boxes per cell type (`FALSE`: white boxes) (default=TRUE)
     #' @return A ggplot2 object
     #' @examples
     #' \dontrun{
@@ -1515,8 +1565,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       p <- p + theme(legend.position = "none") +
         theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust=1)) +
         ylim(0, 1)  + xlab('')
-      if(!is.null(palette) && !(show.pairs) ){
-        p <- p + scale_color_manual(values=self$cell.groups.palette)
+      if (!is.null(pallete) && !show.pairs) {   # (tested grDevices::palette before, so the argument was ignored)
+        p <- p + scale_color_manual(values = pallete)
       }
 
       if(!set.fill){
@@ -1527,9 +1577,11 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Plot DE stability per gene
-    #' @param name character string DE results slot name (default='de')
-    #' @param cell.type character If set only show stability for a specific cell type in DE results (default=NULL)
-    #' @param stability.score character string Any of "stab.median.rank", "stab.mean.rank", or "stab.var.rank" (default='stab.median.rank')
+    #' @param name character string: DE results slot name (default='de')
+    #' @param cell.type character string: cell type of the DE results to show the stability for (required; the default NULL
+    #'   gives an error)
+    #' @param stability.score character string, one of "stab.median.rank", "stab.mean.rank", or "stab.var.rank"
+    #'   (default='stab.median.rank')
     #' @return A ggplot2 object
     #' @examples
     #' \dontrun{
@@ -1537,7 +1589,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cao$estimateDEStabilityPerGene()
     #' cao$plotDEStabilityPerGene()
     #' }
-    #' @param top.n number of top genes to show
+    #' @param top.n integer: number of top genes (by p-value) to show (default=500)
     plotDEStabilityPerGene=function(name='de', cell.type=NULL, stability.score='stab.median.rank', top.n=500) {
       de.res <- private$getResults(name, 'estimateDEPerCellType()')
       possible.scores <- c('stab.median.rank', 'stab.mean.rank', 'stab.var.rank')
@@ -1557,13 +1609,13 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Plot number of significant DE genes
-    #' @param p.adjust boolean Whether the cutoff should be based on the adjusted P value (default=TRUE)
-    #' @param pvalue.cutoff numeric P-value cutoff (default=0.05)
-    #' @param show.resampling.results boolean Whether to show uncertainty based on resampling results (default=TRUE)
-    #' @param show.jitter boolean Whether to apply jitter to the ggplot (default=FALSE)
-    #' @param jitter.alpha numeric Opacity setting (default=0.05)
-    #' @param type character string Any of 'box', 'point', or 'bar' (default='bar')
-    #' @param notch boolean Whether to show notches (default=TRUE)
+    #' @param p.adjust logical: whether the cutoff should be based on the adjusted P value (default=TRUE)
+    #' @param pvalue.cutoff numeric in (0, 1): P-value cutoff (default=0.05)
+    #' @param show.resampling.results logical: whether to show uncertainty based on resampling results (default=TRUE)
+    #' @param show.jitter logical: whether to apply jitter to the ggplot (default=FALSE)
+    #' @param jitter.alpha numeric in (0, 1): opacity setting (default=0.05)
+    #' @param type character string, one of 'box', 'point', or 'bar' (default='bar')
+    #' @param notch logical: whether to show notches (default=TRUE)
     #' @param ... additional parameters passed to plotMeanMedValuesPerCellType()
     #' @return A ggplot2 object
     #' @examples
@@ -1571,7 +1623,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cao$estimateDEPerCellType()
     #' cao$plotDECounts()
     #' }
-    #' @param name results slot name
+    #' @param name character string: Cacoa results slot name of the DE results (default='de')
     plotDECounts=function(name='de', p.adjust=TRUE, pvalue.cutoff=0.05, show.resampling.results=TRUE,
                                  show.jitter=FALSE, jitter.alpha=0.05, type='bar', notch=TRUE, ...) {
       de.raw <- private$getResults(name, 'estimateDEPerCellType()')
@@ -1627,12 +1679,14 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Make volcano plots
-    #' @param name character string DE results slot name (default='de')
-    #' @param cell.types character If set will plot only for selected cell types in DE results (default=NULL)
-    #' @param palette plot palette If NULL will use standard palette (default=NULL)
-    #' @param build.panel boolean (default=TRUE)
-    #' @param n.col numeric Number of columns (default=3)
-    #' @param color.var character string (default='CellFrac')
+    #' @param name character string: DE results slot name (default='de')
+    #' @param cell.types character vector of cell types, or NULL (all): plot only these cell types of the DE results
+    #'   (default=NULL)
+    #' @param palette color palette (function or vector of colors), or NULL (a blue-green-red ramp): palette of `color.var`
+    #'   (default=NULL)
+    #' @param build.panel logical: combine the per-cell-type plots into one panel (`FALSE`: return a list of plots) (default=TRUE)
+    #' @param n.col integer: number of columns (default=3)
+    #' @param color.var character string: column of the DE tables to color the genes by (default='CellFrac')
     #' @param ... additional parameters fed to plotVolcano
     #' @return A ggplot2 object
     #' @examples
@@ -1688,20 +1742,23 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Save DE results as JSON files
-    #' @param saveprefix character Prefix for created files (default=NULL)
-    #' @param dir.name character Name for directory with results (default="JSON")
-    #' @param de.raw List of DE results. If NULL will use stored DE results defined by "de.name" (default=NULL)
-    #' @param de.name character string DE results slot name (default='de')
-    #' @param ref.level character Reference level in 'sample.groups', e.g., ctrl, healthy, wt (default=NULL)
-    #' @param gene.metadata (default=NULL)
-    #' @param verbose boolean Whether to output verbose messages (default=self$verbose)
+    #' @param saveprefix character string, or NULL (no prefix): prefix for created files (default=NULL)
+    #' @param dir.name character string: name for directory with results (default="JSON")
+    #' @param de.raw list of DE results per cell type (as stored by estimateDEPerCellType()), or NULL: if NULL will use stored DE
+    #'   results defined by "de.name" (default=NULL)
+    #' @param de.name character string: DE results slot name (default='de')
+    #' @param ref.level character string: reference level in 'sample.groups', e.g., ctrl, healthy, wt (default=self$ref.level)
+    #' @param gene.metadata data.frame with a `gene.id` column, or NULL (gene ids taken from the DE tables): gene metadata
+    #'   (default=NULL)
+    #' @param verbose logical: whether to output verbose messages (default=self$verbose)
     #' @return saved JSON objects
     #' @examples
     #' \dontrun{
     #' cao$estimateDEPerCellType()
     #' cao$saveDEAsJson()
     #' }
-    #' @param sample.groups named vector of group per sample (default: derived from the stored model)
+    #' @param sample.groups named vector (names = samples) of group per sample, or a list of two character vectors of samples
+    #'   (reference, target) (default: derived from the stored model)
     saveDEAsJson=function(saveprefix=NULL, dir.name="JSON", de.raw=NULL, sample.groups=self$sample.groups, de.name='de',
                           ref.level=self$ref.level, gene.metadata=NULL, verbose=self$verbose) {
       if (is.null(de.raw)) {
@@ -1723,16 +1780,29 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Plot embedding
-    #' @param embedding A cell embedding to use (two-column data frame with rownames corresponding to cells) (default: stored embedding object)
-    #' @param plot.theme plot theme to use (default: `self$plot.theme`)
-    #' @param color.by color cells by 'cell.groups', 'condition' or 'sample'. Overrides `groups` and `palette`. (default: NULL)
+    #' @param embedding matrix or data.frame (rows = cells, 2 columns; row names = cell ids): cell embedding to use (default:
+    #'   stored embedding object)
+    #' @param plot.theme ggplot2 theme: plot theme to use (default: `self$plot.theme`)
+    #' @param color.by character vector, each `"cell.groups"`, `"sample"` or a column of the sample table, or NULL (the
+    #'   embeddingPlot() `groups`/`colors` in `...`): color cells by these. Overrides `groups` and `palette`.
+    #'   Several values give one panel each, side by side, titled by the value ("cell type" for 'cell.groups'), with the legends
+    #'   inside the panels so that all keep the embedding's aspect ratio (default: NULL)
+    #' @param ncol integer or NULL: columns of the panel when `color.by` has several values (default: all in one row)
     #' @param ... other parameters passed to \link[sccore:embeddingPlot]{embeddingPlot}
-    #' @return embedding plot as output by sccore::embeddingPlot
+    #' @return embedding plot as output by sccore::embeddingPlot; a cowplot panel for several `color.by`
     #' @examples
     #' \dontrun{
     #' cao$plotEmbedding()
+    #' cao$plotEmbedding(color.by = c("cell.groups", "condition"))
     #' }
-    plotEmbedding=function(embedding=self$embedding, color.by=NULL, plot.theme=self$plot.theme, ...) {
+    plotEmbedding=function(embedding=self$embedding, color.by=NULL, plot.theme=self$plot.theme, ncol=NULL, ...) {
+      if (length(color.by) > 1) {   # one panel per value, legends inside, one aspect ratio
+        ggs <- lapply(color.by, function(cb) self$plotEmbedding(embedding = embedding, color.by = cb, plot.theme = plot.theme, ...) +
+                        ggtitle(if (cb == "cell.groups") "cell type" else cb))
+        emb <- embedding %||% self$embedding; ar <- diff(range(emb[, 2], na.rm = TRUE)) / diff(range(emb[, 1], na.rm = TRUE))
+        ggs <- lapply(ggs, function(g) g + theme(aspect.ratio = ar))
+        return(cowplot::plot_grid(plotlist = ggs, ncol = ncol %||% length(ggs), align = "hv"))
+      }
       new.params <- list(...)
       params <- if (is.null(self$plot.params)) list() else self$plot.params
       params[names(new.params)] <- new.params
@@ -1751,14 +1821,21 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
           if (is.null(params$show.legend)) params$show.legend <- TRUE
           if (is.null(params$legend.title)) params$legend.title <- color.by
           legend.keys <- TRUE                                             # readable keys for small, transparent points
-          if (is.null(params$palette) && !is.null(names(self$sample.groups.palette)) && all(unique(stats::na.omit(as.character(params$groups))) %in% names(self$sample.groups.palette)))
+          if (is.null(params$mark.groups)) params$mark.groups <- FALSE    # the legend names the values; no labels on the map
+          shuffle.cells <- TRUE                                           # a fixed random drawing order: no value hides another
+          lv <- sort(unique(stats::na.omit(as.character(params$groups))))
+          ref <- tryCatch(self$model$tests[[1]]$levels[["ref"]], error = function(e) NULL)
+          if (!is.null(self$model) && identical(self$model$tests[[1]]$variable, color.by) && !is.null(ref) && ref %in% lv) lv <- c(ref, setdiff(lv, ref))
+          if (is.null(params$palette) && !is.null(names(self$sample.groups.palette)) && all(lv %in% names(self$sample.groups.palette)))
             params$palette <- self$sample.groups.palette
+          if (is.null(params$palette) && length(lv) == 2) params$palette <- stats::setNames(c("#4575b4", "#d73027"), lv)   # as Python: the reference blue
         } else {
           stop("Unknown color.by option: '", color.by, "'. It must be 'cell.groups', 'sample', or a column in self$sample.meta",
                if (is.null(self$model)) " (no model is set: name the metadata column directly)" else "", ".")
         }
       }
 
+      if (exists("shuffle.cells", inherits = FALSE)) embedding <- embedding[withSeed(1, sample(nrow(embedding))), , drop = FALSE]
       params$object <- embedding
       params$plot.theme <- plot.theme
       if (is.null(params$show.legend)) {
@@ -1766,23 +1843,29 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       }
 
       gg <- rlang::exec(sccore::embeddingPlot, !!!params)
-      if (exists("legend.keys", inherits = FALSE) && isTRUE(params$show.legend)) gg <- gg + guides(colour = guide_legend(override.aes = list(size = 3, alpha = 1)))
+      if (exists("legend.keys", inherits = FALSE) && isTRUE(params$show.legend)) {   # a sample-table column: readable keys, the legend inside the box
+        gg <- gg + guides(colour = guide_legend(override.aes = list(size = 3, alpha = 1))) + legendInside()
+      }
       gg
     },
 
     #' @description Estimate ontology terms based on DEs
-    #' @param type character Ontology type, either GO (gene ontology) or DO (disease ontology). Please see DOSE package for more information (default="GO")
-    #' @param name character If NULL will use `type` to look for ontology results (default=NULL)
-    #' @param de.name character string DE results slot name (default='de')
-    #' @param org.db Organism database, e.g., org.Hs.eg.db::org.Hs.eg.db for human or org.Ms.eg.db::org.Ms.eg.db for mouse. Input must be of class 'OrgDb'
-    #' @param n.top.genes numeric Number of top highest-expressed genes to consider (default=500)
-    #' @param p.adj numeric adjust-pvalues cutoff fed to getDEEntrezIdsSplitted() (default: 1)
-    #' @param readable boolean Mapping gene ID to gene name (default=TRUE)
-    #' @param keep.gene.sets boolean (default=FALSE)
-    #' @param ignore.cache (default=NULL)
-    #' @param de.raw (default=NULL)
-    #' @param min.gs.size numeric Minimal geneset size, please see clusterProfiler package for more information (default=5)
-    #' @param max.gs.size numeric Minimal geneset size, please see clusterProfiler package for more information (default=5e2)
+    #' @param type character string, one of "GO" (gene ontology), "DO" (disease ontology) or "GSEA": ontology type. Please see
+    #'   DOSE package for more information (default="GO")
+    #' @param name character string, or NULL (use `type`): Cacoa results slot name for the ontology results (default=NULL)
+    #' @param de.name character string: DE results slot name (default='de')
+    #' @param org.db OrgDb object: organism database, e.g., org.Hs.eg.db::org.Hs.eg.db for human or org.Mm.eg.db::org.Mm.eg.db
+    #'   for mouse
+    #' @param n.top.genes integer: number of top highest-expressed genes to consider (default=500)
+    #' @param p.adj numeric in (0, 1]: adjust-pvalues cutoff fed to getDEEntrezIdsSplitted() (default: 1)
+    #' @param readable logical: mapping gene ID to gene name (default=TRUE)
+    #' @param keep.gene.sets logical: keep the gene sets in the stored enrichment objects (default=FALSE)
+    #' @param ignore.cache logical or NULL: re-estimate the GO environment instead of using the cached one (NULL: use the cache
+    #'   with a message) (default=NULL)
+    #' @param de.raw list of DE results per cell type (as stored by estimateDEPerCellType()), or NULL (the results in `de.name`)
+    #'   (default=NULL)
+    #' @param min.gs.size integer: minimal geneset size, please see clusterProfiler package for more information (default=10)
+    #' @param max.gs.size integer: maximal geneset size, please see clusterProfiler package for more information (default=5e2)
     #' @param ... further argument for ontology estimation. Pass `nPerm` with `type='GSEA'` to use fgseaSimple method
     #' @return A list containing a list of terms per ontology, and a data frame with merged results
     #' @examples
@@ -1791,9 +1874,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' library(org.Hs.eg.db)
     #' cao$estimateEnrichment(type = "GSEA", org.db = org.Hs.eg.db)
     #' }
-    #' @param p.adjust.method p-value adjustment method (default='BH')
-    #' @param verbose print progress messages (default: stored option)
-    #' @param n.cores number of cores (default: stored option)
+    #' @param p.adjust.method character string, a method of [stats::p.adjust()]: p-value adjustment method (default='BH')
+    #' @param verbose logical: print progress messages (default: stored option)
+    #' @param n.cores integer: number of cores (default: stored option)
     estimateEnrichment=function(type=c("GO", "DO", "GSEA"), name=NULL, de.name='de', org.db, n.top.genes=500, p.adj=1,
                               p.adjust.method="BH", readable=TRUE, min.gs.size=10, max.gs.size=500,
                               keep.gene.sets=FALSE, ignore.cache=NULL, de.raw=NULL, verbose=self$verbose,
@@ -1825,8 +1908,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Estimate ontology families based on ontology results
-    #' @param name character Type of ontology result: "GO", "GSEA", or "DO" (default="GO")
-    #' @param p.adj double Cutoff for adjusted p (default=0.05)
+    #' @param name character string: Cacoa results slot name of the ontology results, e.g. "GO", "GSEA", or "DO" (default="GO")
+    #' @param p.adj numeric in (0, 1): cutoff for adjusted p (default=0.05)
     #' @return List of families and ontology data per cell type
     #' @examples
     #' \dontrun{
@@ -1854,10 +1937,10 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Identify families containing a specific ontology term or ID
-    #' @param name character string Type of ontology result: "GO", "GSEA", or "DO" (default="GO")
-    #' @param go.term character vector with term description(s) (default=NULL)
-    #' @param go.id character vector with ID(s) (default=NULL)
-    #' @param common boolean Only identify families with all the supplied terms or IDs (default = FALSE)
+    #' @param name character string: Cacoa results slot name of the ontology results, e.g. "GO", "GSEA", or "DO" (default="GO")
+    #' @param go.term character vector or NULL: term description(s) (default=NULL)
+    #' @param go.id character vector or NULL: term ID(s); used when `go.term` is NULL (default=NULL)
+    #' @param common logical: only identify families with all the supplied terms or IDs (default = FALSE)
     #' @return Data frame
     #' @examples
     #' \dontrun{
@@ -1917,12 +2000,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Bar plot of ontology terms per cell type
-    #' @param name character string Type of ontology result: "GO", "GSEA", or "DO" (default="GO")
-    #' @param genes Specify which genes to plot, can either be 'down', 'up' or 'all' (default="up")
-    #' @param p.adj numeric adjusted p-value cutoff (default=0.05)
-    #' @param q.value numeric Q value used for filtering (default=0.2)
-    #' @param min.genes integer Minimum number of overlapping genes in terms (default=1)
-    #' @param families boolean Plot family terms (default=FALSE)
+    #' @param name character string: Cacoa results slot name of the ontology results, e.g. "GO", "GSEA", or "DO" (default="GO")
+    #' @param genes character vector, one or more of 'down', 'up' or 'all': which genes to plot (default="up")
+    #' @param p.adj numeric in (0, 1): adjusted p-value cutoff (default=0.05)
+    #' @param q.value numeric in (0, 1): Q value used for filtering (default=0.2)
+    #' @param min.genes integer: minimum number of overlapping genes in terms (default=1)
+    #' @param families logical: plot family terms (default=FALSE)
     #' @return A ggplot2 object
     #' @examples
     #' \dontrun{
@@ -2065,14 +2148,14 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Plot a dotplot of ontology terms with adj. P values for a specific cell subgroup
-    #' @param cell.type character string Cell type to plot
-    #' @param name character string Type of ontology result: "GO", "GSEA", or "DO" (default="GO")
-    #' @param plot character string Type of plot to return (default="dot"). Either "dot" or "bar".
-    #' @param genes Specify which genes to plot, can either be 'down', 'up' or 'all' (default="up")
-    #' @param subtype character string Ontology type, must be either "BP", "CC", or "MF" (GO types), "GO" or "DO" (default="GO")
-    #' @param n integer Number of ontology terms to show. Not applicable when order is 'unique' or 'unique-max-row' (default=10)
-    #' @param p.adj numeric Adjusted P cutoff (default=0.05)
-    #' @param min.genes integer Minimum overlapping genes per term (default=1)
+    #' @param cell.type character string: cell type to plot
+    #' @param name character string: Cacoa results slot name of the ontology results, e.g. "GO", "GSEA", or "DO" (default="GO")
+    #' @param plot character string, either "dot" or "bar": type of plot to return (default="dot")
+    #' @param genes character string, one of 'up', 'down' or 'all': which genes to plot (default="up")
+    #' @param subtype character string, one of "BP", "CC", or "MF": GO ontology type (ignored for DO results) (default="BP")
+    #' @param n integer: number of ontology terms to show (default=20)
+    #' @param p.adj numeric in (0, 1): adjusted P cutoff (default=0.05)
+    #' @param min.genes integer: minimum overlapping genes per term (default=1)
     #' @param ... additional parameters passed to enrichplot::dotplot() or enrichplot::barplot()
     #' @return A ggplot2 object
     #' @examples
@@ -2152,30 +2235,37 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Plot a heatmap of ontology P values per cell type
-    #' @param genes Specify which genes to plot, can either be 'down' for downregulated genes, 'up' or 'all'
-    #'   (default="up")
-    #' @param subtype character string (default="BP")
-    #' @param q.value numeric (default=0.2)
-    #' @param min.genes integer Minimum genes (default=1)
-    #' @param top.n Number of terms to show (default=Inf)
-    #' @param legend.position Position of legend in plot. See ggplot2::theme (default="left")
-    #' @param selection Order of rows in heatmap. Can be 'unique' (only show terms that are unique for any cell type);
-    #'   'common' (only show terms that are present in at least two cell types); 'all' (all ontology terms)
+    #' @param genes character string, one of 'down' (downregulated genes), 'up' or 'all': which genes to plot (default="up")
+    #' @param subtype character vector, one or more of "BP", "CC", "MF": GO ontology types (ignored for DO results)
+    #'   (default="BP")
+    #' @param q.value numeric in (0, 1): Q value cutoff (default=0.2)
+    #' @param min.genes integer: minimum number of overlapping genes per term (default=1)
+    #' @param top.n integer: number of terms to show (default=Inf)
+    #' @param legend.position character string or numeric vector of length 2: position of legend in plot. See ggplot2::theme
+    #'   (default="left")
+    #' @param selection character string, one of 'unique' (only show terms that are unique for any cell type), 'common' (only
+    #'   show terms that are present in at least two cell types) or 'all' (all ontology terms): rows of the heatmap
     #'   (default="all")
-    #' @param cluster boolean Whether to show GO clusters or raw GOs (default=TRUE)
-    #' @param clust.naming Field with the results for GO clustering. Ignored if `clusters == FALSE`.
-    #' @param cell.subgroups Cell groups to plot (default=NULL). This affects only visualization, but not clustering.
-    #' @param color.range vector with two values for min/max values of p-values
-    #' @param row.order boolean Whether to order rows (default=TRUE)
-    #' @param col.order boolean Whether to order columns (default=TRUE)
-    #' @param max.log.p numeric Maximum log P value, used for coloring (default=10)
-    #' @param only.family.children boolean Whether to only include family children (default=FALSE)
-    #' @param description.regex (default=NULL)
-    #' @param description.exclude.regex (default=NULL)
-    #' @param readjust.p boolean Whether to re-adjust p-values (default=TRUE)
-    #' @param p.adjust.method character string Method used to adjust p-values (default="BH")
-    #' @param palette plot palette. If NULL default will be used (default=NULL)
-    #' @param return.info boolean (default=FALSE)
+    #' @param cluster logical: whether to show GO clusters or raw GOs (default=TRUE)
+    #' @param clust.naming character string, "medoid" or "consensus": how GO clusters are named. Ignored if `cluster == FALSE`
+    #'   (default="medoid")
+    #' @param cell.subgroups character vector of at least two cell types, or NULL (all): cell groups to plot (default=NULL).
+    #'   This affects only visualization, but not clustering.
+    #' @param color.range numeric vector of length 2, or NULL (the data range): min/max values of the colored -log10 p-values
+    #'   (default=NULL)
+    #' @param row.order logical: whether to order rows (default=TRUE)
+    #' @param col.order logical: whether to order columns (default=TRUE)
+    #' @param max.log.p numeric: maximum log P value, used for coloring (default=10)
+    #' @param only.family.children logical: whether to only include family children (default=FALSE)
+    #' @param description.regex character string (regular expression), or NULL: keep only terms whose description matches it
+    #'   (default=NULL)
+    #' @param description.exclude.regex character string (regular expression), or NULL: drop terms whose description matches it
+    #'   (default=NULL)
+    #' @param readjust.p logical: whether to re-adjust p-values (default=TRUE)
+    #' @param p.adjust.method character string, a method of [stats::p.adjust()]: method used to adjust p-values (default="BH")
+    #' @param palette color palette function, or NULL (a palette for the `genes` direction) (default=NULL)
+    #' @param return.info logical: return a list with the plotted values, the term table and the plot instead of the plot
+    #'   (default=FALSE)
     #' @param ... parameters forwarded to \link{plotHeatmap}
     #' @return A ggplot2 object
     #' @examples
@@ -2187,8 +2277,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cao$estimateEnrichmentFamilies(name = "GSEA")
     #' cao$plotEnrichmentHeatmap(name = "GSEA", only.family.children = TRUE)
     #' }
-    #' @param name results slot name
-    #' @param p.adj adjusted p-value cutoff
+    #' @param name character string: Cacoa results slot name of the ontology results (default="GO")
+    #' @param p.adj numeric in (0, 1): adjusted p-value cutoff (default=0.05)
     plotEnrichmentHeatmap=function(name="GO", genes="up", subtype="BP", p.adj=0.05, q.value=0.2, min.genes=1, top.n=Inf,
                                  legend.position="left", selection="all", cluster=TRUE, cell.subgroups=NULL,
                                  row.order=TRUE, col.order=TRUE, max.log.p=10, only.family.children=FALSE,
@@ -2226,34 +2316,41 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Plot a heatmap of ontology p-values per cell type heatmap, collapsed
-    #' @param name character string Type of ontology result: "GO", "GSEA", or "DO" (default="GO")
-    #' @param genes character Specify which genes to plot, can either be 'down' for downregulated genes, 'up' or 'all'
-    #'   (default="up")
-    #' @param subtype character Ontology type, must be either "BP", "CC", or "MF" (GO types) or "DO" (default="GO")
-    #' @param p.adj numeric Adj. P value cutoff (default=0.05)
-    #' @param q.value numeric Q value cutoff (default=0.2)
-    #' @param min.genes integer Minimum number of overlapping genes per term (default=1)
-    #' @param n integer Number of terms to plot (default=20)
-    #' @param legend.position character Position of legend in plot. See ggplot2::theme (default="left")
-    #' @param selection character Order of rows in heatmap. Can be 'unique' (only show terms that are unique for any cell type);
-    #'   'common' (only show terms that are present in at least two cell types); 'all' (all ontology terms)
+    #' @param name character string: Cacoa results slot name of the ontology results, e.g. "GO", "GSEA", or "DO" (default="GO")
+    #' @param genes character string, one of 'down' (downregulated genes), 'up' or 'all': which genes to plot (default="up")
+    #' @param subtype character vector, one or more of "BP", "CC", or "MF": GO ontology types (ignored for DO results)
+    #'   (default="BP")
+    #' @param p.adj numeric in (0, 1): adj. P value cutoff (default=0.05)
+    #' @param q.value numeric in (0, 1): Q value cutoff (default=0.2)
+    #' @param min.genes integer: minimum number of overlapping genes per term (default=1)
+    #' @param n integer: number of term clusters to plot (default=20)
+    #' @param legend.position character string or numeric vector of length 2: position of legend in plot. See ggplot2::theme
+    #'   (default="left")
+    #' @param selection character string, one of 'unique' (only show terms that are unique for any cell type), 'common' (only
+    #'   show terms that are present in at least two cell types) or 'all' (all ontology terms): rows of the heatmap
     #'   (default="all")
-    #' @param max.log.p numeric Maximum log P value, used for coloring (default=10)
-    #' @param cluster Whether to show GO clusters or raw GOs (default=TRUE)
-    #' @param clust.naming Field with the results for GO clustering. Ignored if `clusters == FALSE`.
-    #' @param cell.subgroups Cell groups to plot (default=NULL). This affects only visualization, but not clustering.
-    #' @param row.order boolean Whether to order rows (default=TRUE)
-    #' @param col.order boolean Whether to order columns (default=TRUE)
-    #' @param n.words integer (default=5)
-    #' @param exclude.words (default=NULL)
-    #' @param return.info boolean Whether to return the info (default=FALSE)
-    #' @param palette (default=NULL)
-    #' @param only.family.children boolean (default=FALSE)
-    #' @param distance character string (default="manhattan")
-    #' @param readjust.p boolean Whether to re-adjust p-values (default=TRUE)
-    #' @param clust.method character string (default="complete")
-    #' @param description.regex (default=NULL)
-    #' @param description.exclude.regex (default=NULL)
+    #' @param max.log.p numeric: maximum log P value, used for coloring (default=10)
+    #' @param cluster logical: whether to show GO clusters or raw GOs (default=TRUE)
+    #' @param clust.naming character string, "medoid" or "consensus": how GO clusters and the collapsed rows are named
+    #'   (default="consensus")
+    #' @param cell.subgroups character vector of at least two cell types, or NULL (all): cell groups to plot (default=NULL).
+    #'   This affects only visualization, but not clustering.
+    #' @param row.order logical: whether to order rows (default=TRUE)
+    #' @param col.order logical: whether to order columns (default=TRUE)
+    #' @param n.words integer: number of words in the consensus names of the collapsed rows (default=5)
+    #' @param exclude.words character vector or NULL: words not used in the consensus names (default=NULL)
+    #' @param return.info logical: whether to return the info (plotted values, term table and plot) instead of the plot
+    #'   (default=FALSE)
+    #' @param palette color palette function, or NULL (a palette for the `genes` direction) (default=NULL)
+    #' @param only.family.children logical: whether to only include family children (default=FALSE)
+    #' @param distance character string, a method of [stats::dist()]: distance for collapsing the terms (default="manhattan")
+    #' @param readjust.p logical: whether to re-adjust p-values (default=TRUE)
+    #' @param clust.method character string, a method of [stats::hclust()]: clustering for collapsing the terms
+    #'   (default="complete")
+    #' @param description.regex character string (regular expression), or NULL: keep only terms whose description matches it
+    #'   (default=NULL)
+    #' @param description.exclude.regex character string (regular expression), or NULL: drop terms whose description matches it
+    #'   (default=NULL)
     #' @param ... parameters forwarded to \link{plotHeatmap}
     #' @return A ggplot2 object
     #' @examples
@@ -2265,7 +2362,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cao$estimateEnrichmentFamilies(name = "GSEA")
     #' cao$plotOntologyHeatmapCollapsed(name = "GSEA", only.family.children = TRUE)
     #' }
-    #' @param p.adjust.method p-value adjustment method (default='BH')
+    #' @param p.adjust.method character string, a method of [stats::p.adjust()]: p-value adjustment method (default='BH')
     plotOntologyHeatmapCollapsed=function(name="GO", genes="up", subtype="BP", p.adj=0.05, q.value=0.2, min.genes=1,
                                           n=20, legend.position="left", selection="all", max.log.p=10, cluster=TRUE,
                                           cell.subgroups=NULL, palette=NULL, row.order=TRUE, col.order=TRUE,
@@ -2344,13 +2441,13 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Plot correlation matrix for ontology terms between cell types
-    #' @param name character string Type of ontology result: "GO", "GSEA", or "DO" (default="GO")
-    #' @param subtype character Type of ontology result, must be "BP", "MF", or "CC" (default="BP")
-    #' @param genes Specify which genes to plot, can either be 'down', 'up' or 'all' (default="up")
-    #' @param p.adj numeric Cut-off for adjusted p-values (default=0.05)
-    #' @param only.family.children boolean Plot similarities for ontology family lonely children (default=FALSE)
-    #' @param q.value numeric Q value for filtering (default=0.2)
-    #' @param min.genes numeric Minimum number of overlapping genes per term (default=1)
+    #' @param name character string: Cacoa results slot name of the ontology results, e.g. "GO", "GSEA", or "DO" (default="GO")
+    #' @param subtype character string, one of "BP", "MF", or "CC": GO ontology type (default="BP")
+    #' @param genes character string, one of 'down', 'up' or 'all': which genes to plot (default="up")
+    #' @param p.adj numeric in (0, 1): cut-off for adjusted p-values (default=0.05)
+    #' @param only.family.children logical: plot similarities for ontology family lonely children (default=FALSE)
+    #' @param q.value numeric in (0, 1): Q value for filtering (default=0.2)
+    #' @param min.genes integer: minimum number of overlapping genes per term (default=1)
     #' @return A ggplot2 object
     #' @examples
     #' \dontrun{
@@ -2428,18 +2525,22 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Plot related ontologies in one hierarchical network plot
-    #' @param name character string Type of ontology result: "GO", "GSEA", or "DO" (default="GO")
-    #' @param cell.type character Cell subtype to plot
-    #' @param family numeric Family within cell subtype to plot (default=NULL)
-    #' @param genes character string Only for GO results: Direction of genes, must be "up", "down", or "all" (default="up")
-    #' @param subtype character Type of ontology result, must be "BP", "MF", or "CC" (default="BP")
-    #' @param plot.type character Extend of family network Can be "complete" (entire network), "dense" (show 1 parent for each significant term), or "minimal" (only show significant terms) (default="complete")
-    #' @param show.ids boolean Whether to show ontology IDs instead of names (default=FALSE)
-    #' @param string.length integer Length of strings for wrapping in order to fit text within boxes (default: 14)
-    #' @param legend.label.size numeric Size og legend labels (default: 1)
-    #' @param legend.position numeric Position of legend (default: topright)
-    #' @param verbose boolean Print messages (default=self$verbose)
-    #' @param n.cores integer Number of cores to use for parallelization (default=self$n.cores)
+    #' @param name character string: Cacoa results slot name of the ontology results, e.g. "GO", "GSEA", or "DO" (default="GO")
+    #' @param cell.type character string: cell subtype to plot
+    #' @param family integer vector of family numbers, or character vector of family names (e.g. "Family3"), or NULL (all
+    #'   families): families within cell subtype to plot (default=NULL)
+    #' @param genes character string, one of "up", "down", or "all": direction of genes; not used for GSEA results
+    #'   (default="up")
+    #' @param subtype character string, one of "BP", "MF", or "CC": GO ontology type (ignored for DO results) (default="BP")
+    #' @param plot.type character string, one of "complete" (entire network), "dense" (show 1 parent for each significant
+    #'   term), or "minimal" (only show significant terms): extent of family network (default="complete")
+    #' @param show.ids logical: whether to show ontology IDs instead of names (default=FALSE)
+    #' @param string.length integer: length of strings for wrapping in order to fit text within boxes (default: 14)
+    #' @param legend.label.size numeric: size of legend labels (default: 1)
+    #' @param legend.position character string, a keyword of [graphics::legend()] such as "topright": position of legend
+    #'   (default: "topright")
+    #' @param verbose logical: print messages (default=self$verbose)
+    #' @param n.cores integer: number of cores to use for parallelization (default=self$n.cores)
     #' @param ... additional parameters passed to plotEnrichmentFamily
     #' @return Rgraphviz object
     #' @examples
@@ -2494,10 +2595,13 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Save ontology results as a table
-    #' @param file character string File name passed to write.table(). Set to NULL to return the table instead of saving.
-    #' @param subtype character string Only for GO results: Type of result to filter by, must be "BP", "MF", or "CC" (default: NULL)
-    #' @param genes character Direction of genes to filter by, must be "up", "down", or "all" (default: NULL)
-    #' @param sep character Separator (default: tab)
+    #' @param file character string or NULL: file name passed to write.table(). Set to NULL to return the table instead of
+    #'   saving.
+    #' @param subtype character vector, one or more of "BP", "MF", or "CC", or NULL (no filter): only for GO results: type of
+    #'   result to filter by (default: NULL)
+    #' @param genes character vector, one or more of "up", "down", or "all", or NULL (no filter): direction of genes to filter
+    #'   by (default: NULL)
+    #' @param sep character string: separator (default: tab)
     #' @param ... additional arguments passed to write.table()
     #' @return table for import into text editor
     #' @examples
@@ -2506,8 +2610,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cao$estimateEnrichment(name = "GSEA")
     #' cao$saveEnrichmentTable(name = "GSEA", file = "Ontologies.tsv")
     #' }
-    #' @param name results slot name
-    #' @param p.adj adjusted p-value cutoff
+    #' @param name character string: Cacoa results slot name of the ontology results (default="GO")
+    #' @param p.adj numeric in (0, 1): adjusted p-value cutoff (default=0.05)
     saveEnrichmentTable=function(file, name="GO", subtype=NULL, genes=NULL, p.adj=0.05, sep="\t", ...) {
       ont.res <- private$getResults(name, 'estimateEnrichment()')
 
@@ -2523,11 +2627,14 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Save family results as a table
-    #' @param file character string File name passed to write.table(). Set to NULL to return the table instead of saving.
-    #' @param subtype character Type of result to filter by, must be "BP", "MF", or "CC" (default=NULL)
-    #' @param genes character Direction of genes to filter by, must be "up", "down", or "all" (default=NULL)
-    #' @param p.adj numeric Adjusted P to filter by (default=0.05)
-    #' @param sep character Separator (default: tab)
+    #' @param file character string or NULL: file name passed to write.table(). Set to NULL to return the table instead of
+    #'   saving.
+    #' @param subtype character vector, one or more of "BP", "MF", or "CC", or NULL (no filter): type of result to filter by
+    #'   (default=NULL)
+    #' @param genes character vector, one or more of "up", "down", or "all", or NULL (no filter): direction of genes to filter
+    #'   by (default=NULL)
+    #' @param p.adj numeric in (0, 1): adjusted P to filter by (default=0.05)
+    #' @param sep character string: separator (default: tab)
     #' @param ... additional arguments passed to write.table()
     #' @return table for import into text editor
     #' @examples
@@ -2537,7 +2644,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cao$estimateEnrichmentFamilies(name = "GSEA")
     #' cao$saveEnrichmentFamiliesTable(name = "GSEA", file = "Families.tsv")
     #' }
-    #' @param name results slot name
+    #' @param name character string: Cacoa results slot name of the ontology results (default="GO")
     saveEnrichmentFamiliesTable=function(file, name="GO", subtype=NULL, genes=NULL, p.adj=0.05, sep="\t", ...) {
       # Extract results
       ont.res <- private$getResults(name, 'estimateEnrichment()')
@@ -2564,8 +2671,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       })
 
       # Filtering
-      if (!is.null(subtype)) res %<>% filter(subtype %in% subtype)
-      if (!is.null(genes)) res %<>% filter(genes %in% genes)
+      if (!is.null(subtype)) res <- res[res$subtype %in% subtype, , drop = FALSE]   # (filter(subtype %in% subtype) compared the column with itself)
+      if (!is.null(genes)) res <- res[res$genes %in% genes, , drop = FALSE]
 
       # Write table
       if (is.null(file)) return(res)
@@ -2574,12 +2681,15 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
     
     #' @description Plot the cell group sizes or proportions per sample
-    #' @param cell.groups factor Cell annotations with cell IDs as names (default=self$cell.groups)
-    #' @param condition character Metadata column to group samples by (default: the variable of the stored contrast)
-    #' @param palette color palette to use for conditions (default: stored $sample.groups.palette)
-    #' @param show.significance boolean show statistical significance between sample groups. wilcox.test was used; (`*` < 0.05; `**` < 0.01; `***` < 0.001) (default=FALSE)
-    #' @param filter.empty.cell.types boolean Remove cell types without cells (default=TRUE)
-    #' @param proportions boolean Plot proportions or absolute numbers (default=TRUE)
+    #' @param cell.groups factor named by cell (one cell type per cell): cell annotation (default=self$cell.groups)
+    #' @param condition character string, a sample-table column: metadata column to group samples by (default: the variable
+    #'   of the stored contrast)
+    #' @param palette vector of colors named by the levels of `condition`: colors of the conditions (default: stored
+    #'   $sample.groups.palette)
+    #' @param show.significance logical: show statistical significance between sample groups. wilcox.test was used; (`*` < 0.05;
+    #'   `**` < 0.01; `***` < 0.001) (default=FALSE)
+    #' @param filter.empty.cell.types logical: remove cell types without cells (default=TRUE)
+    #' @param proportions logical: plot proportions or absolute numbers (default=TRUE)
     #' @param ... additional plot parameters, forwarded to \link{plotCountBoxplotsPerType}
     #' @return A ggplot2 object
     plotCellTypeAbundance=function(cell.groups=self$cell.groups, condition=NULL, show.significance=FALSE, filter.empty.cell.types=TRUE,
@@ -2621,10 +2731,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     
 
     #' @description Plot the cell group sizes or proportions per sample
-    #' @param cell.groups character Cell annotations with cell IDs as names(default=self$cell.groups)
-    #' @param type character string Must be "mad", "sd", "sample.num", or "sample.frac" (default='mad')
-    #' @param rotate.xticks boolean Turn x labels 90 degrees (default=TRUE)
-    #' @param min.rel.abundance numeric Minimum relative abundance to plot (default=0.05)
+    #' @param cell.groups factor named by cell (one cell type per cell): cell annotation (default=self$cell.groups)
+    #' @param type character string, one of `"mad"`, `"sd"`, `"sample.num"`, `"sample.frac"`: the variation measure
+    #'   (default='mad')
+    #' @param rotate.xticks logical: turn x labels 90 degrees (default=TRUE)
+    #' @param min.rel.abundance numeric: relative abundance (to the mean over samples) below which a sample counts as missing
+    #'   the cell type, for `"sample.num"` and `"sample.frac"` (default=0.05)
     #' @return ggplot2 object
     #' @examples
     #' \dontrun{
@@ -2662,12 +2774,15 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   balances, each node labeled with the log2 ratio of its two sides between the contrast's endpoints, the significance
     #'   code of its permutation p-value and the share of the shift it explains; the samples' own ratios at the significant
     #'   nodes; the reference-centered loadings under the leaves.
-    #' @param name name of the `estimateComposition()` result (default: `"coda"`)
-    #' @param alpha significance level on the adjusted node p-values (default: option `alpha`)
-    #' @param split how the tree is built: `"effect"` (default) or `"evidence"`, see [contrastTree()]
-    #' @param show.samples show the samples' balances at the significant nodes (default TRUE)
-    #' @param leaf.values tiles under the leaves: `"reference-centered"` (default), `"clr"` or `"none"`
-    #' @param palette colors of the two sides of the contrast (default: `sample.groups.palette`)
+    #' @param name Cacoa results slot name: name of the `estimateComposition()` result (default: `"coda"`)
+    #' @param alpha numeric in (0, 1): significance level on the adjusted node p-values (default: option `alpha`)
+    #' @param split character string, `"effect"` or `"evidence"`: how the tree is built: `"effect"` (default) or `"evidence"`,
+    #'   see [contrastTree()]
+    #' @param show.samples logical: show the samples' balances at the significant nodes (default TRUE)
+    #' @param leaf.values character string, one of `"reference-centered"`, `"clr"`, `"none"`: tiles under the leaves
+    #'   (default `"reference-centered"`)
+    #' @param palette vector of colors, named by the endpoint labels or by `"baseline"` / `"target"`, or two unnamed colors:
+    #'   colors of the two sides of the contrast (default: `sample.groups.palette`)
     #' @param ... passed to [plotContrastTree()] (`show.text`, `min.share`, `font.size`, `label.angle`, `legend.position`)
     #' @return ggplot2 object
     #' @examples
@@ -2685,7 +2800,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description The contrast tree (the former name of `plotCompositionTree()`)
-    #' @param name name of the `estimateComposition()` result (default: `"coda"`)
+    #' @param name Cacoa results slot name: name of the `estimateComposition()` result (default: `"coda"`)
     #' @param ... passed to `plotCompositionTree()`
     #' @return ggplot2 object
     plotCodaContrastTree=function(name = "coda", ...) {
@@ -2693,48 +2808,60 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Estimate cell loadings
-    #' @param name character Results name slot (default='coda')
-    #' @param n.seed numeric Seed number for reproducibility (default=239)
-    #' @param cells.to.remove character Specific cell types to keep (default=NULL)
-    #' @param cells.to.remain character Specific cell types to remove (default=NULL)
-    #' @param filter.empty.cell.types boolean Remove cell types without cells (default=TRUE)
-    #' @param n.cores integer Number of cores to use for parallelization (default=self$n.cores)
-    #' @param verbose boolean Print messages (default=self$verbose)
-    #' @param method character One of 'lda', svm', 'cda', or 'cda.std' (default=lda)
+    #' @param name character string: name of the results slot (default='coda')
+    #' @param n.seed integer: seed number for reproducibility (default=239; not used: the relabelings take the option `seed`)
+    #' @param cells.to.remove character vector of cell types, or NULL: cell types to remove (default=NULL: none)
+    #' @param cells.to.remain character vector of cell types, or NULL: the only cell types to keep (default=NULL: all)
+    #' @param filter.empty.cell.types logical: remove cell types without cells (default=TRUE)
+    #' @param n.cores integer: number of cores to use for parallelization (default=self$n.cores)
+    #' @param verbose logical: print messages (default=self$verbose)
+    #' @param method character string: one of 'lda', 'svm', 'cda', or 'cda.std' (default=lda; not used by the current
+    #'   log-ratio regression)
     #' @return resulting cell loadings
     #' @examples
     #' \dontrun{
     #' cao$estimateComposition()
     #' }
-    #' @param n.permutations number of relabelings (default: 9,999, or the object option `n.permutations` if that is larger). The
+    #' @param n.permutations integer: number of relabelings (default: 9,999, or the object option `n.permutations` if that is
+    #'   larger). The
     #'   composition test needs more relabelings than the other tests: each cell type is tested separately and the p-values are
     #'   corrected over the cell types, and with 999 relabelings and 30 cell types a single call already needs the smallest
     #'   attainable p-value. In a benchmark on real cohorts with planted changes, 9,999 relabelings raised the recall of the
     #'   per-type test to that of the parametric tests at an unchanged false-call rate; a fit takes well under a second
-    #' @param formula optional location formula for a temporary model (see `estimateExpressionShifts()`)
-    #' @param contrast optional contrast for a temporary model (expert synonym of `test`)
-    #' @param test optional test for a temporary model (see `Cacoa$new()`)
-    #' @param perm.method relabeling scheme: `"auto"` (default: the scheme of the model's test, as for the other analyses: the tested
-    #'   variable is exchanged within the levels of discrete covariates and grouping terms; residuals are exchanged, within the levels of
-    #'   the discrete covariates, when the model has a continuous covariate), `"block"` or `"freedman-lane"`
-    #' @param random.baseline fit a grouping term `(1 | g)` of the model as a random baseline per level of `g` (default `FALSE`: the
+    #' @param formula formula or character string, e.g. `~ condition + batch`, or NULL: optional location formula for a temporary
+    #'   model (see `estimateExpressionShifts()`; NULL: the stored model)
+    #' @param contrast character vector `c(variable, alt, ref)` or structured contrast list, or NULL: optional contrast for a
+    #'   temporary model (expert synonym of `test`)
+    #' @param test character string or vector (see `Cacoa$new()`), or NULL: optional test for a temporary model (NULL: the
+    #'   stored model's test)
+    #' @param perm.method character string, `"auto"`, `"block"` or `"freedman-lane"`: relabeling scheme: `"auto"` (default:
+    #'   the scheme of the model's test, as for the other analyses: the tested
+    #'   variable is exchanged within the levels of discrete covariates and grouping terms; residuals are exchanged, within the
+    #'   levels of the discrete covariates, when the model has a continuous covariate), `"block"` or `"freedman-lane"`
+    #' @param random.baseline logical: fit a grouping term `(1 | g)` of the model as a random baseline per level of `g`
+    #'   (default `FALSE`: the
     #'   grouping term only sets the relabeling, as in every other analysis: the tested variable is exchanged within the levels of
     #'   `g`, and levels that hold one value of it are exchanged as wholes among levels with the same make-up). With `TRUE` every
     #'   level that holds one value of the tested variable contributes to the estimate, whatever its make-up; see [lmCoda()]
-    #' @param statistic test statistic of the per-column fitter: `"t"` (studentized contrast, default) or `"coef"` (raw contrast estimate)
-    #' @param zero.pseudocount pseudocount added to the counts before the log-ratio transform (default 0.5 cells in a sample of median
-    #'   size, scaled with the sample's cell number; see [lmCoda()])
-    #' @param basis.type ILR basis type (default 'default')
-    #' @param ref.method reference cell types for the presentation of the loadings: `"block"` (default) the largest set of cell
+    #' @param statistic character string, `"t"` or `"coef"`: test statistic of the per-column fitter: `"t"` (studentized
+    #'   contrast, default) or `"coef"` (raw contrast estimate)
+    #' @param zero.pseudocount numeric: pseudocount added to the counts before the log-ratio transform (default 0.5 cells in a
+    #'   sample of median size, scaled with the sample's cell number; see [lmCoda()])
+    #' @param basis.type character string: ILR basis type (only 'default')
+    #' @param ref.method character string, `"block"` or `"pvalue"`: reference cell types for the presentation of the loadings:
+    #'   `"block"` (default) the largest set of cell
     #'   types whose proportions do not change relative to each other ([referenceBlock()]), or `"pvalue"` (the cell types with the
     #'   weakest evidence of a change relative to the geometric mean; `ref.p.thresh`, `ref.min.size`, `ref.max.size`)
-    #' @param ref.block.thresh p-value below which two groups of cell types are kept apart in the block search (default 0.05)
-    #' @param ref.size.frac blocks at least this fraction of the largest block's size compete for the reference, the one closest to
-    #'   the center of the composition winning (default 0.5)
-    #' @param ref.p.thresh p-value threshold for picking the reference cell types (`ref.method = "pvalue"`; default 0.3)
-    #' @param ref.min.size minimum number of reference cell types (default 1)
-    #' @param ref.max.size maximum number of reference cell types (default 3)
-    #' @param block.vars metadata columns defining permutation strata (default: stored)
+    #' @param ref.block.thresh numeric in (0, 1): p-value below which two groups of cell types are kept apart in the block
+    #'   search (default 0.05)
+    #' @param ref.size.frac numeric in (0, 1): blocks at least this fraction of the largest block's size compete for the
+    #'   reference, the one closest to the center of the composition winning (default 0.5)
+    #' @param ref.p.thresh numeric in (0, 1): p-value threshold for picking the reference cell types (`ref.method = "pvalue"`;
+    #'   default 0.3)
+    #' @param ref.min.size integer: minimum number of reference cell types (default 1)
+    #' @param ref.max.size integer: maximum number of reference cell types (default 3)
+    #' @param block.vars character vector of sample-table columns, or NULL: metadata columns defining permutation strata
+    #'   (default: stored)
     #' @param ... further arguments passed to the underlying function
     estimateComposition=function(n.permutations=NULL, name='coda', n.seed=239,
                                   cells.to.remove=NULL, cells.to.remain=NULL, 
@@ -2814,11 +2941,11 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Plot global (composition-level) effects from lmCoda
-    #' @param name character Results slot name (default='coda')
-    #' @param style character One of "bar" or "violin" (default="bar")
-    #' @param fdr.threshold numeric FDR threshold for marking significance (default=0.05)
-    #' @param drop.intercept logical Drop "(Intercept)" from coefficient list (default=TRUE)
-    #' @param use.contrast.title logical Use contrast label as plot title (default=FALSE)
+    #' @param name Cacoa results slot name: results of `estimateComposition()` (default='coda')
+    #' @param style character string, `"bar"` or `"violin"`: plot style (default="bar")
+    #' @param fdr.threshold numeric in (0, 1): FDR threshold for marking significance (default=0.05)
+    #' @param drop.intercept logical: drop "(Intercept)" from coefficient list (default=TRUE)
+    #' @param use.contrast.title logical: use contrast label as plot title (default=FALSE)
     #' @param ... passed to plotCodaGlobal()
     #' @return A ggplot2 object
     plotCompositionGlobal = function(name = "coda", style = c("bar", "violin"), fdr.threshold = 0.05,
@@ -2839,9 +2966,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Plot a heatmap of cell-type effects for contrast and coefficients (lmCoda)
-    #' @param name character Results slot name (default='coda')
-    #' @param coef.names character vector of coefficient names to include (default=NULL = all)
-    #' @param fdr.threshold numeric FDR threshold for marking significance (default=0.05)
+    #' @param name Cacoa results slot name: results of `estimateComposition()` (default='coda')
+    #' @param coef.names character vector of coefficient names, or NULL: coefficients to include (default=NULL = all)
+    #' @param fdr.threshold numeric in (0, 1): FDR threshold for marking significance (default=0.05)
     #' @param ... passed to plotCodaHeatmap()
     #' @return A ggplot2 object
     plotCompositionHeatmap = function(name = "coda", coef.names = NULL, fdr.threshold = 0.05, ...) {
@@ -2857,16 +2984,18 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Plot cell-type–level effects from lmCoda (contrast or coefficient)
-    #' @param name character Results slot name (default='coda')
-    #' @param coef character "contrast" or a coefficient name in x$coefficients
-    #' @param value character One of "predicted", "reference-centered", "volcano"
-    #' @param style character "bar" or "violin" (used when value="reference-centered")
-    #' @param fdr.threshold numeric FDR threshold (default=0.05)
-    #' @param sortCellTypes logical Sort cell types (default=FALSE)
-    #' @param labelCellTypes character Label mode for volcano: "significant","all","none"
-    #' @param palette named vector of colors for cell types (default: self$cell.groups.palette)
-    #' @param use.contrast.title logical Use contrast label as plot title (default=FALSE)
-    #' @param significance the test behind the stars: `"clr"` (default: the primary test, relative to the geometric mean of all cell
+    #' @param name Cacoa results slot name: results of `estimateComposition()` (default='coda')
+    #' @param coef character string: "contrast" or a coefficient name in x$coefficients
+    #' @param value character string, one of "predicted", "reference-centered", "volcano": what is plotted (default "predicted")
+    #' @param style character string, "bar" or "violin": plot style (used when value="reference-centered")
+    #' @param fdr.threshold numeric in (0, 1): FDR threshold (default=0.05)
+    #' @param sortCellTypes logical: sort cell types (default=FALSE)
+    #' @param labelCellTypes character string, one of "significant", "all", "none": label mode for volcano
+    #' @param palette vector of colors named by cell type: colors of the cell types (default: self$cell.groups.palette; an
+    #'   unnamed vector is ignored)
+    #' @param use.contrast.title logical: use contrast label as plot title (default=FALSE)
+    #' @param significance character string, `"clr"` or `"reference"`: the test behind the stars: `"clr"` (default: the
+    #'   primary test, relative to the geometric mean of all cell
     #'   types, reference-free) or `"reference"` (relative to the reference cell types; those p-values are not adjusted for the
     #'   data-driven choice of the reference, see [plotCodaLoadings()])
     #' @param ... passed to plotCodaCellTypes() (`show.ci`: error bars of the predicted proportions, default TRUE)
@@ -2905,25 +3034,28 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
 
     #' @description Plot the compositional loadings of the contrast per cell type (see [plotCodaLoadings()])
-    #' @param alpha significance threshold on the adjusted per-cell-type p-values (default: option `alpha`)
-    #' @param palette named colours per cell type (default: `cell.groups.palette`)
-    #' @param name name of the `estimateComposition()` result (default: `"coda"`)
-    #' @param ordering `\"loading\"` (default: by the loading), `\"magnitude\"` (by the absolute loading, the largest on top) or `\"pvalue\"` (significant cell types first, by p-value)
-    #' @param show.pvals print the adjusted p-values next to the points (default TRUE)
-    #' @param show.null show the 95 % permutation range of each loading as a grey band (default TRUE)
-    #' @param significance the test behind the filled points and p-values: `"clr"` (default: the primary test, relative to the
+    #' @param alpha numeric in (0, 1): significance threshold on the adjusted per-cell-type p-values (default: option `alpha`)
+    #' @param palette vector of colors named by cell type, or NULL (all grey): colors per cell type (default:
+    #'   `cell.groups.palette`)
+    #' @param name Cacoa results slot name: name of the `estimateComposition()` result (default: `"coda"`)
+    #' @param ordering character string, one of `"loading"`, `"magnitude"`, `"pvalue"`: `"loading"` (default: by the loading),
+    #'   `"magnitude"` (by the absolute loading, the largest on top) or `"pvalue"` (significant cell types first, by p-value)
+    #' @param show.pvals logical: print the adjusted p-values next to the points (default TRUE)
+    #' @param show.null logical: show the 95 % permutation range of each loading as a gray band (default TRUE)
+    #' @param significance character string, `"clr"` or `"reference"`: the test behind the filled points and p-values: `"clr"`
+    #'   (default: the primary test, relative to the
     #'   geometric mean of all cell types, reference-free) or `"reference"` (relative to the reference cell types; those p-values
     #'   are not adjusted for the data-driven choice of the reference, see [plotCodaLoadings()])
-    #' @param title plot title
-    #' @param center `\"reference\"` (default: the loadings relative to the reference cell types) or `\"none\"` (relative to the geometric mean of all cell types)
-    #'   geometric mean of all cell types); `"both"`: the two side by side (cowplot)
+    #' @param title character string or NULL: plot title (NULL: none)
+    #' @param center character string, `"reference"` or `"none"`: `"reference"` (default: the loadings relative to the
+    #'   reference cell types) or `"none"` (relative to the geometric mean of all cell types)
     #' @param ... passed to [plotCodaLoadings()] (e.g. `legend.position`)
     #' @return ggplot2 object
     #' @examples
     #' \dontrun{
     #' cao$estimateComposition()
     #' cao$plotComposition()
-    #' cao$plotComposition(center = "both")
+    #' cao$plotComposition(center = "none")
     #' }
     plotComposition=function(alpha=NULL, palette=self$cell.groups.palette, name='coda', ordering=c('loading', 'magnitude', 'pvalue'),
                               show.pvals=TRUE, show.null=TRUE, significance=c("clr", "reference"), center=c("reference", "none"), title=NULL, ...) {
@@ -2941,11 +3073,14 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
     #' @description The samples behind the composition result: per cell type the samples' proportions by level of the tested variable,
     #'   the fitted proportions with their intervals, and the samples that carry the result named (see [plotCodaSamples()])
-    #' @param name result name (default 'coda')
-    #' @param cell.types cell types to show (default: the `n.top` with the smallest p-values)
-    #' @param n.top number of cell types shown by default
-    #' @param pair.by optional column of the sample metadata joining samples of the same unit (e.g. patient)
-    #' @param palette colours of the levels of the tested variable
+    #' @param name Cacoa results slot name: result name (default 'coda')
+    #' @param cell.types character vector of cell types, or NULL: cell types to show (default: the `n.top` with the smallest
+    #'   p-values)
+    #' @param n.top integer: number of cell types shown by default
+    #' @param pair.by character string, a sample-table column, or NULL: optional column of the sample metadata joining samples
+    #'   of the same unit (e.g. patient)
+    #' @param palette vector of colors named by the levels of the tested variable, or NULL (Set1 colors): colors of the levels
+    #'   of the tested variable
     #' @param ... passed to [plotCodaSamples()] (`influence.se`, `resid.thresh`, `label.samples`, `ncol`)
     #' @return A ggplot2 object
     plotCompositionSamples = function(name = "coda", cell.types = NULL, n.top = 12, pair.by = NULL, palette = self$sample.groups.palette, ...) {
@@ -2959,9 +3094,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
     #' @description Diagnostics of the kNN neighbourhood units used by the cluster-free maps: cells per sample per
     #'   unit (power), unit sizes, and purity against the cell annotation (resolution), for a size `k`; no test is run.
-    #' @param k neighbourhood size (default: [defaultNeighbourhoodSize()] for this object)
-    #' @param min.cells cells per sample below which a sample is dropped from a unit's test (default 3)
-    #' @param verbose print the one-sentence summary
+    #' @param k integer or NULL: neighborhood size (default NULL: [defaultNeighbourhoodSize()] for this object)
+    #' @param min.cells integer: cells per sample below which a sample is dropped from a unit's test (default 3)
+    #' @param verbose logical: print the one-sentence summary
     #' @return invisibly, the list of [neighbourhoodDiagnostics()]
     #' @examples
     #' \dontrun{
@@ -2975,36 +3110,47 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Estimate cell density in giving embedding
-    #' @param bins numeric Number of bins for density estimation (default=400)
-    #' @param method character string Density estimation method, graph: graph smooth based density estimation (default; the route all tests and benchmarks use). kde: embedding grid based density estimation, for display only: a 2D embedding distorts local density by construction (default: 'graph')
-    #' @param beta numeric Smoothing strength parameter of the \link[sccore:heatFilter]{heatFilter} for graph based cell density (default=30)
-    #' @param estimate.variation boolean Estimate variation (default=TRUE)
-    #' @param contrast Linear contrast specification (required).
-    #' @param formula RHS formula for the design (~ ...). If NULL, uses default.
-    #' @param verbose boolean Print messages (default=self$verbose)
-    #' @param n.cores integer Number of cores to use for parallelization (default=self$n.cores)
-    #' @param bandwidth numeric KDE bandwidth multiplier (default=0.5). The full bandwidth is estimated by multiplying this value on the difference between 90% and 10%
-    #' of the corresponding embedding dimension. Set it to NULL to use \link[MASS:bandwidth.nrd]{bandwidth.nrd} estimator. (default=0.05)
+    #' @param bins integer: number of bins per embedding dimension for the kde density estimation (default=400)
+    #' @param method character string, `"graph"` or `"kde"`: density estimation method, graph: graph smooth based density
+    #'   estimation (default; the route all tests and benchmarks use). kde: embedding grid based density estimation, for
+    #'   display only: a 2D embedding distorts local density by construction (default: 'graph')
+    #' @param beta numeric: smoothing strength parameter of the \link[sccore:heatFilter]{heatFilter} for graph based cell
+    #'   density (default=30)
+    #' @param estimate.variation logical: estimate variation (default=TRUE)
+    #' @param contrast character vector `c(variable, alt, ref)` or structured contrast list, or NULL: optional contrast for a
+    #'   temporary model (expert synonym of `test`; NULL: the stored model)
+    #' @param formula formula or character string (`~ ...`), or NULL: right-hand-side formula of the design. If NULL, uses
+    #'   default.
+    #' @param verbose logical: print messages (default=self$verbose)
+    #' @param n.cores integer: number of cores to use for parallelization (default=self$n.cores)
+    #' @param bandwidth numeric or NULL: KDE bandwidth multiplier (default=0.05). The full bandwidth is estimated by
+    #'   multiplying this value on the difference between 90% and 10%
+    #'   of the corresponding embedding dimension. Set it to NULL to use \link[MASS:bandwidth.nrd]{bandwidth.nrd} estimator.
     #' @param ... additional arguments
     #' @return estimated cell densities
     #' @examples
     #' \dontrun{
     #' cao$estimateCellDensity()
     #' }
-    #' @param name results slot name
-    #' @param test optional test for a temporary model (see `Cacoa$new()`)
-    #' @param sample.metadata sample metadata (default: stored)
-    #' @param block.vars metadata columns defining permutation strata (default: stored)
-    #' @param smoothing graph method only: `"knn"` (default): per-sample counts in each cell's kNN neighbourhood of
+    #' @param name character string: name of the results slot (default 'cell.density')
+    #' @param test character string or vector (see `Cacoa$new()`), or NULL: optional test for a temporary model (NULL: the
+    #'   stored model's test)
+    #' @param sample.metadata data.frame (rows = samples): sample metadata (default: stored; not used by the method: the
+    #'   model's sample table is used)
+    #' @param block.vars character vector of sample-table columns, or NULL: metadata columns defining permutation strata
+    #'   (default: stored)
+    #' @param smoothing character string, one of `"knn"`, `"heat"`, `"neighbourhood"`: graph method only: `"knn"` (default):
+    #'   per-sample counts in each cell's kNN neighbourhood of
     #'   `k` cells (the unit with the best power at matched error in the benchmark, `misc/benchmark/README.md`);
     #'   `"heat"`: the heat-kernel smooth, width set by `beta` or by `target.size`; `"neighbourhood"`: counts within
     #'   `n.hops` graph hops. The count units are tested on the log scale by default (`estimateDensityMap(transform)`)
-    #' @param k neighbourhood size for `smoothing = "knn"` (default: the larger of 100 and 10 cells per sample, capped
-    #'   at 1 % of the cells; [defaultNeighbourhoodSize()])
-    #' @param target.size heat kernel: median effective neighbourhood size in cells, from which `beta` is solved
+    #' @param k integer or NULL: neighborhood size for `smoothing = "knn"` (default NULL: the larger of 100 and 10 cells per
+    #'   sample, capped at 1 % of the cells; [defaultNeighbourhoodSize()])
+    #' @param target.size numeric or NULL: heat kernel: median effective neighborhood size in cells, from which `beta` is solved
+    #'   (NULL: `beta` is used as given)
     #'   ([solveKernelBeta()]); the same `beta` is 20x wider on one graph than another, so a width in cells is the
     #'   comparable setting. The effective size per cell is stored as `unit.size`
-    #' @param n.hops neighbourhood radius for `smoothing = "neighbourhood"` (default 1)
+    #' @param n.hops integer: neighborhood radius in graph hops for `smoothing = "neighbourhood"` (default 1)
     estimateCellDensity = function(bins=400, method='graph', name='cell.density', beta=30, estimate.variation=TRUE, contrast=NULL,
                                    formula=NULL, test=NULL, verbose=self$verbose, n.cores=self$n.cores, sample.metadata=self$sample.meta,
                                    block.vars=NULL, bandwidth=0.05, smoothing=c("knn", "heat", "neighbourhood"), k=NULL, target.size=NULL, n.hops=1, ...){
@@ -3062,20 +3208,24 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Plot cell density depending on the method that was used for estimating `cao$test.resulst[[name]]`
-    #' @param show.grid boolean Whether to show grid (default=TRUE)
-    #' @param add.points boolean Add points to cell density figure (default=TRUE)
-    #' @param size numeric Point size (default=0.1)
-    #' @param show.legend boolean Show legend (default=FALSE)
-    #' @param palette plot palette (default=NULL)
-    #' @param point.col character Point color (default='#313695')
-    #' @param contours character Specify cell types for contour, multiple cell types are also supported (default=NULL)
-    #' @param contour.color character Color for contour line (default='black')
-    #' @param contour.conf character Confidence interval of contour  (default='10%')
-    #' @param name character Slot in which to saved results from estimateCellDensity (default='cell.density')
-    #' @param show.cell.groups boolean Plot cell group names (default=TRUE)
-    #' @param cell.groups character Cell annotations with cell IDs as name (default=self$cell.groups)
-    #' @param font.size numeric Font size (default=c(2, 4))
-    #' @param color.range character Color range (default=c(0, "99%"))
+    #' @param show.grid logical: whether to show grid (kde method; default=TRUE)
+    #' @param add.points logical: add points to cell density figure (kde method; default=TRUE)
+    #' @param size numeric: point size (default=0.1)
+    #' @param show.legend logical: show legend (default=FALSE)
+    #' @param palette color palette function (e.g. from `grDevices::colorRampPalette()`), or NULL: plot palette (default=NULL:
+    #'   white to YlOrRd)
+    #' @param point.col character string, a color: point color (default='#313695')
+    #' @param contours character vector of cell types, or NULL: cell types to outline with a contour, multiple cell types are
+    #'   also supported (default=NULL: none)
+    #' @param contour.color character string, a color: color for contour line (default='black')
+    #' @param contour.conf character string, a percentage: confidence interval of contour (default='10%')
+    #' @param name Cacoa results slot name: slot with the results of estimateCellDensity (default='cell.density')
+    #' @param show.cell.groups logical: plot cell group names (default=TRUE)
+    #' @param cell.groups factor named by cell (one cell type per cell): cell annotation for the labels
+    #'   (default=self$cell.groups)
+    #' @param font.size numeric vector of two values (min, max): font size range of the labels (default=c(2, 4))
+    #' @param color.range vector of two limits, numbers or quantile strings (e.g. `c(0, "99%")`): color range
+    #'   (default=c(0, "99%"))
     #' @param ... plot style parameters forwarded to \link[sccore:styleEmbeddingPlot]{sccore::styleEmbeddingPlot}.
     #' @return A ggplot2 object
     #' @examples
@@ -3154,12 +3304,13 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Plot cell density variation
-    #' @param type character Must be one of "mad", "sd", "sample.frac" (default='mad')
-    #' @param plot.type character Must be one of "hist", "embedding" (default='embedding')
-    #' @param name character Results slot name (default='cell.density')
-    #' @param cutoff numeric Score cutoff (default=NULL)
-    #' @param condition character Must be one of 'both', 'ref', 'target' (default="both")
-    #' @param ... additional arguments
+    #' @param type character string, one of "mad", "sd", "sample.frac": the variation measure (default='mad')
+    #' @param plot.type character string, one of "hist", "embedding": plot type (default='embedding')
+    #' @param name Cacoa results slot name: results of `estimateCellDensity()` (default='cell.density')
+    #' @param cutoff numeric or NULL: only cells with absolute score above it are shown on the embedding (default=NULL: all)
+    #' @param condition character string, one of 'both', 'ref', 'target': cells of which condition to show (graph method;
+    #'   default="both")
+    #' @param ... additional arguments of `plotEmbedding()` (graph method) or `plotDensityKde()` (kde method)
     #' @return ggplot2 object
     #' @examples
     #' \dontrun{
@@ -3211,16 +3362,22 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Estimate differential cell density
-    #' @param type character method to calculate differential cell density; permutation, t.test, wilcox or subtract (target subtract ref density);
-    #' @param adjust boolean Whether to adjust Z-scores for multiple comparison using BH method (default: FALSE for type='subtract', TRUE for everything else)
-    #' @param name character Slot with results from estimateCellDensity. New results will be appended there. (Default: 'cell.density')
-    #' @param sample.metadata data.frame Sample metadata (default=self$sample.meta)
-    #' @param formula formula Model formula (default=NULL)
-    #' @param contrast character Vector with two elements specifying the reference and target levels (default=NULL)
-    #' @param n.permutations numeric Number of permutations (default=400)
-    #' @param smooth boolean Smooth results (default=TRUE)
-    #' @param verbose boolean Print messages (default=self$verbose)
-    #' @param n.cores integer Number of cores to use for parallelization (default=self$n.cores)
+    #' @param type character string: key under which the result is stored in the slot's `diff` list (default 'permutation';
+    #'   the test is always the permutation test of the model; with 'subtract' the default of `adjust` is FALSE)
+    #' @param adjust logical or NULL: whether to adjust the z-scores for multiple comparison (by `adjust.method`) (default
+    #'   NULL: FALSE for type='subtract', TRUE for everything else)
+    #' @param name Cacoa results slot name: slot with results from estimateCellDensity. New results will be appended there.
+    #'   (Default: 'cell.density')
+    #' @param sample.metadata data.frame (rows = samples): sample metadata (default=self$sample.meta; not used by the method:
+    #'   the model's sample table is used)
+    #' @param formula formula or character string, or NULL: model formula for a temporary model (default=NULL: the current
+    #'   model)
+    #' @param contrast character vector `c(variable, alt, ref)` or structured contrast list, or NULL: contrast for a temporary
+    #'   model (expert synonym of `test`; default=NULL)
+    #' @param n.permutations integer: number of permutations (default: the option `n.permutations`)
+    #' @param smooth logical: smooth the permuted maps on the graph (`adjust.method = "max-t"` only; default=TRUE)
+    #' @param verbose logical: print messages (default=self$verbose)
+    #' @param n.cores integer: number of cores to use for parallelization (default=self$n.cores)
     #' @param ... additional arguments to the function
     #' @return estimated differential cell densities: `pooled` (unadjusted signed z-scores), `adj` (adjusted), `p.adj`,
     #'   `effect` (the contrast estimate per cell: the density difference, or the log2 fold change with
@@ -3231,60 +3388,74 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cao$estimateCellDensity()
     #' cao$estimateDensityMap()
     #' }
-    #' @param test optional test for a temporary model (see `Cacoa$new()`)
-    #' @param block.vars metadata columns defining permutation strata (default: stored)
-    #' @param perm.method relabeling scheme: `"auto"` (default: the scheme of the model's test, i.e. sample labels relabeled within the
-    #'   levels of the discrete covariates and grouping variables (`"block"`) when every adjusting covariate is discrete, residual
-    #'   permutation (`"freedman-lane"`) when a continuous covariate is present), `"block"` or `"freedman-lane"`. With a covariate of many
-    #'   levels (patients) residual permutation across all samples is not valid for the density map: in data without a label effect it
-    #'   called cells in 67-78 % of the data sets, relabeling within the levels in 0-5 % (residuals are now exchanged within the levels
-    #'   of the discrete covariates, see [permutationPlan()])
-    #' @param statistic test statistic of the fitter: `"t"` (studentized contrast, default) or `"coef"` (raw contrast estimate)
-    #' @param robust.method robust fitting: 'none', 'huber' or 'winsor'
-    #' @param na.mode handling of missing responses: 'drop' or 'impute_weak'
-    #' @param alternative alternative hypothesis for the z-scores: 'two-sided', 'greater' or 'less'. The unadjusted z-scores
+    #' @param test character string or vector (see `Cacoa$new()`), or NULL: optional test for a temporary model (NULL: the
+    #'   current model's test)
+    #' @param block.vars character vector of sample-table columns, or NULL: metadata columns defining permutation strata
+    #'   (default: stored)
+    #' @param perm.method character string, `"auto"`, `"block"` or `"freedman-lane"`: relabeling scheme: `"auto"` (default:
+    #'   the scheme of the model's test, i.e. sample labels relabeled within the
+    #'   levels of the discrete covariates and grouping variables (`"block"`) when every adjusting covariate is discrete,
+    #'   residual permutation (`"freedman-lane"`) when a continuous covariate is present), `"block"` or `"freedman-lane"`.
+    #'   With a covariate of many levels (patients) residual permutation across all samples is not valid for the density
+    #'   map: in data without a label effect it called cells in 67-78 % of the data sets, relabeling within the levels in
+    #'   0-5 % (residuals are now exchanged within the levels of the discrete covariates, see [permutationPlan()])
+    #' @param statistic character string, `"t"` or `"coef"`: test statistic of the fitter: `"t"` (studentized contrast,
+    #'   default) or `"coef"` (raw contrast estimate)
+    #' @param robust.method character string, one of 'none', 'huber', 'winsor': robust fitting (default 'none')
+    #' @param na.mode character string, 'drop' or 'impute_weak': handling of missing responses (default 'drop')
+    #' @param alternative character string, one of 'two-sided', 'greater', 'less': alternative hypothesis for the z-scores.
+    #'   The unadjusted z-scores
     #'   (`pooled`) are the signed tail z of the per-cell p-values of the pooled permutation null (`p.pooled`, see
     #'   [pooledPermutationP()]; calibrated and not floored), two-sided: `sign(effect) * qnorm(1 - p / 2)`; `adj` holds
     #'   the signed tail z of the adjusted p-values
-    #' @param return.residuals also return residuals
-    #' @param return.sampled.stats also return the permutations x cells matrix of the permuted statistics (default FALSE:
-    #'   the pooled quantities are accumulated in C++ without it; max-t keeps it regardless)
-    #' @param adjust.method multiplicity adjustment across cells, see [adjustCellScores()]: `"perm-fdr"` (default: the
+    #' @param return.residuals logical: also return residuals (default FALSE)
+    #' @param return.sampled.stats logical: also return the permutations x cells matrix of the permuted statistics (default
+    #'   FALSE: the pooled quantities are accumulated in C++ without it; max-t keeps it regardless)
+    #' @param adjust.method character string, one of `"perm-fdr"`, `"bh"`, `"spatial-fdr"`, `"neighbourhood"`, `"max-t"`:
+    #'   multiplicity adjustment across cells, see [adjustCellScores()]: `"perm-fdr"` (default: the
     #'   pooled permutation FDR of the studentized contrast over cells, see [permutationFDR()]; no per-cell floor, uses
     #'   the permutation blocks of the design), `"bh"` (Benjamini-Hochberg over the tested cells' p-values; the
     #'   parametric p-values ignore permutation blocks and are conservative where few samples carry density),
     #'   `"spatial-fdr"` (Milo's spatially weighted BH), `"neighbourhood"` (a covering set of index neighbourhoods is
     #'   tested; liberal) or `"max-t"` (the maximum statistic under permutations; the former default). Benchmarks:
     #'   `misc/benchmark/README.md`
-    #' @param p.source per-cell p-values for the BH-type alternatives: `"parametric"` (t statistic of the contrast, default),
+    #' @param p.source character string, one of `"parametric"`, `"permutation"`, `"pooled"`: per-cell p-values for the
+    #'   BH-type alternatives: `"parametric"` (t statistic of the contrast, default),
     #'   `"permutation"` (floored at 1 / (n.permutations + 1)) or `"pooled"` (the cell's standardized statistic against
     #'   the pooled permutation null of all cells, see [pooledPermutationP()]: no floor, calibrated with enough
     #'   permutations); `p.pooled` is returned whenever the permuted statistics are kept
-    #' @param moderate shrink the per-cell residual variances towards a prior across cells (a scaled-F prior with a trend on the
+    #' @param moderate logical: shrink the per-cell residual variances towards a prior across cells (a scaled-F prior with a
+    #'   trend on the
     #'   cell's mean density, [fitFPrior()]; a moderated t with extra degrees of freedom), in the permutation statistic of the
     #'   diffusion neighborhoods and before the parametric p-values of the stored units (default TRUE)
-    #' @param moderate.d0.max cap on the prior degrees of freedom of the moderation (default 4; see [fitFPrior()]): the cell's own
-    #'   variance keeps a share of at least `df / (df + moderate.d0.max)` of the moderated variance. Without the cap a homogeneous set of
+    #' @param moderate.d0.max numeric: cap on the prior degrees of freedom of the moderation (default 4; see [fitFPrior()]):
+    #'   the cell's own
+    #'   variance keeps a share of at least `df / (df + moderate.d0.max)` of the moderated variance. Without the cap a
+    #'   homogeneous set of
     #'   variances gives an infinite prior df, which replaces every cell's variance by the trend and costs the cells with a real
     #'   difference (whose within-group variance is below the trend) part of their statistic
-    #' @param transform `"auto"` (default): `"log"` for the graph units (`smoothing = "knn"`, `"neighbourhood"` or
+    #' @param transform character string, one of `"auto"`, `"none"`, `"log"`: `"auto"` (default): `"log"` for the graph units
+    #'   (`smoothing = "knn"`, `"neighbourhood"` or
     #'   `"heat"`), `"none"` for the kde; `"none"`: test the densities as they are; `"log"`: for the count units `log2`
     #'   counts per 10,000 cells of the sample (`log2((density * n + 0.5) / (n + 1) * 1e4)`, `n` the sample's cell
     #'   number), the log-count model of a neighbourhood abundance test; for the heat kernel `log2(d + kernel.alpha /
     #'   n.cells)` of the per-sample densities `d` per cell of the sample, the cell itself counted as one cell of its
     #'   neighborhood (a count pseudo-count would swamp a kernel density; [heatLogDensity()], [ownCellDensity()]); the
     #'   effect is then a log2 fold change of the density
-    #' @param pooled.statistic the per-cell statistic pooled over cells for the pooled p-values and FDR: `"raw"`
+    #' @param pooled.statistic character string, `"raw"` or `"standardized"`: the per-cell statistic pooled over cells for the
+    #'   pooled p-values and FDR: `"raw"`
     #'   (default; the studentized contrast t, as benchmarked) or `"standardized"` (t minus its permutation mean over
     #'   its permutation sd, the shift map's convention)
-    #' @param post post-processing of the per-cell test on the cell graph (graph density only): `"averaged"`
+    #' @param post character string, one of `"averaged"`, `"none"`, `"inherit"`: post-processing of the per-cell test on the
+    #'   cell graph (graph density only): `"averaged"`
     #'   (default): the statistic is averaged over each cell and its graph neighbours, under every permutation alike,
     #'   before the pooled FDR, an exact test of the one-hop-larger unit ([averageOverNeighbours()]; +10-40 % recall
     #'   at matched error in the benchmark, q-values stay calibrated); `"inherit"`: every cell takes the smallest
     #'   q among itself and its neighbours after the test ([inheritNeighbourQ()]; Milo's rule, more reach but
     #'   the realized false-call rate at a nominal threshold is about the nominal rate); `"none"`. The unadjusted
     #'   z-scores, effects and q-values of the result are those of the averaged statistic under `"averaged"`
-    #' @param scale the neighborhoods of the test. `NULL`: the units of the stored density (`estimateCellDensity()`, the
+    #' @param scale numeric vector of shares of the cells in (0, 1), `"auto"`, or NULL: the neighborhoods of the test. `NULL`:
+    #'   the units of the stored density (`estimateCellDensity()`, the
     #'   kNN count units by default). Otherwise diffusion neighborhoods on the cell graph, whose width is the share of
     #'   the cells a typical neighborhood covers (the kernel strength is solved per graph so that the median cell's
     #'   effective neighborhood, [kernelEffectiveSize()], holds that share; [solveKernelBeta()]; the diffusion follows
@@ -3304,13 +3475,17 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   The scan needs `adjust.method = "perm-fdr"`. The result records `scale` (the scale(s) used), `scale.mode`
     #'   (`"single"`, `"scan"` or `"auto"`) and `scales` (per scale: strength, median size, and per cell the pooled p,
     #'   the effect, the single-scale q and the best scale; under `"auto"` also the scan's q and p, `scan.q`, `scan.p`)
-    #' @param auto.scales the scales `scale = "auto"` chooses from (default 1, 3 and 5 % of the cells, the expression-shift map's set;
-    #'   10 % as the coarsest scale gives this map 0.007 more ranking recall on the benchmark at a higher false share on PF; ignored otherwise)
-    #' @param auto.scale.test `TRUE` (default): when `scale = "auto"` chooses among several scales, the calls of the chosen scale are kept only as far as the choice itself stands up to relabeling (`autoScaleTest()`)
-    #' @param effect.scale under the scan, the scale whose log2 fold change is reported as `effect`: `"finest"` (default;
+    #' @param auto.scales numeric vector of shares of the cells in (0, 1): the scales `scale = "auto"` chooses from (default 1,
+    #'   3 and 5 % of the cells, the expression-shift map's set;
+    #'   10 % as the coarsest scale gives this map 0.007 more ranking recall on the benchmark at a higher false share on PF;
+    #'   ignored otherwise)
+    #' @param auto.scale.test logical: `TRUE` (default): when `scale = "auto"` chooses among several scales, the calls of the
+    #'   chosen scale are kept only as far as the choice itself stands up to relabeling (`autoScaleTest()`)
+    #' @param effect.scale character string, `"finest"` or `"best"`: under the scan, the scale whose log2 fold change is
+    #'   reported as `effect`: `"finest"` (default;
     #'   the smallest scale, the least attenuated estimate, noisy only where the scan is not significant) or `"best"`
     #'   (each cell's scale of the smallest p)
-    #' @param kernel.alpha pseudo-count of a heat-kernel density on the log scale, as a fraction of the mean density
+    #' @param kernel.alpha numeric: pseudo-count of a heat-kernel density on the log scale, as a fraction of the mean density
     #'   (default 0.3; the diffusion neighborhoods, and `smoothing = "heat"` with `transform = "log"`)
     estimateDensityMap=function(type='permutation', auto.scale.test=TRUE, adjust=NULL, name='cell.density', sample.metadata=self$sample.meta, 
                                      formula=NULL, contrast=NULL, test=NULL, block.vars=NULL, perm.method="auto", statistic=c("t", "coef"),
@@ -3500,139 +3675,136 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       return(invisible(self$test.results[[name]]))
     },
 
-    #' @description Estimate differential cell density
-    #' @param name character Slot with results from estimateCellDensity. New results will be appended there. (Default: 'cell.density')
-    #' @param size numeric (default=0.2)
-    #' @param palette color palette, default is c('blue','white','red')
-    #' @param adjust plot the adjusted z-scores (TRUE), the unadjusted pooled-null z-scores (FALSE) or the adjusted ones when
-    #'   they were estimated (NULL, default)
-    #' @param what `"z"` (default): the signed z-scores; `"effect"`: the contrast estimate per cell (the density
-    #'   difference, or the log2 fold change of the density with `transform = "log"`)
-    #' @param contours character Specify cell types for contour, multiple cell types are also supported (default: NULL)
-    #' @param contour.color character color for contour line (default: 'black')
-    #' @param contour.conf character confidence interval of contour (default: '10%')
-    #' @param outline draw a thin outline around the regions where the significant cells are (default FALSE; see
+    #' @description Plot the density map: where cells of one condition are denser
+    #'
+    #' The map as three panels, as `plotShiftMap()` draws the expression-shift map: the density change per cell (`"effect"`: the
+    #' log2 fold change with `transform = "log"`, the density difference otherwise), its z-score against the pooled null
+    #' (`"z"`) and the adjusted z-score (`"z.adj"`), each with the cell types labeled and the outline of the significant regions.
+    #' @param name Cacoa results slot name: slot with results from estimateCellDensity (default: 'cell.density')
+    #' @param panels character vector, one or more of `"effect"`, `"z"`, `"z.adj"`: the panels, in the order drawn (default:
+    #'   all three); one panel gives one ggplot
+    #' @param size numeric: point size (default=0.2)
+    #' @param palette color palette function (e.g. from `grDevices::colorRampPalette()`), or NULL: diverging palette (default
+    #'   NULL: blue - `mid.color` - red)
+    #' @param cell.groups factor named by cell (one cell type per cell), or NULL: cell-type labels drawn on every panel
+    #'   (default: the object's; NULL for none)
+    #' @param font.size numeric vector of two values (min, max): size range of the cell-type labels (default c(3, 5))
+    #' @param build.panel logical: combine the panels into one plot (default TRUE); FALSE returns the list of ggplots
+    #' @param ncol integer or NULL: columns of the panel (default NULL: all in one row)
+    #' @param adjust logical or NULL: former selector of a single panel: `adjust = FALSE` (the pooled z) or `adjust = TRUE`
+    #'   (the adjusted z); when given it overrides `panels`
+    #' @param what character string or NULL: former selector of a single panel: `what = "effect"`; when given it overrides
+    #'   `panels`
+    #' @param contours character vector of cell types, or NULL: cell types to outline with a contour, multiple cell types are
+    #'   also supported (default: NULL)
+    #' @param contour.color character string, a color: color for contour line (default: 'black')
+    #' @param contour.conf character string, a percentage: confidence interval of contour (default: '10%')
+    #' @param outline logical: draw a thin outline around the regions where the significant cells are (default TRUE; see
     #'   [significanceContours()]): the cells with adjusted p below `outline.alpha`, outlined where they make up at least
     #'   `outline.level` of the cells around a point, in `outline.color` with line width `outline.linewidth`
-    #' @param outline.alpha,outline.level,outline.color,outline.linewidth settings of the outline
-    #' @param plot.na boolean Plot NAs (default=FALSE)
-    #' @param color.range symmetric colour range: a quantile of the absolute values as a string (default `"99.5%"`, so that
-    #'   a few extreme cells do not wash out the map; adjusted z-scores keep at least +-1.96) or a numeric vector whose
-    #'   largest absolute value sets the range; values beyond it are clipped to the range
-    #' @param mid.color character Color code for medium value in color range (default='gray95')
-    #' @param scale.z.palette boolean Scale plot palette for Z scores (default: TRUE for z-scores, FALSE for the effect)
-    #' @param min.z numeric Minimum Z score to plot (default=qnorm(0.9))
-    #' @param max.z cap of the colour range of a z map taken from a quantile (default 8: z-scores of smaller p-values are
-    #'   not distinguishable and would wash out the map); a numeric `color.range` is taken as given
-    #' @param ... additional parameters
-    #' @return ggplot2 object
+    #' @param outline.alpha numeric in (0, 1): adjusted p-value threshold of the outlined cells (default 0.05)
+    #' @param outline.level numeric in (0, 1): share of significant cells around a point at which the outline is drawn
+    #'   (default 0.5)
+    #' @param outline.color character string, a color: color of the outline (default "black")
+    #' @param outline.linewidth numeric: line width of the outline (default 0.25)
+    #' @param plot.na logical: plot NAs (default=FALSE)
+    #' @param color.range character string (a quantile, e.g. `"99.5%"`) or numeric vector: symmetric color range of the effect:
+    #'   a quantile of the absolute values as a string (default
+    #'   `"99.5%"`, so that a few extreme cells do not wash out the map) or a numeric vector whose largest absolute value sets
+    #'   the range; values beyond it are clipped to the range
+    #' @param z.range character string (a quantile) or numeric vector: color range of the z panels, as `color.range` (default
+    #'   `"99.5%"`)
+    #' @param z.floor numeric: smallest half-range of the z panels (default `qnorm(0.99)` = 2.33, as `plotShiftMap()`): colors
+    #'   saturate only beyond it, so that a map whose z-scores barely reach significance stays pale
+    #' @param mid.color character string, a color: color for the middle value of the color range (default='gray95')
+    #' @param scale.z.palette logical: scale the palette of the z panels (default TRUE)
+    #' @param min.z numeric: minimum z-score to color, under `scale.z.palette` (default=qnorm(0.9))
+    #' @param max.z numeric: cap of the color range of a z panel taken from a quantile (default 8)
+    #' @param ... additional parameters of `plotEmbedding()`
+    #' @return a ggplot (one panel, or the combined panel) or, with `build.panel = FALSE`, the list of ggplots
     #' @examples
     #' \dontrun{
     #' cao$estimateCellDensity()
     #' cao$estimateDensityMap()
     #' cao$plotDensityMap()
+    #' cao$plotDensityMap(panels = "z.adj")
     #' }
-    plotDensityMap=function(name='cell.density', size=0.2, palette=NULL,
-                                 adjust=NULL, what=c("z", "effect"), contours=NULL, contour.color='black', contour.conf='10%',
-                                 plot.na=FALSE, color.range="99.5%", max.z=8, mid.color='gray95',
-                                 scale.z.palette=NULL, min.z=qnorm(0.9), outline=FALSE, outline.alpha=0.05, outline.level=0.5, outline.color="black", outline.linewidth=0.25, ...) {
-      what <- match.arg(what)
-      if (is.null(palette)) {
-        palette <- grDevices::colorRampPalette(c("blue", mid.color, "red"), space = "Lab")
+    plotDensityMap=function(name='cell.density', panels=c("effect", "z", "z.adj"), size=0.2, palette=NULL, cell.groups=self$cell.groups,
+                            font.size=c(3, 5), build.panel=TRUE, ncol=NULL, adjust=NULL, what=NULL, contours=NULL, contour.color='black',
+                            contour.conf='10%', plot.na=FALSE, color.range="99.5%", z.range="99.5%", z.floor=stats::qnorm(0.99), max.z=8,
+                            mid.color='gray95', scale.z.palette=TRUE, min.z=qnorm(0.9), outline=TRUE, outline.alpha=0.05, outline.level=0.5,
+                            outline.color="black", outline.linewidth=0.25, ...) {
+      if (!is.null(what) || !is.null(adjust)) {   # the former single-panel selectors
+        panels <- if (identical(what, "effect")) "effect" else if (isFALSE(adjust)) "z" else "z.adj"
       }
+      panels <- match.arg(panels, c("effect", "z", "z.adj"), several.ok = TRUE)
+      if (is.null(palette)) palette <- grDevices::colorRampPalette(c("blue", mid.color, "red"), space = "Lab")
       private$checkCellEmbedding()
       dens.res <- private$getResults(name, 'estimateCellDensity')
-           
-      scores <- dens.res$diff[[1]]
-      if (is.null(scores)) {                                             
-             warning("Can't find differential density results for name '", name,
-                 "'. Running estimateDensityMap() with default parameters.")
-         self$estimateDensityMap(name = name, adjust = adjust)       
-         dens.res <- self$test.results[[name]]
-         scores  <- dens.res$diff[[1]]                                    
+      res <- dens.res$diff[[1]]
+      if (is.null(res)) {
+        warning("Can't find differential density results for name '", name, "'. Running estimateDensityMap() with default parameters.")
+        self$estimateDensityMap(name = name)
+        dens.res <- self$test.results[[name]]; res <- dens.res$diff[[1]]
       }
-
-      res <- scores
-      unadj <- res$pooled %||% res$raw   # `raw` in results of earlier versions
-      if (what == "effect") {
-        if (is.null(res$effect)) stop("no per-cell effect in the results of '", name, "' (type = 'permutation' is needed)")
-        scores <- res$effect; adjust <- FALSE
-        leg.title <- if (identical(res$transform, "log")) "log2 FC" else "density diff."
-      } else if (is.null(adjust)) {
-        if (!is.null(res$adj)) {
-          scores <- res$adj
-          adjust <- TRUE
-        } else {
-          scores <- unadj
-          adjust <- FALSE
-        }
-      } else if (adjust) {
-        if (is.null(res$adj)) {
-          warning("Adjusted scores are not estimated. Using the unadjusted scores. ",
-                  "Please, run estimateDensityMap with adjust=TRUE")
-          scores <- unadj
-        } else {
-          scores <- res$adj
-        }
-      } else {
-        scores <- unadj
+      if ("z.adj" %in% panels && is.null(res$adj)) {
+        warning("Adjusted scores are not estimated (estimateDensityMap(adjust = TRUE)): the adjusted panel is left out")
+        panels <- setdiff(panels, "z.adj"); if (!length(panels)) panels <- "z"
       }
-      if (what == "z") leg.title <- if (adjust) 'Z adj.' else 'Z (pooled)'
-      if (is.null(scale.z.palette)) scale.z.palette <- (what == "z")
-
-      if (dens.res$method == 'graph') {
-        density.emb <- self$embedding
-        scores %<>% .[intersect(names(.), rownames(density.emb))]
-      } else if (dens.res$method == 'kde') {
-        density.emb <- dens.res$density.emb[,1:2]
-      } else stop("Unknown method: ", dens.res$method)
-
-      density.emb <- density.emb[names(scores),]
-
-      # adjusted scores: keep at least +-1.96 in the range so that a map without significant cells looks pale
-      color.range <- symmetricColorRange(scores, color.range, floor = if (adjust) stats::qnorm(0.975) else 0, cap = if (what == "z") max.z else Inf)
-      scores %<>% pmin(color.range[2]) %>% pmax(color.range[1])
-
-      gg <- self$plotEmbedding(density.emb, colors=scores, size=size, legend.title=leg.title, palette=palette,
-                               midpoint=0, plot.na=plot.na, color.range=color.range, ...)
-
-      if (scale.z.palette) {                               
-        gg$scales$scales %<>% .[sapply(., function(s) !("colour" %in% s$aesthetics))]
-        gg <- gg + getScaledZGradient(min.z=min.z, palette=palette, color.range=color.range)
-     }
-
+      if ("effect" %in% panels && is.null(res$effect)) stop("no per-cell effect in the results of '", name, "' (type = 'permutation' is needed)")
+      if (dens.res$method == 'graph') density.emb <- self$embedding
+      else if (dens.res$method == 'kde') density.emb <- dens.res$density.emb[, 1:2]
+      else stop("Unknown method: ", dens.res$method)
+      eff.lab <- if (identical(res$transform, "log")) "log2 FC" else "density diff."
+      spec <- list(effect = list(v = res$effect, lt = eff.lab, title = if (identical(res$transform, "log")) "Density change (log2 FC)" else "Density difference"),
+                   z = list(v = res$pooled %||% res$raw, lt = "z (pooled)", title = "z-score (pooled null)"),   # `raw` in results of earlier versions
+                   z.adj = list(v = res$adj, lt = "z (adj.)", title = "Adjusted z-score"))
+      ggs <- lapply(panels, function(pn) {
+        scores <- spec[[pn]]$v; scores <- scores[intersect(names(scores), rownames(density.emb))]
+        emb <- density.emb[names(scores), ]; is.z <- pn != "effect"
+        cr <- if (is.z) symmetricColorRange(scores, z.range, floor = z.floor, cap = max.z) else symmetricColorRange(scores, color.range, floor = 0, cap = Inf)
+        scores <- pmin(pmax(scores, cr[1]), cr[2])
+        gg <- self$plotEmbedding(emb, colors = scores, size = size, legend.title = spec[[pn]]$lt, palette = palette, midpoint = 0, plot.na = plot.na,
+                                 color.range = cr, ...)
+        if (is.z && scale.z.palette) {
+          gg$scales$scales <- gg$scales$scales[sapply(gg$scales$scales, function(s) !("colour" %in% s$aesthetics))]
+          gg <- gg + getScaledZGradient(min.z = min.z, palette = palette, color.range = cr)
+        }
+        gg
+      })
       if (outline) {   # the regions where the cells significant at `outline.alpha` are
         q <- res$p.adj %||% (if (!is.null(res$adj)) 2 * stats::pnorm(-abs(res$adj)) else NULL)
         if (is.null(q)) warning("no adjusted p-values in the results of '", name, "': no outline") else {
           ol <- significanceContourLayer(self$embedding, stats::setNames(q < outline.alpha, names(q)), level = outline.level, color = outline.color, linewidth = outline.linewidth)
-          if (!is.null(ol)) gg <- gg + ol }
+          if (!is.null(ol)) ggs <- lapply(ggs, `+`, ol) }
       }
-      if (!is.null(contours)) {
-        gg <- gg + private$getDensityContours(groups=contours, conf=contour.conf, color=contour.color)
-      }
-      return(gg)
+      if (!is.null(contours)) ggs <- lapply(ggs, `+`, private$getDensityContours(groups = contours, conf = contour.conf, color = contour.color))
+      if (!is.null(cell.groups)) ggs <- lapply(ggs, transferLabelLayer, self$plotEmbedding(groups = cell.groups), font.size = font.size)
+      mapPanels(ggs, vapply(panels, function(pn) spec[[pn]]$title, character(1)), self$embedding, build.panel = build.panel, ncol = ncol)
     },
                                        
     #' @description Plot residual diagnostics for differential cell density
-    #' @param name character Slot with results from estimateCellDensity (default: 'cell.density')
-    #' @param type character key in diff list, e.g. 'permutation' (default)
-    #' @param size numeric point size for embedding (default=0.2)
-    #' @param palette color palette for embedding plots (default: brewerPalette("BuGn"))
-    #' @param alpha numeric transparency for embedding points (default=0.2)
-    #' @param sample.metadata data.frame with sample-level covariates (default = self$sample.meta).
-    #'        Row names should match residual row names (sample IDs).
-    #' @param cov.plot.keys character vector of column names in sample.metadata to plot against
-    #'        sample-level residual metrics (default = NULL, meaning no sample-covariate plots).
-    #' @param metric character, which sample-level residual metric to use on y-axis:
-    #'        "mean_abs" (mean |residual| per sample) or "sd" (SD of residuals per sample).
-    #' @param build.panel logical; if TRUE and length(cov.plot.keys) == 1, returns a combined panel
-    #'        (2 embedding plots + 1 sample-covariate plot). Otherwise returns a list of ggplots.
-    #' @param cont.palette palette for continuous covariates (numeric)
+    #' @param name Cacoa results slot name: slot with results from estimateCellDensity (default: 'cell.density')
+    #' @param type character string: key in the `diff` list of the slot (the `type` of `estimateDensityMap()`), e.g.
+    #'   'permutation' (default)
+    #' @param size numeric: point size for embedding (default=0.2)
+    #' @param palette color palette function (e.g. `brewerPalette("GnBu")`): color palette for embedding plots (default:
+    #'   brewerPalette("GnBu"))
+    #' @param alpha numeric in (0, 1): transparency for embedding points (default=0.2)
+    #' @param sample.metadata data.frame (rows = samples): sample-level covariates (default = self$sample.meta).
+    #'   Row names should match residual row names (sample IDs).
+    #' @param cov.plot.keys character vector of sample-table columns, or NULL: columns of sample.metadata to plot against
+    #'   sample-level residual metrics (default = NULL, meaning no sample-covariate plots).
+    #' @param metric character string, `"mean_abs"` or `"sd"`: which sample-level residual metric to use on y-axis:
+    #'   "mean_abs" (mean |residual| per sample) or "sd" (SD of residuals per sample).
+    #' @param build.panel logical: if TRUE and length(cov.plot.keys) == 1, returns a combined panel
+    #'   (2 embedding plots + 1 sample-covariate plot). Otherwise returns a list of ggplots.
+    #' @param cont.palette character vector of colors: color gradient for continuous (numeric) covariates
     #' @param ... passed to plotEmbedding
     #' @return ggplot or list of ggplots
-    #' @param jitter.size point size
-    #' @param jitter.alpha point transparency
-    #' @param residual.type 'pearson' or 'raw' residuals
+    #' @param jitter.size numeric: point size of the sample-covariate plots (default 1)
+    #' @param jitter.alpha numeric in (0, 1): point transparency of the sample-covariate plots (default 0.8)
+    #' @param residual.type character string, 'pearson' or 'raw': which residuals (default 'pearson')
     plotDensityMapResiduals = function(name = "cell.density", type = "permutation", size = 0.2, palette = brewerPalette("GnBu"),
                                             alpha = 0.2, sample.metadata = self$sample.meta, cov.plot.keys = NULL, 
                                             metric = c("mean_abs", "sd"), build.panel = TRUE, jitter.size = 1, jitter.alpha = 0.8,
@@ -3760,13 +3932,18 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       return(out)
     },
 
-    #' @description Plot inter-sample expression distance. The inputs to this function are the results from cao$estimateExpressionShifts()
-    #' @param name character Test results to plot (default="expression.shifts")
-    #' @param joint boolean Whether to show joint boxplot with the expression distance weighed by the sizes of cell types (default: TRUE), or show distances for each individual cell type
-    #' @param condition character Metadata column to group samples by (default: inferred from contrast)
-    #' @param values character One of "unadjusted" (observed raw distances), "adjusted" (after regressing out nuissance covariates) (default="unadjusted")
-    #' @param palette plot palette (default=self$sample.groups.palette)
-    #' @param show.significance boolean Whether to show statistical significance between sample groups. wilcox.test was used; (`*` < 0.05; `**` < 0.01; `***` < 0.001)
+    #' @description Plot inter-sample expression distance. The inputs to this function are the results from
+    #'   cao$estimateExpressionShifts()
+    #' @param name Cacoa results slot name: results of `estimateExpressionShifts()` to plot (default="expression.shifts")
+    #' @param joint logical: whether to show a joint boxplot with the expression distance weighted by the sizes of cell types
+    #'   (TRUE), or show distances for each individual cell type (default: FALSE)
+    #' @param condition character string or NULL: sample-table column to group samples by (default NULL: the tested variable)
+    #' @param values character string, one of `"unadjusted"` (observed raw distances) or `"adjusted"` (after regressing out
+    #'   nuisance covariates) (default="unadjusted")
+    #' @param palette vector of colors named by group, or NULL: fill colors of the groups (default NULL:
+    #'   self$sample.groups.palette)
+    #' @param show.significance logical: whether to show statistical significance between sample groups. wilcox.test was used;
+    #'   (`*` < 0.05; `**` < 0.01; `***` < 0.001)
     #' @param ... other plot parameters, forwarded to \link{plotCountBoxplotsPerType}
     #' @return A ggplot2 object
     plotExpressionShiftDistances = function(name='expression.shifts', joint=FALSE, condition=NULL,
@@ -3856,20 +4033,24 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' counts). Expression distances are taken from the stored results of `estimateExpressionShifts()` when there
     #' are any (`name`), so that they are the distances behind the shift estimates; otherwise they are computed with the
     #' same defaults. Nothing requires a model, except `values = "adjusted"`.
-    #' @param space `"expression"` (default), `"pseudobulk"` or `"composition"` (`"expression.shifts"` and `"coda"` are
-    #'   accepted as the earlier names)
-    #' @param values `"unadjusted"` (default), `"adjusted"` (the model's nuisance part removed) or `"residual"` (the whole fixed part of the
-    #'   model removed, tested variable included: the residual structure, e.g. to see whether a factor not in the model separates the samples).
+    #' @param space character string, one of `"expression"` (default), `"pseudobulk"` or `"composition"` (`"expression.shifts"`
+    #'   and `"coda"` are accepted as the earlier names)
+    #' @param values character string, one of `"unadjusted"` (default), `"adjusted"` (the model's nuisance part removed) or
+    #'   `"residual"` (the whole fixed part of the model removed, tested variable included: the residual structure, e.g. to see
+    #'   whether a factor not in the model separates the samples).
     #'   For `"adjusted"`: the model's nuisance part removed (the covariates of the
     #'   model other than the tested variable; for stored expression-shift results, the adjusted distances of the fit)
-    #' @param cell.type cell type for `space = "expression"` (default NULL: all cell types combined)
-    #' @param joint.weighting `"cells"` (default) or `"equal"`: weights of the cell types in the combined expression distance
-    #' @param dist distance of the expression profiles (`"cor"`, `"l1"`, `"l2"`; default: the object option)
-    #' @param name results of `estimateExpressionShifts()` to take the expression distances from (default
-    #'   "expression.shifts" when present)
-    #' @param verbose print messages (default: the object option)
-    #' @param sample.subset optional subset of samples
-    #' @param adjust.for optional formula of covariates regressed out of the distances (G_adj = R G R)
+    #' @param cell.type character string or NULL: cell type for `space = "expression"` (default NULL: all cell types combined)
+    #' @param joint.weighting character string, `"cells"` (default) or `"equal"`: weights of the cell types in the combined
+    #'   expression distance
+    #' @param dist character string or NULL: distance of the expression profiles (`"cor"`, `"l1"`, `"l2"`; default NULL: the
+    #'   object option)
+    #' @param name Cacoa results slot name or NULL: results of `estimateExpressionShifts()` to take the expression distances
+    #'   from (default NULL: "expression.shifts" when present)
+    #' @param verbose logical or NULL: print messages (default NULL: the object option)
+    #' @param sample.subset character vector of sample ids, or NULL: optional subset of samples (default NULL: all)
+    #' @param adjust.for formula (or a string coercible to one), or NULL: optional covariates regressed out of the distances
+    #'   (G_adj = R G R)
     #' @param ... `test` (which test's adjusted distances of stored shift results)
     #' @return sample x sample distance matrix with attributes `dist.type`, `space` and `n.cells`
     #' @examples
@@ -3933,25 +4114,32 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' shaped by metadata columns. The subtitle reports how much of the between-sample variation each of them explains on
     #' exactly these distances: the chance-corrected R2 and permutation p-value of the covariate screen (marginal, as in
     #' `screenCovariates()`). Works before a model is set; `values = "adjusted"` or `"both"` need one.
-    #' @param space `"expression"` (default), `"pseudobulk"` or `"composition"` (see `getSampleDistanceMatrix()`)
-    #' @param method `"MDS"` (default) or `"heatmap"`
-    #' @param values `"unadjusted"` (default), `"adjusted"` (covariates removed), `"residual"` (the whole fixed part of the model removed, tested variable included) or `"both"` (unadjusted and adjusted side by side)
-    #' @param dist distance of the expression profiles (default: the object option)
-    #' @param name results of `estimateExpressionShifts()` to take the expression distances from
-    #' @param cell.type cell type (`space = "expression"`; default NULL: all cell types combined)
-    #' @param joint.weighting `"cells"` (default) or `"equal"` (see `getSampleDistanceMatrix()`)
-    #' @param sample.meta sample metadata (default: the object's)
-    #' @param color.by,shape.by metadata columns for colour and shape; `color.by = "test"` colours by the tested variable
-    #' @param palette colours (default: the stored palette for the tested variable)
-    #' @param show.sample.size point size proportional to log10 of the cells per sample (default FALSE)
-    #' @param sample.colors per-sample colors (overrides the `color.by` colors)
-    #' @param color.title,shape.title,title legend and plot titles
-    #' @param both.ncol,both.align layout of `values = "both"`
-    #' @param show.r2 report the chance-corrected R2 of `color.by` / `shape.by` in the subtitle (default TRUE)
-    #' @param n.permutations permutations of the R2 p-values (default: the object option)
-    #' @param sample.subset optional subset of samples
-    #' @param n.cores cores (default: the object option)
-    #' @param adjust.for optional formula of covariates regressed out of the distances
+    #' @param space character string, one of `"expression"` (default), `"pseudobulk"` or `"composition"` (see
+    #'   `getSampleDistanceMatrix()`)
+    #' @param method character string, `"MDS"` (default) or `"heatmap"`
+    #' @param values character string, one of `"unadjusted"` (default), `"adjusted"` (covariates removed), `"residual"` (the
+    #'   whole fixed part of the model removed, tested variable included) or `"both"` (unadjusted and adjusted side by side)
+    #' @param dist character string or NULL: distance of the expression profiles (default NULL: the object option)
+    #' @param name Cacoa results slot name or NULL: results of `estimateExpressionShifts()` to take the expression distances
+    #'   from (default NULL: "expression.shifts" when present)
+    #' @param cell.type character string or NULL: cell type (`space = "expression"`; default NULL: all cell types combined)
+    #' @param joint.weighting character string, `"cells"` (default) or `"equal"` (see `getSampleDistanceMatrix()`)
+    #' @param sample.meta data.frame (rows = samples) or NULL: sample metadata (default NULL: the object's)
+    #' @param color.by,shape.by character string or NULL: sample-table columns for color and shape; `color.by = "test"` colors
+    #'   by the tested variable (default NULL: none)
+    #' @param palette color palette (function or vector of colors, possibly named by group) or NULL (default: the stored palette
+    #'   for the tested variable)
+    #' @param show.sample.size logical: point size proportional to log10 of the cells per sample (default FALSE)
+    #' @param sample.colors named vector (names = samples) of colors, or NULL: per-sample colors (overrides the `color.by` colors)
+    #' @param color.title,shape.title,title character string or NULL: legend and plot titles (default NULL: the column names, the
+    #'   space)
+    #' @param both.ncol integer: number of columns of the `values = "both"` layout (default 2)
+    #' @param both.align character string: `align` of [cowplot::plot_grid()] for `values = "both"` (default "hv")
+    #' @param show.r2 logical: report the chance-corrected R2 of `color.by` / `shape.by` in the subtitle (default TRUE)
+    #' @param n.permutations integer or NULL: permutations of the R2 p-values (default NULL: the object option)
+    #' @param sample.subset character vector of sample ids, or NULL: optional subset of samples (default NULL: all)
+    #' @param n.cores integer or NULL: cores (default NULL: the object option)
+    #' @param adjust.for formula (or a string coercible to one), or NULL: optional covariates regressed out of the distances
     #' @param ... passed to the embedding plot (`font.size`, `size`, `show.labels`, ...)
     #' @return ggplot2 object
     #' @examples
@@ -4032,20 +4220,21 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'
     #' Chance-corrected R2 and permutation p-value of each metadata column on the combined sample distances (the marginal
     #' covariate screen of one matrix).
-    #' @param sample.meta sample metadata (default: the object's)
-    #' @param space sample space (see `getSampleDistanceMatrix()`; default "expression")
-    #' @param dist distance (default: the object option)
-    #' @param space.name results to take the expression distances from
-    #' @param sample.subset optional subset of samples
-    #' @param name results slot (default "metadata.separation")
-    #' @param n.permutations permutations (default: the object option)
-    #' @param trim,k unused (the graph-based statistic was replaced by the covariate screen)
-    #' @param show.warning warn about significant covariates (default TRUE)
-    #' @param verbose,n.cores defaults from options
-    #' @param adjust.pvalues BH-adjust the p-values (default TRUE)
-    #' @param p.adjust.method adjustment method (default "BH")
-    #' @param pvalue.cutoff threshold of the warning (default 0.05)
-    #' @param mode `"marginal"` (default), `"partial"` or `"both"`
+    #' @param sample.meta data.frame (rows = samples): sample metadata, every column is screened (default: the object's)
+    #' @param space character string: sample space (see `getSampleDistanceMatrix()`; default "expression")
+    #' @param dist character string or NULL: distance (default NULL: the object option)
+    #' @param space.name Cacoa results slot name or NULL: results to take the expression distances from
+    #' @param sample.subset character vector of sample ids, or NULL: optional subset of samples (default NULL: all)
+    #' @param name character string: results slot (default "metadata.separation")
+    #' @param n.permutations integer or NULL: permutations (default NULL: the object option)
+    #' @param trim,k unused (the graph-based statistic was replaced by the covariate screen; a non-NULL value gives a message)
+    #' @param show.warning logical: warn about significant covariates (default TRUE)
+    #' @param verbose logical or NULL: print messages (default NULL: the object option)
+    #' @param n.cores integer or NULL: number of cores (default NULL: the object option)
+    #' @param adjust.pvalues logical: BH-adjust the p-values (default TRUE)
+    #' @param p.adjust.method character string: method of [stats::p.adjust()] (default "BH")
+    #' @param pvalue.cutoff numeric in (0, 1): threshold of the warning (default 0.05)
+    #' @param mode character string, one of `"marginal"` (default), `"partial"` or `"both"`
     #' @return list: `metadata`, `pvalues`, `pseudo.r2`, `padjust`, `screen`
     estimateMetadataSeparation=function(sample.meta=self$sample.meta, space="expression", dist=NULL, space.name=NULL,
                                         sample.subset=NULL, name="metadata.separation", n.permutations=NULL, trim=NULL, k=NULL,
@@ -4079,8 +4268,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Deprecated: bars of `estimateMetadataSeparation()` (see `plotCovariateScreen()`)
-    #' @param name character Name for storage in test.results (default="metadata.separation")
-    #' @param pvalue.y numeric (default=0.93)
+    #' @param name Cacoa results slot name: results of `estimateMetadataSeparation()` (default="metadata.separation")
+    #' @param pvalue.y numeric: vertical position of the p-value labels (default=0.93)
     #' @param ... additional parameters forwarded to \code{plotMeanMedValuesPerCellType}
     #' @return ggplot2 object
     plotMetadataSeparation=function(name='metadata.separation', pvalue.y=0.93, ...) {
@@ -4095,23 +4284,26 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Estimate differential expression Z-scores between two conditions per individual cell
-    #' @param n.top.genes (default=Inf)
-    #' @param genes (default=NULL)
-    #' @param max.z z-score value to winsorize the estimates for reducing impact of outliers. Default: 20.
-    #' @param min.expr.frac minimal fraction of cell expressing a gene for estimating z-scores for it. Default: 0.001.
-    #' @param min.n.samp.per.cond minimal number of samples per condition for estimating z-scores (default: 2)
-    #' @param min.n.obs.per.samp minimal number of cells per samples for estimating z-scores (default: 2)
-    #' @param robust whether to use median estimates instead of mean. Using median is more robust,
-    #' but greatly increase the number of zeros in the data, leading to bias towards highly-express genes. (Default: FALSE)
-    #' @param adjust.pvalues boolean (default=FALSE)
-    #' @param wins numeric (default=0.01)
-    #' @param n.permutations numeric (default=200)
-    #' @param lfc.pseudocount pseudocount value for estimation of log2(fold-change)
-    #' @param min.edge.weight numeric (default=0.6)
-    #' @param verbose boolean Print messages (default=self$verbose)
-    #' @param n.cores integer Number of cores to use for parallelization (default=self$n.cores)
-    #' @param name character string (default='cluster.free.de')
-    #' @param smooth boolean Whether to apply smoothing (default=TRUE)
+    #' @param n.top.genes integer: number of most expressed genes tested when `genes` is NULL (default=Inf: all)
+    #' @param genes character vector of gene names, or NULL: genes to test (default=NULL: chosen by `n.top.genes`)
+    #' @param max.z numeric: z-score value to winsorize the estimates for reducing impact of outliers. Default: 20.
+    #' @param min.expr.frac numeric in (0, 1): minimal fraction of cells expressing a gene for estimating z-scores for it.
+    #'   Default: 0.01.
+    #' @param min.n.samp.per.cond integer: minimal number of samples per condition for estimating z-scores (default: 2)
+    #' @param min.n.obs.per.samp integer: minimal number of cells per sample for estimating z-scores (default: 2)
+    #' @param robust logical: whether to use median estimates instead of mean. Using median is more robust,
+    #'   but greatly increases the number of zeros in the data, leading to bias towards highly-expressed genes. (Default: FALSE;
+    #'   not used by the current linear-model fitter, see `robust.method`)
+    #' @param adjust.pvalues logical (default=FALSE; not used by the current linear-model fitter)
+    #' @param wins numeric: winsorizing fraction (default=0.01; not used by the current linear-model fitter)
+    #' @param n.permutations integer or NULL: number of permutations (default=NULL: the object option `n.permutations`)
+    #' @param lfc.pseudocount numeric: pseudocount value for estimation of log2(fold-change) (default 1e-5)
+    #' @param min.edge.weight numeric: minimal weight of the graph edges kept for the neighborhoods (default=0.6)
+    #' @param verbose logical: print messages (default=self$verbose)
+    #' @param n.cores integer: number of cores to use for parallelization (default=self$n.cores)
+    #' @param name character string: name of the results slot (default='cluster.free.de')
+    #' @param smooth logical: whether to apply smoothing (default=TRUE; not used by the current linear-model fitter, see
+    #'   `smoothClusterFreeZScores()`)
     #' @return list with sparce matrices containing various DE metrics with genes as columns and cells as rows:
     #'   - `z`: DE Z-scores
     #'   - `reference` mean or median expression in reference samples
@@ -4123,18 +4315,22 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' \dontrun{
     #' cao$estimateClusterFreeDE()
     #' }
-    #' @param sample.per.cell named factor of sample per cell (default: stored)
-    #' @param formula optional location formula for a temporary model (see `estimateExpressionShifts()`)
-    #' @param test optional test for a temporary model (see `Cacoa$new()`); the test must be a contrast (two groups or a numeric step)
-    #' @param contrast optional contrast for a temporary model (expert synonym of `test`)
-    #' @param perm.method relabeling scheme: `"auto"` (default: the scheme of the model's test, as for the other analyses), `"block"` or
-    #'   `"freedman-lane"`
-    #' @param statistic test statistic of the fitter: `"t"` (studentized contrast, default) or `"coef"` (raw contrast estimate)
-    #' @param robust.method robust fitting: 'none', 'huber' or 'winsor'
-    #' @param na.mode handling of missing responses: 'drop' or 'impute_weak'
-    #' @param alternative alternative hypothesis for the z-scores: 'two-sided', 'greater' or 'less'
-    #' @param keep.means also return per-condition mean expression
-    #' @param block.vars metadata columns defining permutation strata (default: stored)
+    #' @param sample.per.cell factor named by cell (one sample per cell): sample of each cell (default: stored)
+    #' @param formula formula over the sample table, or NULL: optional location formula for a temporary model (see
+    #'   `estimateExpressionShifts()`; default NULL: the stored model)
+    #' @param test character string or NULL: optional test for a temporary model (see `Cacoa$new()`); the test must be a
+    #'   contrast (two groups or a numeric step)
+    #' @param contrast character vector `c(var, alt, ref)` or list (structured contrast), or NULL: optional contrast for a
+    #'   temporary model (expert synonym of `test`)
+    #' @param perm.method character string: relabeling scheme, `"auto"` (default: the scheme of the model's test, as for the
+    #'   other analyses), `"block"` or `"freedman-lane"`
+    #' @param statistic character string: test statistic of the fitter, `"t"` (studentized contrast, default) or `"coef"` (raw
+    #'   contrast estimate)
+    #' @param robust.method character string: robust fitting, 'none' (default), 'huber' or 'winsor'
+    #' @param na.mode character string: handling of missing responses, 'drop' (default) or 'impute_weak'
+    #' @param alternative character string: alternative hypothesis for the z-scores, 'two-sided' (default), 'greater' or 'less'
+    #' @param keep.means logical: also return per-condition mean expression (default FALSE)
+    #' @param block.vars character vector of sample-table columns, or NULL: permutation strata (default NULL: stored)
     #' @param ... further arguments passed to the underlying function
     estimateClusterFreeDE=function(n.top.genes=Inf, genes=NULL, max.z=20, min.expr.frac=0.01, min.n.samp.per.cond=2,
                                    sample.per.cell=self$sample.per.cell, formula=NULL, test=NULL, contrast=NULL,
@@ -4185,15 +4381,15 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
 
     #' @description Get most changed genes
-    #' @param n numeric Number of genes to retrieve
-    #' @param method character Must be one of "z", "z.adj", "lfc" (default="z")
-    #' @param min.z numeric Minimum Z score (default=0.5)
-    #' @param min.lfc numeric Minimum log fold change (default=1)
-    #' @param max.score numeric Maximum Z score (default=20)
-    #' @param cell.subset character Cells to subset (default=NULL)
-    #' @param excluded.genes character Genes to exclude (default=NULL)
-    #' @param included.genes character Genes to include (default=NULL)
-    #' @param name character Results slot name (default="cluster.free.de")
+    #' @param n integer: number of genes to retrieve
+    #' @param method character string, one of "z", "z.adj", "lfc" (default="z")
+    #' @param min.z numeric: minimum Z score (default=0.5)
+    #' @param min.lfc numeric: minimum log fold change (default=1)
+    #' @param max.score numeric: maximum Z score (default=20)
+    #' @param cell.subset character vector of cell names, or NULL: cells to subset (default=NULL: all)
+    #' @param excluded.genes character vector or NULL: genes to exclude (default=NULL)
+    #' @param included.genes character vector or NULL: genes to include (default=NULL: all)
+    #' @param name Cacoa results slot name: results of `estimateClusterFreeDE()` (default="cluster.free.de")
     #' @return named numeric with scores and gene symbols as names
     #' @examples
     #' \dontrun{
@@ -4232,52 +4428,63 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' Uses the stored model (or a temporary one) and the same engine as `estimateExpressionShifts()`:
     #' one set of sample permutations shared by all cells, the max-statistic adjustment of the z-scores, and
     #' median smoothing over the graph.
-    #' @param statistic `"gsd"` (default: per-gene test combined over the unit's genes, see [clusterFreeExpressionShifts()]) or
-    #'   `"distance"` (the sample-distance pseudo-F, the previous method)
-    #' @param n.top.genes optional: restrict the gene universe to this many top genes by `gene.selection` (default NULL: no
-    #'   restriction; the distance map used the 3000 most expressed genes, with no per-neighbourhood selection, before 2026-10)
-    #' @param gene.selection ranking used with `n.top.genes` (`"expression"` or `"od"`)
-    #' @param genes explicit gene universe (default: see `min.gene.frac` and `n.top.genes`)
-    #' @param min.expr.frac minimum fraction of cells expressing a gene (default 0)
-    #' @param min.gene.frac the gene universe is every gene detected in at least this fraction of all cells (default 0.01)
-    #' @param neighbourhood.gene.frac both statistics: in each neighbourhood, the genes of the universe detected in at least this
-    #'   fraction of its cells (default 0.05; 0: every gene of the universe)
-    #' @param gsd.d0 gsd: prior degrees of freedom of the moderated per-gene variance (the noise model's variance shrunk towards the
-    #'   residual variance; default 3); see [clusterFreeExpressionShifts()]
-    #' @param centres.per.cell gsd: test the neighbourhoods of a subset of cells, about this many centres among each cell's graph
-    #'   neighbours (default 2; `Inf` tests every cell's neighbourhood), see
+    #' @param statistic character string: `"gsd"` (default: per-gene test combined over the unit's genes, see
+    #'   [clusterFreeExpressionShifts()]) or `"distance"` (the sample-distance pseudo-F, the previous method)
+    #' @param n.top.genes integer or NULL: optional, restrict the gene universe to this many top genes by `gene.selection`
+    #'   (default NULL: no restriction; the distance map used the 3000 most expressed genes, with no per-neighbourhood
+    #'   selection, before 2026-10)
+    #' @param gene.selection character string: ranking used with `n.top.genes` (`"expression"` (default) or `"od"`)
+    #' @param genes character vector of gene names, or NULL: explicit gene universe (default NULL: see `min.gene.frac` and
+    #'   `n.top.genes`)
+    #' @param min.expr.frac numeric in (0, 1): minimum fraction of cells expressing a gene (default 0)
+    #' @param min.gene.frac numeric in (0, 1): the gene universe is every gene detected in at least this fraction of all cells
+    #'   (default 0.01)
+    #' @param neighbourhood.gene.frac numeric in (0, 1): both statistics: in each neighbourhood, the genes of the universe
+    #'   detected in at least this fraction of its cells (default 0.05; 0: every gene of the universe)
+    #' @param gsd.d0 numeric: gsd, prior degrees of freedom of the moderated per-gene variance (the noise model's variance
+    #'   shrunk towards the residual variance; default 3); see [clusterFreeExpressionShifts()]
+    #' @param centres.per.cell numeric: gsd, test the neighbourhoods of a subset of cells, about this many centres among each
+    #'   cell's graph neighbours (default 2; `Inf` tests every cell's neighbourhood), see
     #'   [clusterFreeExpressionShifts()]
-    #' @param name results slot (default "cluster.free.expr.shifts")
-    #' @param test optional temporary model (see `estimateExpressionShifts()`)
-    #' @param formula optional temporary model (see `estimateExpressionShifts()`)
-    #' @param contrast optional temporary model (see `estimateExpressionShifts()`)
-    #' @param block.vars optional temporary model (see `estimateExpressionShifts()`)
-    #' @param min.n.obs.per.samp minimum cells of a sample in a neighbourhood (default 3)
-    #' @param min.samp.per.level minimum samples per compared level in a neighbourhood (default 2)
-    #' @param permutation defaults from options (permutations capped at 499)
-    #' @param n.permutations number of permutations (default: the object option `n.permutations`, 999)
-    #' @param seed defaults from options (permutations capped at 499)
-    #' @param verbose defaults from options (permutations capped at 499)
-    #' @param n.cores defaults from options (permutations capped at 499)
-    #' @param dist `"cor"` (default) or `"euclidean"` with the normalized profiles; `"cor"`, `"cosine"` or `"js"` with
-    #'   `profile = "raw"`; see [clusterFreeExpressionShifts()]
-    #' @param profile `"normalized"` (default: depth-normalized, noise-weighted neighbourhood profiles) or `"raw"` (the
-    #'   previous mean raw counts, unweighted); see [clusterFreeExpressionShifts()]
-    #' @param profile.scale transform scale of the normalized profiles (default `"median"`: the median library size)
-    #' @param weighting `"noise"` (default) or `"none"`; see [clusterFreeExpressionShifts()]
-    #' @param sample.floor between-sample variance floor in the gene weights (default TRUE)
-    #' @param noise.correction known-noise correction (default FALSE); see [clusterFreeExpressionShifts()]
-    #' @param adjust see [clusterFreeExpressionShifts()]
-    #' @param smooth see [clusterFreeExpressionShifts()]
-    #' @param wins see [clusterFreeExpressionShifts()]
-    #' @param min.edge.weight minimum graph edge weight between cells of different samples (default 0)
-    #' @param k neighbourhood unit: NULL (default) uses kNN neighbourhoods sized by [defaultNeighbourhoodSize()]
+    #' @param name character string: name of the results slot (default "cluster.free.expr.shifts")
+    #' @param test character string or NULL: test of an optional temporary model (see `estimateExpressionShifts()`)
+    #' @param formula formula over the sample table, or NULL: optional temporary model (see `estimateExpressionShifts()`)
+    #' @param contrast character vector `c(var, alt, ref)` or list (structured contrast), or NULL: optional temporary model (see
+    #'   `estimateExpressionShifts()`)
+    #' @param block.vars character vector of sample-table columns, or NULL: permutation strata of an optional temporary model
+    #'   (see `estimateExpressionShifts()`)
+    #' @param min.n.obs.per.samp integer: minimum cells of a sample in a neighbourhood (default 3)
+    #' @param min.samp.per.level integer: minimum samples per compared level in a neighbourhood (default 2)
+    #' @param permutation character string or NULL: relabeling scheme, `"auto"`, `"block"` or `"freedman-lane"` (default NULL:
+    #'   the object option)
+    #' @param n.permutations integer or NULL: number of permutations (default NULL: the object option `n.permutations`, 999)
+    #' @param seed integer or NULL: random seed (default: the object option; NULL draws one from R's RNG)
+    #' @param verbose logical or NULL: print messages (default NULL: the object option)
+    #' @param n.cores integer or NULL: number of cores (default NULL: the object option)
+    #' @param dist character string: `"cor"` (default) or `"euclidean"` with the normalized profiles; `"cor"`, `"cosine"` or
+    #'   `"js"` with `profile = "raw"`; see [clusterFreeExpressionShifts()]
+    #' @param profile character string: `"normalized"` (default: depth-normalized, noise-weighted neighbourhood profiles) or
+    #'   `"raw"` (the previous mean raw counts, unweighted); see [clusterFreeExpressionShifts()]
+    #' @param profile.scale character string `"median"` or a positive number: transform scale of the normalized profiles (default
+    #'   `"median"`: the median library size)
+    #' @param weighting character string: `"noise"` (default) or `"none"`; see [clusterFreeExpressionShifts()]
+    #' @param sample.floor logical: between-sample variance floor in the gene weights (default TRUE)
+    #' @param noise.correction logical: known-noise correction (default FALSE); see [clusterFreeExpressionShifts()]
+    #' @param adjust logical: max-statistic adjustment of the z-scores across cells (default TRUE); see
+    #'   [clusterFreeExpressionShifts()]
+    #' @param smooth logical: median-filter the shifts and adjusted z-scores over the graph (default TRUE); see
+    #'   [clusterFreeExpressionShifts()]
+    #' @param wins numeric: winsorizing fraction for the adjustment (default 0.025); see [clusterFreeExpressionShifts()]
+    #' @param min.edge.weight numeric: minimum graph edge weight between cells of different samples (default 0)
+    #' @param k integer, `"1-hop"` or NULL: neighbourhood unit; NULL (default) uses kNN neighbourhoods sized by
+    #'   [defaultNeighbourhoodSize()]
     #'   (the larger of 100 and 10 cells per sample, capped at 1 % of the cells; the unit with the best power at
     #'   matched error in the benchmark, `misc/benchmark/README.md`); an integer sets the size
     #'   ([knnNeighbourhoodMatrix()]); `"1-hop"` tests each cell with its graph neighbours only (the former unit);
-    #'   with diffusion neighbourhoods (`scale` given) it is the smallest neighbourhood: a weakly connected centre, whose kernel stays on
-    #'   itself, gets its `k` cells of largest kernel weight, so that its neighbourhood can be tested
-    #' @param scale the neighbourhoods of the test. `NULL`: the kNN neighbourhoods (`k`). Otherwise diffusion
+    #'   with diffusion neighbourhoods (`scale` given) it is the smallest neighbourhood: a weakly connected centre, whose kernel
+    #'   stays on itself, gets its `k` cells of largest kernel weight, so that its neighbourhood can be tested
+    #' @param scale `"auto"`, numeric in (0, 1), numeric vector, or NULL: the neighbourhoods of the test. `NULL`: the kNN
+    #'   neighbourhoods (`k`). Otherwise diffusion
     #'   neighbourhoods on the cell graph ([diffusionNeighbourhoodLists()]; the scale is the share of the cells a typical
     #'   neighbourhood covers, the kernel strength solved per graph, [solveKernelBeta()]; each tested neighbourhood is
     #'   the scale's number of cells its centre's heat reaches most, [diffusionNeighbourhoodLists()]): `"auto"` (default)
@@ -4286,33 +4493,40 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   calls any) and reports that single-scale map; one value tests a single
     #'   scale; several values (`scale = c(0.01, 0.03, 0.05)`) report the scale scan itself ([scanShiftScales()]: every
     #'   scale under the same relabelings, a cell's statistic its smallest p over the scales, its q-value the pooled
-    #'   permutation false discovery rate of that statistic; no Bonferroni factor). `statistic = "gsd"` only. A scale below the floor of
-    #'   [defaultNeighbourhoodSize()] cells is raised to it (enough cells per sample). The result records `scale`, `scale.mode`
-    #'   (`"single"`, `"scan"`, `"auto"`) and `scales` (per scale: strength, median size, centres, and per cell the pooled
-    #'   p, the shift, the single-scale q, the best scale); as for the density map, `estimateDensityMap()`
-    #' @param auto.scales the scales `scale = "auto"` chooses from (default 1, 3 and 5 % of the cells, as for the density map: at 10 % the
-    #'   scale-sized neighbourhoods of this map take in the halo around a changed population and call it; ignored otherwise)
-    #' @param auto.scale.test `TRUE` (default): when `scale = "auto"` chooses among several scales, the calls of the chosen scale are kept only as far as the choice itself stands up to relabeling (`autoScaleTest()`)
-    #' @param gsd.symmetric,residual.scale see [clusterFreeExpressionShifts()]
-    #' @param effect.scale under the scan, the scale whose shift estimate is reported as `shifts`: `"finest"` (default) or
-    #'   `"best"` (each cell's scale of the smallest p)
-    #' @param post post-processing on the cell graph: `"averaged"` (default; the shift statistic averaged over each
+    #'   permutation false discovery rate of that statistic; no Bonferroni factor). `statistic = "gsd"` only. A scale below the
+    #'   floor of [defaultNeighbourhoodSize()] cells is raised to it (enough cells per sample). The result records `scale`,
+    #'   `scale.mode` (`"single"`, `"scan"`, `"auto"`) and `scales` (per scale: strength, median size, centres, and per cell
+    #'   the pooled p, the shift, the single-scale q, the best scale); as for the density map, `estimateDensityMap()`
+    #' @param auto.scales numeric vector of values in (0, 1): the scales `scale = "auto"` chooses from (default 1, 3 and 5 % of
+    #'   the cells, as for the density map: at 10 % the scale-sized neighbourhoods of this map take in the halo around a
+    #'   changed population and call it; ignored otherwise)
+    #' @param auto.scale.test logical: `TRUE` (default): when `scale = "auto"` chooses among several scales, the calls of the
+    #'   chosen scale are kept only as far as the choice itself stands up to relabeling (`autoScaleTest()`)
+    #' @param gsd.symmetric logical (default TRUE); see [clusterFreeExpressionShifts()]
+    #' @param residual.scale character string or NULL: one of `"average"`, `"relabeling"`, `"observed"`, `"independent"`
+    #'   (default NULL: chosen by the design); see [clusterFreeExpressionShifts()]
+    #' @param effect.scale character string: under the scan, the scale whose shift estimate is reported as `shifts`:
+    #'   `"finest"` (default) or `"best"` (each cell's scale of the smallest p)
+    #' @param post character string: post-processing on the cell graph: `"averaged"` (default; the shift statistic averaged
+    #'   over each
     #'   cell and its graph neighbours under every permutation, exact and calibrated; needs `adjust.method =
     #'   "perm-fdr"`), `"inherit"` (smallest q among the cell and its neighbours; more reach, realized error at the
     #'   nominal threshold above the nominal rate) or `"none"`; see [clusterFreeExpressionShifts()]
     #' @param ... deprecated arguments of the previous implementation are accepted and ignored with a message
     #' @return list (see [clusterFreeExpressionShifts()]), also stored in `cao$test.results[[name]]`
-    #' @param adjust.method multiplicity adjustment across cells: `"bh"` (default with gsd: BH on the pooled p), `"perm-fdr"`
-    #'   (default with the distance map; pooled permutation FDR, see [permutationFDR()]), `"spatial-fdr"`, `"neighbourhood"` or
-    #'   `"max-t"`, see [adjustCellScores()]
-    #' @param p.source per-cell p-values for the BH-type adjustments (default `"pooled"` with gsd, `"permutation"` with the
-    #'   distance map): `"permutation"` (calibrated, floored at
+    #' @param adjust.method character string or NULL: multiplicity adjustment across cells: `"bh"` (default with gsd: BH on
+    #'   the pooled p), `"perm-fdr"` (default with the distance map; pooled permutation FDR, see [permutationFDR()]),
+    #'   `"spatial-fdr"`, `"neighbourhood"` or `"max-t"`, see [adjustCellScores()]
+    #' @param p.source character string or NULL: per-cell p-values for the BH-type adjustments (default NULL: `"pooled"` with
+    #'   gsd, `"permutation"` with the distance map): `"permutation"` (calibrated, floored at
     #'   1 / (n.permutations + 1)), `"pooled"` (pooled permutation null of all cells, see [pooledPermutationP()]: no
     #'   floor, calibrated with enough permutations), `"z"` (normal tail of the permutation-standardized z: no floor,
     #'   anti-conservative) or `"parametric"` (the F of the neighbourhood shift; not calibrated)
-    #' @param robust `"none"` (default, option `robust`), `"huber"` or `"winsor"`: robust per-cell shift test
-    #' @param keep.genes with `statistic = "gsd"`: keep the per-gene contrast estimates of the tested neighbourhoods, scattered to the cells
-    #'   (`genes`: `beta`, `prec`, `z` as sparse cells x genes matrices), the input of `estimateGenePrograms(source = "shift.map")`
+    #' @param robust character string or NULL: `"none"` (default NULL: option `robust`), `"huber"` or `"winsor"`: robust
+    #'   per-cell shift test
+    #' @param keep.genes logical: with `statistic = "gsd"`, keep the per-gene contrast estimates of the tested neighbourhoods,
+    #'   scattered to the cells (`genes`: `beta`, `prec`, `z` as sparse cells x genes matrices), the input of
+    #'   `estimateGenePrograms(source = "shift.map")` (default FALSE)
     estimateShiftMap=function(statistic=c("gsd", "distance"), auto.scale.test=TRUE, gsd.symmetric=TRUE, residual.scale=NULL, n.top.genes=NULL, gene.selection="expression", name="cluster.free.expr.shifts",
                                                  test=NULL, formula=NULL, contrast=NULL, block.vars=NULL,
                                                  min.n.obs.per.samp=3, min.samp.per.level=2, permutation=NULL, n.permutations=NULL, seed=NULL,
@@ -4396,13 +4610,14 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   cluster-free expression shifts, BH-adjusted across groups, next to the median effect and the fraction of
     #'   cells significant after the per-cell adjustment. The combination holds under the dependence between
     #'   neighbouring cells and needs no per-cell adjustment, so it gives a group verdict where the per-cell map is empty.
-    #' @param name results slot: `"cell.density"` (after `estimateDensityMap()`) or `"cluster.free.expr.shifts"`
-    #' @param cell.groups cell groups (default: stored annotation)
-    #' @param alpha significance level (default 0.05)
-    #' @param min.cells groups with fewer tested cells are not combined (default 10)
-    #' @param type for the density: the `diff` result to summarize (default: the first stored)
-    #' @param method `"permutation"` (default: the exact permutation test of the group's mean statistic, computed by the
-    #'   estimators when cell groups are stored) or `"cauchy"` (Cauchy combination of the per-cell p-values)
+    #' @param name Cacoa results slot name: `"cell.density"` (default; after `estimateDensityMap()`) or
+    #'   `"cluster.free.expr.shifts"`
+    #' @param cell.groups factor named by cell (one cell type per cell): cell groups (default: stored annotation)
+    #' @param alpha numeric in (0, 1): significance level (default 0.05)
+    #' @param min.cells integer: groups with fewer tested cells are not combined (default 10)
+    #' @param type character string or NULL: for the density, the `diff` result to summarize (default NULL: the first stored)
+    #' @param method character string: `"permutation"` (default: the exact permutation test of the group's mean statistic,
+    #'   computed by the estimators when cell groups are stored) or `"cauchy"` (Cauchy combination of the per-cell p-values)
     #' @return data.frame (see [summarizeCellScoresByGroup()]), also stored in `cao$test.results[[name]]$group.summary`
     #' @examples
     #' \dontrun{
@@ -4435,10 +4650,11 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   -log10 of the group p-value per cell group, signed by the direction of the median effect for the
     #'   density, filled by significance after BH across groups, labelled with the fraction of cells significant in the
     #'   per-cell map
-    #' @param name results slot (see `estimateMapSummary()`)
-    #' @param alpha significance level for the fill (default 0.05)
-    #' @param show.frac label the bars with the fraction of significant cells (default TRUE)
-    #' @param palette two colours: not significant, significant (default grey and blue)
+    #' @param name Cacoa results slot name: `"cell.density"` (default) or `"cluster.free.expr.shifts"` (see
+    #'   `estimateMapSummary()`)
+    #' @param alpha numeric in (0, 1): significance level for the fill (default 0.05)
+    #' @param show.frac logical: label the bars with the fraction of significant cells (default TRUE)
+    #' @param palette character vector of two colors: not significant, significant (default grey and blue)
     #' @return ggplot2 object
     plotMapSummary = function(name=c("cell.density", "cluster.free.expr.shifts"), alpha=0.05, show.frac=TRUE, palette=c("grey70", "#2a78d6")) {
       name <- match.arg(name)
@@ -4463,14 +4679,16 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Performs graph smoothing of the cluster-free DE Z-scores
-    #' @param n.top.genes numeric Number of top ranked genes to include (default=1000)
-    #' @param smoothing `beta` parameter of the \link[sccore:heatFilter]{heatFilter}. (default=20)
-    #' @param filter graph filter function. (default=NULL)
-    #' @param z.adj boolean Adjust Z scores (default=FALSE)
-    #' @param gene.selection character Must be one of "z.adj" or "z", default is based on the "z.adj" parameter (default=ifelse(z.adj, "z.adj", "z"))
-    #' @param n.cores integer Number of cores to use for parallelization (default=self$n.cores)
-    #' @param verbose boolean Print messages (default=self$verbose)
-    #' @param name character Results slot name (default='cluster.free.de')
+    #' @param n.top.genes integer: number of top ranked genes to include (default=1000)
+    #' @param smoothing numeric: `beta` parameter of the \link[sccore:heatFilter]{heatFilter}. (default=20)
+    #' @param filter function or NULL: graph filter function (default=NULL: \link[sccore:heatFilter]{heatFilter} with
+    #'   `beta = smoothing`)
+    #' @param z.adj logical: smooth the adjusted Z scores (default=FALSE)
+    #' @param gene.selection character string, one of "z.adj" or "z", default is based on the "z.adj" parameter
+    #'   (default=ifelse(z.adj, "z.adj", "z"))
+    #' @param n.cores integer: number of cores to use for parallelization (default=self$n.cores)
+    #' @param verbose logical: print messages (default=self$verbose)
+    #' @param name Cacoa results slot name: results of `estimateClusterFreeDE()` (default='cluster.free.de')
     #' @param ... parameters forwarded to \link[sccore:smoothSignalOnGraph]{smoothSignalOnGraph}
     #' @return Sparse matrix of smoothed Z-scores. Results are also stored in the `cluster.free.de$z.smoothed` field.
     #' @examples
@@ -4478,7 +4696,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cao$estimateClusterFreeDE()
     #' cao$smoothClusterFreeZScores()
     #' }
-    #' @param excluded.genes genes to exclude
+    #' @param excluded.genes character vector or NULL: genes to exclude (default NULL: none)
     smoothClusterFreeZScores = function(n.top.genes=1000, smoothing=20, filter=NULL, z.adj=FALSE, gene.selection=ifelse(z.adj, "z.adj", "z"),
                                         excluded.genes=NULL, n.cores=self$n.cores, verbose=self$verbose, name="cluster.free.de", ...) {
       z.scores <- private$getResults(name, "estimateClusterFreeDE")
@@ -4509,34 +4727,36 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Estimate Gene Programs based on cluster-free Z-scores
-    #' @param method `"pam"` (the only method: k-medoids of the genes on the correlation distance of their z-scores; the former
-    #'   "leiden" and "fabia" methods were removed)
-    #' @param n.top.genes number of genes clustered (default Inf: all genes of the input); with `source = "shift.map"` the genes
-    #'   changed (|z| >= `min.z`) in the most cells, otherwise by `gene.selection` on the cluster-free DE result
-    #' @param genes (default=NULL)
-    #' @param n.programs number of gene programs (default=15)
-    #' @param z.adj boolean (default=FALSE)
-    #' @param smooth boolean (default=TRUE)
-    #' @param abs.scores boolean (default=FALSE)
-    #' @param cell.subset (default=NULL)
-    #' @param n.cores integer Number of cores to use for parallelization (default=self$n.cores)
-    #' @param verbose boolean Print messages (default=self$verbose)
-    #' @param max.z numeric (default=5)
-    #' @param min.z numeric (default=0.5)
-    #' @param min.change.frac numeric (default=0.01)
-    #' @param de.name character string (default="cluster.free.de")
+    #' @param method character string: `"pam"` (the only method: k-medoids of the genes on the correlation distance of their
+    #'   z-scores; the former "leiden" and "fabia" methods were removed)
+    #' @param n.top.genes integer: number of genes clustered (default Inf: all genes of the input); with `source = "shift.map"`
+    #'   the genes changed (|z| >= `min.z`) in the most cells, otherwise by `gene.selection` on the cluster-free DE result
+    #' @param genes character vector of gene names, or NULL: genes to cluster (default=NULL: chosen by `n.top.genes`)
+    #' @param n.programs integer: number of gene programs (default=15)
+    #' @param z.adj logical: use the adjusted z-scores (default=FALSE)
+    #' @param smooth logical: use the smoothed z-scores of `smoothClusterFreeZScores()` (default=TRUE)
+    #' @param abs.scores logical: cluster the absolute z-scores (default=FALSE)
+    #' @param cell.subset character vector of cell names, or NULL: cells used (default=NULL: all)
+    #' @param n.cores integer: number of cores to use for parallelization (default=self$n.cores)
+    #' @param verbose logical: print messages (default=self$verbose)
+    #' @param max.z numeric: z-scores are clipped to the range from `-max.z` to `max.z` (default=5)
+    #' @param min.z numeric: z-scores below this in absolute value are set to 0 (default=0.5)
+    #' @param min.change.frac numeric in (0, 1): genes changed in fewer than this fraction of cells are dropped (default=0.01)
+    #' @param de.name Cacoa results slot name: results of `estimateClusterFreeDE()` (default="cluster.free.de")
     #' @param ... ignored (accepted for compatibility)
-    #' @return a list (see [geneProgramInfoByCluster()]): the programs' genes, scores per cell, loadings and gene scores
+    #' @return a list (see `geneProgramInfoByCluster()`): the programs' genes, scores per cell, loadings and gene scores
     #' @examples
     #' \dontrun{
     #' cao$estimateClusterFreeDE()
     #' cao$estimateGenePrograms()
     #' }
-    #' @param gene.selection gene selection method: 'z' or 'z.adj'
-    #' @param name results slot name
-    #' @param source `"cluster.free.de"` (default): the smoothed z-scores of `estimateClusterFreeDE()`; `"shift.map"`: the per-cell gene
-    #'   z-scores of the shift map (`estimateShiftMap(keep.genes = TRUE)`), which need no smoothing
-    #' @param shift.name name of the shift-map result (with `source = "shift.map"`)
+    #' @param gene.selection character string: gene selection method, 'z' or 'z.adj' (default: 'z.adj' when `z.adj`, else 'z')
+    #' @param name character string: name of the results slot (default "gene.programs")
+    #' @param source character string: `"cluster.free.de"` (default): the smoothed z-scores of `estimateClusterFreeDE()`;
+    #'   `"shift.map"`: the per-cell gene z-scores of the shift map (`estimateShiftMap(keep.genes = TRUE)`), which need no
+    #'   smoothing
+    #' @param shift.name Cacoa results slot name: the shift-map result (with `source = "shift.map"`; default
+    #'   "cluster.free.expr.shifts")
     estimateGenePrograms = function(method="pam", n.top.genes=Inf, genes=NULL, n.programs=15,
                                     z.adj=FALSE, gene.selection=ifelse(z.adj, "z.adj", "z"), smooth=TRUE,
                                     abs.scores=FALSE, name="gene.programs", cell.subset=NULL, n.cores=self$n.cores,
@@ -4596,13 +4816,25 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
     #' @description Split-sample test of gene programs (see [splitTestGenePrograms()]): programs found on a random half of the
     #'   samples by the shift map's per-gene evidence, each tested on the other half by the shift map on its genes alone
-    #' @param discovery the discovery samples (default: a random half per level of the tested variable, `split.seed`)
-    #' @param split.seed seed of the split
-    #' @param scale neighbourhood scale (one value, default 0.05)
-    #' @param n.top.genes genes clustered on the discovery half (default 1000)
-    #' @param alpha FDR level of the calls counted in the summary (default 0.1)
-    #' @param min.gene.frac genes detected in at least this share of the cells enter the discovery map (default 0.01)
-    #' @param name name of the stored result (default "gene.programs.split")
+    #' @param discovery character vector of sample ids, or NULL: the discovery samples (default NULL: a random half per level
+    #'   of the tested variable, `split.seed`)
+    #' @param split.seed integer: seed of the split (default 1)
+    #' @param scale numeric in (0, 1): neighbourhood scale (one value, default 0.05)
+    #' @param n.permutations integer or NULL: relabelings of each shift map (default NULL: the object option `n.permutations`)
+    #' @param seed integer or NULL: seed of the relabelings (default NULL: the object option, else 1)
+    #' @param n.programs integer: number of programs (PAM; default 10)
+    #' @param n.top.genes integer: genes clustered on the discovery half (default 1000)
+    #' @param alpha numeric in (0, 1): FDR level of the calls counted in the summary (default 0.1)
+    #' @param genes character vector of gene names, or NULL: gene universe (default NULL: genes passing `min.gene.frac`)
+    #' @param min.gene.frac numeric in (0, 1): genes detected in at least this share of the cells enter the discovery map
+    #'   (default 0.01)
+    #' @param formula formula over the sample table, or NULL: optional temporary model (default NULL: the stored model)
+    #' @param test character string or NULL: test of an optional temporary model, on one variable (default NULL: the stored test)
+    #' @param block.vars character vector of sample-table columns, or NULL: permutation strata (default NULL: the model's)
+    #' @param name character string: name of the stored result (default "gene.programs.split")
+    #' @param n.cores integer: number of cores (default=self$n.cores)
+    #' @param verbose logical: print messages (default=self$verbose)
+    #' @param ... further arguments of [splitTestGenePrograms()]
     #' @return the result of [splitTestGenePrograms()] (invisibly), stored in `test.results[[name]]`
     testGeneProgramsSplit = function(discovery = NULL, split.seed = 1, scale = 0.05, n.permutations = NULL, seed = NULL, n.programs = 10, n.top.genes = 1000,
                                      alpha = 0.1, genes = NULL, min.gene.frac = 0.01, formula = NULL, test = NULL, block.vars = NULL, name = "gene.programs.split",
@@ -4623,15 +4855,17 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Plot gene program scores
-    #' @param prog.ids (default=NULL)
-    #' @param build.panel boolean (default=TRUE)
-    #' @param nrow (default=NULL)
-    #' @param adj.list (default=NULL)
-    #' @param legend.title character string (default="Score")
-    #' @param palette (default=NULL)
-    #' @param min.genes.per.prog numeric (default=10)
-    #' @param color.range (default=c("0.5%", "99.5%"))
-    #' @param ... additional parameters
+    #' @param prog.ids integer vector or NULL: indices of the programs to plot (default=NULL: programs with more than
+    #'   `min.genes.per.prog` genes)
+    #' @param build.panel logical: combine the plots in one grid (default=TRUE)
+    #' @param nrow integer or NULL: number of rows of the panel (default=NULL: automatic)
+    #' @param adj.list ggplot2 component or list of components, or NULL: added to every plot (default=NULL)
+    #' @param legend.title character string: legend title (default="Score")
+    #' @param palette color palette (function or vector of colors), or NULL (default=NULL: dark red for non-negative scores)
+    #' @param min.genes.per.prog integer: with `prog.ids = NULL`, programs with at most this many genes are skipped (default=10)
+    #' @param color.range character or numeric vector of two: limits of the color scale, as values or quantiles written
+    #'   `"x%"` (default=c("0.5%", "99.5%"))
+    #' @param ... additional parameters passed to `plotEmbedding()`
     #' @return gene program scores
     #' @examples
     #' \dontrun{
@@ -4639,7 +4873,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cao$estimateGenePrograms()
     #' cao$plotGeneProgramScores()
     #' }
-    #' @param name results slot name
+    #' @param name Cacoa results slot name: results of `estimateGenePrograms()` (default "gene.programs")
     plotGeneProgramScores=function(name="gene.programs", prog.ids=NULL, build.panel=TRUE, nrow=NULL,
                                     adj.list=NULL, legend.title="Score", palette=NULL, min.genes.per.prog=10,
                                     color.range=c("0.5%", "99.5%"), ...) {
@@ -4674,12 +4908,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
 
     #' @description Plot gene program genes
-    #' @param program.id program id
-    #' @param ordering character vector (default=c("similarity", "loading"))
-    #' @param max.genes integer (default=9)
-    #' @param build.panel boolean Plot in a grid (default=TRUE)
-    #' @param ncol numeric Number of columns for build.panel (default=3)
-    #' @param plots character string (default="z.adj")
+    #' @param program.id integer: program id (index of the program)
+    #' @param ordering character string, `"similarity"` (default) or `"loading"`: ranking of the program's genes
+    #' @param max.genes integer: number of top genes plotted (default=9)
+    #' @param build.panel logical: plot in a grid (default=TRUE)
+    #' @param ncol integer: number of columns for build.panel (default=3)
+    #' @param plots character vector: panels per gene, passed to `plotGeneShifts()` (default="z.adj")
     #' @param ... additional parameters passed to plotGeneShifts()
     #' @return plotGeneShifts
     #' @examples
@@ -4688,7 +4922,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cao$estimateGenePrograms()
     #' cao$plotGeneProgramGenes(program.id = 1) # program.id is any gene program ID in 1:cao$test.results$gene.programs$n.progs
     #' }
-    #' @param name results slot name
+    #' @param name Cacoa results slot name: results of `estimateGenePrograms()` (default "gene.programs")
     plotGeneProgramGenes = function(program.id, name="gene.programs", ordering=c("similarity", "loading"), max.genes=9, build.panel=TRUE, ncol=3, plots="z.adj", ...) {
       ordering <- match.arg(ordering)
       gene.progs <- private$getResults(name, "estimateGenePrograms")
@@ -4705,23 +4939,27 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Plot the cluster-free expression shifts: the shift magnitude next to the signed z-scores
-    #' @param cell.groups Indicates cell groups with cell names. Set to NULL if it shouldn't be shown. (default: stored vector)
-    #' @param smooth boolean (default=TRUE)
-    #' @param plot.na boolean (default=FALSE)
-    #' @param scale.z.palette boolean (default=TRUE)
-    #' @param min.z (default=qnorm(0.9))
-    #' @param color.range range of the shift panel (default=c("0", "97.5%"))
-    #' @param z.range symmetric colour range of the z panels: a quantile of the absolute z-scores as a string (default
-    #'   `"99.5%"`, so that a few extreme cells do not wash out the map; adjusted z-scores keep at least +-1.96) or a
-    #'   numeric vector whose largest absolute value sets the range; values beyond it are clipped
-    #' @param max.z cap of a z range taken from a quantile (default 8; a numeric `z.range` is taken as given)
-    #' @param z.floor smallest half-range of the z panels (default `qnorm(0.99)` = 2.33): the colours saturate only beyond it, so
-    #'   a map whose z-scores barely reach significance stays pale (was 1.96 for the adjusted and 0 for the unadjusted panel)
-    #' @param alpha numeric (default=0.2)
-    #' @param font.size size range for cell type labels
-    #' @param adj.list (default=NULL)
-    #' @param build.panel boolean (default=TRUE)
-    #' @param ncol columns of the panel (default: all panels in one row); each map keeps the aspect ratio of the embedding
+    #' @param cell.groups factor named by cell (one cell type per cell) or NULL: cell type labels drawn on the maps; NULL
+    #'   draws no labels (default: stored vector)
+    #' @param smooth logical: show the smoothed shift magnitudes when they were estimated (default=TRUE)
+    #' @param plot.na logical: whether to show cells without a value (default=FALSE)
+    #' @param scale.z.palette logical: grey out the z-scores below `min.z` in the z panels (default=TRUE)
+    #' @param min.z numeric: smallest absolute z-score that gets a color with `scale.z.palette` (default=qnorm(0.9))
+    #' @param color.range character or numeric vector of two values (strings ending in `%` are quantiles of the shifts):
+    #'   range of the shift panel (default=c("0", "97.5%"))
+    #' @param z.range character string or numeric vector: symmetric color range of the z panels: a quantile of the absolute
+    #'   z-scores as a string (default `"99.5%"`, so that a few extreme cells do not wash out the map; adjusted z-scores keep at
+    #'   least +-1.96) or a numeric vector whose largest absolute value sets the range; values beyond it are clipped
+    #' @param max.z numeric: cap of a z range taken from a quantile (default 8; a numeric `z.range` is taken as given)
+    #' @param z.floor numeric: smallest half-range of the z panels (default `qnorm(0.99)` = 2.33): the colors saturate only
+    #'   beyond it, so a map whose z-scores barely reach significance stays pale (was 1.96 for the adjusted and 0 for the
+    #'   unadjusted panel)
+    #' @param alpha numeric in (0, 1): point transparency (default=0.2)
+    #' @param font.size numeric vector of two values: size range for cell type labels (default=c(3, 5))
+    #' @param adj.list list of ggplot2 components (e.g. themes, scales) or NULL: added to every panel (default=NULL)
+    #' @param build.panel logical: combine the maps into one panel (default=TRUE)
+    #' @param ncol integer or NULL: columns of the panel (default: all panels in one row); each map keeps the aspect ratio of the
+    #'   embedding
     #' @param ... parameters forwarded to \link[sccore:embeddingPlot]{embeddingPlot}
     #' @examples
     #' \dontrun{
@@ -4729,31 +4967,40 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cao$estimateShiftMap()
     #' cao$plotShiftMap()
     #' }
-    #' @param adjusted `"both"` (default): the unadjusted (pooled-null) and the adjusted z-scores side by side; `TRUE`:
-    #'   the adjusted z-scores only; `FALSE`: the unadjusted only
-    #' @param name results slot name
-    #' @param pal.seq sequential palette for the shift magnitudes
-    #' @param pal.div diverging palette for the z-scores
-    #' @param outline draw a thin outline around the regions where the cells significant at `outline.alpha` (adjusted p) are,
-    #'   on every panel (default FALSE; see [significanceContours()])
-    #' @param outline.alpha,outline.level,outline.color,outline.linewidth settings of the outline
-    #' @return a panel (`build.panel = TRUE`) or a list of ggplot objects: the shift, then the z-score panel(s)
-    plotShiftMap = function(cell.groups=self$cell.groups, smooth=TRUE, plot.na=FALSE, adjusted="both",
+    #' @param panels character vector, one or more of `"effect"` (the shift magnitude), `"z"` (the z-score against the pooled
+    #'   null) and `"z.adj"` (the adjusted z-score), in the order drawn (default: all three, as `plotDensityMap()`); one panel
+    #'   gives one ggplot
+    #' @param adjusted character string `"both"`, logical, or NULL: former selector: `"both"` (the shift, the unadjusted and the
+    #'   adjusted z-scores), `TRUE` (the shift and the adjusted z-scores) or `FALSE` (the shift and the unadjusted); when given
+    #'   it overrides `panels`; NULL (default) uses `panels`
+    #' @param name Cacoa results slot name: results of [estimateShiftMap()] (default="cluster.free.expr.shifts")
+    #' @param pal.seq color palette function (e.g. from `colorRampPalette()`): sequential palette for the shift magnitudes
+    #' @param pal.div color palette function (e.g. from `colorRampPalette()`): diverging palette for the z-scores
+    #' @param outline logical: draw a thin outline around the regions where the cells significant at `outline.alpha`
+    #'   (adjusted p) are, on every panel (default TRUE; see [significanceContours()])
+    #' @param outline.alpha numeric in (0, 1): significance level of the adjusted p-values for the outline (default=0.05)
+    #' @param outline.level numeric in (0, 1): contour level of the smoothed significance indicator (default=0.5)
+    #' @param outline.color character string: color of the outline (default="black")
+    #' @param outline.linewidth numeric: line width of the outline (default=0.25)
+    #' @return a ggplot (one panel, or the combined panel) or, with `build.panel = FALSE`, the list of ggplots in the order of `panels`
+    plotShiftMap = function(panels=c("effect", "z", "z.adj"), cell.groups=self$cell.groups, smooth=TRUE, plot.na=FALSE, adjusted=NULL,
                                                name="cluster.free.expr.shifts", scale.z.palette=TRUE, min.z=qnorm(0.9),
                                                color.range=c("0", "97.5%"), z.range="99.5%", max.z=8, z.floor=stats::qnorm(0.99), alpha=0.2, font.size=c(3, 5), adj.list=NULL,
                                                pal.seq=brewerPalette("YlOrRd",rev=FALSE), pal.div=brewerPalette("RdBu",rev=TRUE),
-                                               build.panel=TRUE, ncol=NULL, outline=FALSE, outline.alpha=0.05, outline.level=0.5, outline.color="black", outline.linewidth=0.25, ...) {
+                                               build.panel=TRUE, ncol=NULL, outline=TRUE, outline.alpha=0.05, outline.level=0.5, outline.color="black", outline.linewidth=0.25, ...) {
+      if (!is.null(adjusted)) panels <- c("effect", if (identical(adjusted, "both")) c("z", "z.adj") else if (isTRUE(adjusted)) "z.adj" else "z")   # the former selector
+      panels <- match.arg(panels, c("effect", "z", "z.adj"), several.ok = TRUE)
       res <- private$getResults(name, "estimateShiftMap")
       private$checkCellEmbedding()
       z.unadj <- res$z.pooled %||% res$z.score   # `z.score` in results of earlier versions
-      if (identical(adjusted, "both") && is.null(res$z.adj)) {
-        message("adjusted z-scores were not estimated (adjust = FALSE): showing the unadjusted z-scores only")
-        adjusted <- FALSE
+      if ("z.adj" %in% panels && is.null(res$z.adj)) {
+        message("adjusted z-scores were not estimated (adjust = FALSE): the adjusted panel is left out")
+        panels <- setdiff(panels, "z.adj"); if (!length(panels)) panels <- "z"
       }
-      panels <- if (identical(adjusted, "both")) list(z.unadj, res$z.adj) else if (isTRUE(adjusted)) list(res$z.adj) else list(z.unadj)
-      is.adj <- if (identical(adjusted, "both")) c(FALSE, TRUE) else isTRUE(adjusted)
+      zp <- setdiff(panels, "effect")
+      is.adj <- zp == "z.adj"
+      z.list <- lapply(zp, function(pn) if (pn == "z.adj") res$z.adj else z.unadj)
       leg.titles <- ifelse(is.adj, "z (adj.)", "z (pooled)")
-      titles <- ifelse(is.adj, "Adjusted z-score", "z-score (pooled null)")
 
       shifts <- if (smooth) res$shifts.smoothed %||% res$shifts else res$shifts   # diffusion neighbourhoods are averages already (no smoothed copy)
       shifts %<>% na.omit()
@@ -4777,8 +5024,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         }
         if (degenerate) gg <- gg + theme(legend.position = "none")
         gg
-      }, panels, is.adj, leg.titles, SIMPLIFY=FALSE)
-      ggs <- c(list(gg.shift), gg.z)
+      }, z.list, is.adj, leg.titles, SIMPLIFY=FALSE)
+      names(gg.z) <- zp
+      ggs <- c(list(effect = gg.shift), gg.z)[panels]
       if (outline && !is.null(res$p.adj)) {   # the regions where the cells significant at `outline.alpha` are
         ol <- significanceContourLayer(self$embedding, stats::setNames(res$p.adj < outline.alpha, names(res$p.adj)), level = outline.level, color = outline.color, linewidth = outline.linewidth)
         if (!is.null(ol)) ggs %<>% lapply(`+`, ol)
@@ -4788,29 +5036,22 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         ggs %<>% lapply(transferLabelLayer, self$plotEmbedding(groups=cell.groups), font.size=font.size)
       }
       if (!is.null(adj.list)) ggs %<>% lapply(`+`, adj.list)
-      if (build.panel) {
-        ggs[[1]] <- ggs[[1]] + ggtitle("Expression shift")
-        for (i in seq_along(gg.z)) ggs[[i + 1]] <- ggs[[i + 1]] + ggtitle(titles[i])
-        # panels keep the aspect ratio of the embedding; legends below, so that the maps get the width
-        emb <- self$embedding; ar <- if (!is.null(emb) && ncol(emb) >= 2) diff(range(emb[, 2], na.rm = TRUE)) / diff(range(emb[, 1], na.rm = TRUE)) else NULL
-        ggs %<>% lapply(function(g) g + theme(legend.position = "bottom", legend.key.height = grid::unit(0.3, "cm"), legend.title = element_text(vjust = 0.8),
-                                             aspect.ratio = if (is.finite(ar %||% NA)) ar else NULL))
-        ggs %<>% cowplot::plot_grid(plotlist=., ncol=ncol %||% length(ggs), align = "hv")
-      }
-
-      return(ggs)
+      titles <- c(effect = "Expression shift", z = "z-score (pooled null)", z.adj = "Adjusted z-score")[panels]
+      mapPanels(unname(ggs), unname(titles), self$embedding, build.panel = build.panel, ncol = ncol)
     },
                                             
     #' @description Plot most changed genes
-    #' @param n.top.genes numeric
-    #' @param method character string (default='z')
-    #' @param min.z numeric (default=0.5)
-    #' @param min.lfc numeric (default=1)
-    #' @param max.score numeric (default=20)
-    #' @param cell.subset (default=NULL)
-    #' @param excluded.genes (default=NULL)
-    #' @param build.panel boolean Plot in grid (default=TRUE)
-    #' @param ncol numeric Number of columns for build.panel (default=1)
+    #' @param n.top.genes integer: number of genes to plot
+    #' @param method character string, one of `"z"`, `"z.adj"`, `"lfc"`: score to rank the genes by (see `getTopGenes()`)
+    #'   (default='z')
+    #' @param min.z numeric: see `getTopGenes()` (default=0.5)
+    #' @param min.lfc numeric: see `getTopGenes()` (default=1)
+    #' @param max.score numeric: see `getTopGenes()` (default=20)
+    #' @param cell.subset character vector of cell names or NULL: cells to rank the genes on and to highlight; NULL uses all
+    #'   cells (default=NULL)
+    #' @param excluded.genes character vector of gene names or NULL: genes to leave out (default=NULL)
+    #' @param build.panel logical: plot in grid (default=TRUE)
+    #' @param ncol integer: number of columns for build.panel (default=1)
     #' @param ... additional parameters input to self$plotGeneShifts()
     #' @return plot of the most changed genes via plotGeneShifts()
     #' @examples
@@ -4825,29 +5066,39 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Plot gene expression comparison
-    #' @param genes (default=NULL)
-    #' @param scores (default=NULL)
-    #' @param max.expr character string (default="97.5%")
-    #' @param plots (default=c("z.adj", "z", "expression"))
-    #' @param min.z (default=qname(0.9))
-    #' @param max.z numeric (default=4)
-    #' @param max.z.adj (default=NULL)
-    #' @param max.lfc numeric (default=3)
-    #' @param smoothed boolean (default=FALSE)
-    #' @param gene.palette (default=dark.red.palette)
-    #' @param z.palette (default=NULL)
-    #' @param z.adj.palette (default=z.palette)
-    #' @param lfc.palette (default=NULL)
-    #' @param scale.z.palette boolean (default=TRUE)
-    #' @param plot.na (default=-1)
-    #' @param adj.list (default=NULL)
-    #' @param build.panel boolean (default=TRUE)
-    #' @param nrow numeric Number of rows for build.panel (default=1)
-    #' @param ncol numeric Number of columns for build.panel (default = 1)
-    #' @param cell.subset (default=NULL)
-    #' @param groups (default=NULL)
-    #' @param subgroups (default=NULL)
-    #' @param keep.limits (default=NULL)
+    #' @param genes character vector of gene names or NULL: genes to plot; NULL takes the names of `scores` (default=NULL)
+    #' @param scores named numeric vector (names = genes) or NULL: gene scores shown in the titles (e.g. from
+    #'   `getTopGenes()`); used for the genes when `genes` is NULL (default=NULL)
+    #' @param max.expr character string (a quantile, e.g. `"97.5%"`) or numeric: upper end of the expression color range
+    #'   (default="97.5%")
+    #' @param plots character vector, one or more of `"z.adj"`, `"z"`, `"lfc"`, `"expression"`: panels to draw per gene
+    #'   (default=c("z.adj", "z", "expression"))
+    #' @param min.z numeric: smallest absolute adjusted z-score that gets a color with `scale.z.palette` (default=qnorm(0.9))
+    #' @param max.z numeric: z-scores are clipped at +-max.z (default=4)
+    #' @param max.z.adj numeric or NULL: adjusted z-scores are clipped at +-max.z.adj; NULL uses their largest absolute value,
+    #'   capped at 5 (default=NULL)
+    #' @param max.lfc numeric: log fold changes are clipped at +-max.lfc (default=3)
+    #' @param smoothed logical: plot the smoothed z-scores of `smoothClusterFreeZScores()` (default=FALSE)
+    #' @param gene.palette color palette function: palette of the expression panels (default=dark.red.palette)
+    #' @param z.palette color palette function or NULL: palette of the z panels; NULL goes from the reference to the target
+    #'   condition color of `sample.groups.palette` (blue-grey-red without it) (default=NULL)
+    #' @param z.adj.palette color palette function or NULL: palette of the adjusted z panels; NULL uses `z.palette`
+    #'   (default=z.palette)
+    #' @param lfc.palette color palette function or NULL: palette of the log fold change panels; NULL uses the default of
+    #'   `plotEmbedding()` (default=NULL)
+    #' @param scale.z.palette logical: grey out the adjusted z-scores below `min.z` (default=TRUE)
+    #' @param plot.na logical or numeric: whether to show cells without a value; a number plots them with that value
+    #'   (default=-1)
+    #' @param adj.list list of ggplot2 components (e.g. themes, scales) or NULL: added to every plot (default=NULL)
+    #' @param build.panel logical: combine the plots into panels (default=TRUE)
+    #' @param nrow integer: number of rows of the panel of one gene (default=1)
+    #' @param ncol integer: number of columns of the panel of several genes (default = 1)
+    #' @param cell.subset character vector of cell names or NULL: cells to highlight when `groups` is NULL (default=NULL)
+    #' @param groups factor or logical vector named by cell, or NULL: cell groups passed to `plotEmbedding()` (default=NULL)
+    #' @param subgroups character vector of group levels (or `TRUE` with logical `groups`) or NULL: groups to highlight,
+    #'   passed to `plotEmbedding()` (default=NULL)
+    #' @param keep.limits logical or NULL: keep the axis limits of the full embedding when plotting subgroups; NULL means
+    #'   FALSE (default=NULL)
     #' @param ... additional parameters
     #' @return list
     #' @examples
@@ -4855,7 +5106,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cao$estimateClusterFreeDE()
     #' cao$plotGeneShifts()
     #' }
-    #' @param name results slot name
+    #' @param name Cacoa results slot name: results of `estimateClusterFreeDE()` (default="cluster.free.de")
     plotGeneShifts=function(genes=NULL, scores=NULL, max.expr="97.5%", plots=c("z.adj", "z", "expression"),
                                           min.z=qnorm(0.9), max.z=4, max.z.adj=NULL, max.lfc=3, smoothed=FALSE,
                                           gene.palette=dark.red.palette, z.palette=NULL, z.adj.palette=z.palette,
@@ -4958,8 +5209,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Get joint count matrix
-    #' @param force boolean, if TRUE the joint count matrix will be recalculated even though it already exists in self$cache (default=FALSE)
-    #' @param raw boolean, return raw counts (default=TRUE)
+    #' @param force logical: if TRUE the joint count matrix will be recalculated even though it already exists in self$cache
+    #'   (default=FALSE)
+    #' @param raw logical: return raw counts (default=TRUE)
     #' @return joint count matrix
     #' @examples
     #' \dontrun{
@@ -4975,9 +5227,10 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Get GO environment
-    #' @param org.db object of class OrgDB from Bioconductor (e.g. org.Hs.eg.db::org.Hs.eg.db)
-    #' @param verbose boolean, print progress (default=FALSE)
-    #' @param ignore.cache ignore GO environments already in self$cache (default=NULL)
+    #' @param org.db OrgDb object from Bioconductor (e.g. org.Hs.eg.db::org.Hs.eg.db)
+    #' @param verbose logical: print progress (default=FALSE)
+    #' @param ignore.cache logical or NULL: TRUE recomputes the GO environments already in self$cache, FALSE uses them silently,
+    #'   NULL uses them with a message (default=NULL)
     #' @return GO environment
     #' @examples
     #' \dontrun{

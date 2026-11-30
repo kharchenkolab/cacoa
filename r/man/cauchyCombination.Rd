@@ -7,11 +7,11 @@
 cauchyCombination(p, weights = NULL, p.min = 1e-15, p.max = 1 - 0.001)
 }
 \arguments{
-\item{p}{p-values (\code{NA} dropped)}
+\item{p}{numeric vector: p-values (\code{NA} dropped)}
 
-\item{weights}{non-negative weights (default equal)}
+\item{weights}{numeric vector or NULL: non-negative weights, one per p-value (NULL, the default: equal)}
 
-\item{p.min, p.max}{p-values are clamped into \verb{[p.min, p.max]} before the transform (permutation p-values of exactly
+\item{p.min, p.max}{numeric: p-values are clamped into \verb{[p.min, p.max]} before the transform (permutation p-values of exactly
 1 would otherwise cancel any signal)}
 }
 \value{

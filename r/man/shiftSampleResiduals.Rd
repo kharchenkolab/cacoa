@@ -7,13 +7,13 @@
 shiftSampleResiduals(D.list, model, dist = "cor", test = 1)
 }
 \arguments{
-\item{D.list}{named list of sample x sample distance matrices (one per cell type)}
+\item{D.list}{list of sample x sample distance matrices, one per cell type (named by cell type)}
 
-\item{model}{a \code{cacoaModel}; the design of its first (or \code{test}-th) test is used}
+\item{model}{\code{cacoaModel} from \code{\link[=buildCacoaModel]{buildCacoaModel()}} (or \code{cao$model}): the design of its first (or \code{test}-th) test is used}
 
-\item{dist}{distance type of the matrices}
+\item{dist}{character string, \code{"cor"} (default), \code{"l2"} or \code{"l1"}: distance type of the matrices}
 
-\item{test}{index of the test}
+\item{test}{integer: index of the test}
 }
 \value{
 samples x cell types matrix (NA: sample not in the cell type)

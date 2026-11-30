@@ -22,29 +22,32 @@ checkCompositionSensitivity(
 )
 }
 \arguments{
-\item{cnts}{samples x cell types count matrix (as stored by \code{cao$estimateCellLoadings()}, \code{res$cnts})}
+\item{cnts}{matrix or data.frame of counts (rows = samples, columns = cell types) (as stored by \code{cao$estimateCellLoadings()},
+\code{res$cnts})}
 
-\item{model}{the stored \code{cacoaModel} of the result}
+\item{model}{\code{cacoaModel} from \code{\link[=buildCacoaModel]{buildCacoaModel()}} (or \code{cao$model}): the stored model of the result}
 
-\item{meta}{sample metadata}
+\item{meta}{data.frame, one row per sample (row names = sample ids): sample metadata}
 
-\item{formulas}{named list of location formulas (default: \code{sensitivityFormulas()})}
+\item{formulas}{named list of formulas or NULL: location formulas (default: \code{sensitivityFormulas()})}
 
-\item{screen}{covariate screen result used to propose additions}
+\item{screen}{\code{cacoaCovariateScreen} from \code{\link[=screenCovariates]{screenCovariates()}} or NULL: covariate screen result used to propose additions}
 
-\item{current}{the stored \code{\link[=lmCoda]{lmCoda()}} result (its permutation band of the loadings gives the "near zero" verdict)}
+\item{current}{list or NULL: the stored \code{\link[=lmCoda]{lmCoda()}} result (its permutation band of the loadings gives the "near zero" verdict)}
 
-\item{n.permutations}{permutations of each refit}
+\item{n.permutations}{integer: permutations of each refit}
 
-\item{seed}{seed of the relabelings (the same for every model)}
+\item{seed}{integer: seed of the relabelings (the same for every model)}
 
-\item{alpha}{significance level on the adjusted p-values}
+\item{alpha}{numeric in (0, 1): significance level on the adjusted p-values}
 
-\item{top.k, rel.change, influence.rel}{as \code{\link[=checkSensitivity]{checkSensitivity()}}}
+\item{top.k}{integer: number of screened covariates to try adding (as \code{\link[=checkSensitivity]{checkSensitivity()}})}
 
-\item{jackknife}{leave-one-sample-out refits under every model (default TRUE; cheap: no permutations)}
+\item{rel.change, influence.rel}{numeric: thresholds of the relative change, as \code{\link[=checkSensitivity]{checkSensitivity()}}}
 
-\item{...}{further arguments of \code{\link[=lmCoda]{lmCoda()}} (\code{ref.method}, \code{zero.pseudocount}, ...)}
+\item{jackknife}{logical: leave-one-sample-out refits under every model (default TRUE; cheap: no permutations)}
+
+\item{...}{further named arguments of \code{\link[=lmCoda]{lmCoda()}} (\code{ref.method}, \code{zero.pseudocount}, ...)}
 }
 \value{
 \code{cacoaSensitivity} with \code{analysis = "composition"} and \code{effect = "loading"}: \code{table} (one row per model x cell type:

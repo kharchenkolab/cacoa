@@ -18,26 +18,30 @@ estimatePairwiseEffects(
 )
 }
 \arguments{
-\item{D2}{squared-type distance matrix (see \code{\link[=asSquaredDistance]{asSquaredDistance()}}); ignored when \code{G} is given}
+\item{D2}{numeric matrix (samples x samples), squared-type distances (see \code{\link[=asSquaredDistance]{asSquaredDistance()}}); ignored when \code{G} is
+given (may then be NULL)}
 
-\item{X}{location design matrix (n x q)}
+\item{X}{numeric matrix (samples x q): location design matrix}
 
-\item{contrast}{numeric contrast vector over the columns of \code{X}}
+\item{contrast}{numeric vector of length \code{ncol(X)}: contrast over the columns of \code{X}}
 
-\item{Z}{dispersion design matrix (n x r); default: intercept only}
+\item{Z}{numeric matrix (samples x r) or NULL: dispersion design matrix (NULL: intercept only)}
 
-\item{z.end}{list(num =, den =) rows of \code{Z} at the contrast endpoints; default: both equal to the
-intercept-only row (var and total are then 0)}
+\item{z.end}{list with numeric vectors \code{num} and \code{den} (length \code{ncol(Z)}) or NULL: rows of \code{Z} at the contrast
+endpoints (NULL: both equal to the intercept-only row; var and total are then 0)}
 
-\item{bias.correct}{logical; subtract the model-based dispersion term \verb{A diag(s) A'} from \code{M} (default TRUE)}
+\item{bias.correct}{logical: subtract the model-based dispersion term \verb{A diag(s) A'} from \code{M} (default TRUE)}
 
-\item{G}{optional precomputed Gower matrix (\code{gowerCenter(D2)})}
+\item{G}{numeric matrix (samples x samples) or NULL: precomputed Gower matrix (\code{gowerCenter(D2)}; NULL: computed
+from \code{D2})}
 
-\item{w}{sample weights (\code{NULL}: unweighted); \code{robust} and \code{robust.k}: robust down-weighting of samples with outlying residual
-distances (\code{"none"}, \code{"huber"}, \code{"winsor"}; tuning constant in robust standard deviations). Either switches to the weighted
-reference implementation \code{\link[=weightedContrastStats]{weightedContrastStats()}}}
+\item{w}{numeric vector of sample weights (one per row of \code{X}) or NULL (unweighted). A non-NULL \code{w} or a robust fit
+switches to the weighted reference implementation \code{\link[=weightedContrastStats]{weightedContrastStats()}}}
 
-\item{robust, robust.k}{see \code{w}}
+\item{robust}{character string: robust down-weighting of samples with outlying residual distances (\code{"none"}, \code{"huber"},
+\code{"winsor"})}
+
+\item{robust.k}{numeric: tuning constant of the robust fit, in robust standard deviations}
 }
 \value{
 list with \code{shift}, \code{var}, \code{total}, \code{ratio}, \code{s.alt}, \code{s.ref}, \code{shift.raw} (uncorrected),

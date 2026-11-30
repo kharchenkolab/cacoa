@@ -13,15 +13,15 @@ groupPermutationTest(
 )
 }
 \arguments{
-\item{stat}{observed per-cell statistics named by cell (\code{NA} for untested cells)}
+\item{stat}{named numeric vector (names = cells): observed per-cell statistics (\code{NA} for untested cells)}
 
-\item{stats.perm}{permutations x cells matrix of the permuted statistics (columns named by cell)}
+\item{stats.perm}{numeric matrix (permutations x cells, columns named by cell): the permuted statistics}
 
-\item{groups}{factor of cell groups named by cell}
+\item{groups}{factor named by cell: cell groups}
 
-\item{alternative}{\code{"two.sided"} or \code{"greater"}}
+\item{alternative}{character string: \code{"two.sided"} or \code{"greater"}}
 
-\item{min.cells}{groups with fewer tested cells get \code{NA}}
+\item{min.cells}{integer: groups with fewer tested cells get \code{NA}}
 }
 \value{
 data.frame: \code{group}, \code{n.tested}, \code{mean.stat}, \code{p.perm}, \code{padj} (BH across groups)

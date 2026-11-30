@@ -13,18 +13,18 @@ permutationFDR(
 )
 }
 \arguments{
-\item{stat}{observed per-cell statistics (\code{NA} for untested cells)}
+\item{stat}{numeric vector: observed per-cell statistics (\code{NA} for untested cells)}
 
-\item{perm}{either a permutations x cells numeric matrix of the permuted statistics (\code{NA} allowed), or a list with
-\code{grid} (increasing thresholds) and \code{hist} (a permutations x (length(grid) + 1) count matrix: column k + 1 holds the
-number of cells whose permuted statistic fell in \verb{[grid[k], grid[k + 1])}, column 1 those below \code{grid[1]}, the last
-column those at or above the last threshold), as returned by the streaming cluster-free kernel}
+\item{perm}{matrix or list: either a permutations x cells numeric matrix of the permuted statistics (\code{NA} allowed), or a list
+with \code{grid} (increasing thresholds) and \code{hist} (a permutations x (length(grid) + 1) count matrix: column k + 1 holds the
+number of cells whose permuted statistic fell in \verb{[grid[k], grid[k + 1])}, column 1 those below \code{grid[1]}, the last column
+those at or above the last threshold), as returned by the streaming cluster-free kernel}
 
-\item{alternative}{\code{"two.sided"} (thresholds on \code{abs(stat)}) or \code{"greater"}}
+\item{alternative}{character string: \code{"two.sided"} (thresholds on \code{abs(stat)}) or \code{"greater"}}
 
-\item{pi0}{proportion of null cells assumed (1, conservative, by default)}
+\item{pi0}{numeric in (0, 1]: proportion of null cells assumed (1, conservative, by default)}
 
-\item{n.grid}{number of thresholds when \code{perm} is a matrix (quantiles of the observed statistics)}
+\item{n.grid}{integer: number of thresholds when \code{perm} is a matrix (quantiles of the observed statistics)}
 }
 \value{
 list: \code{q} (per cell), \code{curve} (data.frame: \code{threshold}, \code{n.observed}, \code{n.null} (expected), \code{fdr})

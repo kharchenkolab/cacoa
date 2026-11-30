@@ -7,9 +7,9 @@
 asSquaredDistance(D, dist = c("cor", "l2", "l1"))
 }
 \arguments{
-\item{D}{numeric sample x sample distance matrix (symmetric, zero diagonal)}
+\item{D}{numeric matrix or \code{dist} object: sample x sample distance matrix (symmetric, zero diagonal)}
 
-\item{dist}{distance type: \code{"cor"} (gene-centred cosine distance \code{1 - cos}, which already equals half a
+\item{dist}{character string, distance type: \code{"cor"} (gene-centered cosine distance \code{1 - cos}, which already equals half a
 squared Euclidean distance of unit-norm centred profiles), \code{"l2"} (Euclidean; squared here) or \code{"l1"}
 (Manhattan; of negative type, used as is: location/dispersion separation is approximate)}
 }

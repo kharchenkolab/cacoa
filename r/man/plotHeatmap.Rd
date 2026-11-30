@@ -27,43 +27,50 @@ plotHeatmap(
 )
 }
 \arguments{
-\item{df}{Data frame with plot data}
+\item{df}{numeric matrix or data.frame with plot data (rows and columns named; the rows are the y axis, the columns the
+x axis)}
 
-\item{color.per.group}{Colors per cell group (default=NULL)}
+\item{color.per.group}{character vector named by column of \code{df}, or NULL: colors of the column labels (NULL: black)}
 
-\item{row.order}{Forced row order (default=NULL)}
+\item{row.order}{logical or character vector: TRUE clusters the rows, FALSE keeps their order, a character vector of row
+names forces the order (default=TRUE)}
 
-\item{col.order}{Forced column order (default=NULL)}
+\item{col.order}{logical or character vector: as \code{row.order}, for the columns (default=TRUE)}
 
-\item{legend.position}{Position of legend in plot. See ggplot2::theme (default="right")}
+\item{legend.position}{character string or numeric vector of length 2: position of legend in plot. See ggplot2::theme
+(default="right")}
 
-\item{size.df}{(default=NULL)}
+\item{size.df}{numeric matrix or data.frame of the same shape as \code{df}, or NULL: point sizes; when given, points sized by
+it are drawn instead of tiles (default=NULL)}
 
-\item{size.range}{(default=c(1, 5))}
+\item{size.range}{numeric vector of length 2: range of the point sizes (default=c(1, 5))}
 
-\item{size.legend.title}{(default="size")}
+\item{size.legend.title}{character string: title of the size legend (default="size")}
 
-\item{legend.key.width}{(default=unit(8, "pt))}
+\item{legend.key.width}{grid unit: width of the legend keys (default=unit(8, "pt"))}
 
-\item{legend.title}{Title on plot (default="-log10(p-value)")}
+\item{legend.title}{character string: title of the color legend (default="-log10(p-value)")}
 
-\item{x.axis.position}{Position of x axis (default="top")}
+\item{x.axis.position}{character string: position of x axis, \code{"top"} or \code{"bottom"} (default="top")}
 
-\item{color.range}{Range for filling colors}
+\item{color.range}{numeric vector of length 2 or NULL: range for filling colors; values are clipped to it (NULL: the data
+range, symmetric around 0 when the values have both signs)}
 
-\item{plot.theme}{(default=ggplot2::theme_get())}
+\item{plot.theme}{ggplot2 theme (default=ggplot2::theme_get())}
 
-\item{symmetric}{boolean (default=FALSE)}
+\item{symmetric}{logical (default=FALSE): color the row labels by \code{color.per.group} too (rows and columns are the same
+groups)}
 
-\item{palette}{(default=NULL)}
+\item{palette}{color palette function (e.g. from \code{\link[=brewerPalette]{brewerPalette()}}) or NULL: colors of the values (NULL: blue-grey-red
+gradient) (default=NULL)}
 
-\item{font.size}{integer (default=8)}
+\item{font.size}{numeric (default=8): size of the axis text}
 
-\item{distance}{character string (default="manhattan")}
+\item{distance}{character string (default="manhattan"): distance method of \code{\link[stats:dist]{stats::dist()}} for the clustering}
 
-\item{clust.method}{character string (default="complete")}
+\item{clust.method}{character string (default="complete"): method of \code{\link[stats:hclust]{stats::hclust()}} for the clustering}
 
-\item{grid.color}{Color of the grid. Set to "transparent" to disable the grid. (default: "gray50")}
+\item{grid.color}{character string: color of the grid. Set to "transparent" to disable the grid. (default: "gray50")}
 }
 \value{
 A ggplot2 object

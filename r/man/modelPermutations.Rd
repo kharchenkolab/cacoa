@@ -15,15 +15,20 @@ modelPermutations(
 )
 }
 \arguments{
-\item{model}{a \code{cacoaModel} or a \code{buildDesignMatrices()} design with \code{F} and \code{meta}}
+\item{model}{\code{cacoaModel} from \code{\link[=buildCacoaModel]{buildCacoaModel()}} (or \code{cao$model}), or a list from \code{\link[=buildDesignMatrices]{buildDesignMatrices()}} with \code{F} and
+\code{meta}}
 
-\item{scheme, n.permutations, block.vars}{see \code{\link[=permutationPlan]{permutationPlan()}}; \code{block.vars} defaults to the model's}
+\item{scheme}{character string, \code{"auto"}, \code{"block"} or \code{"freedman-lane"}: see \code{\link[=permutationPlan]{permutationPlan()}}}
 
-\item{seed}{seed for the draws (\code{NULL}: current RNG state)}
+\item{n.permutations}{integer: number of permutations (see \code{\link[=permutationPlan]{permutationPlan()}})}
 
-\item{samples}{sample set (default: rows of the design)}
+\item{block.vars}{character vector or NULL: metadata columns defining permutation strata (NULL: the model's \code{block.vars})}
 
-\item{draws}{see \code{\link[=permutationPlan]{permutationPlan()}}}
+\item{seed}{integer or NULL: seed for the draws (NULL: taken from R's random stream)}
+
+\item{samples}{character vector of sample ids (default: rows of the design)}
+
+\item{draws}{character string, \code{"core"} or \code{"r"}: see \code{\link[=permutationPlan]{permutationPlan()}}}
 }
 \value{
 list: \code{plan}, \code{P} (n x B integer matrix), \code{cells} (list of integer vectors, row indices), \code{unit} and \code{slot} (whole levels of

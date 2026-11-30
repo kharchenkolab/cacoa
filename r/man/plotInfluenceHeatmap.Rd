@@ -18,25 +18,26 @@ plotInfluenceHeatmap(
 )
 }
 \arguments{
-\item{m}{samples x cell types matrix: change in the effect when the sample is left out}
+\item{m}{numeric matrix (samples x cell types; row names = samples): change in the effect when the sample is left out}
 
-\item{se}{optional per-cell-type jackknife SE; when given, the change is shown in SE units}
+\item{se}{numeric vector named by cell type, or NULL: per-cell-type jackknife SE; when given, the change is shown in SE units}
 
-\item{groups}{optional named vector of sample groups (annotation strip)}
+\item{groups}{factor, character or numeric vector named by sample, or NULL: sample groups (annotation strip; NULL: none)}
 
-\item{effect}{effect name (title)}
+\item{effect}{character string: effect name (title)}
 
 \item{plot.theme}{ggplot2 theme}
 
-\item{palette}{colours for the groups}
+\item{palette}{color palette (character vector named by group level) or NULL: colors for the groups}
 
-\item{group.title}{legend title of the groups (default NULL: the name of the tested variable)}
+\item{group.title}{character string: legend title of the groups (default "group")}
 
-\item{max.sample.labels}{sample labels are dropped above this number of samples (default 60)}
+\item{max.sample.labels}{integer: sample labels are dropped above this number of samples (default 60)}
 
-\item{layout}{\code{"heatmap"} (samples in rows), \code{"dots"} (one row per column of \code{m}, samples as points) or \code{"auto"}: dots above \code{max.heatmap.samples} samples}
+\item{layout}{character string: \code{"heatmap"} (samples in rows), \code{"dots"} (one row per column of \code{m}, samples as points) or
+\code{"auto"}: dots above \code{max.heatmap.samples} samples}
 
-\item{max.heatmap.samples}{the number of samples above which \code{layout = "auto"} draws dots (default 120)}
+\item{max.heatmap.samples}{integer: the number of samples above which \code{layout = "auto"} draws dots (default 120)}
 }
 \value{
 ggplot2 object

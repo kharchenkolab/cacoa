@@ -20,18 +20,28 @@ screenResidualCovariates(
 )
 }
 \arguments{
-\item{residuals}{samples x features residual matrix (rows named by sample), or a named list of such matrices
-(one per gene for cluster-free DE)}
+\item{residuals}{matrix or data.frame (samples x features, row names = sample ids) of residuals, or a named list of such
+matrices (one per gene for cluster-free DE)}
 
-\item{meta}{sample metadata (rows named by sample)}
+\item{meta}{data.frame, one row per sample (row names = sample ids): sample metadata}
 
-\item{covariates}{covariates to screen (default: all usable columns minus \code{exclude})}
+\item{covariates}{character vector or NULL: covariates to screen (NULL: all usable columns minus \code{exclude})}
 
-\item{exclude}{covariates not to screen (the model's variables)}
+\item{exclude}{character vector or NULL: covariates not to screen (the model's variables)}
 
-\item{n.permutations, seed, n.cores, test.variable, robust, robust.k, verbose}{passed to \code{\link[=screenCovariates]{screenCovariates()}}}
+\item{n.permutations, n.cores}{integer: passed to \code{\link[=screenCovariates]{screenCovariates()}}}
 
-\item{min.samples}{matrices with fewer samples carrying finite residuals are skipped (default 4)}
+\item{seed}{integer or NULL: passed to \code{\link[=screenCovariates]{screenCovariates()}}}
+
+\item{test.variable}{character string or NULL: passed to \code{\link[=screenCovariates]{screenCovariates()}}}
+
+\item{robust}{character string (\code{"none"}, \code{"huber"}, \code{"winsor"}): passed to \code{\link[=screenCovariates]{screenCovariates()}}}
+
+\item{robust.k}{numeric: passed to \code{\link[=screenCovariates]{screenCovariates()}}}
+
+\item{min.samples}{integer: matrices with fewer samples carrying finite residuals are skipped (default 4)}
+
+\item{verbose}{logical: passed to \code{\link[=screenCovariates]{screenCovariates()}}}
 }
 \value{
 object of class \code{cacoaCovariateScreen} (settings \code{space = "residuals"})

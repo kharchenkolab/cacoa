@@ -1,5 +1,25 @@
 # cacoa 0.5.0 (development, branch lm2)
 
+## Argument documentation; the map plots alike (2026-11-30)
+
+- Every argument of the R reference pages starts with the form it takes (character string, numeric vector, data.frame with
+  one row per sample, factor named by cell, formula, ...); the Python API reference has numpydoc sections (each argument's
+  form, default and meaning, and what is returned). Wrong defaults and descriptions found on the way were corrected.
+- `plotDensityMap()` and `plotShiftMap()` draw the same panels, chosen with `panels` (any of `"effect"`, `"z"`, `"z.adj"`;
+  default all three), each with the cell types labeled and the significance outline (now on by default); one panel gives
+  one plot. Python `pl.density_map()` / `pl.shift_map()` take the same `panels`, and the map results carry `z_pooled`. The
+  former selectors (`what`, `adjust`; `adjusted`) still work.
+- `plotEmbedding(color.by = c("cell.groups", "condition"))` draws one panel per value; a sample-table column is drawn with its
+  legend inside the panel, without labels on the map, in a fixed random order and, for two levels, in the conditions' blue
+  and red (the same in Python).
+- `plotExpressionShifts()` shows the gene-count margin by default for gsd results, as Python.
+- Fixed: `plotDEStabilityPerCellType(pallete =)` was ignored; `saveEnrichmentFamiliesTable(subtype =, genes =)` did not
+  filter. Python: `tl.gene_programs()` built its gene list from `X` whatever `layer` / `use_raw` the map used;
+  `tl.gene_program_split_test()` accepts a model from `tl.set_model()`; `tl.check_sensitivity(jackknife=False)` skips the
+  leave-one-out refits of the alternative models (it did nothing before).
+- The quick starts follow the outline Initialization, The model, Composition (cluster-based, cluster-free), Expression shifts
+  (cluster-based, cluster-free), Robustness; the per-cell-type DE section is gone.
+
 ## The same relabelings in R and Python; the random baseline in Python (2026-11-30)
 
 - The analyses hand their `seed` to the core's generator itself. Until now R seeded it with a number drawn from R's stream after

@@ -10,9 +10,9 @@ estimateShiftMap(x, ...)
 \method{estimateShiftMap}{default}(x, ...)
 }
 \arguments{
-\item{x}{a \code{Cacoa} object or a container (see \code{\link[=asCacoa]{asCacoa()}})}
+\item{x}{\code{Cacoa} object, or a container accepted by \code{\link[=asCacoa]{asCacoa()}} (count matrix, Seurat or Conos object)}
 
-\item{...}{arguments of the method, and of \code{Cacoa$new()} when \code{x} is a container}
+\item{...}{named arguments: arguments of the method, and of \code{Cacoa$new()} when \code{x} is a container}
 }
 \value{
 the result of \code{cao$estimateShiftMap()}

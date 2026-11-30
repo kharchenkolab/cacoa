@@ -12,15 +12,16 @@
 #' sizes of the (cell type, sample) cells over all genes and `scale` the median library size of the cells (the same
 #' profiles as the cluster-free shift map, so that the pseudocount is about one count in a typical cell).
 #'
-#' @param cms list (per sample) of cell x gene count matrices
-#' @param cell.groups named factor of cell type per cell
-#' @param sample.per.cell named factor of sample per cell
-#' @param min.cells.per.sample minimum cells for a (cell type, sample) entry (default 10)
-#' @param min.gene.frac gene filter (see above)
-#' @param genes optional explicit gene set (skips the gene filter)
-#' @param normalization `"library"` (default): normalize by the full library sizes, as above; `"selected"`: the previous
-#'   normalization, by the total over the selected genes with `scale = 1e3`
-#' @param scale transform scale: `"median"` (default with `"library"`: the median per-cell library size) or a number
+#' @param cms list of sparse count matrices (cells x genes, dgCMatrix), one per sample (named by sample)
+#' @param cell.groups factor named by cell: cell type of each cell
+#' @param sample.per.cell factor named by cell: sample of each cell
+#' @param min.cells.per.sample integer: minimum cells for a (cell type, sample) entry (default 10)
+#' @param min.gene.frac numeric in (0, 1): gene filter (see above)
+#' @param genes character vector or NULL: optional explicit gene set (skips the gene filter)
+#' @param normalization character string: `"library"` (default): normalize by the full library sizes, as above; `"selected"`: the
+#'   previous normalization, by the total over the selected genes with `scale = 1e3`
+#' @param scale character string `"median"` or numeric: transform scale, `"median"` (default with `"library"`: the median per-cell
+#'   library size) or a number
 #' @return list: `cm.per.type` (per cell type: sample x gene matrix, absent samples as `NA` rows),
 #'   `n.cells` (cell type x sample table of cell counts), `genes`, `det.frac` (cell type x gene: fraction of the type's
 #'   cells, over all samples, in which the gene is detected; the basis of the per-type gene sets, see [typeGeneSets()]),
@@ -72,8 +73,8 @@ pseudobulkPerCellType <- function(cms, cell.groups, sample.per.cell, min.cells.p
 #' The genes of each cell type: those of the common list detected in at least `type.gene.frac` of the type's cells (pooled
 #' over all samples). The same rule selects the genes of the cell-type gsd test, of the cell-type sample distances (shift
 #' magnitudes, covariate screen, variance partition, sample maps) and, per neighbourhood, of the cluster-free maps.
-#' @param pb result of [pseudobulkPerCellType()]
-#' @param type.gene.frac detection threshold (default 0.05; 0: every gene of the common list)
+#' @param pb list: result of [pseudobulkPerCellType()]
+#' @param type.gene.frac numeric between 0 and 1: detection threshold (default 0.05; 0: every gene of the common list)
 #' @return named list (per cell type) of gene names
 #' @export
 typeGeneSets <- function(pb, type.gene.frac = 0.05) {
@@ -206,15 +207,16 @@ termPermutationStats <- function(eff, plan, P) {
 #' shared across cell types for the max-statistic combination.
 #'
 #' @inheritParams testPairwiseEffects
-#' @param dispersion.formula dispersion formula (default: the tested variable)
-#' @param dist distance type of the matrices
-#' @param min.samp.per.level minimum samples per level of the tested factor
+#' @param dispersion.formula formula or NULL: dispersion formula (NULL, the default: the tested variable)
+#' @param dist character string, `"cor"` (default), `"l2"` or `"l1"`: distance type of the matrices
+#' @param min.samp.per.level integer: minimum samples per level of the tested factor
 #' @return list like [testPairwiseEffects()]: `results` (one row per cell type: `R2`, `R2.adj`, `R2.partial`,
 #'   `F`, `df`, `r.eff`, `p.location`, `F.disp`, `R2.disp.adj`, `p.dispersion`, adjusted p-values, ...),
 #'   `global`, `fits`, `skipped`, `plan`, `notes`, `call.info`
 #' @export
-#' @param robust,na.mode,robust.k robust fit (`"none"`, `"huber"`, `"winsor"`), treatment of samples absent from a cell type
-#'   (`"drop"`, `"impute_weak"`) and robust tuning constant
+#' @param robust character string: robust fit, `"none"` (default), `"huber"` or `"winsor"`
+#' @param na.mode character string: treatment of samples absent from a cell type, `"drop"` (default) or `"impute_weak"`
+#' @param robust.k numeric: robust tuning constant
 testTermEffects <- function(D.list, design, meta, dispersion.formula = NULL, dist = c("cor", "l2", "l1"),
                             permutation = c("auto", "block", "freedman-lane"), n.permutations = 999,
                             block.vars = NULL, min.samp.per.level = 3, seed = NULL, alpha = 0.05, n.cores = 1,
@@ -345,22 +347,34 @@ effectRowsTerm <- function(res, test.label, test.id) {
 #' Runs [testPairwiseEffects()] (contrast tests) or [testTermEffects()] (term tests) per test of a
 #' `cacoaModel` on per-cell-type sample distance matrices and assembles the long results table.
 #'
-#' @param D.list named list of sample x sample distance matrices (one per cell type)
-#' @param model a `cacoaModel` (see [buildCacoaModel()])
-#' @param dist distance type of the matrices
-#' @param permutation,n.permutations,block.vars,bias.correct,influence,min.samp.per.level,seed,alpha,n.cores,verbose
-#'   passed to the engine
-#' @param n.cells optional cell type x sample table of cell counts (attached to the distance matrices)
+#' @param D.list list of sample x sample distance matrices, one per cell type (named by cell type)
+#' @param model `cacoaModel` from [buildCacoaModel()] (or `cao$model`): the model whose tests are run
+#' @param dist character string, `"cor"` (default), `"l2"` or `"l1"`: distance type of the matrices
+#' @param permutation character string, `"auto"` (default), `"block"` or `"freedman-lane"`: permutation scheme, passed to the
+#'   engine
+#' @param n.permutations integer: number of relabelings of the samples for the p-values
+#' @param block.vars character vector or NULL: metadata columns defining permutation strata (default: the model's
+#'   `block.vars`)
+#' @param bias.correct,influence logical: passed to the engine (see [testPairwiseEffects()])
+#' @param min.samp.per.level integer: minimum samples per level, passed to the engine
+#' @param seed integer or NULL: seed of the relabelings (NULL: taken from R's random stream)
+#' @param alpha numeric in (0, 1): significance level, passed to the engine
+#' @param n.cores integer: number of cores
+#' @param verbose logical: print progress
+#' @param n.cells table or matrix (cell types x samples) of cell counts, or NULL: optional (attached to the distance matrices)
 #' @return list: `results` (long table: one row per test x cell type x effect), `wide` (per test, the engine's
 #'   table), `global` (per test x effect), `fits`, `skipped`, `adjusted.distances` (per test, per cell type),
 #'   `influence` (per test: samples x cell types matrix of the change in shift when the sample is left out),
 #'   `distances`, `model`, `notes`, `settings`
 #' @export
-#' @param robust,na.mode,robust.k robust fit (`"none"`, `"huber"`, `"winsor"`), treatment of samples absent from a cell type
-#' @param cell.number.adjust per-sample 1 / n.cells term in the dispersion design, `var` at equal cell numbers (default TRUE; needs the
-#'   `n.cells` attribute of the distance matrices)
-#' @param residual.scale,draws see [testPairwiseEffects()]
-#'   (`"drop"`, `"impute_weak"`) and robust tuning constant; recorded in `settings`
+#' @param robust character string: robust fit, `"none"` (default), `"huber"` or `"winsor"`; recorded in `settings`
+#' @param na.mode character string: treatment of samples absent from a cell type, `"drop"` (default) or `"impute_weak"`;
+#'   recorded in `settings`
+#' @param robust.k numeric: robust tuning constant; recorded in `settings`
+#' @param cell.number.adjust logical: per-sample 1 / n.cells term in the dispersion design, `var` at equal cell numbers (default
+#'   TRUE; needs the `n.cells` attribute of the distance matrices)
+#' @param residual.scale character string or NULL: see [testPairwiseEffects()]
+#' @param draws character string, `"core"` (default) or `"r"`: see [testPairwiseEffects()]
 expressionShiftsForModel <- function(D.list, model, dist = "cor", permutation = "auto", n.permutations = 999, block.vars = model$block.vars,
                                      bias.correct = TRUE, influence = TRUE, min.samp.per.level = 3, seed = NULL, alpha = 0.05,
                                      n.cores = 1, verbose = FALSE, n.cells = NULL, robust = "none", na.mode = "drop", robust.k = 1.345, cell.number.adjust = TRUE,
@@ -484,10 +498,10 @@ permutationPhrase <- function(prov, d) {
 #' model fits for it (the squared residual distance, corrected for the sample's leverage), relative to the typical (median)
 #' sample of that cell type, as a log2 ratio: 0 = a typical sample, 1 = twice as far from the fit as typical.
 #'
-#' @param D.list named list of sample x sample distance matrices (one per cell type)
-#' @param model a `cacoaModel`; the design of its first (or `test`-th) test is used
-#' @param dist distance type of the matrices
-#' @param test index of the test
+#' @param D.list list of sample x sample distance matrices, one per cell type (named by cell type)
+#' @param model `cacoaModel` from [buildCacoaModel()] (or `cao$model`): the design of its first (or `test`-th) test is used
+#' @param dist character string, `"cor"` (default), `"l2"` or `"l1"`: distance type of the matrices
+#' @param test integer: index of the test
 #' @return samples x cell types matrix (NA: sample not in the cell type)
 #' @export
 shiftSampleResiduals <- function(D.list, model, dist = "cor", test = 1) {
@@ -526,9 +540,10 @@ groupNotes <- function(x) {
 #' count matrix in compiled code instead of per-sample slices: the counts are summed per (cell type, sample, gene) with the
 #' detection counts, library sizes and cell counts, and the R code only filters and transforms them.
 #'
-#' @param cm count matrix, genes x cells or cells x genes (`cells.are.rows`), a `dgCMatrix` with cell and gene names
-#' @param cells.are.rows whether the cells are the rows of `cm`
-#' @param samples the samples to use, in order (the samples of the metadata)
+#' @param cm matrix of counts (genes x cells, or cells x genes with `cells.are.rows`; sparse dgCMatrix accepted) with cell and
+#'   gene names
+#' @param cells.are.rows logical: whether the cells are the rows of `cm`
+#' @param samples character vector: the samples to use, in order (the samples of the metadata)
 #' @inheritParams pseudobulkPerCellType
 #' @return as [pseudobulkPerCellType()]
 #' @export

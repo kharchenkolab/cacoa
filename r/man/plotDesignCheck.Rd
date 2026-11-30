@@ -14,18 +14,18 @@ plotDesignCheck(
 )
 }
 \arguments{
-\item{x}{\code{cacoaDesignCheck} object}
+\item{x}{\code{cacoaDesignCheck} object from \code{\link[=checkDesign]{checkDesign()}}}
 
-\item{type}{\code{"associations"} (clustered heatmap of covariate associations), \code{"balance"} (covariates split by the
-test variable) or \code{"issues"} (table of issues)}
+\item{type}{character string: \code{"associations"} (clustered heatmap of covariate associations), \code{"balance"} (covariates split by
+the test variable) or \code{"issues"} (table of issues)}
 
-\item{meta}{sample metadata (needed for \code{"balance"})}
+\item{meta}{data.frame, one row per sample (row names = sample ids), or NULL: sample metadata (needed for \code{"balance"})}
 
-\item{covariates}{optional subset}
+\item{covariates}{character vector or NULL: subset of covariates to show (NULL: all)}
 
 \item{plot.theme}{ggplot2 theme}
 
-\item{label.min}{label association cells above this value (default: the check's \code{assoc.flag})}
+\item{label.min}{numeric or NULL: label association cells above this value (NULL: the check's \code{assoc.flag})}
 }
 \value{
 ggplot2 object (for \code{"balance"}: a cowplot grid)

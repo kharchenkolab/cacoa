@@ -42,12 +42,37 @@ def _v(a):
 # ---- the estimator (R: pairwise_effects.R) --------------------------------------------------------------------------------
 
 def as_squared_distance(D, dist: str = "cor") -> np.ndarray:
-    """The matrix playing the role of D^2: "cor" and "l1" as they are, "l2" squared."""
+    """The matrix playing the role of D^2: "cor" and "l1" as they are, "l2" squared.
+
+    Parameters
+    ----------
+    D : array-like (n_samples x n_samples)
+        Sample distances.
+    dist : str, default "cor"
+        The distance of ``D``: ``"cor"``, ``"l2"`` or ``"l1"``.
+
+    Returns
+    -------
+    numpy.ndarray (n_samples x n_samples)
+        ``D ** 2`` for ``"l2"``, else ``D``.
+    """
     D = np.asarray(D, dtype=float)
     return D ** 2 if dist == "l2" else D
 
 
 def gower_center(D2) -> np.ndarray:
+    """The Gower-centered matrix G = -1/2 J D2 J (J the centering matrix), symmetrized.
+
+    Parameters
+    ----------
+    D2 : array-like (n_samples x n_samples)
+        Squared distances (``as_squared_distance()``).
+
+    Returns
+    -------
+    numpy.ndarray (n_samples x n_samples)
+        G.
+    """
     D2 = np.asarray(D2, dtype=float)
     n = D2.shape[0]
     if n == 0:
@@ -58,6 +83,18 @@ def gower_center(D2) -> np.ndarray:
 
 
 def uncenter_gower(G) -> np.ndarray:
+    """The squared distances of a Gower matrix: g_ii + g_jj - 2 g_ij, negative values set to 0, zero diagonal.
+
+    Parameters
+    ----------
+    G : numpy.ndarray (n_samples x n_samples)
+        A Gower-centered (or any inner-product) matrix.
+
+    Returns
+    -------
+    numpy.ndarray (n_samples x n_samples)
+        Squared distances.
+    """
     g = np.diag(G)
     D2 = g[:, None] + g[None, :] - 2 * G
     D2[D2 < 0] = 0
@@ -67,6 +104,21 @@ def uncenter_gower(G) -> np.ndarray:
 
 @dataclass
 class HatInfo:
+    """Hat-matrix information of a design X (n samples x q columns), from ``hat_info()``.
+
+    Attributes
+    ----------
+    XtXi : numpy.ndarray (q x q)
+        Generalized inverse (X'X)^+.
+    A : numpy.ndarray (q x n)
+        (X'X)^+ X': maps sample values to coefficients.
+    H : numpy.ndarray (n x n)
+        Hat matrix X (X'X)^+ X'.
+    h : numpy.ndarray (n)
+        Leverages, diag(H) capped at 1.
+    rank : int
+        Numerical rank of X.
+    """
     XtXi: np.ndarray
     A: np.ndarray        # q x n: (X'X)^+ X'
     H: np.ndarray
@@ -75,7 +127,18 @@ class HatInfo:
 
 
 def hat_info(X) -> HatInfo:
-    """Hat-matrix information of a (possibly rank-deficient) design, from the SVD of its unit-norm columns."""
+    """Hat-matrix information of a (possibly rank-deficient) design, from the SVD of its unit-norm columns.
+
+    Parameters
+    ----------
+    X : array-like (n_samples x columns)
+        The design matrix.
+
+    Returns
+    -------
+    HatInfo
+        (X'X)^+, (X'X)^+ X', the hat matrix, the leverages and the rank.
+    """
     X = np.asarray(X, dtype=float); n, q = X.shape
     if q == 0:
         return HatInfo(np.zeros((0, 0)), np.zeros((0, n)), np.zeros((n, n)), np.zeros(n), 0)
@@ -90,12 +153,38 @@ def hat_info(X) -> HatInfo:
 
 
 def contrast_null_basis(cvec) -> np.ndarray:
-    """Orthonormal basis of {b : c'b = 0}; X @ basis is the reduced design with c'beta = 0 imposed."""
+    """Orthonormal basis of {b : c'b = 0}; X @ basis is the reduced design with c'beta = 0 imposed.
+
+    Parameters
+    ----------
+    cvec : array-like, one weight per design column
+        The contrast.
+
+    Returns
+    -------
+    numpy.ndarray (columns x columns - 1)
+        The basis vectors as columns.
+    """
     Q = np.linalg.qr(np.asarray(cvec, dtype=float)[:, None], mode="complete")[0]
     return Q[:, 1:]
 
 
 def is_estimable(X, cvec, tol: float = 1e-8) -> bool:
+    """Whether the contrast c'beta is estimable on the design X (c lies in the row space of X).
+
+    Parameters
+    ----------
+    X : array-like (n_samples x columns)
+        The design matrix.
+    cvec : array-like, one weight per column of ``X``
+        The contrast; an empty or all-zero contrast is not estimable.
+    tol : float, default 1e-8
+        Relative tolerance of the distance of c from the row space (and of the zero test of c).
+
+    Returns
+    -------
+    bool
+    """
     cvec = np.asarray(cvec, dtype=float)
     if cvec.size == 0 or np.all(np.abs(cvec) < tol):
         return False
@@ -110,7 +199,22 @@ def is_estimable(X, cvec, tol: float = 1e-8) -> bool:
 
 def fit_dispersion(R, Z, r):
     """Least squares of the squared residual norms r on (R o R) Z (E[r] = (R o R) Z gamma); the pooled solution when the columns
-    cannot be told apart (a paired location model makes the arms' columns coincide)."""
+    cannot be told apart (a paired location model makes the arms' columns coincide).
+
+    Parameters
+    ----------
+    R : numpy.ndarray (n_samples x n_samples)
+        Residual projection I - H of the location design.
+    Z : numpy.ndarray (n_samples x k)
+        The dispersion design.
+    r : numpy.ndarray, one value per sample
+        Squared residual norms, diag(R G R).
+
+    Returns
+    -------
+    tuple (numpy.ndarray, bool)
+        gamma (k dispersion coefficients) and whether the columns were identifiable (False: the pooled value in every entry).
+    """
     W = (R * R) @ Z
     sc = np.sqrt((W ** 2).sum(axis=0)); sc[sc == 0] = 1
     sv = np.linalg.svd(W / sc, compute_uv=False)
@@ -128,12 +232,46 @@ def fit_dispersion(R, Z, r):
 
 
 def log_ratio2(a, b) -> float:
+    """log2(a / b), or NaN unless both are finite and positive.
+
+    Parameters
+    ----------
+    a, b : float
+        The numerator and the denominator.
+
+    Returns
+    -------
+    float
+    """
     return math.log2(a / b) if np.isfinite(a) and np.isfinite(b) and a > 0 and b > 0 else np.nan
 
 
 def estimate_pairwise_effects(G, X, cvec, Z=None, z_end=None, bias_correct: bool = True) -> dict:
     """Shift / var / total of a contrast from the Gower matrix G, the location design X and the dispersion design Z, with
-    `z_end = (num, den)` the rows of Z at the contrast's endpoints (R: estimatePairwiseEffects())."""
+    `z_end = (num, den)` the rows of Z at the contrast's endpoints (R: estimatePairwiseEffects()).
+
+    Parameters
+    ----------
+    G : numpy.ndarray (n_samples x n_samples)
+        Gower-centered matrix of the squared distances (``gower_center()``).
+    X : array-like (n_samples x columns)
+        The location design.
+    cvec : array-like, one weight per column of ``X``
+        The contrast.
+    Z : array-like (n_samples x k), optional
+        The dispersion design; None uses one intercept column (a common dispersion).
+    z_end : tuple of two array-likes of length k, optional
+        The rows of ``Z`` at the target (num) and reference (den) endpoints; None uses rows of ones.
+    bias_correct : bool, default True
+        Subtract the expected contribution of the residual dispersion from the shift.
+
+    Returns
+    -------
+    dict
+        ``shift``, ``var``, ``total``, ``ratio``, their normalized forms (``shift_norm``, ``var_norm``, ``total_norm``), the
+        endpoint dispersions ``s_alt`` and ``s_ref``, ``shift_raw``, and the fit's parts (``M``, ``gamma``, ``s``, ``v``, ``h``,
+        ``n``, ``rank``, ``disp_identifiable``).
+    """
     X = np.asarray(X, dtype=float); n = X.shape[0]; G = np.asarray(G, dtype=float)
     if Z is None:
         Z = np.ones((n, 1))
@@ -165,7 +303,21 @@ def estimate_pairwise_effects(G, X, cvec, Z=None, z_end=None, bias_correct: bool
 
 
 def contrast_F(G, hi: HatInfo, cvec) -> float:
-    """The pivotal F of the contrast: [a' G a / c'(X'X)^- c] / [tr(R G) / (n - q)], a = X (X'X)^- c."""
+    """The pivotal F of the contrast: [a' G a / c'(X'X)^- c] / [tr(R G) / (n - q)], a = X (X'X)^- c.
+
+    Parameters
+    ----------
+    G : numpy.ndarray (n_samples x n_samples)
+        Gower-centered matrix of the squared distances (``gower_center()``).
+    hi : HatInfo
+        ``hat_info()`` of the location design.
+    cvec : numpy.ndarray, one weight per design column
+        The contrast.
+
+    Returns
+    -------
+    float
+    """
     n = G.shape[0]; a = hi.A.T @ cvec
     ss = (a @ G @ a) / (cvec @ hi.XtXi @ cvec)
     rss = np.trace(G) - (hi.H * G).sum()
@@ -173,7 +325,24 @@ def contrast_F(G, hi: HatInfo, cvec) -> float:
 
 
 def dispersion_t(W, r, gamma, d) -> float:
-    """Studentized dispersion change d' gamma / se, from the residual variance of the fit of r on W = (R o R) Z."""
+    """Studentized dispersion change d' gamma / se, from the residual variance of the fit of r on W = (R o R) Z.
+
+    Parameters
+    ----------
+    W : numpy.ndarray (n_samples x k)
+        (R o R) Z: the regressors of the dispersion fit.
+    r : numpy.ndarray, one value per sample
+        Squared residual norms, diag(R G R).
+    gamma : numpy.ndarray (k)
+        The fitted dispersion coefficients (``fit_dispersion()``).
+    d : numpy.ndarray (k)
+        The difference of the dispersion design's endpoint rows (num - den).
+
+    Returns
+    -------
+    float
+        NaN without residual degrees of freedom or with a non-positive variance.
+    """
     dfw = W.shape[0] - W.shape[1]
     if dfw <= 0.5 or not np.all(np.isfinite(gamma)):
         return np.nan
@@ -185,7 +354,28 @@ def dispersion_t(W, r, gamma, d) -> float:
 
 
 def observed_stats(G, X, Z, cvec, z_end, bias_correct: bool = True) -> np.ndarray:
-    """(F, shift, var, total, var.t) of the observed arrangement (R: permutedStats(p = NULL))."""
+    """(F, shift, var, total, var.t) of the observed arrangement (R: permutedStats(p = NULL)).
+
+    Parameters
+    ----------
+    G : numpy.ndarray (n_samples x n_samples)
+        Gower-centered matrix of the squared distances (``gower_center()``).
+    X : numpy.ndarray (n_samples x columns)
+        The location design.
+    Z : numpy.ndarray (n_samples x k)
+        The dispersion design.
+    cvec : numpy.ndarray, one weight per column of ``X``
+        The contrast.
+    z_end : tuple of two numpy.ndarray of length k
+        The rows of ``Z`` at the target and reference endpoints; non-finite values leave the dispersion statistics NaN.
+    bias_correct : bool, default True
+        Bias-correct the shift (see ``estimate_pairwise_effects()``).
+
+    Returns
+    -------
+    numpy.ndarray (5)
+        F, shift, var, total and the studentized dispersion change var.t.
+    """
     e = estimate_pairwise_effects(G, X, cvec, Z, z_end, bias_correct)
     hi = hat_info(X); n = X.shape[0]
     F = contrast_F(G, hi, cvec)
@@ -198,7 +388,26 @@ def observed_stats(G, X, Z, cvec, z_end, bias_correct: bool = True) -> np.ndarra
 
 
 def squared_distance_linear_var(K, Ka, a, h, nu) -> float:
-    """First-order sampling variance of a bias-corrected squared distance between fitted positions (see correctedJackknifeSE() in R)."""
+    """First-order sampling variance of a bias-corrected squared distance between fitted positions
+    (see correctedJackknifeSE() in R).
+
+    Parameters
+    ----------
+    K : numpy.ndarray (n_samples x n_samples)
+        Inner products of the residuals (R G R for distances; E'E for gene values).
+    Ka : numpy.ndarray, one value per sample
+        Inner products of each sample's residual with the contrast estimate (R G a; E' beta).
+    a : numpy.ndarray, one value per sample
+        The contrast's weights over the samples, X (X'X)^- c.
+    h : numpy.ndarray, one value per sample
+        Leverages.
+    nu : float
+        Residual degrees of freedom; NaN is returned below 3.
+
+    Returns
+    -------
+    float
+    """
     if not np.isfinite(nu) or nu < 3:
         return np.nan
     cc = (a ** 2).sum(); trS = cc * np.trace(K) / nu; trS2 = cc ** 2 * (K ** 2).sum() / nu ** 2
@@ -208,14 +417,51 @@ def squared_distance_linear_var(K, Ka, a, h, nu) -> float:
 
 
 def corrected_jackknife_se(se_jk, v1) -> float:
-    """The jackknife error of the shift with its second-order part counted once: sqrt((se_jk^2 + v1) / 2), v1 clipped to [0, se_jk^2]."""
+    """The jackknife error of the shift with its second-order part counted once: sqrt((se_jk^2 + v1) / 2), v1 clipped to
+    [0, se_jk^2].
+
+    Parameters
+    ----------
+    se_jk : float
+        The plain jackknife standard error.
+    v1 : float
+        The first-order variance (``squared_distance_linear_var()``); when either is not finite ``se_jk`` is returned.
+
+    Returns
+    -------
+    float
+    """
     if not np.isfinite(se_jk) or not np.isfinite(v1):
         return se_jk
     return math.sqrt((se_jk ** 2 + min(max(v1, 0), se_jk ** 2)) / 2)
 
 
 def loo_pairwise_effects(G, X, cvec, Z, z_end, bias_correct: bool = True, min_n: int = 4):
-    """Refit without each sample: n x 3 effects and their jackknife standard errors."""
+    """Refit without each sample: n x 3 effects and their jackknife standard errors.
+
+    Parameters
+    ----------
+    G : numpy.ndarray (n_samples x n_samples)
+        Gower-centered matrix of the squared distances (``gower_center()``).
+    X : numpy.ndarray (n_samples x columns)
+        The location design.
+    cvec : numpy.ndarray, one weight per column of ``X``
+        The contrast.
+    Z : numpy.ndarray (n_samples x k)
+        The dispersion design.
+    z_end : tuple of two numpy.ndarray of length k
+        The rows of ``Z`` at the target and reference endpoints.
+    bias_correct : bool, default True
+        Bias-correct the shift.
+    min_n : int, default 4
+        With at most this many samples nothing is refitted (all NaN).
+
+    Returns
+    -------
+    tuple (numpy.ndarray (n_samples x 3), numpy.ndarray (3))
+        Shift, var and total refitted without each sample (NaN where the contrast is not estimable), and their jackknife
+        standard errors.
+    """
     n = X.shape[0]; eff = np.full((n, 3), np.nan)
     if n <= min_n:
         return eff, np.full(3, np.nan)
@@ -261,7 +507,23 @@ def dispersion_design(design: Design, meta_sub: pd.DataFrame, formula: str | Non
     """The dispersion design of `formula` (default `~ tested`) on the cell type's samples, its rows at the contrast's endpoints
     (num = target, den = reference; a numeric test: mean + 1 vs mean) and the columns that belong to the samples rather than to the
     tested variable (0-based, into the kept columns). Factors not in the endpoint setting sit at their first level, numeric
-    covariates at their anchor (the design's, else their mean over the samples), as R's .oneRowFromFormula() does."""
+    covariates at their anchor (the design's, else their mean over the samples), as R's .oneRowFromFormula() does.
+
+    Parameters
+    ----------
+    design : Design
+        From ``build_design()``: the tested variable, its levels or numeric endpoints, and the numeric anchors.
+    meta_sub : pandas.DataFrame (rows = samples)
+        The sample table restricted to the cell type's samples; no missing values in the formula's variables.
+    formula : str, optional
+        The dispersion formula (e.g. ``"~ condition"``); None uses ``"~ <tested>"``.
+
+    Returns
+    -------
+    tuple (pandas.DataFrame, numpy.ndarray, numpy.ndarray, list of int)
+        Z (samples x kept columns; all-zero columns dropped), its target (num) and reference (den) endpoint rows, and the
+        0-based positions of the columns that stay with the samples under relabeling.
+    """
     tested = design.tested
     rhs = (formula or f"~ {tested}").split("~", 1)[1].strip()
     data = _design_data(meta_sub, design)
@@ -307,7 +569,38 @@ def pairwise_effects_from_design(D: pd.DataFrame, design: Design, meta: pd.DataF
                                  bias_correct: bool = True, influence: bool = False, min_samp_per_level: int = 3, cell_number_adjust: bool = True,
                                  n_cells: pd.Series | None = None) -> dict:
     """The effects of one cell type: the design restricted to the samples of `D`, the contrast checked for estimability, the
-    dispersion design with its endpoint rows and, with `n_cells` (cells per sample of this type), the per-sample 1 / n.cells term."""
+    dispersion design with its endpoint rows and, with `n_cells` (cells per sample of this type), the per-sample 1 / n.cells term.
+
+    Parameters
+    ----------
+    D : pandas.DataFrame (n_samples x n_samples)
+        Distances between the cell type's samples (``cacoa.pseudobulk.sample_distances()``); the design's samples in it are used.
+    design : Design
+        From ``build_design()``.
+    meta : pandas.DataFrame (rows = samples)
+        The sample table.
+    dispersion_formula : str, optional
+        Formula of the dispersion design; None uses ``"~ <tested>"`` (a dispersion per level, or a slope).
+    dist : str, default "cor"
+        The distance of ``D`` (``"cor"``, ``"l2"``, ``"l1"``); ``"l2"`` is squared before centering.
+    bias_correct : bool, default True
+        Subtract the expected contribution of the residual dispersion from the shift.
+    influence : bool, default False
+        Also refit without each sample (jackknife errors and leave-one-out effects, in ``"influence"``).
+    min_samp_per_level : int, default 3
+        Two-level contrasts: skip the cell type with fewer samples than this at either compared level.
+    cell_number_adjust : bool, default True
+        Add the per-sample 1 / n.cells term to the dispersion design (needs ``n_cells``), so ``var`` is at equal cell numbers.
+    n_cells : pandas.Series indexed by sample, optional
+        Cells of this type per sample; None: no 1 / n.cells term and no ``cell_assoc``.
+
+    Returns
+    -------
+    dict
+        ``ok=False`` and a ``reason`` when the cell type cannot be tested; else the effects of ``estimate_pairwise_effects()``
+        with the fit's inputs (``G``, ``X``, ``Z``, ``contrast``, ``z_end``, ``z_fixed``, ``samples``), ``n_ref``, ``n_alt``,
+        ``F_shift``, ``cell_assoc`` and, with ``influence``, ``influence``.
+    """
     def skip(reason):
         return dict(ok=False, reason=reason)
     samples = [s for s in design.F.index if s in D.index]
@@ -387,7 +680,22 @@ def _rank_first(x) -> np.ndarray:
 def induce_permutation(p: np.ndarray, sub: np.ndarray, plan: Plan) -> np.ndarray:
     """The relabeling `p` of the full sample set induced on the subset `sub` (positions in the full set) under the full plan:
     within each exchange cell of the subset the members are reassigned by the rank of their images; levels exchanged as wholes are
-    reassigned by the rank of the levels they map to, among the levels with the same make-up of present samples."""
+    reassigned by the rank of the levels they map to, among the levels with the same make-up of present samples.
+
+    Parameters
+    ----------
+    p : numpy.ndarray, one entry per sample of the full plan
+        One relabeling of the full set (a column of ``plan.draw()``), 0-based.
+    sub : numpy.ndarray of int
+        0-based positions of the subset's samples in the full set.
+    plan : Plan
+        The plan of the full sample set.
+
+    Returns
+    -------
+    numpy.ndarray, one entry per element of ``sub``
+        The induced relabeling, as 0-based positions into ``sub``.
+    """
     m = len(sub); q = np.arange(m)
     ins = plan.in_set[sub].astype(bool); strata = plan.stratum[sub]
     for s in np.unique(strata[ins]):
@@ -412,19 +720,68 @@ def induce_permutation(p: np.ndarray, sub: np.ndarray, plan: Plan) -> np.ndarray
 
 
 def inference_precompute(G, X, Z, cvec) -> dict:
+    """The quantities of the location fit that do not change under relabeling.
+
+    Parameters
+    ----------
+    G : numpy.ndarray (n_samples x n_samples)
+        Gower-centered matrix of the squared distances (``gower_center()``).
+    X : numpy.ndarray (n_samples x columns)
+        The location design.
+    Z : numpy.ndarray (n_samples x k)
+        The dispersion design (not used).
+    cvec : numpy.ndarray, one weight per column of ``X``
+        The contrast.
+
+    Returns
+    -------
+    dict
+        ``n``, ``q`` (rank), ``XtXi``, ``A``, ``H``, ``a`` (the contrast's weights over the samples), ``cXc``, ``trG`` and ``dG``
+        (the diagonal of G).
+    """
     hi = hat_info(X); n = X.shape[0]; a = hi.A.T @ cvec
     return dict(n=n, q=hi.rank, XtXi=hi.XtXi, A=hi.A, H=hi.H, a=a, cXc=float(cvec @ hi.XtXi @ cvec), trG=float(np.trace(G)), dG=np.diag(G))
 
 
 def fl_gower_parts(G, Xr, kappa: float = 1.0):
-    """Freedman-Lane parts of the reduced design: G* = K1 + K2[:, p] + K3[p, :] + K4[p, p] under the exchange of residuals."""
+    """Freedman-Lane parts of the reduced design: G* = K1 + K2[:, p] + K3[p, :] + K4[p, p] under the exchange of residuals.
+
+    Parameters
+    ----------
+    G : numpy.ndarray (n_samples x n_samples)
+        Gower-centered matrix of the squared distances (``gower_center()``).
+    Xr : numpy.ndarray (n_samples x columns)
+        The reduced design (the location design with the contrast removed, ``X @ contrast_null_basis(c)``).
+    kappa : float, default 1.0
+        Variance factor of the exchanged residuals (``fl_kappa()``).
+
+    Returns
+    -------
+    tuple of four numpy.ndarray (n_samples x n_samples)
+        K1 = Hr G Hr, K2 = sqrt(kappa) Hr G Rr, K3 = sqrt(kappa) Rr G Hr, K4 = kappa Rr G Rr.
+    """
     n = G.shape[0]; Hr = hat_info(Xr).H if Xr.shape[1] else np.zeros((n, n)); Rr = np.eye(n) - Hr
     sk = math.sqrt(kappa)
     return Hr @ G @ Hr, sk * (Hr @ G @ Rr), sk * (Rr @ G @ Hr), kappa * (Rr @ G @ Rr)
 
 
 def fl_kappa(a, Xr, P) -> float:
-    """|a|^2 / mean_b(|a|^2 - |Q' a_b|^2): the variance of the observed over the mean variance of the relabeled contrast estimate."""
+    """``|a|^2`` / mean_b(``|a|^2`` - ``|Q' a_b|^2``): the variance of the observed over the mean variance of the relabeled contrast estimate.
+
+    Parameters
+    ----------
+    a : numpy.ndarray, one value per sample
+        The contrast's weights over the samples, X (X'X)^- c.
+    Xr : numpy.ndarray (n_samples x columns)
+        The reduced design.
+    P : numpy.ndarray (n_samples x B), 0-based permutation indices
+        The relabelings.
+
+    Returns
+    -------
+    float
+        1 without reduced-design columns or relabelings.
+    """
     if Xr.shape[1] == 0 or P.size == 0:
         return 1.0
     H = hat_info(Xr).H
@@ -438,7 +795,29 @@ def fl_kappa(a, Xr, P) -> float:
 
 
 def fl_shift_F(G, X, cvec, Xr, P, scale: str = "independent") -> np.ndarray:
-    """The shift F of every relabeled data set under the exchange of residuals, on the scale of the observed F (R: flShiftF())."""
+    """The shift F of every relabeled data set under the exchange of residuals, on the scale of the observed F (R: flShiftF()).
+
+    Parameters
+    ----------
+    G : numpy.ndarray (n_samples x n_samples)
+        Gower-centered matrix of the squared distances (``gower_center()``).
+    X : numpy.ndarray (n_samples x columns)
+        The location design.
+    cvec : numpy.ndarray, one weight per column of ``X``
+        The contrast.
+    Xr : numpy.ndarray (n_samples x columns)
+        The reduced design.
+    P : numpy.ndarray (n_samples x B), 0-based permutation indices
+        The relabelings.
+    scale : str, default "independent"
+        ``"independent"``: the relabeled residuals made independent of the relabeled contrast estimate; any other value
+        (``"relabeling"``): the residual sum of squares and degrees of freedom of each relabeled fit as they are.
+
+    Returns
+    -------
+    numpy.ndarray (B)
+        The relabeled F values (0 or NaN for degenerate relabelings).
+    """
     n = X.shape[0]; hi = hat_info(X); H = hi.H; a = hi.A.T @ cvec; aa = float((a ** 2).sum()); cXc = float(cvec @ hi.XtXi @ cvec)
     Hr = hat_info(Xr).H if Xr.shape[1] else np.zeros((n, n)); R0 = np.eye(n) - Hr; K4 = R0 @ G @ R0; trK = np.trace(K4); tr0 = np.trace(R0)
     out = np.empty(P.shape[1])
@@ -457,6 +836,21 @@ def fl_shift_F(G, X, cvec, Xr, P, scale: str = "independent") -> np.ndarray:
 
 
 def residual_scale_of(crosses_levels: bool = False, residual_scale: str | None = None) -> str:
+    """The scale of the relabeled shift F under the exchange of residuals (R: residualScale()).
+
+    Parameters
+    ----------
+    crosses_levels : bool, default False
+        Whether the residuals are exchanged across the levels of a fitted factor (``Plan.crosses_levels``).
+    residual_scale : str, optional
+        ``"independent"``, ``"relabeling"``, ``"observed"`` or ``"average"``; None: ``"average"`` when ``crosses_levels``,
+        else ``"independent"``.
+
+    Returns
+    -------
+    str
+        The validated choice.
+    """
     v = residual_scale or ("average" if crosses_levels else "independent")
     if v not in ("average", "relabeling", "observed", "independent"):
         raise ValueError("residual_scale must be 'independent', 'relabeling', 'observed' or 'average'")
@@ -465,7 +859,21 @@ def residual_scale_of(crosses_levels: bool = False, residual_scale: str | None =
 
 def dispersion_randomizable(X, cvec, plan: Plan) -> bool:
     """Can the plan test a change of dispersion: an exchange cell in which the tested variable varies and whose samples' residual
-    distances are not forced equal (a pair forming a level of a fitted factor has mirror-image residuals), or whole levels."""
+    distances are not forced equal (a pair forming a level of a fitted factor has mirror-image residuals), or whole levels.
+
+    Parameters
+    ----------
+    X : numpy.ndarray (n_samples x columns)
+        The location design of the plan's samples.
+    cvec : numpy.ndarray, one weight per column of ``X``
+        The contrast.
+    plan : Plan
+        The plan of the same samples.
+
+    Returns
+    -------
+    bool
+    """
     hi = hat_info(X); n = X.shape[0]; a = hi.A.T @ cvec; R = np.eye(n) - hi.H; tol = 1e-8 * max(1.0, float(np.abs(a).max()))
     ins = plan.in_set.astype(bool)
     for s in np.unique(plan.stratum[ins]):
@@ -482,7 +890,26 @@ def dispersion_randomizable(X, cvec, plan: Plan) -> bool:
 
 
 def permutation_stats_for_cell_type(eff: dict, plan: Plan, P: np.ndarray, bias_correct: bool = True, residual_scale: str | None = None):
-    """Observed and relabeled (F, shift, var, total, var.t) of one cell type; P: n x B 0-based relabelings of its samples."""
+    """Observed and relabeled (F, shift, var, total, var.t) of one cell type.
+
+    Parameters
+    ----------
+    eff : dict
+        A successful fit of ``pairwise_effects_from_design()``.
+    plan : Plan
+        The plan of the cell type's samples; its scheme selects block or Freedman-Lane statistics.
+    P : numpy.ndarray (n_samples x B), 0-based permutation indices
+        Relabelings of the cell type's samples.
+    bias_correct : bool, default True
+        Bias-correct the shift.
+    residual_scale : str, optional
+        Freedman-Lane only: scale of the relabeled F (see ``residual_scale_of()``); None picks by ``plan.crosses_levels``.
+
+    Returns
+    -------
+    tuple (numpy.ndarray (5), numpy.ndarray (B x 5))
+        The observed statistics and those of every relabeling.
+    """
     G, X, Z, cvec, z_end = eff["G"], eff["X"], eff["Z"], eff["contrast"], eff["z_end"]
     need_var = bool(np.all(np.isfinite(z_end[0])) and np.all(np.isfinite(z_end[1])))
     pre = inference_precompute(G, X, Z, cvec)
@@ -511,7 +938,24 @@ def permutation_stats_for_cell_type(eff: dict, plan: Plan, P: np.ndarray, bias_c
 
 
 def relabeling_bands(perm: np.ndarray, S: float, var_ok: bool = True, probs=(0.025, 0.975)):
-    """2.5-97.5 % of the normalized shift and of log2(s_alt / s_ref) over relabelings, on the observed scale S = s_ref + s_alt."""
+    """2.5-97.5 % of the normalized shift and of log2(s_alt / s_ref) over relabelings, on the observed scale S = s_ref + s_alt.
+
+    Parameters
+    ----------
+    perm : numpy.ndarray (B x 5)
+        Relabeled (F, shift, var, total, var.t).
+    S : float
+        s_ref + s_alt of the observed fit; NaN bands when not positive.
+    var_ok : bool, default True
+        Compute the band of the dispersion change; False returns NaN for it.
+    probs : tuple of two floats, default (0.025, 0.975)
+        The quantiles.
+
+    Returns
+    -------
+    tuple of two (float, float)
+        The band of the normalized shift and that of log2(s_alt / s_ref).
+    """
     def q(x):
         x = x[np.isfinite(x)]
         return (np.nan, np.nan) if len(x) < 2 else tuple(np.quantile(x, probs))
@@ -522,6 +966,23 @@ def relabeling_bands(perm: np.ndarray, S: float, var_ok: bool = True, probs=(0.0
 
 
 def permutation_p_value(obs: float, perm: np.ndarray, alternative: str = "greater", exhaustive: bool = False) -> float:
+    """The relabeling p-value of an observed statistic (non-finite relabeled values ignored).
+
+    Parameters
+    ----------
+    obs : float
+        The observed statistic; NaN gives NaN.
+    perm : numpy.ndarray (1-D)
+        The relabeled statistics.
+    alternative : str, default "greater"
+        ``"greater"``: count relabeled values >= obs; any other value (``"two.sided"``): compare absolute values.
+    exhaustive : bool, default False
+        The relabelings are enumerated and include the identity: k / B instead of the add-one (k + 1) / (B + 1).
+
+    Returns
+    -------
+    float
+    """
     perm = perm[np.isfinite(perm)]
     if not np.isfinite(obs) or len(perm) == 0:
         return np.nan
@@ -530,7 +991,18 @@ def permutation_p_value(obs: float, perm: np.ndarray, alternative: str = "greate
 
 
 def bh_adjust(p) -> np.ndarray:
-    """Benjamini-Hochberg over the finite p-values (R: p.adjust(method = "BH"))."""
+    """Benjamini-Hochberg over the finite p-values (R: p.adjust(method = "BH")).
+
+    Parameters
+    ----------
+    p : array-like (1-D)
+        P-values; NaN entries stay NaN and do not count.
+
+    Returns
+    -------
+    numpy.ndarray
+        The adjusted p-values, in the input order.
+    """
     p = np.asarray(p, dtype=float); out = np.full(len(p), np.nan); ok = np.isfinite(p)
     if ok.any():
         x = p[ok]; n = len(x); o = np.argsort(-x, kind="stable"); q = np.empty(n)
@@ -542,6 +1014,28 @@ def bh_adjust(p) -> np.ndarray:
 
 @dataclass
 class PairwiseEffects:
+    """The distance-model effects of all cell types, from ``test_pairwise_effects()`` (R: testPairwiseEffects()).
+
+    Attributes
+    ----------
+    results : pandas.DataFrame
+        One row per tested cell type, by shift: the effects (``shift``, ``var``, ``total``, their ``.norm`` forms), ``F``,
+        the p-values (``p.*``, ``padj.*``, ``p.fwer.*``), jackknife errors (``se.*``), null bands, plan details and ``flags``.
+    global_p : pandas.DataFrame
+        Columns ``effect`` and ``p``: the max-statistic p-value across cell types per effect.
+    fits : dict of str to dict
+        Cell type -> the fit of ``pairwise_effects_from_design()`` (including skipped ones, with ``ok=False``).
+    skipped : pandas.DataFrame
+        Columns ``celltype`` and ``reason``.
+    plan : Plan
+        The plan of the full sample set, from which every cell type's relabelings are induced.
+    notes : list of str
+        Messages of the plans.
+    perm_stats : dict of str to numpy.ndarray (B x 5), optional
+        Cell type -> relabeled (F, shift, var, total, var.t); None unless ``return_perm_stats``.
+    call_info : dict
+        The settings of the call, including the seed used.
+    """
     results: pd.DataFrame         # one row per cell type (the engine's wide table)
     global_p: pd.DataFrame        # max-statistic p per effect
     fits: dict
@@ -563,8 +1057,51 @@ def test_pairwise_effects(D_list: dict, design: Design, meta: pd.DataFrame, disp
                           min_samp_per_level: int = 3, seed: int | None = None, alpha: float = 0.05, return_perm_stats: bool = False,
                           cell_number_adjust: bool = True, n_cells: pd.DataFrame | None = None, residual_scale: str | None = None) -> PairwiseEffects:
     """Shift / var / total per cell type with their relabeling p-values, standard errors and noise bands, coupled across cell
-    types (family-wise p-values by the maximum statistic). `D_list`: cell type -> sample x sample distances; `n_cells`: cell types x
-    samples table of cell counts (the per-sample 1 / n.cells dispersion term)."""
+    types (family-wise p-values by the maximum statistic).
+
+    Parameters
+    ----------
+    D_list : dict of str to pandas.DataFrame (n_samples x n_samples)
+        Cell type -> distances between its samples (``cacoa.pseudobulk.sample_distances()``).
+    design : Design
+        From ``build_design()``: the design matrices, the contrast and the grouping terms.
+    meta : pandas.DataFrame (rows = samples)
+        The sample table; the design's samples in it are used.
+    dispersion_formula : str, optional
+        Formula of the dispersion design; None uses ``"~ <tested>"``.
+    dist : str, default "cor"
+        The distance of the matrices: ``"cor"``, ``"l2"`` or ``"l1"``.
+    permutation : str, default "auto"
+        Relabeling scheme: ``"auto"``, ``"block"`` or ``"freedman-lane"`` (see ``build_plan()``).
+    n_permutations : int, default 999
+        Number of relabelings (all of them when fewer distinct ones exist).
+    block_vars : list of str, optional
+        Columns of ``meta`` defining exchange cells; None uses the design's grouping terms.
+    bias_correct : bool, default True
+        Subtract the expected contribution of the residual dispersion from the shift.
+    influence : bool, default False
+        Jackknife standard errors (``se.*``) and leave-one-out effects.
+    min_samp_per_level : int, default 3
+        Two-level contrasts: skip a cell type with fewer samples than this at either compared level.
+    seed : int, optional
+        Seed of the relabelings (the core's generator); None draws one at random (recorded in ``call_info``).
+    alpha : float in (0, 1), default 0.05
+        Significance level of the ``flags``.
+    return_perm_stats : bool, default False
+        Keep the relabeled statistics per cell type (``perm_stats``).
+    cell_number_adjust : bool, default True
+        Add the per-sample 1 / n.cells term to the dispersion design (needs ``n_cells``).
+    n_cells : pandas.DataFrame (rows = cell types, columns = samples), optional
+        Cells per cell type and sample (``Pseudobulk.n_cells``); None: no 1 / n.cells term.
+    residual_scale : str, optional
+        Freedman-Lane only: scale of the relabeled F (see ``residual_scale_of()``).
+
+    Returns
+    -------
+    PairwiseEffects
+        ``results`` (one row per cell type), ``global_p``, ``fits``, ``skipped``, the global ``plan``, ``notes``,
+        ``perm_stats`` and ``call_info``.
+    """
     block_vars = list(design.block_vars) if block_vars is None else list(block_vars)
     all_samples = [s for s in design.F.index if s in meta.index]
     if seed is None:
@@ -676,11 +1213,40 @@ test_pairwise_effects.__test__ = False   # not a test for pytest
 # ---- the analysis (R: expressionShiftsForModel) ---------------------------------------------------------------------------
 
 def test_label(design: Design) -> str:
+    """The label of the test in the result tables: ``"var: target vs reference"`` or ``"var: per 1 unit"``.
+
+    Parameters
+    ----------
+    design : Design
+        From ``build_design()``.
+
+    Returns
+    -------
+    str
+    """
     return f"{design.tested}: {design.target} vs {design.reference}" if design.target is not None else f"{design.tested}: per 1 unit"
 
 
 def effect_rows(res: PairwiseEffects, label: str, test_id: int = 1) -> pd.DataFrame:
-    """The long table: one row per cell type and effect (estimate, normalized estimate, jackknife error and interval, statistic, p-values)."""
+    """The long table: one row per cell type and effect (estimate, normalized estimate, jackknife error and interval,
+    statistic, p-values).
+
+    Parameters
+    ----------
+    res : PairwiseEffects
+        From ``test_pairwise_effects()``.
+    label : str
+        The test's label (``test_label()``), in the ``test`` column.
+    test_id : int, default 1
+        The value of the ``test.id`` column.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Columns ``test``, ``test.id``, ``celltype``, ``effect``, ``estimate``, ``estimate.norm``, ``se.jk``, ``ci.low``,
+        ``ci.high``, ``statistic``, ``p``, ``padj``, ``p.fwer``, sample numbers, plan details and ``flags``; empty without
+        results.
+    """
     w = res.results
     if not len(w):
         return pd.DataFrame()
@@ -697,7 +1263,21 @@ def effect_rows(res: PairwiseEffects, label: str, test_id: int = 1) -> pd.DataFr
 
 
 def adjusted_distance_matrix(G, Zn, dist: str) -> np.ndarray:
-    """Sample distances with the nuisance part of the design removed (R_Z G R_Z), on the scale of the input distance."""
+    """Sample distances with the nuisance part of the design removed (R_Z G R_Z), on the scale of the input distance.
+
+    Parameters
+    ----------
+    G : numpy.ndarray (n_samples x n_samples)
+        Gower-centered matrix of the squared distances.
+    Zn : numpy.ndarray (n_samples x columns), optional
+        The nuisance columns (``nuisance_columns()``); None or no columns leaves G as it is.
+    dist : str
+        The input distance; ``"l2"`` is returned as distances (square root), others as the squared-distance scale.
+
+    Returns
+    -------
+    numpy.ndarray (n_samples x n_samples)
+    """
     n = G.shape[0]
     Ga = G if Zn is None or Zn.shape[1] == 0 else (lambda R: R @ G @ R)(np.eye(n) - hat_info(Zn).H)
     D2 = uncenter_gower(Ga)
@@ -705,6 +1285,18 @@ def adjusted_distance_matrix(G, Zn, dist: str) -> np.ndarray:
 
 
 def nuisance_columns(eff: dict) -> np.ndarray | None:
+    """The nuisance part of a cell type's design: X times the basis of the contrast's null space, all-zero columns dropped.
+
+    Parameters
+    ----------
+    eff : dict
+        A successful fit of ``pairwise_effects_from_design()`` (uses ``X`` and ``contrast``).
+
+    Returns
+    -------
+    numpy.ndarray (n_samples x columns) or None
+        None when the design has only the contrast's column.
+    """
     N = contrast_null_basis(eff["contrast"])
     if N.shape[1] == 0:
         return None
@@ -714,6 +1306,33 @@ def nuisance_columns(eff: dict) -> np.ndarray | None:
 
 @dataclass
 class ExpressionShifts:
+    """The expression-shift test of a design, from ``expression_shifts()`` (R: expressionShiftsForModel()).
+
+    Attributes
+    ----------
+    results : pandas.DataFrame
+        Long table, one row per cell type and effect (``shift``, ``var``, ``total``): see ``effect_rows()``.
+    wide : pandas.DataFrame
+        One row per cell type (``PairwiseEffects.results``).
+    global_p : pandas.DataFrame
+        Max-statistic p-value across cell types per effect, with ``test`` and ``test.id``.
+    fits : dict of str to dict
+        Cell type -> the fit of ``pairwise_effects_from_design()``.
+    skipped : pandas.DataFrame
+        Columns ``test``, ``celltype`` and ``reason``.
+    adjusted_distances : dict of str to pandas.DataFrame (n_samples x n_samples)
+        Cell type -> sample distances with the nuisance part of the design removed.
+    influence : dict of str to pandas.DataFrame (rows = samples, columns = cell types), optional
+        Effect -> the change of the effect when the sample is left out; None without ``influence``.
+    distances : dict of str to pandas.DataFrame
+        The input distance matrices.
+    design : Design
+        The design tested.
+    notes : list of str
+        Messages of the relabeling plans.
+    settings : dict
+        The settings of the call, including the resolved scheme and the seed.
+    """
     results: pd.DataFrame           # long table: one row per cell type x effect
     wide: pd.DataFrame              # the engine's table, one row per cell type
     global_p: pd.DataFrame
@@ -734,7 +1353,48 @@ def expression_shifts(D_list: dict, design: Design, meta: pd.DataFrame, dist: st
                       block_vars=None, bias_correct: bool = True, influence: bool = True, min_samp_per_level: int = 3, seed: int | None = None,
                       alpha: float = 0.05, n_cells: pd.DataFrame | None = None, dispersion_formula: str | None = None, cell_number_adjust: bool = True,
                       residual_scale: str | None = None) -> ExpressionShifts:
-    """The expression-shift test of `design` on per-cell-type sample distance matrices (see `cacoa.pseudobulk.sample_distances`)."""
+    """The expression-shift test of `design` on per-cell-type sample distance matrices (see `cacoa.pseudobulk.sample_distances`).
+
+    Parameters
+    ----------
+    D_list : dict of str to pandas.DataFrame (n_samples x n_samples)
+        Cell type -> distances between its samples (``cacoa.pseudobulk.sample_distances()``).
+    design : Design
+        From ``build_design()``: the design matrices, the contrast and the grouping terms.
+    meta : pandas.DataFrame (rows = samples)
+        The sample table; the design's samples in it are used.
+    dist : str, default "cor"
+        The distance of the matrices: ``"cor"``, ``"l2"`` or ``"l1"``.
+    permutation : str, default "auto"
+        Relabeling scheme: ``"auto"``, ``"block"`` or ``"freedman-lane"`` (see ``build_plan()``).
+    n_permutations : int, default 999
+        Number of relabelings (all of them when fewer distinct ones exist).
+    block_vars : list of str, optional
+        Columns of ``meta`` defining exchange cells; None uses the design's grouping terms.
+    bias_correct : bool, default True
+        Subtract the expected contribution of the residual dispersion from the shift.
+    influence : bool, default True
+        Jackknife standard errors and leave-one-out effects (``influence``).
+    min_samp_per_level : int, default 3
+        Two-level contrasts: skip a cell type with fewer samples than this at either compared level.
+    seed : int, optional
+        Seed of the relabelings (the core's generator); None draws one at random (recorded in ``settings``).
+    alpha : float in (0, 1), default 0.05
+        Significance level of the ``flags``.
+    n_cells : pandas.DataFrame (rows = cell types, columns = samples), optional
+        Cells per cell type and sample (``Pseudobulk.n_cells``); None: no 1 / n.cells dispersion term.
+    dispersion_formula : str, optional
+        Formula of the dispersion design; None uses ``"~ <tested>"``.
+    cell_number_adjust : bool, default True
+        Add the per-sample 1 / n.cells term to the dispersion design (needs ``n_cells``).
+    residual_scale : str, optional
+        Freedman-Lane only: scale of the relabeled F (see ``residual_scale_of()``).
+
+    Returns
+    -------
+    ExpressionShifts
+        The long ``results`` table, the per-cell-type ``wide`` table, ``global_p``, adjusted distances and influence.
+    """
     r = test_pairwise_effects(D_list, design, meta, dispersion_formula=dispersion_formula, dist=dist, permutation=permutation, n_permutations=n_permutations,
                               block_vars=block_vars, bias_correct=bias_correct, influence=influence, min_samp_per_level=min_samp_per_level, seed=seed, alpha=alpha,
                               cell_number_adjust=cell_number_adjust, n_cells=n_cells, residual_scale=residual_scale)

@@ -12,17 +12,19 @@ pairDistanceTable <- function(D2, groups) {
 
 #' Detail panels for one cell type's fit
 #'
-#' @param eff a fit from `expressionShiftsForModel()$fits[[test]][[cell.type]]`
-#' @param adjusted adjusted distance matrix for the cell type (optional; derived from the fit when `NULL`)
-#' @param groups named factor / vector of sample groups (two-level contrast) or values (numeric test)
-#' @param dist distance type (for the scale of the adjusted distances)
-#' @param title title
-#' @param palette colours for the groups
+#' @param eff list: one fit from `expressionShiftsForModel()$fits[[test]][[cell.type]]`
+#' @param adjusted numeric matrix (samples x samples) or NULL: adjusted distance matrix for the cell type (NULL: derived from
+#'   the fit)
+#' @param groups factor or numeric vector named by sample, or NULL: sample groups (two-level contrast) or values (numeric
+#'   test); NULL: no grouping
+#' @param dist character string: distance type (for the scale of the adjusted distances; `"l2"` distances are squared)
+#' @param title character string or NULL: title (NULL: none)
+#' @param palette color palette (named character vector, names = group levels) or NULL: colors for the groups
 #' @param plot.theme ggplot2 theme
-#' @param label.samples label the samples in the distance panel (default FALSE)
-#' @param effects optional named numeric (`shift`, `var`, `total`): the normalized effects of the results table, shown in the
-#' @param group.title legend title of the groups (default NULL: the name of the tested variable)
-#'   pair-distance panel (default: the fit's own, unnormalized estimates)
+#' @param label.samples logical: label the samples in the distance panel (default FALSE)
+#' @param effects named numeric vector (`shift`, `var`, `total`) or NULL: the normalized effects of the results table, shown in
+#'   the pair-distance panel (NULL: the fit's own, unnormalized estimates)
+#' @param group.title character string or NULL: legend title of the groups (default NULL: the name of the tested variable)
 #' @return cowplot grid
 #' @export
 plotShiftDetailPanels <- function(eff, adjusted = NULL, groups = NULL, dist = "cor", title = NULL, palette = NULL, plot.theme = ggplot2::theme_bw(),

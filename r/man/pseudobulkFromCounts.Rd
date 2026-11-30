@@ -18,26 +18,28 @@ pseudobulkFromCounts(
 )
 }
 \arguments{
-\item{cm}{count matrix, genes x cells or cells x genes (\code{cells.are.rows}), a \code{dgCMatrix} with cell and gene names}
+\item{cm}{matrix of counts (genes x cells, or cells x genes with \code{cells.are.rows}; sparse dgCMatrix accepted) with cell and
+gene names}
 
-\item{cells.are.rows}{whether the cells are the rows of \code{cm}}
+\item{cells.are.rows}{logical: whether the cells are the rows of \code{cm}}
 
-\item{cell.groups}{named factor of cell type per cell}
+\item{cell.groups}{factor named by cell: cell type of each cell}
 
-\item{sample.per.cell}{named factor of sample per cell}
+\item{sample.per.cell}{factor named by cell: sample of each cell}
 
-\item{samples}{the samples to use, in order (the samples of the metadata)}
+\item{samples}{character vector: the samples to use, in order (the samples of the metadata)}
 
-\item{min.cells.per.sample}{minimum cells for a (cell type, sample) entry (default 10)}
+\item{min.cells.per.sample}{integer: minimum cells for a (cell type, sample) entry (default 10)}
 
-\item{min.gene.frac}{gene filter (see above)}
+\item{min.gene.frac}{numeric in (0, 1): gene filter (see above)}
 
-\item{genes}{optional explicit gene set (skips the gene filter)}
+\item{genes}{character vector or NULL: optional explicit gene set (skips the gene filter)}
 
-\item{normalization}{\code{"library"} (default): normalize by the full library sizes, as above; \code{"selected"}: the previous
-normalization, by the total over the selected genes with \code{scale = 1e3}}
+\item{normalization}{character string: \code{"library"} (default): normalize by the full library sizes, as above; \code{"selected"}: the
+previous normalization, by the total over the selected genes with \code{scale = 1e3}}
 
-\item{scale}{transform scale: \code{"median"} (default with \code{"library"}: the median per-cell library size) or a number}
+\item{scale}{character string \code{"median"} or numeric: transform scale, \code{"median"} (default with \code{"library"}: the median per-cell
+library size) or a number}
 }
 \value{
 as \code{\link[=pseudobulkPerCellType]{pseudobulkPerCellType()}}

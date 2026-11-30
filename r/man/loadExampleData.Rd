@@ -12,14 +12,14 @@ loadExampleData(
 )
 }
 \arguments{
-\item{name}{data set: \code{"ms"} or \code{"pf"}}
+\item{name}{character string, one of \code{"ms"}, \code{"pf"} or \code{"alz"}: the data set}
 
-\item{dir}{cache directory (default: the user's cache directory for cacoa)}
+\item{dir}{character string or NULL: cache directory (NULL, the default: the user's cache directory for cacoa)}
 
-\item{url}{base URL of the files (default: \code{getOption("cacoa.example.data.url")}, the project's data record); a
-\verb{file://} URL serves a local copy}
+\item{url}{character string: base URL of the files (default: \code{getOption("cacoa.example.data.url")}, the project's data
+record); a \verb{file://} URL serves a local copy}
 
-\item{force}{download again even when the file is cached}
+\item{force}{logical: download again even when the file is cached}
 }
 \value{
 the data set (a list)

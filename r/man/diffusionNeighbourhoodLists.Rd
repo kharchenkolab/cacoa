@@ -19,28 +19,28 @@ diffusionNeighbourhoodLists(
 )
 }
 \arguments{
-\item{graph}{igraph cell graph}
+\item{graph}{igraph object: the cell graph (vertices named by cell)}
 
-\item{scale}{share of the cells a neighbourhood holds}
+\item{scale}{numeric in (0, 1): share of the cells a neighbourhood holds}
 
-\item{cover}{neighbourhoods per cell the joins aim at (default 2)}
+\item{cover}{integer: neighbourhoods per cell the joins aim at (default 2)}
 
-\item{seed}{seed of the centre order}
+\item{seed}{integer: seed of the centre order}
 
-\item{beta}{kernel strength (default NULL: solved for the scale)}
+\item{beta}{numeric or NULL: kernel strength (default NULL: solved for the scale)}
 
-\item{pool}{candidate centres per smoothing (default 100)}
+\item{pool}{integer: candidate centres per smoothing (default 100)}
 
-\item{min.size}{smallest neighbourhood (default 10; the shift scan passes the kNN unit size)}
+\item{min.size}{integer: smallest neighbourhood (default 10; the shift scan passes the kNN unit size)}
 
-\item{min.reach}{smallest reach of a centre's kernel as a share of the scale's cells (default 1/3)}
+\item{min.reach}{numeric in (0, 1]: smallest reach of a centre's kernel as a share of the scale's cells (default 1/3)}
 
-\item{m}{Chebyshev order (default 50)}
+\item{m}{integer: Chebyshev order (default 50)}
 
-\item{n.cores}{cores}
+\item{n.cores}{integer: number of cores}
 
-\item{draws}{\code{"core"} (default): the centre order and the kernel probes from the core's generator, the same as the Python
-interface draws; \code{"r"}: R's \code{sample()} (the behavior before 2026-11-28)}
+\item{draws}{character string: \code{"core"} (default): the centre order and the kernel probes from the core's generator, the same
+as the Python interface draws; \code{"r"}: R's \code{sample()} (the behavior before 2026-11-28)}
 }
 \value{
 list: \code{units} (per centre, 0-based indices of its cells in the graph's order, the centre included; named

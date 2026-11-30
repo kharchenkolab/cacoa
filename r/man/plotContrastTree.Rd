@@ -20,29 +20,31 @@ plotContrastTree(
 )
 }
 \arguments{
-\item{res}{result of \code{\link[=lmCoda]{lmCoda()}} (as stored by \code{cao$estimateCellLoadings()})}
+\item{res}{list: result of \code{\link[=lmCoda]{lmCoda()}} (as stored by \code{cao$estimateCellLoadings()})}
 
-\item{tree}{result of \code{\link[=contrastTree]{contrastTree()}} (default: computed from \code{res}, or \code{res$tree} when present)}
+\item{tree}{list or NULL: result of \code{\link[=contrastTree]{contrastTree()}} (NULL: \code{res$tree} when present, otherwise computed from \code{res})}
 
-\item{alpha}{significance level on the adjusted node p-values (default 0.05)}
+\item{alpha}{numeric in (0, 1): significance level on the adjusted node p-values (default 0.05)}
 
-\item{show.samples}{show the samples' balances at the significant nodes (default TRUE)}
+\item{show.samples}{logical: show the samples' balances at the significant nodes (default TRUE)}
 
-\item{show.text}{label the nodes (default TRUE)}
+\item{show.text}{logical: label the nodes (default TRUE)}
 
-\item{leaf.values}{tiles under the leaves: \code{"reference-centered"} (default), \code{"clr"} or \code{"none"}}
+\item{leaf.values}{character string: tiles under the leaves: \code{"reference-centered"} (default), \code{"clr"} or \code{"none"}}
 
-\item{palette}{colors of the contrast's sides (named by the endpoint labels, by \code{"baseline"} / \code{"target"}, or two colors)}
+\item{palette}{color palette (character vector named by the endpoint labels or by \code{"baseline"} / \code{"target"}, or two
+unnamed colors) or NULL: colors of the contrast's sides (NULL: blue / red)}
 
 \item{plot.theme}{ggplot2 theme}
 
-\item{font.size}{size of the node labels and leaf labels}
+\item{font.size}{numeric: size of the node labels and leaf labels}
 
-\item{label.angle}{angle of the leaf labels}
+\item{label.angle}{numeric: angle of the leaf labels (degrees)}
 
-\item{legend.position}{legend position (default "bottom")}
+\item{legend.position}{character string: legend position (default "bottom")}
 
-\item{min.share}{nodes explaining less than this share of the shift are not labeled unless significant (default 0.02)}
+\item{min.share}{numeric in (0, 1): nodes explaining less than this share of the shift are not labeled unless significant
+(default 0.02)}
 }
 \value{
 ggplot2 object

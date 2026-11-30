@@ -16,19 +16,20 @@ buildDesignMatrices(
 )
 }
 \arguments{
-\item{data}{data.frame of sample-level covariates (rows = samples)}
+\item{data}{data.frame, one row per sample (row names = sample ids): sample-level covariates}
 
-\item{contrast}{contrast specification (see above)}
+\item{contrast}{character vector (a \code{c(var, alt, ref)} triple), list (structured contrast) or named numeric vector
+(coefficient weights): contrast specification (see above)}
 
-\item{formula}{right-hand-side formula; default \verb{~ <contrast variables> + <blockVars>}}
+\item{formula}{formula or character string or NULL: right-hand-side formula (NULL: \verb{~ <contrast variables> + <blockVars>})}
 
-\item{numericRef}{\code{"auto"} or a named list of numeric anchors}
+\item{numericRef}{character string \code{"auto"} or named list (names = numeric covariates): numeric anchors}
 
-\item{na.action}{NA handler for \code{model.frame}}
+\item{na.action}{function: NA handler for \code{model.frame} (e.g. \code{stats::na.pass})}
 
-\item{verbosity}{\code{"none"}, \code{"warn"}, \code{"info"} or \code{"debug"}}
+\item{verbosity}{character string: \code{"none"}, \code{"warn"}, \code{"info"} or \code{"debug"}}
 
-\item{blockVars}{metadata columns added to the default formula}
+\item{blockVars}{character vector or NULL: metadata columns added to the default formula}
 
 \item{...}{deprecated arguments (\code{numericRefRows}, \code{tol}, \code{validate}, \code{computeQrZ}, \code{buildBlocks}), accepted and ignored}
 }

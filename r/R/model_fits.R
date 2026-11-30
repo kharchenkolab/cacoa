@@ -16,11 +16,11 @@ trigammaInverse <- function(y) {
 #' When the spread of the variances is no wider than their sampling noise the fit gives `d0 = Inf`, a moderated variance
 #' that is the prior alone whatever a column's own variance says; `d0.max` caps the prior degrees of freedom so that a
 #' column's own variance keeps a share of at least `df1 / (df1 + d0.max)`.
-#' @param v variances (one per column; `NA`, zero or infinite values are left out of the fit)
-#' @param df1 their degrees of freedom (one value or one per variance)
-#' @param covariate optional per-column covariate of the trend (e.g. the column mean)
-#' @param d0.max cap on the prior degrees of freedom (default `Inf`, none)
-#' @param span lowess span of the trend (default 0.3)
+#' @param v numeric vector of variances (one per column; `NA`, zero or infinite values are left out of the fit)
+#' @param df1 numeric (one value) or numeric vector (one per variance): their degrees of freedom
+#' @param covariate numeric vector (one per variance) or NULL: covariate of the trend (e.g. the column mean; NULL: no trend)
+#' @param d0.max numeric: cap on the prior degrees of freedom (default `Inf`, none)
+#' @param span numeric in (0, 1]: lowess span of the trend (default 0.3)
 #' @return list: `var` (prior variance per column), `df` (prior degrees of freedom, capped), `df.fit` (as fitted),
 #'   `trend` (the fitted trend of `log v`), `n` (variances used)
 #' @export

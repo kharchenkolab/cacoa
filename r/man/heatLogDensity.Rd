@@ -32,7 +32,8 @@ heatLogDensity(
 
 \item{self, off.size}{per cell, named (\code{\link[=kernelEffectiveSize]{kernelEffectiveSize()}}); default NULL: estimated here}
 
-\item{n.vec}{probe vectors when \code{self} and \code{off.size} are estimated here (default 16, the strength search's, so that a given strength gives the same map as a solved one)}
+\item{n.vec}{probe vectors when \code{self} and \code{off.size} are estimated here (default 16, the strength search's, so that a given
+strength gives the same map as a solved one)}
 }
 \value{
 cells x samples matrix of \code{log2} densities (the graph's cells that have a sample)

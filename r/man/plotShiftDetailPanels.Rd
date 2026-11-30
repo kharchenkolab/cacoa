@@ -18,26 +18,28 @@ plotShiftDetailPanels(
 )
 }
 \arguments{
-\item{eff}{a fit from \code{expressionShiftsForModel()$fits[[test]][[cell.type]]}}
+\item{eff}{list: one fit from \code{expressionShiftsForModel()$fits[[test]][[cell.type]]}}
 
-\item{adjusted}{adjusted distance matrix for the cell type (optional; derived from the fit when \code{NULL})}
+\item{adjusted}{numeric matrix (samples x samples) or NULL: adjusted distance matrix for the cell type (NULL: derived from
+the fit)}
 
-\item{groups}{named factor / vector of sample groups (two-level contrast) or values (numeric test)}
+\item{groups}{factor or numeric vector named by sample, or NULL: sample groups (two-level contrast) or values (numeric
+test); NULL: no grouping}
 
-\item{dist}{distance type (for the scale of the adjusted distances)}
+\item{dist}{character string: distance type (for the scale of the adjusted distances; \code{"l2"} distances are squared)}
 
-\item{title}{title}
+\item{title}{character string or NULL: title (NULL: none)}
 
-\item{palette}{colours for the groups}
+\item{palette}{color palette (named character vector, names = group levels) or NULL: colors for the groups}
 
 \item{plot.theme}{ggplot2 theme}
 
-\item{label.samples}{label the samples in the distance panel (default FALSE)}
+\item{label.samples}{logical: label the samples in the distance panel (default FALSE)}
 
-\item{effects}{optional named numeric (\code{shift}, \code{var}, \code{total}): the normalized effects of the results table, shown in the}
+\item{effects}{named numeric vector (\code{shift}, \code{var}, \code{total}) or NULL: the normalized effects of the results table, shown in
+the pair-distance panel (NULL: the fit's own, unnormalized estimates)}
 
-\item{group.title}{legend title of the groups (default NULL: the name of the tested variable)
-pair-distance panel (default: the fit's own, unnormalized estimates)}
+\item{group.title}{character string or NULL: legend title of the groups (default NULL: the name of the tested variable)}
 }
 \value{
 cowplot grid

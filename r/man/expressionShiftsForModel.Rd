@@ -28,23 +28,47 @@ expressionShiftsForModel(
 )
 }
 \arguments{
-\item{D.list}{named list of sample x sample distance matrices (one per cell type)}
+\item{D.list}{list of sample x sample distance matrices, one per cell type (named by cell type)}
 
-\item{model}{a \code{cacoaModel} (see \code{\link[=buildCacoaModel]{buildCacoaModel()}})}
+\item{model}{\code{cacoaModel} from \code{\link[=buildCacoaModel]{buildCacoaModel()}} (or \code{cao$model}): the model whose tests are run}
 
-\item{dist}{distance type of the matrices}
+\item{dist}{character string, \code{"cor"} (default), \code{"l2"} or \code{"l1"}: distance type of the matrices}
 
-\item{permutation, n.permutations, block.vars, bias.correct, influence, min.samp.per.level, seed, alpha, n.cores, verbose}{passed to the engine}
+\item{permutation}{character string, \code{"auto"} (default), \code{"block"} or \code{"freedman-lane"}: permutation scheme, passed to the
+engine}
 
-\item{n.cells}{optional cell type x sample table of cell counts (attached to the distance matrices)}
+\item{n.permutations}{integer: number of relabelings of the samples for the p-values}
 
-\item{robust, na.mode, robust.k}{robust fit (\code{"none"}, \code{"huber"}, \code{"winsor"}), treatment of samples absent from a cell type}
+\item{block.vars}{character vector or NULL: metadata columns defining permutation strata (default: the model's
+\code{block.vars})}
 
-\item{cell.number.adjust}{per-sample 1 / n.cells term in the dispersion design, \code{var} at equal cell numbers (default TRUE; needs the
-\code{n.cells} attribute of the distance matrices)}
+\item{bias.correct, influence}{logical: passed to the engine (see \code{\link[=testPairwiseEffects]{testPairwiseEffects()}})}
 
-\item{residual.scale, draws}{see \code{\link[=testPairwiseEffects]{testPairwiseEffects()}}
-(\code{"drop"}, \code{"impute_weak"}) and robust tuning constant; recorded in \code{settings}}
+\item{min.samp.per.level}{integer: minimum samples per level, passed to the engine}
+
+\item{seed}{integer or NULL: seed of the relabelings (NULL: taken from R's random stream)}
+
+\item{alpha}{numeric in (0, 1): significance level, passed to the engine}
+
+\item{n.cores}{integer: number of cores}
+
+\item{verbose}{logical: print progress}
+
+\item{n.cells}{table or matrix (cell types x samples) of cell counts, or NULL: optional (attached to the distance matrices)}
+
+\item{robust}{character string: robust fit, \code{"none"} (default), \code{"huber"} or \code{"winsor"}; recorded in \code{settings}}
+
+\item{na.mode}{character string: treatment of samples absent from a cell type, \code{"drop"} (default) or \code{"impute_weak"};
+recorded in \code{settings}}
+
+\item{robust.k}{numeric: robust tuning constant; recorded in \code{settings}}
+
+\item{cell.number.adjust}{logical: per-sample 1 / n.cells term in the dispersion design, \code{var} at equal cell numbers (default
+TRUE; needs the \code{n.cells} attribute of the distance matrices)}
+
+\item{residual.scale}{character string or NULL: see \code{\link[=testPairwiseEffects]{testPairwiseEffects()}}}
+
+\item{draws}{character string, \code{"core"} (default) or \code{"r"}: see \code{\link[=testPairwiseEffects]{testPairwiseEffects()}}}
 }
 \value{
 list: \code{results} (long table: one row per test x cell type x effect), \code{wide} (per test, the engine's

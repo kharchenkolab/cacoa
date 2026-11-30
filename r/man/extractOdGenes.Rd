@@ -13,9 +13,9 @@ extractOdGenes(object, n.genes = NULL)
 \method{extractOdGenes}{Seurat}(object, n.genes = NULL)
 }
 \arguments{
-\item{object}{object from which to extract the top overdispersed genes}
+\item{object}{Conos or Seurat object: the object from which to extract the top overdispersed genes}
 
-\item{n.genes}{numeric Number of overdispersed genes to extract (default=NULL)}
+\item{n.genes}{integer or NULL: number of overdispersed genes to extract (NULL: all genes ranked) (default=NULL)}
 }
 \description{
 Extract the top overdispersed genes from the object

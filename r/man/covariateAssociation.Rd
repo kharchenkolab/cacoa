@@ -7,7 +7,7 @@
 covariateAssociation(x, y)
 }
 \arguments{
-\item{x, y}{vectors of equal length}
+\item{x, y}{vectors of equal length (factor, character or logical: discrete; numeric: continuous)}
 }
 \value{
 a number between 0 and 1 (NA when undefined)

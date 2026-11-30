@@ -30,7 +30,31 @@ def _key(formula: str) -> str:
 
 
 def sensitivity_formulas(formula: str, test: str, meta: pd.DataFrame, screen=None, top_k: int = 3, min_resid_df: int = 5) -> dict:
-    """The alternative models of R's sensitivityFormulas(), as formula strings named by their change."""
+    """The alternative models of R's sensitivityFormulas(), as formula strings named by their change: ``"unadjusted"``,
+    ``"current"``, ``"minus <v>"`` per adjusting covariate, ``"minus (1 | g)"`` per grouping term, ``"plus <v>"`` per top
+    screened covariate and ``"all screened"``; models equal to an earlier one are dropped.
+
+    Parameters
+    ----------
+    formula : str
+        The current model formula, e.g. ``"~ diagnosis + age + (1 | batch)"``.
+    test : str
+        The tested variable, ``"var"`` or ``"var: target vs reference"``.
+    meta : pandas.DataFrame (rows = samples, columns = covariates)
+        The sample table (for the association of screened covariates with the tested variable and the df check).
+    screen : CovariateScreen, optional
+        A covariate screen (`screen_covariates()`); None adds no ``"plus"`` or ``"all screened"`` models.
+    top_k : int, default 3
+        Most screened covariates added, ranked by the number of significant cell types, then the global p; covariates
+        nearly confounded with the tested variable (association >= 0.95) are skipped.
+    min_resid_df : int, default 5
+        Fewest residual df (samples minus design rank) the ``"all screened"`` model needs to be included.
+
+    Returns
+    -------
+    dict of str to str
+        Model name to formula, ``"current"`` included.
+    """
     from .design import covariate_association
     tv = test.split(":")[0].strip(); terms, groups = _terms(formula); adj = [t for t in terms if t != tv]
     out = {"unadjusted": _formula([tv], groups), "current": formula}
@@ -64,6 +88,27 @@ def sensitivity_formulas(formula: str, test: str, meta: pd.DataFrame, screen=Non
 
 @dataclass
 class Sensitivity:
+    """The result of a sensitivity check (`check_sensitivity()`, `check_composition_sensitivity()`; R: cao$checkSensitivity()).
+
+    Attributes
+    ----------
+    table : pandas.DataFrame
+        One row per model and cell type: ``model``, ``formula``, ``celltype``, ``estimate``, ``estimate_norm``, ``se_jk``
+        (jackknife standard error), ``loo_min`` / ``loo_max`` (leave-one-sample-out range), ``p``, ``padj``; with gsd
+        significance also ``p_distance`` / ``padj_distance``.
+    summary : pandas.DataFrame
+        One row per cell type: ``estimate_current``, ``same_sign``, ``n_significant``, ``n_models``, ``max_rel_change``,
+        ``most_changing_model``, ``influential_sample``, ``influence_rel``, ``band_lo`` / ``band_hi`` (the relabeling noise
+        band), and the verdicts ``verdict_magnitude``, ``verdict_significance`` and ``verdict``.
+    formulas : dict of str to str
+        The models fitted, name to formula.
+    dropped : list of str
+        Models that could not be fitted.
+    analysis : str
+        ``"expression.shifts"`` or ``"composition"``.
+    settings : dict
+        ``alpha``, ``n_permutations``, ``significance``, ``jackknife``.
+    """
     table: pd.DataFrame          # model x cell type: estimate, estimate_norm, se_jk, loo_min, loo_max, p, padj
     summary: pd.DataFrame        # per cell type: the verdicts
     formulas: dict
@@ -142,7 +187,53 @@ def check_sensitivity(adata, formula, test: str | None = None, sample_meta: pd.D
     as the main result) or by the distance model (`"distance"`). `min_samp_per_level` (default 2, as R's gsd runs) is the
     fewest samples per compared level a cell type needs. `current` / `current_gsd`: the stored distance-model and gsd
     results of the current model, used instead of refitting it; the gsd refits then use the permutation count of
-    `current_gsd` (as R), so that their p-values have the resolution of the current model's."""
+    `current_gsd` (as R), so that their p-values have the resolution of the current model's.
+
+    Parameters
+    ----------
+    adata : anndata.AnnData
+        The cells: raw counts in ``X`` (or a layer given in `options`), the sample and cell type of each cell in ``obs``.
+    formula : str or Model
+        The current model formula, e.g. ``"~ diagnosis + age + (1 | batch)"``, or a model from ``set_model()`` (then `test`
+        and `sample_meta` come from it).
+    test : str, optional
+        The tested variable, ``"var"`` or ``"var: target vs reference"``; required when `formula` is a string.
+    sample_meta : pandas.DataFrame (rows = samples, columns = covariates), optional
+        The sample table; None takes the model's, or the per-sample columns of ``obs``.
+    screen : CovariateScreen, optional
+        A covariate screen whose top covariates give ``"plus"`` models (see `sensitivity_formulas()`).
+    formulas : dict of str to str, optional
+        The models to fit, name to formula, instead of `sensitivity_formulas()`; name the current model ``"current"`` for
+        the noise band and the influential-sample verdict.
+    top_k : int, default 3
+        Most screened covariates added as ``"plus"`` models.
+    n_permutations : int, default 999
+        Number of relabelings per refit (for gsd overridden by the count of `current_gsd`, when given).
+    seed : int, default 1
+        Seed of the relabelings.
+    jackknife : bool, default True
+        Leave-one-sample-out refits under every alternative model (R: ``jackknife``), which give each estimate its jackknife
+        error and leave-one-out range; the current model always has them. False is faster.
+    alpha : float, default 0.05
+        Adjusted p-value threshold for significance in the verdicts.
+    significance : {"gsd", "distance"}, default "gsd"
+        Source of ``p`` / ``padj``: the gsd statistic (refitted per model) or the distance model; any other value acts as
+        ``"distance"``.
+    min_samp_per_level : int, default 2
+        Fewest samples per compared level a cell type needs in the distance-model refits.
+    current : cacoa.shifts.ExpressionShifts, optional
+        Stored distance-model shifts of the current model (``statistic="distance"``), used instead of refitting it.
+    current_gsd : cacoa.gsd.GsdShifts, optional
+        Stored gsd shifts of the current model, used instead of refitting it.
+    **options
+        Forwarded to every `expression_shifts()` refit (both statistics), e.g. ``sample_key``, ``group_key``, ``layer``.
+
+    Returns
+    -------
+    Sensitivity
+        The per-model ``table`` (estimate, jackknife SE, leave-one-out range, p, padj) and the per-cell-type ``summary`` with
+        the verdicts.
+    """
     from .model import resolve_model
     formula, test, sample_meta = resolve_model(formula, test, sample_meta)
     from . import tl
@@ -152,7 +243,8 @@ def check_sensitivity(adata, formula, test: str | None = None, sample_meta: pd.D
     for nm, f in formulas.items():
         try:
             sh = current if (nm == "current" and current is not None) else tl.expression_shifts(adata, f, test, sample_meta=sample_meta, statistic="distance", n_permutations=n_permutations,
-                                                                                               seed=seed, min_samp_per_level=min_samp_per_level, **options)
+                                                                                               seed=seed, min_samp_per_level=min_samp_per_level,
+                                                                                               **{"influence": jackknife or nm == "current", **options})
             r = sh.results[sh.results["effect"] == "shift"][["celltype", "estimate", "estimate.norm", "se.jk", "p", "padj"]].rename(columns={"estimate.norm": "estimate_norm", "se.jk": "se_jk"})
             if not len(r):
                 dropped.append(nm); continue
@@ -185,7 +277,43 @@ def check_composition_sensitivity(adata, formula, test: str | None = None, sampl
                                   n_permutations: int = 999, seed: int = 1, alpha: float = 0.05, current=None, **options) -> Sensitivity:
     """The composition loadings under alternative models (R: cao$checkSensitivity("composition")): per model and cell type
     the loading (log2, relative to the geometric mean) with its jackknife standard error and leave-one-out range, and its
-    permutation p-value; `current` (the stored composition result) supplies the current model's p-values and noise band."""
+    permutation p-value; `current` (the stored composition result) supplies the current model's p-values and noise band.
+
+    Parameters
+    ----------
+    adata : anndata.AnnData
+        The cells: the sample and cell type of each cell in ``obs``.
+    formula : str or Model
+        The current model formula, e.g. ``"~ diagnosis + age + (1 | batch)"``, or a model from ``set_model()`` (then `test`
+        and `sample_meta` come from it).
+    test : str, optional
+        The tested variable, ``"var"`` or ``"var: target vs reference"``; required when `formula` is a string.
+    sample_meta : pandas.DataFrame (rows = samples, columns = covariates), optional
+        The sample table; None takes the model's, or the per-sample columns of ``obs``.
+    screen : CovariateScreen, optional
+        A covariate screen whose top covariates give ``"plus"`` models (see `sensitivity_formulas()`).
+    formulas : dict of str to str, optional
+        The models to fit, name to formula, instead of `sensitivity_formulas()`; name the current model ``"current"``.
+    top_k : int, default 3
+        Most screened covariates added as ``"plus"`` models.
+    n_permutations : int, default 999
+        Number of relabelings per refit (``n_randomizations`` of `composition()`).
+    seed : int, default 1
+        Seed of the relabelings.
+    alpha : float, default 0.05
+        Adjusted p-value threshold for significance in the verdicts.
+    current : cacoa.composition.Composition, optional
+        Stored composition result of the current model: its p-values replace the refit's and its null loadings give the
+        noise band; None gives no band.
+    **options
+        Forwarded to every `composition()` refit, e.g. ``sample_key``, ``group_key``, ``exclude_types``.
+
+    Returns
+    -------
+    Sensitivity
+        The per-model ``table`` (log2 loading, jackknife SE, leave-one-out range, p, padj) and the per-cell-type ``summary``
+        with the verdicts.
+    """
     from .model import resolve_model
     formula, test, sample_meta = resolve_model(formula, test, sample_meta)
     from . import tl

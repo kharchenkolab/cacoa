@@ -20,28 +20,33 @@ pairwiseEffectsFromDesign(
 )
 }
 \arguments{
-\item{D}{distance matrix over (a subset of) the samples in \code{design}}
+\item{D}{numeric matrix (samples x samples, row/column names = sample ids): distances over (a subset of) the samples
+in \code{design}; an optional \code{n.cells} attribute (named numeric vector) gives the cells per sample}
 
-\item{design}{output of \code{buildDesignMatrices()} (sample level)}
+\item{design}{list: output of \code{\link[=buildDesignMatrices]{buildDesignMatrices()}} (sample level)}
 
-\item{meta}{sample metadata used to build \code{design} (rows named by sample)}
+\item{meta}{data.frame, one row per sample (row names = sample ids): metadata used to build \code{design}}
 
-\item{dispersion.formula}{formula for the dispersion model (default: main effects of the contrast
-variables)}
+\item{dispersion.formula}{formula or character string (e.g. \code{"~ condition"}) or NULL: dispersion model (NULL: main
+effects of the contrast variables)}
 
-\item{dist}{distance type of \code{D} (see \code{\link[=asSquaredDistance]{asSquaredDistance()}})}
+\item{dist}{character string: distance type of \code{D}, \code{"cor"}, \code{"l2"} or \code{"l1"} (see \code{\link[=asSquaredDistance]{asSquaredDistance()}})}
 
-\item{bias.correct}{see \code{\link[=estimatePairwiseEffects]{estimatePairwiseEffects()}}}
+\item{bias.correct}{logical: see \code{\link[=estimatePairwiseEffects]{estimatePairwiseEffects()}}}
 
-\item{influence}{logical; also compute leave-one-sample-out effects and jackknife SEs}
+\item{influence}{logical: also compute leave-one-sample-out effects and jackknife SEs}
 
-\item{min.samp.per.level}{minimum number of samples at each contrasted level (for factor contrasts)}
+\item{min.samp.per.level}{integer: minimum number of samples at each contrasted level (for factor contrasts)}
 
-\item{robust, na.mode, robust.k}{robust fit (\code{"none"}, \code{"huber"}, \code{"winsor"}), treatment of samples absent from this cell type}
+\item{robust}{character string: robust fit, \code{"none"}, \code{"huber"} or \code{"winsor"}}
 
-\item{cell.number.adjust}{per-sample 1 / n.cells term in the dispersion design, \code{var} at equal cell numbers (default TRUE; needs the
-\code{n.cells} attribute of the distance matrices)
-(\code{"drop"} fits the present samples; \code{"impute_weak"} keeps them with a near-zero weight) and robust tuning constant}
+\item{na.mode}{character string: treatment of samples absent from this cell type (\code{"drop"} fits the present samples;
+\code{"impute_weak"} keeps them with a near-zero weight)}
+
+\item{robust.k}{numeric: robust tuning constant (in robust standard deviations)}
+
+\item{cell.number.adjust}{logical: add a per-sample 1 / n.cells term to the dispersion design, \code{var} at equal cell numbers
+(default TRUE; needs the \code{n.cells} attribute of the distance matrices)}
 }
 \value{
 list with \code{ok} (logical), \code{reason} (when skipped), the elements of \code{\link[=estimatePairwiseEffects]{estimatePairwiseEffects()}},

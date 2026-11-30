@@ -40,34 +40,44 @@ sensitivityFormulas <- function(model, screen = NULL, meta, top.k = 3, min.resid
 
 #' Sensitivity of expression-shift effects to the covariate set and to single samples
 #'
-#' @param D.list named list of sample distance matrices (per cell type)
-#' @param model the current `cacoaModel` (its first test is examined)
-#' @param meta sample metadata
-#' @param formulas named list of alternative location formulas (default: the D31 sets of `sensitivityFormulas()`)
-#' @param screen optional `cacoaCovariateScreen` used to propose added covariates
-#' @param influence optional per-test influence matrices from the current result (`res$influence[[1]]`) and the
+#' @param D.list list of sample x sample distance matrices, one per cell type (named by cell type)
+#' @param model `cacoaModel` from [buildCacoaModel()] (or `cao$model`): the current model (its first test is examined)
+#' @param meta data.frame, one row per sample (row names = sample ids): sample metadata
+#' @param formulas named list of formulas or NULL: alternative location formulas (default: the D31 sets of
+#'   `sensitivityFormulas()`)
+#' @param screen `cacoaCovariateScreen` from [screenCovariates()] or NULL: optional screen used to propose added covariates
+#' @param influence list or NULL: optional per-test influence matrices from the current result (`res$influence[[1]]`) and the
 #'   current wide table (`res$wide[[1]]`), as `list(influence =, wide =)`; when `NULL` they are recomputed
-#' @param dist,permutation,n.permutations,seed,alpha,min.samp.per.level,n.cores engine settings
-#' @param top.k number of screened covariates to try adding
-#' @param current.rows optional long results table of the stored model (`res$results`), used for the "current" model instead of a refit
-#' @param rel.change relative change of the shift estimate across models that counts as "sensitive" (default 0.5)
-#' @param influence.rel relative change of the shift estimate when one sample is left out that, together with being
-#'   an outlier among the leave-one-out changes (> 3 MAD), marks the sample as driving the result (default 0.2)
-#' @param significance optional function of a fitted model (`cacoaModel`, one test) returning a data.frame with `celltype`,
-#'   `p` and `padj` of the shift: the test that decides significance when it is not the distance model's own (e.g. gsd, see
-#'   `Cacoa$checkSensitivity()`); the distance model's p-values are then kept as `p.distance` / `padj.distance`.
-#'   Rows of `current.rows` are taken as they are.
-#' @param significance.label name of that test, for the printout and the plot (default "distance test")
+#' @param dist character string, `"cor"` (default), `"l2"` or `"l1"`: distance type of the matrices (engine setting)
+#' @param permutation character string: `"auto"` (default), `"block"` or `"freedman-lane"` (see [permutationPlan()])
+#' @param n.permutations integer: number of relabelings of each refit
+#' @param seed integer: seed of the relabelings (the same for every model)
+#' @param alpha numeric in (0, 1): significance level on the adjusted p-values
+#' @param min.samp.per.level integer: minimum samples per compared level
+#' @param n.cores integer: cores
+#' @param top.k integer: number of screened covariates to try adding
+#' @param current.rows data.frame or NULL: optional long results table of the stored model (`res$results`), used for the "current"
+#'   model instead of a refit
+#' @param rel.change numeric: relative change of the shift estimate across models that counts as "sensitive" (default 0.5)
+#' @param influence.rel numeric: relative change of the shift estimate when one sample is left out that, together with being an
+#'   outlier among the leave-one-out changes (> 3 MAD), marks the sample as driving the result (default 0.2)
+#' @param significance function or NULL: optional function of a fitted model (`cacoaModel`, one test) returning a data.frame with
+#'   `celltype`, `p` and `padj` of the shift: the test that decides significance when it is not the distance model's own (e.g.
+#'   gsd, see `Cacoa$checkSensitivity()`); the distance model's p-values are then kept as `p.distance` / `padj.distance`. Rows of
+#'   `current.rows` are taken as they are.
+#' @param significance.label character string: name of that test, for the printout and the plot (default "distance test")
 #' @return object of class `cacoaSensitivity`: `table` (model x cell type x effect: estimate, ci, p, padj),
 #'   `summary` (per cell type: same sign in all models, n significant of m, max relative change of the normalized shift, most
 #'   influential sample, `verdict.magnitude` (the size of the shift: near zero (the current shift lies within the relabeling
 #'   noise band of the main result, `influence$wide`), stable, changes by x%, sign depends on the model, driven by one sample), `verdict.significance` (significant in all / k of m / no models) and the combined `verdict`),
 #'   `formulas`, `settings`
 #' @export
-#' @param robust,na.mode,robust.k robust fit (`"none"`, `"huber"`, `"winsor"`), treatment of absent samples (`"drop"`, `"impute_weak"`) and
-#' @param jackknife refit every alternative model with each sample left out too, so that the leave-one-out range is reported
-#'   for every model and not only for the current one (default FALSE)
-#'   robust tuning constant, passed to [expressionShiftsForModel()] (default: the settings of the result being checked)
+#' @param robust character string, `"none"`, `"huber"` or `"winsor"`: robust fit, passed to [expressionShiftsForModel()]
+#' @param na.mode character string, `"drop"` or `"impute_weak"`: treatment of samples absent from a cell type, passed to
+#'   [expressionShiftsForModel()]
+#' @param robust.k numeric: robust tuning constant, passed to [expressionShiftsForModel()]
+#' @param jackknife logical: refit every alternative model with each sample left out too, so that the leave-one-out range is
+#'   reported for every model and not only for the current one (default FALSE)
 checkSensitivity <- function(D.list, model, meta, formulas = NULL, screen = NULL, influence = NULL, dist = "cor", permutation = "auto",
                              n.permutations = 199, seed = 1, alpha = 0.05, min.samp.per.level = 3, n.cores = 1, top.k = 3, rel.change = 0.5,
                              influence.rel = 0.2, robust = "none", na.mode = "drop", robust.k = 1.345, current.rows = NULL,
@@ -210,18 +220,20 @@ sensitivitySummary <- function(sh, infl, alpha = 0.05, rel.change = 0.5, influen
 #' and the leave-one-out range of each loading. The verdicts are those of [checkSensitivity()], on the loadings: the size (stable,
 #' changes by x %, sign depends on the model, driven by one sample, near zero = within the current model's 95 % permutation band)
 #' and the significance (significant in k of m models, by the primary test relative to the geometric mean).
-#' @param cnts samples x cell types count matrix (as stored by `cao$estimateCellLoadings()`, `res$cnts`)
-#' @param model the stored `cacoaModel` of the result
-#' @param meta sample metadata
-#' @param formulas named list of location formulas (default: `sensitivityFormulas()`)
-#' @param screen covariate screen result used to propose additions
-#' @param current the stored [lmCoda()] result (its permutation band of the loadings gives the "near zero" verdict)
-#' @param n.permutations permutations of each refit
-#' @param seed seed of the relabelings (the same for every model)
-#' @param alpha significance level on the adjusted p-values
-#' @param top.k,rel.change,influence.rel as [checkSensitivity()]
-#' @param jackknife leave-one-sample-out refits under every model (default TRUE; cheap: no permutations)
-#' @param ... further arguments of [lmCoda()] (`ref.method`, `zero.pseudocount`, ...)
+#' @param cnts matrix or data.frame of counts (rows = samples, columns = cell types) (as stored by `cao$estimateCellLoadings()`,
+#'   `res$cnts`)
+#' @param model `cacoaModel` from [buildCacoaModel()] (or `cao$model`): the stored model of the result
+#' @param meta data.frame, one row per sample (row names = sample ids): sample metadata
+#' @param formulas named list of formulas or NULL: location formulas (default: `sensitivityFormulas()`)
+#' @param screen `cacoaCovariateScreen` from [screenCovariates()] or NULL: covariate screen result used to propose additions
+#' @param current list or NULL: the stored [lmCoda()] result (its permutation band of the loadings gives the "near zero" verdict)
+#' @param n.permutations integer: permutations of each refit
+#' @param seed integer: seed of the relabelings (the same for every model)
+#' @param alpha numeric in (0, 1): significance level on the adjusted p-values
+#' @param top.k integer: number of screened covariates to try adding (as [checkSensitivity()])
+#' @param rel.change,influence.rel numeric: thresholds of the relative change, as [checkSensitivity()]
+#' @param jackknife logical: leave-one-sample-out refits under every model (default TRUE; cheap: no permutations)
+#' @param ... further named arguments of [lmCoda()] (`ref.method`, `zero.pseudocount`, ...)
 #' @return `cacoaSensitivity` with `analysis = "composition"` and `effect = "loading"`: `table` (one row per model x cell type:
 #'   `estimate` = `estimate.norm` = loading in log2, `se.jk`, `loo.min`, `loo.max`, `p`, `padj`), `summary` (verdicts), `formulas`, `dropped`
 #' @export
@@ -334,13 +346,14 @@ print.cacoaSensitivity <- function(x, ...) {
 
 #' Forest plot of a sensitivity analysis
 #'
-#' @param x `cacoaSensitivity`
-#' @param effect effect to show (default: the result's, `"shift"` or `"loading"`)
-#' @param cell.types optional subset
-#' @param normalized plot normalized estimates (default TRUE)
-#' @param interval `"jackknife"` (default): the jackknife 95 % interval as an error bar and the leave-one-sample-out range as a thin
-#'   line, for every model that has them (`jackknife = TRUE` in `checkSensitivity()`; the current model always); `"none"`
-#' @param plot.theme ggplot2 theme
+#' @param x `cacoaSensitivity` from [checkSensitivity()] or [checkCompositionSensitivity()]
+#' @param effect character string or NULL: effect to show (default: the result's, `"shift"` or `"loading"`)
+#' @param cell.types character vector or NULL: optional subset of cell types
+#' @param normalized logical: plot normalized estimates (default TRUE)
+#' @param interval character string: `"jackknife"` (default): the jackknife 95 % interval as an error bar and the
+#'   leave-one-sample-out range as a thin line, for every model that has them (`jackknife = TRUE` in `checkSensitivity()`; the
+#'   current model always); `"none"`
+#' @param plot.theme ggplot2 theme: theme added to the plot
 #' @return ggplot2 object: cell types as panels (titled with the magnitude and significance verdicts), models on the y-axis,
 #'   distance-model estimate with jackknife CI (when available) on the x-axis, filled points significant by the test named in
 #'   the subtitle, the current model highlighted

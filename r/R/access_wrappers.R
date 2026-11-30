@@ -3,7 +3,7 @@
 
 #' Extract the cell groups from the object
 #'
-#' @param object object from which to extract the cell groups
+#' @param object Conos or Seurat object: the object from which to extract the cell groups
 #' @rdname extractCellGroups
 #' @export
 extractCellGroups <- function(object) UseMethod("extractCellGroups", object)
@@ -30,7 +30,7 @@ extractCellGroups.Seurat <- function(object) {
 
 #' Extract the cell groups from the object
 #'
-#' @param object object from which to extract the cell groups
+#' @param object Conos or Seurat object: the object from which to extract the cell graph
 #' @rdname extractCellGraph
 #' @export
 extractCellGraph <- function(object) UseMethod("extractCellGraph", object)
@@ -94,8 +94,9 @@ seuratAssayData <- function(object, layer, assay=object@misc$assay.name, check.c
 
 #' Extract the cell groups from the object
 #'
-#' @param object object from which to extract the cell groups
-#' @param transposed boolean Whether the raw count matrix should be transposed (default=TRUE)
+#' @param object Conos or Seurat object, or a cells x genes dgCMatrix built by `Cacoa$new()` (with the `sample.per.cell`
+#'   attribute): the object from which to extract the per-sample raw count matrices
+#' @param transposed logical: whether to return each matrix transposed, cells x genes (default=TRUE)
 #' @rdname extractRawCountMatrices
 #' @export
 extractRawCountMatrices <- function(object, transposed=TRUE) UseMethod("extractRawCountMatrices", object)
@@ -134,9 +135,10 @@ extractRawCountMatrices.dgCMatrix <- function(object, transposed=TRUE) {
 
 #' Extract the joint count matrix from the object
 #'
-#' @param object object from which to extract the cell groups
-#' @param raw boolean If TRUE, return merged "raw" count matrices (default=TRUE)
-#' @param ... additional parameters to be passed to extractJointCountMatrix
+#' @param object Conos or Seurat object, or a cells x genes dgCMatrix built by `Cacoa$new()`: the object from which to extract
+#'   the joint count matrix
+#' @param raw logical: if TRUE, return merged "raw" count matrices; otherwise normalized values (default=TRUE)
+#' @param ... further arguments passed to the method (for Seurat objects: `transposed`, `sparse`)
 #' @rdname extractJointCountMatrix
 #' @export
 extractJointCountMatrix <- function(object, raw=TRUE, ...) UseMethod("extractJointCountMatrix", object)
@@ -146,8 +148,8 @@ extractJointCountMatrix.Conos <- function(object, raw=TRUE) {
   return(object$getJointCountMatrix(raw=raw))
 }
 
-#' @param transposed boolean If TRUE, return merged transposed count matrices (default=TRUE)
-#' @param sparse boolean If TRUE, return merged the sparse dgCMatrix matrix (default=TRUE)
+#' @param transposed logical: if TRUE, return the merged matrix transposed, cells x genes (default=TRUE)
+#' @param sparse logical: if TRUE, return a sparse dgCMatrix when the data are dense (default=TRUE)
 #' @rdname extractJointCountMatrix
 extractJointCountMatrix.Seurat <- function(object, raw=TRUE, transposed=TRUE, sparse=TRUE) {
   if (raw) {
@@ -204,8 +206,8 @@ extractJointCountMatrix.dgCMatrix <- function(object, raw=TRUE) {
 
 #' Extract the top overdispersed genes from the object
 #'
-#' @param object object from which to extract the top overdispersed genes
-#' @param n.genes numeric Number of overdispersed genes to extract (default=NULL)
+#' @param object Conos or Seurat object: the object from which to extract the top overdispersed genes
+#' @param n.genes integer or NULL: number of overdispersed genes to extract (NULL: all genes ranked) (default=NULL)
 #' @rdname extractOdGenes
 #' @export
 extractOdGenes <- function(object, n.genes=NULL) UseMethod("extractOdGenes", object)
@@ -235,7 +237,7 @@ extractOdGenes.Seurat <- function(object, n.genes=NULL) {
 
 #' Extract the sample/dataset per cell from the object
 #'
-#' @param object object from which to extract the sample/dataset per cell
+#' @param object Conos or Seurat object: the object from which to extract the sample/dataset per cell
 #' @rdname extractSamplePerCell
 #' @export
 extractSamplePerCell <- function(object) UseMethod("extractSamplePerCell", object)
@@ -267,7 +269,7 @@ extractSampleGroups <- function(object, ref.level, target.level) {
 
 #' Extract embeddings from the object
 #'
-#' @param object object from which to extract the embeddings
+#' @param object Conos or Seurat object: the object from which to extract the embedding
 #' @rdname extractEmbedding
 #' @export
 extractEmbedding <- function(object) UseMethod("extractEmbedding", object)
@@ -293,8 +295,8 @@ extractEmbedding.Seurat <- function(object) {
 
 #' Extract the gene expression from the object
 #'
-#' @param object object from which to extract the cell groups
-#' @param gene character vector of the specific gene names on which to subset
+#' @param object Conos or Seurat object, or a cells x genes dgCMatrix: the object from which to extract the gene expression
+#' @param gene character vector: names of the genes on which to subset
 #' @rdname extractGeneExpression
 #' @export
 extractGeneExpression <- function(object, gene) UseMethod("extractGeneExpression", object)

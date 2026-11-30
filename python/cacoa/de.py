@@ -21,7 +21,31 @@ from .shifts import bh_adjust, is_estimable
 def pseudobulk_counts_per_type(counts, gene_names, sample_of_cell, cell_type_of_cell, samples: list, min_cell_count: int = 10, min_cell_frac: float = 0.05):
     """Per cell type the genes x samples integer pseudobulk (R: collapseCellsByType(), the per-type gene filter and the expression
     fractions): samples with at least `min_cell_count` cells of the type, genes with a positive sum detected in at least
-    `min_cell_frac` of the type's cells. Returns {cell type: (cm DataFrame, cell_frac Series over the kept genes)}."""
+    `min_cell_frac` of the type's cells.
+
+    Parameters
+    ----------
+    counts : scipy.sparse matrix or array (n_genes x n_cells)
+        Raw counts.
+    gene_names : sequence of str
+        One name per row of ``counts``.
+    sample_of_cell : array-like, one value per cell (column order of ``counts``)
+        Sample of each cell; NaN excludes the cell.
+    cell_type_of_cell : array-like, one value per cell
+        Cell type of each cell; NaN excludes the cell.
+    samples : list of str
+        The samples to collapse, in the column order of the result; cells of other samples are ignored.
+    min_cell_count : int, default 10
+        Fewest cells of the type for a sample to get a column.
+    min_cell_frac : float, default 0.05
+        Smallest fraction of the type's cells (over all samples) in which a gene is detected for it to be kept.
+
+    Returns
+    -------
+    dict of str to (pandas.DataFrame, pandas.Series)
+        Cell type -> (int64 counts, genes x kept samples; detection fraction per kept gene). Types without a kept sample
+        are left out.
+    """
     cm_all = sp.csc_matrix(counts); gene_names = list(gene_names)
     spc = pd.Series(np.asarray(sample_of_cell, dtype=object)).astype(str).where(pd.Series(sample_of_cell).notna(), None).to_numpy()
     cg = pd.Series(np.asarray(cell_type_of_cell, dtype=object)).astype(str).where(pd.Series(cell_type_of_cell).notna(), None).to_numpy()
@@ -46,7 +70,18 @@ def pseudobulk_counts_per_type(counts, gene_names, sample_of_cell, cell_type_of_
 
 
 def add_z_scores(res: pd.DataFrame) -> pd.DataFrame:
-    """Z from the p-value and Za from the adjusted p-value, signed by the log fold change (R: addZScores())."""
+    """Z from the p-value and Za from the adjusted p-value, signed by the log fold change (R: addZScores()).
+
+    Parameters
+    ----------
+    res : pandas.DataFrame (rows = genes)
+        A DE table with the columns ``pvalue``, ``padj`` and ``log2FoldChange``.
+
+    Returns
+    -------
+    pandas.DataFrame
+        A copy of ``res`` with ``Z`` and ``Za`` (two-sided normal quantiles; 0 where the p-value is missing).
+    """
     res = res.copy()
     z = -norm.ppf(res["pvalue"].to_numpy(dtype=float) / 2); z[~np.isfinite(z)] = 0
     za = -norm.ppf(res["padj"].to_numpy(dtype=float) / 2); za[~np.isfinite(za)] = 0
@@ -57,7 +92,30 @@ def add_z_scores(res: pd.DataFrame) -> pd.DataFrame:
 
 def deseq2_wald(cm: pd.DataFrame, meta_ct: pd.DataFrame, X: pd.DataFrame, cvec: np.ndarray, independent_filtering: bool = False, cooks_cutoff: bool = False,
                 n_cpus: int = 1) -> pd.DataFrame:
-    """DESeq2's Wald test of a numeric contrast on a given design matrix, through pydeseq2 (R: estimateDEForTypeDESeq())."""
+    """DESeq2's Wald test of a numeric contrast on a given design matrix, through pydeseq2 (R: estimateDEForTypeDESeq()).
+
+    Parameters
+    ----------
+    cm : pandas.DataFrame (rows = genes, columns = samples)
+        Integer pseudobulk counts of one cell type.
+    meta_ct : pandas.DataFrame (rows = samples)
+        The sample table; must hold the columns of ``cm`` (passed to pydeseq2 as metadata).
+    X : pandas.DataFrame (rows = samples, columns = coefficients)
+        The design matrix; rows must include the columns of ``cm``.
+    cvec : numpy.ndarray, one weight per column of ``X``
+        The contrast tested.
+    independent_filtering : bool, default False
+        Apply DESeq2's independent filtering to the adjusted p-values.
+    cooks_cutoff : bool, default False
+        Refit and filter outliers by Cook's distance.
+    n_cpus : int, default 1
+        Processes used by pydeseq2.
+
+    Returns
+    -------
+    pandas.DataFrame (rows = genes)
+        ``baseMean``, ``log2FoldChange``, ``lfcSE``, ``stat``, ``pvalue`` and ``padj``.
+    """
     from pydeseq2.dds import DeseqDataSet
     from pydeseq2.ds import DeseqStats
     counts = cm.T.astype(int); counts.index = counts.index.astype(str)
@@ -73,6 +131,23 @@ def deseq2_wald(cm: pd.DataFrame, meta_ct: pd.DataFrame, X: pd.DataFrame, cvec: 
 
 @dataclass
 class DEResults:
+    """Differential expression per cell type, from ``de_per_cell_type()``.
+
+    Attributes
+    ----------
+    results : dict of str to pandas.DataFrame
+        Cell type -> one row per gene, by p-value: ``Gene``, ``baseMean``, ``log2FoldChange``, ``lfcSE``, ``stat``,
+        ``pvalue``, ``padj``, ``Z``, ``Za``, ``CellFrac`` (detection in the type's cells) and ``SampleFrac`` (fraction of
+        samples with counts).
+    counts : dict of str to pandas.DataFrame (n_genes x n_samples)
+        Cell type -> the pseudobulk counts tested.
+    skipped : pandas.DataFrame
+        The cell types not tested, with columns ``celltype`` and ``reason``.
+    design : Design
+        The design tested.
+    settings : dict
+        The test, the engine and the filter settings used.
+    """
     results: dict               # cell type -> DataFrame (Gene, baseMean, log2FoldChange, lfcSE, stat, pvalue, padj, Z, Za, CellFrac, SampleFrac)
     counts: dict                # cell type -> the pseudobulk genes x samples table
     skipped: pd.DataFrame
@@ -80,12 +155,29 @@ class DEResults:
     settings: dict
 
     def table(self) -> pd.DataFrame:
-        """All cell types in one long table."""
+        """All cell types in one long table.
+
+        Returns
+        -------
+        pandas.DataFrame
+            The rows of ``results`` with a ``celltype`` column; empty when no cell type was tested.
+        """
         parts = [r.assign(celltype=ct) for ct, r in self.results.items()]
         return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
 
     def counts_table(self, alpha: float = 0.05) -> pd.DataFrame:
-        """Per cell type the number of genes tested and the number at an adjusted p-value below `alpha`, sorted by the latter."""
+        """Per cell type the number of genes tested and the number at an adjusted p-value below `alpha`, sorted by the latter.
+
+        Parameters
+        ----------
+        alpha : float in (0, 1), default 0.05
+            Threshold on the adjusted p-value.
+
+        Returns
+        -------
+        pandas.DataFrame
+            Columns ``celltype``, ``n_genes`` (genes with an adjusted p-value) and ``n_de``.
+        """
         rows = [dict(celltype=ct, n_genes=int(r["padj"].notna().sum()), n_de=int((r["padj"] < alpha).sum())) for ct, r in self.results.items()]
         return pd.DataFrame(rows).sort_values("n_de", ascending=False).reset_index(drop=True) if rows else pd.DataFrame(columns=["celltype", "n_genes", "n_de"])
 
@@ -98,7 +190,43 @@ def de_per_cell_type(counts, gene_names, sample_of_cell, cell_type_of_cell, desi
                      min_cell_count: int = 10, min_samp_per_level: int = 3, independent_filtering: bool = False, cooks_cutoff: bool = False, n_cpus: int = 1,
                      verbose: bool = False) -> DEResults:
     """Differential expression per cell type between the contrast's endpoints of `design` (R: estimateDEPerCellType()).
-    counts: genes x cells; sample_of_cell, cell_type_of_cell: one value per cell. Only `test = "DESeq2.Wald"` is available."""
+
+    Parameters
+    ----------
+    counts : scipy.sparse matrix or array (n_genes x n_cells)
+        Raw counts.
+    gene_names : sequence of str
+        One name per row of ``counts``.
+    sample_of_cell : array-like, one value per cell (column order of ``counts``)
+        Sample of each cell; NaN excludes the cell.
+    cell_type_of_cell : array-like, one value per cell
+        Cell type of each cell; NaN excludes the cell.
+    design : Design
+        From ``build_design()``: the design matrix ``F`` and the contrast tested.
+    meta : pandas.DataFrame (rows = samples)
+        The sample table; the design's samples in it are used.
+    test : str, default "DESeq2.Wald"
+        The test; only ``"DESeq2.Wald"`` (or ``"DESeq2"``, any case) is available, run through pydeseq2.
+    min_cell_frac : float, default 0.05
+        Keep, per cell type, the genes detected in at least this fraction of its cells.
+    min_cell_count : int, default 10
+        Fewest cells of the type for a sample to enter its test.
+    min_samp_per_level : int, default 3
+        Two-level contrasts: skip a cell type with fewer samples than this at either compared level.
+    independent_filtering : bool, default False
+        Apply DESeq2's independent filtering to the adjusted p-values.
+    cooks_cutoff : bool, default False
+        Refit and filter outliers by Cook's distance.
+    n_cpus : int, default 1
+        Processes used by pydeseq2.
+    verbose : bool, default False
+        Print a line per cell type tested.
+
+    Returns
+    -------
+    DEResults
+        ``results`` (per cell type, one row per gene), ``counts``, ``skipped`` (with reasons), ``design`` and ``settings``.
+    """
     if test.lower() not in ("deseq2", "deseq2.wald"):
         raise ValueError("the Python interface delegates the test to pydeseq2: test = 'DESeq2.Wald'")
     samples = [s for s in design.F.index if s in meta.index]

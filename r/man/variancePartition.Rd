@@ -7,13 +7,15 @@
 variancePartition(G, meta, covariates, dist = NULL)
 }
 \arguments{
-\item{G}{Gower matrix (or a distance matrix with \code{dist})}
+\item{G}{numeric matrix (samples x samples, row/column names = sample ids): Gower matrix (or a distance matrix with
+\code{dist})}
 
-\item{meta}{sample metadata}
+\item{meta}{data.frame, one row per sample (row names = sample ids): sample metadata}
 
-\item{covariates}{2-4 covariates}
+\item{covariates}{character vector of 2-4 covariates (column names of \code{meta}; transform strings allowed)}
 
-\item{dist}{when \code{G} is a distance matrix, its type; \code{NULL} means \code{G} is already a Gower matrix}
+\item{dist}{character string (\code{"cor"}, \code{"l2"}, \code{"l1"}) or NULL: when \code{G} is a distance matrix, its type; NULL means \code{G}
+is already a Gower matrix}
 }
 \value{
 named numeric: one entry per covariate (unique), \code{shared}, \code{residual}; attribute \code{raw} holds the

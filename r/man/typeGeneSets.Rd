@@ -7,9 +7,9 @@
 typeGeneSets(pb, type.gene.frac = 0.05)
 }
 \arguments{
-\item{pb}{result of \code{\link[=pseudobulkPerCellType]{pseudobulkPerCellType()}}}
+\item{pb}{list: result of \code{\link[=pseudobulkPerCellType]{pseudobulkPerCellType()}}}
 
-\item{type.gene.frac}{detection threshold (default 0.05; 0: every gene of the common list)}
+\item{type.gene.frac}{numeric between 0 and 1: detection threshold (default 0.05; 0: every gene of the common list)}
 }
 \value{
 named list (per cell type) of gene names

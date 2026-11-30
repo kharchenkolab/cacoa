@@ -17,19 +17,20 @@ plotCovariateScreen(
 )
 }
 \arguments{
-\item{x}{\code{cacoaCovariateScreen}}
+\item{x}{\code{cacoaCovariateScreen} from \code{\link[=screenCovariates]{screenCovariates()}} or \code{\link[=screenResidualCovariates]{screenResidualCovariates()}}}
 
-\item{effect}{\code{"location"} (default) or \code{"dispersion"}}
+\item{effect}{character string: \code{"location"} (default) or \code{"dispersion"}}
 
-\item{mode}{\code{"partial"} (default when available), \code{"marginal"} or \code{"both"} (two panels)}
+\item{mode}{character string or NULL: \code{"partial"} (NULL: the default when available), \code{"marginal"} or \code{"both"} (two
+panels)}
 
-\item{value}{fill: \code{"R2.adj"} (default), \code{"R2"} or \code{"neglog10p"}}
+\item{value}{character string, the fill: \code{"R2.adj"} (default), \code{"R2"} or \code{"neglog10p"}}
 
-\item{cell.types, covariates}{optional subsets}
+\item{cell.types, covariates}{character vector or NULL: subsets of cell types and covariates to show (NULL: all)}
 
-\item{cluster}{order rows and columns by clustering (default TRUE)}
+\item{cluster}{logical: order rows and columns by clustering (default TRUE)}
 
-\item{alpha}{significance level for the marks (default: the screen's)}
+\item{alpha}{numeric in (0, 1) or NULL: significance level for the marks (NULL: the screen's)}
 
 \item{plot.theme}{ggplot2 theme}
 }

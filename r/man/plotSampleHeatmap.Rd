@@ -21,29 +21,31 @@ plotSampleHeatmap(
 )
 }
 \arguments{
-\item{m}{samples x cell types matrix}
+\item{m}{numeric matrix (samples x cell types; row names = samples)}
 
-\item{groups}{optional named vector of sample groups (annotation strip)}
+\item{groups}{factor, character or numeric vector named by sample, or NULL: sample groups or values (annotation strip;
+NULL: none)}
 
-\item{title, legend}{plot title and legend title}
+\item{title, legend}{character strings: plot title and legend title (\code{title = NULL}: none)}
 
-\item{mark}{tiles with an absolute value beyond this are marked with a dot (NULL: none)}
+\item{mark}{numeric or NULL: tiles with an absolute value beyond this are marked with a dot (NULL: none)}
 
-\item{subtitle}{optional subtitle (how to read the values)}
+\item{subtitle}{character string or NULL: subtitle (how to read the values)}
 
 \item{plot.theme}{ggplot2 theme}
 
-\item{palette}{colours for the groups}
+\item{palette}{color palette (character vector named by group level) or NULL: colors for the groups}
 
-\item{sample.order}{optional order of the samples (bottom to top), to align several heatmaps}
+\item{sample.order}{character vector or NULL: order of the samples (bottom to top), to align several heatmaps}
 
-\item{group.title}{legend title of the groups (default NULL: the name of the tested variable)}
+\item{group.title}{character string or NULL: legend title of the groups (default NULL: the name of the tested variable)}
 
-\item{max.sample.labels}{sample labels are dropped above this number of samples (default 60)}
+\item{max.sample.labels}{integer: sample labels are dropped above this number of samples (default 60)}
 
-\item{layout}{\code{"heatmap"} (samples in rows), \code{"dots"} (one row per column of \code{m}, samples as points) or \code{"auto"}: dots above \code{max.heatmap.samples} samples}
+\item{layout}{character string: \code{"heatmap"} (samples in rows), \code{"dots"} (one row per column of \code{m}, samples as points) or
+\code{"auto"}: dots above \code{max.heatmap.samples} samples}
 
-\item{max.heatmap.samples}{the number of samples above which \code{layout = "auto"} draws dots (default 120)}
+\item{max.heatmap.samples}{integer: the number of samples above which \code{layout = "auto"} draws dots (default 120)}
 }
 \value{
 ggplot2 object

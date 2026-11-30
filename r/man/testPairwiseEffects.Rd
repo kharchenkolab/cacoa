@@ -30,42 +30,55 @@ testPairwiseEffects(
 )
 }
 \arguments{
-\item{D.list}{named list of sample x sample distance matrices (one per cell type)}
+\item{D.list}{list of sample x sample distance matrices, one per cell type (named by cell type; row/column names =
+sample ids), e.g. from \code{\link[=sampleDistanceMatrices]{sampleDistanceMatrices()}}}
 
-\item{design}{sample-level design from \code{buildDesignMatrices()}}
+\item{design}{list: sample-level design from \code{\link[=buildDesignMatrices]{buildDesignMatrices()}}}
 
-\item{meta}{sample metadata (rows named by sample)}
+\item{meta}{data.frame, one row per sample (row names = sample ids): sample metadata}
 
-\item{dispersion.formula, dist, bias.correct, influence, min.samp.per.level}{passed to \code{\link[=pairwiseEffectsFromDesign]{pairwiseEffectsFromDesign()}}}
+\item{dispersion.formula}{formula or character string or NULL: dispersion model, passed to \code{\link[=pairwiseEffectsFromDesign]{pairwiseEffectsFromDesign()}}}
 
-\item{permutation}{\code{"auto"}, \code{"block"} or \code{"freedman-lane"} (see \code{\link[=permutationPlan]{permutationPlan()}}). Under \code{"freedman-lane"} (exchange of residuals) the shift F of
-every relabeled data set is put on the scale of the observed one (\code{residual.scale = "average"} restores the single average factor)}
+\item{dist}{character string, \code{"cor"}, \code{"l2"} or \code{"l1"}: distance type, passed to \code{\link[=pairwiseEffectsFromDesign]{pairwiseEffectsFromDesign()}}}
 
-\item{n.permutations}{number of permutations}
+\item{permutation}{character string: \code{"auto"}, \code{"block"} or \code{"freedman-lane"} (see \code{\link[=permutationPlan]{permutationPlan()}}). Under
+\code{"freedman-lane"} (exchange of residuals) the shift F of every relabeled data set is put on the scale of the observed one
+(\code{residual.scale = "average"} restores the single average factor)}
 
-\item{block.vars}{metadata columns defining additional permutation strata}
+\item{n.permutations}{integer: number of permutations}
 
-\item{seed}{integer seed (default: drawn from R's RNG, so \code{set.seed()} applies)}
+\item{block.vars}{character vector or NULL: metadata columns defining additional permutation strata (NULL: the design's
+\code{block.vars})}
 
-\item{alpha}{significance level used for flags}
+\item{bias.correct, influence}{logical: passed to \code{\link[=pairwiseEffectsFromDesign]{pairwiseEffectsFromDesign()}}}
 
-\item{n.cores}{cores for the per-cell-type loop (results do not depend on it)}
+\item{min.samp.per.level}{integer: passed to \code{\link[=pairwiseEffectsFromDesign]{pairwiseEffectsFromDesign()}}}
 
-\item{return.perm.stats}{keep the permutation statistics per cell type}
+\item{seed}{integer or NULL: seed of the relabelings (NULL: drawn from R's random stream, so \code{set.seed()} applies)}
 
-\item{verbose}{print notes}
+\item{alpha}{numeric in (0, 1): significance level used for flags}
 
-\item{robust, na.mode, robust.k}{robust fit (\code{"none"}, \code{"huber"}, \code{"winsor"}), treatment of samples absent from a cell type}
+\item{n.cores}{integer: cores for the per-cell-type loop (results do not depend on it)}
 
-\item{cell.number.adjust}{per-sample 1 / n.cells term in the dispersion design, \code{var} at equal cell numbers (default TRUE; needs the
-\code{n.cells} attribute of the distance matrices)
-(\code{"drop"}, \code{"impute_weak"}) and robust tuning constant; recorded in \code{call.info}}
+\item{return.perm.stats}{logical: keep the permutation statistics per cell type}
 
-\item{residual.scale}{scale of the relabeled shift F under the exchange of residuals: \code{NULL} (default) is \code{"independent"}, or \code{"average"}
-when the residuals leave the levels of a fitted factor; also \code{"relabeling"}}
+\item{verbose}{logical: print notes}
 
-\item{draws}{\code{"core"} (default) or \code{"r"}: the generator of the relabelings (see \code{\link[=permutationPlan]{permutationPlan()}}); with \code{"core"} the Python
-interface draws the same relabelings from the same seed}
+\item{robust}{character string: robust fit, \code{"none"}, \code{"huber"} or \code{"winsor"} (recorded in \code{call.info})}
+
+\item{na.mode}{character string: treatment of samples absent from a cell type, \code{"drop"} or \code{"impute_weak"} (see
+\code{\link[=pairwiseEffectsFromDesign]{pairwiseEffectsFromDesign()}})}
+
+\item{robust.k}{numeric: robust tuning constant (in robust standard deviations)}
+
+\item{cell.number.adjust}{logical: add a per-sample 1 / n.cells term to the dispersion design, \code{var} at equal cell numbers
+(default TRUE; needs the \code{n.cells} attribute of the distance matrices)}
+
+\item{residual.scale}{character string or NULL: scale of the relabeled shift F under the exchange of residuals: \code{NULL}
+(default) is \code{"independent"}, or \code{"average"} when the residuals leave the levels of a fitted factor; also \code{"relabeling"}}
+
+\item{draws}{character string, \code{"core"} (default) or \code{"r"}: the generator of the relabelings (see \code{\link[=permutationPlan]{permutationPlan()}}); with
+\code{"core"} the Python interface draws the same relabelings from the same seed}
 }
 \value{
 list: \code{results} (data.frame, one row per cell type), \code{global} (max-statistic p per effect),

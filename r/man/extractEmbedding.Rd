@@ -13,7 +13,7 @@ extractEmbedding(object)
 \method{extractEmbedding}{Seurat}(object)
 }
 \arguments{
-\item{object}{object from which to extract the embeddings}
+\item{object}{Conos or Seurat object: the object from which to extract the embedding}
 }
 \description{
 Extract embeddings from the object

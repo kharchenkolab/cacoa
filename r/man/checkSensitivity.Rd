@@ -31,42 +31,60 @@ checkSensitivity(
 )
 }
 \arguments{
-\item{D.list}{named list of sample distance matrices (per cell type)}
+\item{D.list}{list of sample x sample distance matrices, one per cell type (named by cell type)}
 
-\item{model}{the current \code{cacoaModel} (its first test is examined)}
+\item{model}{\code{cacoaModel} from \code{\link[=buildCacoaModel]{buildCacoaModel()}} (or \code{cao$model}): the current model (its first test is examined)}
 
-\item{meta}{sample metadata}
+\item{meta}{data.frame, one row per sample (row names = sample ids): sample metadata}
 
-\item{formulas}{named list of alternative location formulas (default: the D31 sets of \code{sensitivityFormulas()})}
+\item{formulas}{named list of formulas or NULL: alternative location formulas (default: the D31 sets of
+\code{sensitivityFormulas()})}
 
-\item{screen}{optional \code{cacoaCovariateScreen} used to propose added covariates}
+\item{screen}{\code{cacoaCovariateScreen} from \code{\link[=screenCovariates]{screenCovariates()}} or NULL: optional screen used to propose added covariates}
 
-\item{influence}{optional per-test influence matrices from the current result (\code{res$influence[[1]]}) and the
+\item{influence}{list or NULL: optional per-test influence matrices from the current result (\code{res$influence[[1]]}) and the
 current wide table (\code{res$wide[[1]]}), as \code{list(influence =, wide =)}; when \code{NULL} they are recomputed}
 
-\item{dist, permutation, n.permutations, seed, alpha, min.samp.per.level, n.cores}{engine settings}
+\item{dist}{character string, \code{"cor"} (default), \code{"l2"} or \code{"l1"}: distance type of the matrices (engine setting)}
 
-\item{top.k}{number of screened covariates to try adding}
+\item{permutation}{character string: \code{"auto"} (default), \code{"block"} or \code{"freedman-lane"} (see \code{\link[=permutationPlan]{permutationPlan()}})}
 
-\item{rel.change}{relative change of the shift estimate across models that counts as "sensitive" (default 0.5)}
+\item{n.permutations}{integer: number of relabelings of each refit}
 
-\item{influence.rel}{relative change of the shift estimate when one sample is left out that, together with being
-an outlier among the leave-one-out changes (> 3 MAD), marks the sample as driving the result (default 0.2)}
+\item{seed}{integer: seed of the relabelings (the same for every model)}
 
-\item{robust, na.mode, robust.k}{robust fit (\code{"none"}, \code{"huber"}, \code{"winsor"}), treatment of absent samples (\code{"drop"}, \code{"impute_weak"}) and}
+\item{alpha}{numeric in (0, 1): significance level on the adjusted p-values}
 
-\item{current.rows}{optional long results table of the stored model (\code{res$results}), used for the "current" model instead of a refit}
+\item{min.samp.per.level}{integer: minimum samples per compared level}
 
-\item{significance}{optional function of a fitted model (\code{cacoaModel}, one test) returning a data.frame with \code{celltype},
-\code{p} and \code{padj} of the shift: the test that decides significance when it is not the distance model's own (e.g. gsd, see
-\code{Cacoa$checkSensitivity()}); the distance model's p-values are then kept as \code{p.distance} / \code{padj.distance}.
-Rows of \code{current.rows} are taken as they are.}
+\item{n.cores}{integer: cores}
 
-\item{significance.label}{name of that test, for the printout and the plot (default "distance test")}
+\item{top.k}{integer: number of screened covariates to try adding}
 
-\item{jackknife}{refit every alternative model with each sample left out too, so that the leave-one-out range is reported
-for every model and not only for the current one (default FALSE)
-robust tuning constant, passed to \code{\link[=expressionShiftsForModel]{expressionShiftsForModel()}} (default: the settings of the result being checked)}
+\item{rel.change}{numeric: relative change of the shift estimate across models that counts as "sensitive" (default 0.5)}
+
+\item{influence.rel}{numeric: relative change of the shift estimate when one sample is left out that, together with being an
+outlier among the leave-one-out changes (> 3 MAD), marks the sample as driving the result (default 0.2)}
+
+\item{robust}{character string, \code{"none"}, \code{"huber"} or \code{"winsor"}: robust fit, passed to \code{\link[=expressionShiftsForModel]{expressionShiftsForModel()}}}
+
+\item{na.mode}{character string, \code{"drop"} or \code{"impute_weak"}: treatment of samples absent from a cell type, passed to
+\code{\link[=expressionShiftsForModel]{expressionShiftsForModel()}}}
+
+\item{robust.k}{numeric: robust tuning constant, passed to \code{\link[=expressionShiftsForModel]{expressionShiftsForModel()}}}
+
+\item{current.rows}{data.frame or NULL: optional long results table of the stored model (\code{res$results}), used for the "current"
+model instead of a refit}
+
+\item{significance}{function or NULL: optional function of a fitted model (\code{cacoaModel}, one test) returning a data.frame with
+\code{celltype}, \code{p} and \code{padj} of the shift: the test that decides significance when it is not the distance model's own (e.g.
+gsd, see \code{Cacoa$checkSensitivity()}); the distance model's p-values are then kept as \code{p.distance} / \code{padj.distance}. Rows of
+\code{current.rows} are taken as they are.}
+
+\item{significance.label}{character string: name of that test, for the printout and the plot (default "distance test")}
+
+\item{jackknife}{logical: refit every alternative model with each sample left out too, so that the leave-one-out range is
+reported for every model and not only for the current one (default FALSE)}
 }
 \value{
 object of class \code{cacoaSensitivity}: \code{table} (model x cell type x effect: estimate, ci, p, padj),

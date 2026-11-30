@@ -67,7 +67,7 @@ strpart <- function(x, split, n, fixed = FALSE) {
 
 #' Add Z scores to DE results
 #'
-#' @param df Data.frame with the columns "pval", "padj" and "log2FoldChange"
+#' @param df data.frame of DE results with the numeric columns "pval", "padj" and "log2FoldChange"
 #' @return Updated data.frame with Z scores
 #' @examples 
 #' \dontrun{
@@ -1202,7 +1202,7 @@ summarizeDEResamplingResults <- function(de.list, var.to.sort = "pvalue") {
 #' Append statistics to DE results
 #' 
 #' @param de.list list with DE results
-#' @param expr.frac.per.type 
+#' @param expr.frac.per.type matrix (genes x cell types): share of the cells of each type that express each gene
 #' 
 #' @keywords internal
 appendStatisticsToDE <- function(de.list, expr.frac.per.type) {

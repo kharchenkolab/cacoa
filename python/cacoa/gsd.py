@@ -44,7 +44,29 @@ def _reduce_design(F, cF):
 
 def gsd_gene_fit(x, v, tau2, F, cF, d0: float = 3):
     """Per-gene contrast estimates of one cell type (R: gsdGeneFit()): x, v genes x present samples, tau2 per gene, F present
-    samples x columns, cF the contrast; beta, the moderated error (prior d0), z, the residual sum of squares and df."""
+    samples x columns, cF the contrast; beta, the moderated error (prior d0), z, the residual sum of squares and df.
+
+    Parameters
+    ----------
+    x : numpy.ndarray (n_genes x n_samples)
+        Normalized profile values of the cell type's present samples.
+    v : numpy.ndarray (n_genes x n_samples)
+        Sampling variance of each value (from the noise model).
+    tau2 : numpy.ndarray, one value per gene
+        Gene-wise extra variance of the noise model.
+    F : numpy.ndarray (n_samples x columns)
+        The design rows of the present samples; empty and aliased columns are dropped.
+    cF : numpy.ndarray, one weight per column of ``F``
+        The contrast.
+    d0 : float, default 3
+        Prior degrees of freedom of the moderated variance.
+
+    Returns
+    -------
+    dict or None
+        ``beta``, ``se``, ``z`` and ``rss`` per gene, ``df`` and ``c`` (c'(F'F)^-1 c); None when the contrast involves a
+        dropped column or no residual degree of freedom remains.
+    """
     r = _reduce_design(np.asarray(F, dtype=float), np.asarray(cF, dtype=float))
     if r is None:
         return None
@@ -65,7 +87,24 @@ def gsd_gene_fit(x, v, tau2, F, cF, d0: float = 3):
 
 def gsd_magnitudes(f, vbar, tau2, breadth: bool = True) -> np.ndarray:
     """(total, std, n.eff) from a fit (R: gsdMagnitudes()): the bias-corrected summed squared change, the same over the summed
-    donor-level variance, and the effective number of changed genes."""
+    donor-level variance, and the effective number of changed genes.
+
+    Parameters
+    ----------
+    f : dict or None
+        A fit of ``gsd_gene_fit()``; None gives NaNs.
+    vbar : numpy.ndarray, one value per gene
+        Mean sampling variance of each gene over the samples.
+    tau2 : numpy.ndarray, one value per gene
+        Gene-wise extra variance (not used in the computation).
+    breadth : bool, default True
+        Compute the effective number of changed genes; False leaves it NaN.
+
+    Returns
+    -------
+    numpy.ndarray (3)
+        Total shift, standardized shift and effective number of changed genes.
+    """
     if f is None:
         return np.array([np.nan, np.nan, np.nan])
     s2 = f["rss"] / f["df"]; num = f["beta"] ** 2 - f["c"] * s2
@@ -78,7 +117,24 @@ def gsd_magnitudes(f, vbar, tau2, breadth: bool = True) -> np.ndarray:
 
 
 def gsd_linear_var(x, F, cF, beta) -> float:
-    """First-order variance of the total shift from the residuals of the fit (R: gsdLinearVar())."""
+    """First-order variance of the total shift from the residuals of the fit (R: gsdLinearVar()).
+
+    Parameters
+    ----------
+    x : numpy.ndarray (n_genes x n_samples)
+        Normalized profile values.
+    F : numpy.ndarray (n_samples x columns)
+        The design rows of the samples.
+    cF : numpy.ndarray, one weight per column of ``F``
+        The contrast.
+    beta : numpy.ndarray, one value per gene
+        The contrast estimates (``gsd_gene_fit()["beta"]``).
+
+    Returns
+    -------
+    float
+        NaN when the contrast is not estimable or fewer than 3 residual degrees of freedom remain.
+    """
     r = _reduce_design(np.asarray(F, dtype=float), np.asarray(cF, dtype=float))
     if r is None:
         return np.nan
@@ -92,7 +148,24 @@ def gsd_linear_var(x, F, cF, beta) -> float:
 
 
 def gsd_winsorize(x, v, tau2, k: float) -> np.ndarray:
-    """Label-free winsorization of each gene's sample values at the median +- k max(sqrt(v + tau2), MAD sd) (R: gsdWinsorize())."""
+    """Label-free winsorization of each gene's sample values at the median +- k max(sqrt(v + tau2), MAD sd) (R: gsdWinsorize()).
+
+    Parameters
+    ----------
+    x : numpy.ndarray (n_genes x n_samples)
+        Normalized profile values of the cell type's present samples.
+    v : numpy.ndarray (n_genes x n_samples)
+        Sampling variance of each value (from the noise model).
+    tau2 : numpy.ndarray, one value per gene
+        Gene-wise extra variance of the noise model.
+    k : float
+        Threshold in robust standard deviations.
+
+    Returns
+    -------
+    numpy.ndarray (n_genes x n_samples)
+        The winsorized values.
+    """
     med = np.median(x, axis=1); mad = 1.4826 * np.median(np.abs(x - med[:, None]), axis=1)
     sd = np.maximum(np.sqrt(v + tau2[:, None]), mad[:, None])
     return np.minimum(np.maximum(x, (med[:, None] - k * sd)), med[:, None] + k * sd)
@@ -102,6 +175,34 @@ def gsd_winsorize(x, v, tau2, k: float) -> np.ndarray:
 
 @dataclass
 class GsdShifts:
+    """The gsd test per cell type, from ``gsd_shifts_per_cell_type()`` (R: gsdShiftsPerCellType()).
+
+    Attributes
+    ----------
+    results : pandas.DataFrame
+        One row per tested cell type (effect ``"shift"``), in the long format of the distance test: ``estimate`` (total
+        shift), ``estimate.norm`` (standardized shift), ``se.jk``, ``statistic``, ``p``, ``padj``, ``p.fwer``, plan details,
+        plus ``n.genes``, ``n.eff`` (breadth) and ``se.jk.norm``.
+    global_p : pandas.DataFrame
+        The max-statistic p-value across cell types (one row).
+    genes : dict of str to pandas.DataFrame
+        Cell type -> per gene ``gene``, ``beta`` (change in log10 expression), ``se`` and ``z``, by decreasing ``|z|``.
+    influence : dict of str to pandas.DataFrame (rows = samples, columns = cell types), optional
+        ``"shift"`` (standardized) and ``"shift.total"``: the change of the magnitude when the sample is left out; None
+        without ``influence``.
+    null_magnitudes : dict of str to pandas.DataFrame (rows = relabelings, columns = cell types), optional
+        ``"total"`` and ``"std"`` magnitudes on ``n_null`` relabelings; None when ``n_null`` is 0.
+    skipped : pandas.DataFrame
+        Columns ``test``, ``celltype`` and ``reason``.
+    noise_curves : NoiseCurves
+        The sampling-noise model used.
+    design : Design
+        The design tested.
+    settings : dict
+        The settings of the call, including the resolved scheme and the seeds.
+    perm_stats : numpy.ndarray (relabelings x cell types), optional
+        The relabeled statistics of all cell types; None unless ``return_perm_stats``.
+    """
     results: pd.DataFrame          # one row per tested cell type (effect "shift")
     global_p: pd.DataFrame
     genes: dict                    # cell type -> DataFrame (gene, beta, se, z), by |z|
@@ -140,9 +241,64 @@ def gsd_shifts_per_cell_type(counts: sp.spmatrix, gene_names, sample_of_cell, ce
                              n_permutations: int = 999, block_vars=None, seed: int | None = None, seed_null: int | None = None, robust: str = "none",
                              winsor_k: float = 3, gsd_d0: float = 3, influence: bool = True, n_null: int = 99, n_cores: int = 1,
                              noise_curves: NoiseCurves | None = None, return_perm_stats: bool = False) -> GsdShifts:
-    """The gsd test per cell type. counts: genes x cells sparse matrix of the tested genes (gene_names its rows); sample_of_cell,
-    cell_type_of_cell: one value per cell (NaN excludes the cell); lib: library size per cell over all genes; seed: seed of the
-    relabelings (the core's generator); seed_null: seed of the relabelings of the null band of the magnitudes (default seed + 1)."""
+    """The gsd test per cell type, as described in the module.
+
+    Parameters
+    ----------
+    counts : scipy.sparse matrix (n_genes x n_cells)
+        Raw counts of the tested genes.
+    gene_names : sequence of str
+        One name per row of ``counts``.
+    sample_of_cell : array-like, one value per cell (column order of ``counts``)
+        Sample of each cell; NaN, or a sample not in the design and ``meta``, excludes the cell.
+    cell_type_of_cell : array-like, one value per cell
+        Cell type of each cell; NaN excludes the cell.
+    design : Design
+        From ``build_design()``: the design matrix, the contrast and the grouping terms.
+    meta : pandas.DataFrame (rows = samples)
+        The sample table; the design's samples in it that have cells are used (at least 4).
+    lib : array-like, one value per cell
+        Library size of each cell over all genes (not only the rows of ``counts``).
+    min_cells_per_sample : int, default 5
+        Fewest cells of a type in a sample for the sample to enter that type's test.
+    min_samp_per_level : int, default 2
+        Two-level contrasts: fewest present samples per compared level for a cell type (and a relabeling) to be tested.
+    neighbourhood_gene_frac : float in [0, 1), default 0.05
+        Test, per cell type, the genes detected in at least this fraction of its cells.
+    permutation : str, default "auto"
+        Relabeling scheme: ``"auto"``, ``"block"`` or ``"freedman-lane"`` (see ``build_plan()``).
+    n_permutations : int, default 999
+        Number of relabelings (all of them when fewer distinct ones exist).
+    block_vars : list of str, optional
+        Columns of ``meta`` defining exchange cells (also nuisance factors of the magnitudes); None uses the design's
+        grouping terms.
+    seed : int, optional
+        Seed of the relabelings and of the noise-curve fit (the core's generator); None draws one at random.
+    seed_null : int, optional
+        Seed of the relabelings of the magnitudes' null band; None uses ``seed + 1``.
+    robust : str, default "none"
+        ``"none"`` or ``"winsor"`` (label-free winsorization of each gene's sample values at ``winsor_k`` robust sd).
+    winsor_k : float, default 3
+        Winsorization threshold, used with ``robust="winsor"``.
+    gsd_d0 : float, default 3
+        Prior degrees of freedom of the moderated variance.
+    influence : bool, default True
+        Jackknife standard errors and leave-one-sample-out changes of the magnitudes.
+    n_null : int, default 99
+        Number of block relabelings at which the magnitudes are also computed (the null band); 0 skips.
+    n_cores : int, default 1
+        Threads of the core's kernel.
+    noise_curves : NoiseCurves, optional
+        A sampling-noise model fitted at the same scale (the median library size of the used cells); None fits one.
+    return_perm_stats : bool, default False
+        Keep the relabeled statistics (``perm_stats``).
+
+    Returns
+    -------
+    GsdShifts
+        ``results`` (one row per tested cell type), ``global_p``, per-gene ``genes`` tables, ``influence``,
+        ``null_magnitudes``, ``skipped``, ``noise_curves`` and ``settings``.
+    """
     if robust not in ("none", "winsor"):
         raise ValueError("robust must be 'none' or 'winsor'")
     if seed is None:

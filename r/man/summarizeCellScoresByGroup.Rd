@@ -20,27 +20,29 @@ summarizeCellScoresByGroup(
 )
 }
 \arguments{
-\item{p}{per-cell p-values (named by cell; untested cells \code{NA})}
+\item{p}{numeric vector named by cell: per-cell p-values (untested cells \code{NA})}
 
-\item{groups}{factor of cell groups named by cell}
+\item{groups}{factor named by cell: cell groups}
 
-\item{effect}{optional per-cell effects (signed; for the direction and the median)}
+\item{effect}{numeric vector named by cell, or NULL: optional per-cell effects (signed; for the direction and the median)}
 
-\item{z}{optional per-cell z-scores}
+\item{z}{numeric vector named by cell, or NULL: optional per-cell z-scores}
 
-\item{p.adj}{optional per-cell adjusted p-values (for the fraction of significant cells)}
+\item{p.adj}{numeric vector named by cell, or NULL: optional per-cell adjusted p-values (for the fraction of significant cells)}
 
-\item{alpha}{significance level for the fraction of significant cells and the \code{significant} flag (default 0.05)}
+\item{alpha}{numeric in (0, 1): significance level for the fraction of significant cells and the \code{significant} flag (default
+0.05)}
 
-\item{min.cells}{groups with fewer tested cells are reported with \code{NA} (default 10)}
+\item{min.cells}{integer: groups with fewer tested cells are reported with \code{NA} (default 10)}
 
-\item{stat, stats.perm}{observed and permuted per-cell statistics for the permutation group test}
+\item{stat, stats.perm}{named numeric vector and permutations x cells matrix (both named by cell), or NULL: observed and
+permuted per-cell statistics for the permutation group test}
 
-\item{group.test}{a precomputed permutation group test (data.frame with \code{group} and \code{p.perm})}
+\item{group.test}{data.frame or NULL: a precomputed permutation group test (data.frame with \code{group} and \code{p.perm})}
 
-\item{alternative}{for the permutation group test}
+\item{alternative}{character string, \code{"two.sided"} or \code{"greater"}: alternative of the permutation group test}
 
-\item{method}{which p-value fills \code{p} and \code{padj}: \code{"permutation"} (default when available) or \code{"cauchy"}}
+\item{method}{character string: which p-value fills \code{p} and \code{padj}: \code{"permutation"} (default when available) or \code{"cauchy"}}
 }
 \value{
 data.frame: \code{group}, \code{n.cells}, \code{n.tested}, \code{p}, \code{padj}, \code{p.perm}, \code{p.cauchy}, \code{median.effect}, \code{median.z},

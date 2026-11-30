@@ -7,11 +7,12 @@
 brewerPalette(name, n = NULL, rev = TRUE)
 }
 \arguments{
-\item{name}{character A palette name; please refer to RColorBrewer::brewer.pal()}
+\item{name}{character string: a palette name; please refer to RColorBrewer::brewer.pal()}
 
-\item{n}{integer (default=NULL) Number of different colors in the palette, minimum 3, maximum depending on palette. Please refer to RColorBrewer::brewer.pal() for more details}
+\item{n}{integer or NULL: number of different colors in the palette, minimum 3, maximum depending on palette (NULL: the
+maximum of the palette). Please refer to RColorBrewer::brewer.pal() for more details}
 
-\item{rev}{boolean (default=TRUE) Whether to reverse the palette order}
+\item{rev}{logical (default=TRUE): whether to reverse the palette order}
 }
 \value{
 palette function

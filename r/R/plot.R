@@ -9,7 +9,8 @@ NULL
 #' Syncs input to ggplot2::theme() params legend.position (i.e. the position of the legends)
 #' and legend.justification (i.e. the anchor point for positioning legend inside the plot)
 #'
-#' @param position character string to pass into ggplot2::theme(legend.position=position, legend.justification=position)
+#' @param position character string (e.g. `"right"`, `"none"`) or numeric vector of length 2 (coordinates inside the plot):
+#'   passed into ggplot2::theme(legend.position=position, legend.justification=position)
 #' @return returns ggplot2 theme() such that ggplot2::theme(legend.position=position, legend.justification=position)
 #' @export
 theme_legend_position <- function(position) {
@@ -18,9 +19,10 @@ theme_legend_position <- function(position) {
 
 #' Helper function for creating color palettes
 #'
-#' @param name character A palette name; please refer to RColorBrewer::brewer.pal()
-#' @param n integer (default=NULL) Number of different colors in the palette, minimum 3, maximum depending on palette. Please refer to RColorBrewer::brewer.pal() for more details
-#' @param rev boolean (default=TRUE) Whether to reverse the palette order
+#' @param name character string: a palette name; please refer to RColorBrewer::brewer.pal()
+#' @param n integer or NULL: number of different colors in the palette, minimum 3, maximum depending on palette (NULL: the
+#'   maximum of the palette). Please refer to RColorBrewer::brewer.pal() for more details
+#' @param rev logical (default=TRUE): whether to reverse the palette order
 #' @return palette function
 #'
 #' @export
@@ -129,25 +131,32 @@ plotCountBoxplotsPerType <- function(count.df, y.lab="count", x.lab="", y.expand
 
 #' Plot heatmap
 #'
-#' @param df Data frame with plot data
-#' @param color.per.group Colors per cell group (default=NULL)
-#' @param row.order Forced row order (default=NULL)
-#' @param col.order Forced column order (default=NULL)
-#' @param legend.position Position of legend in plot. See ggplot2::theme (default="right")
-#' @param size.df (default=NULL)
-#' @param size.range (default=c(1, 5))
-#' @param size.legend.title (default="size")
-#' @param legend.key.width (default=unit(8, "pt))
-#' @param legend.title Title on plot (default="-log10(p-value)")
-#' @param x.axis.position Position of x axis (default="top")
-#' @param color.range Range for filling colors
-#' @param plot.theme (default=ggplot2::theme_get())
-#' @param symmetric boolean (default=FALSE)
-#' @param palette (default=NULL)
-#' @param font.size integer (default=8)
-#' @param distance character string (default="manhattan")
-#' @param clust.method character string (default="complete")
-#' @param grid.color Color of the grid. Set to "transparent" to disable the grid. (default: "gray50")
+#' @param df numeric matrix or data.frame with plot data (rows and columns named; the rows are the y axis, the columns the
+#'   x axis)
+#' @param color.per.group character vector named by column of `df`, or NULL: colors of the column labels (NULL: black)
+#' @param row.order logical or character vector: TRUE clusters the rows, FALSE keeps their order, a character vector of row
+#'   names forces the order (default=TRUE)
+#' @param col.order logical or character vector: as `row.order`, for the columns (default=TRUE)
+#' @param legend.position character string or numeric vector of length 2: position of legend in plot. See ggplot2::theme
+#'   (default="right")
+#' @param size.df numeric matrix or data.frame of the same shape as `df`, or NULL: point sizes; when given, points sized by
+#'   it are drawn instead of tiles (default=NULL)
+#' @param size.range numeric vector of length 2: range of the point sizes (default=c(1, 5))
+#' @param size.legend.title character string: title of the size legend (default="size")
+#' @param legend.key.width grid unit: width of the legend keys (default=unit(8, "pt"))
+#' @param legend.title character string: title of the color legend (default="-log10(p-value)")
+#' @param x.axis.position character string: position of x axis, `"top"` or `"bottom"` (default="top")
+#' @param color.range numeric vector of length 2 or NULL: range for filling colors; values are clipped to it (NULL: the data
+#'   range, symmetric around 0 when the values have both signs)
+#' @param plot.theme ggplot2 theme (default=ggplot2::theme_get())
+#' @param symmetric logical (default=FALSE): color the row labels by `color.per.group` too (rows and columns are the same
+#'   groups)
+#' @param palette color palette function (e.g. from [brewerPalette()]) or NULL: colors of the values (NULL: blue-grey-red
+#'   gradient) (default=NULL)
+#' @param font.size numeric (default=8): size of the axis text
+#' @param distance character string (default="manhattan"): distance method of [stats::dist()] for the clustering
+#' @param clust.method character string (default="complete"): method of [stats::hclust()] for the clustering
+#' @param grid.color character string: color of the grid. Set to "transparent" to disable the grid. (default: "gray50")
 #' @return A ggplot2 object
 #'
 #' @export
@@ -233,9 +242,9 @@ plotHeatmap <- function(df, color.per.group=NULL, row.order=TRUE, col.order=TRUE
 
 #' Get Gene Scale
 #'
-#' @param genes character vector Type of genes (default=c("up", "down" or "all"))
-#' @param neutral.col character string (default="white")
-#' @param bidirectional boolean (default=FALSE)
+#' @param genes character string: type of genes, one of "up", "down" or "all" (default "up")
+#' @param neutral.col character string (default="white"): color of the zero end of the scale
+#' @param bidirectional logical (default=FALSE): a down-neutral-up scale instead of one for `genes`
 #' @return palette function
 #'
 #' @export
@@ -830,11 +839,12 @@ plotSampleDistanceMatrix <- function(p.dists, sample.labels=NULL, n.cells.per.sa
 #' Performs ontology clustering by genes and then shows medoids of the clusters with
 #'   enrichplot::dotplot
 #'
-#' @param ont.res something
-#' @param p.adj numeric Adjusted p-value set (default=0.05)
-#' @param min.genes integer Minimal number of genes (default=1)
-#' @param cut.h numeric (default=0.66)
-#' @param top.n integer Number of enriched terms to display (default=Inf). If Inf, no limit is set.
+#' @param ont.res `enrichResult` object (clusterProfiler) of the enrichment, with `Description`, `geneID` and `p.adjust` in
+#'   its `@result`
+#' @param p.adj numeric in (0, 1): adjusted p-value threshold of the terms (default=0.05)
+#' @param min.genes integer: minimal number of genes per term (default=1)
+#' @param cut.h numeric (default=0.66): height at which the hierarchical clustering of the terms by their genes is cut
+#' @param top.n integer (default=Inf): number of enriched terms to display. If Inf, no limit is set.
 #' @param ... additional parameters passed to enrichplot::dotplot()
 #' @return enrichplot::dotplot showing medoids of gene clustering
 #' @export
@@ -875,18 +885,20 @@ createDendrogram <- function(dend.data, angle=90, plot.theme=theme_get(), font.s
 #' row per side of the contrast with the median and the quartiles, so that the separation behind a node is visible.
 #' Tiles under the leaves show the reference-centered loadings (log2) of the cell types.
 #'
-#' @param res result of [lmCoda()] (as stored by `cao$estimateCellLoadings()`)
-#' @param tree result of [contrastTree()] (default: computed from `res`, or `res$tree` when present)
-#' @param alpha significance level on the adjusted node p-values (default 0.05)
-#' @param show.samples show the samples' balances at the significant nodes (default TRUE)
-#' @param show.text label the nodes (default TRUE)
-#' @param leaf.values tiles under the leaves: `"reference-centered"` (default), `"clr"` or `"none"`
-#' @param palette colors of the contrast's sides (named by the endpoint labels, by `"baseline"` / `"target"`, or two colors)
+#' @param res list: result of [lmCoda()] (as stored by `cao$estimateCellLoadings()`)
+#' @param tree list or NULL: result of [contrastTree()] (NULL: `res$tree` when present, otherwise computed from `res`)
+#' @param alpha numeric in (0, 1): significance level on the adjusted node p-values (default 0.05)
+#' @param show.samples logical: show the samples' balances at the significant nodes (default TRUE)
+#' @param show.text logical: label the nodes (default TRUE)
+#' @param leaf.values character string: tiles under the leaves: `"reference-centered"` (default), `"clr"` or `"none"`
+#' @param palette color palette (character vector named by the endpoint labels or by `"baseline"` / `"target"`, or two
+#'   unnamed colors) or NULL: colors of the contrast's sides (NULL: blue / red)
 #' @param plot.theme ggplot2 theme
-#' @param font.size size of the node labels and leaf labels
-#' @param label.angle angle of the leaf labels
-#' @param legend.position legend position (default "bottom")
-#' @param min.share nodes explaining less than this share of the shift are not labeled unless significant (default 0.02)
+#' @param font.size numeric: size of the node labels and leaf labels
+#' @param label.angle numeric: angle of the leaf labels (degrees)
+#' @param legend.position character string: legend position (default "bottom")
+#' @param min.share numeric in (0, 1): nodes explaining less than this share of the shift are not labeled unless significant
+#'   (default 0.02)
 #' @return ggplot2 object
 #' @export
 plotContrastTree <- function(res, tree = NULL, alpha = 0.05, show.samples = TRUE, show.text = TRUE, leaf.values = c("reference-centered", "clr", "none"),
@@ -1602,14 +1614,15 @@ plotVolcanoSimple <- function(de.df, p.name = "padj", color.var = "CellFrac", pa
 #' Where on the embedding the significant cells are: the local fraction of significant cells, estimated by a two-dimensional
 #' kernel density of the significant cells over that of all cells on a grid, is contoured at `level`. Grid points with too few
 #' cells around them (fewer than `min.cells` expected in a grid cell) are left out, so that no contour runs through empty space.
-#' @param embedding cells x 2 matrix with cell names as row names
+#' @param embedding numeric matrix (cells x 2) with cell names as row names
 #' @param significant logical vector named by cell (`NA` = not tested; counts as not significant)
-#' @param level fraction of significant cells enclosed by the outline (default 0.5: regions where significant cells are the majority)
-#' @param bandwidth kernel bandwidth on each axis (default: 1/30 of the axis range)
-#' @param n grid size per axis (default 200)
-#' @param min.cells expected cells per grid cell below which the grid point is masked (default 1)
-#' @param min.area closed loops enclosing less than this fraction of the embedding's bounding box are dropped (default 0.001:
-#'   specks around a handful of cells)
+#' @param level numeric in (0, 1): fraction of significant cells enclosed by the outline (default 0.5: regions where
+#'   significant cells are the majority)
+#' @param bandwidth numeric vector of length 2 or NULL: kernel bandwidth on each axis (NULL: 1/30 of the axis range)
+#' @param n integer: grid size per axis (default 200)
+#' @param min.cells numeric: expected cells per grid cell below which the grid point is masked (default 1)
+#' @param min.area numeric in (0, 1): closed loops enclosing less than this fraction of the embedding's bounding box are
+#'   dropped (default 0.001: specks around a handful of cells)
 #' @return data.frame of contour paths (`x`, `y`, `group`), empty when there is nothing to outline
 #' @export
 significanceContours <- function(embedding, significant, level = 0.5, bandwidth = NULL, n = 200, min.cells = 1, min.area = 0.001) {
@@ -1641,4 +1654,25 @@ significanceContourLayer <- function(embedding, significant, level = 0.5, color 
   d <- significanceContours(embedding, significant, level = level, ...)
   if (!nrow(d)) return(NULL)
   ggplot2::geom_path(data = d, ggplot2::aes(x = .data$x, y = .data$y, group = .data$group), colour = color, linewidth = linewidth, inherit.aes = FALSE)
+}
+
+# a legend inside the panel's lower right corner, on a light background (the panel keeps its size)
+legendInside <- function(position = c(0.99, 0.01)) {
+  bg <- ggplot2::element_rect(fill = grDevices::adjustcolor("white", 0.85), colour = NA)
+  if (utils::packageVersion("ggplot2") >= "3.5.0")
+    ggplot2::theme(legend.position = "inside", legend.position.inside = position, legend.justification = position, legend.background = bg)
+  else ggplot2::theme(legend.position = position, legend.justification = position, legend.background = bg)
+}
+
+# the panels of a cluster-free map (plotDensityMap(), plotShiftMap()): one panel returned as is (titled), several titled and
+# combined in one row (or `ncol` columns), each keeping the embedding's aspect ratio, with the legends below; `build.panel = FALSE`
+# returns the titled list
+mapPanels <- function(ggs, titles, embedding, build.panel = TRUE, ncol = NULL) {
+  ggs <- mapply(function(g, t) g + ggplot2::ggtitle(t), ggs, titles, SIMPLIFY = FALSE)
+  if (!build.panel) return(ggs)
+  if (length(ggs) == 1) return(ggs[[1]])
+  ar <- if (!is.null(embedding) && ncol(embedding) >= 2) diff(range(embedding[, 2], na.rm = TRUE)) / diff(range(embedding[, 1], na.rm = TRUE)) else NULL
+  ggs <- lapply(ggs, function(g) g + ggplot2::theme(legend.position = "bottom", legend.key.height = grid::unit(0.3, "cm"), legend.title = ggplot2::element_text(vjust = 0.8),
+                                                    legend.background = ggplot2::element_blank(), aspect.ratio = if (is.finite(ar %||% NA)) ar else NULL))
+  cowplot::plot_grid(plotlist = ggs, ncol = ncol %||% length(ggs), align = "hv")
 }

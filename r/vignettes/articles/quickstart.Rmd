@@ -24,7 +24,7 @@ reaches the same results: both interfaces share one core and draw the same relab
 library(cacoa)
 ```
 
-## The data
+## Initialization
 
 A list with the raw counts (genes x cells), the sample table (one row per sample, with the covariates), the sample and the
 cell type of each cell, a UMAP embedding and the cell graph.
@@ -64,10 +64,8 @@ head(ms$sample.meta[, c("diagnosis", "age", "sex", "region", "Seqbatch")])
 3_C4            MS  50 female motor-premotor     SEQ1
 ```
 
-## The object
-
 A `Cacoa` object holds the data: the counts, the sample table, and for each cell its sample and cell type, with the
-embedding and the cell graph for the plots and the cluster-free maps.
+embedding and the cell graph for the plots and the cluster-free analyses.
 
 
 ``` r
@@ -79,11 +77,11 @@ n.types <- nlevels(cao$cell.groups)
 
 
 ``` r
-cao$plotEmbedding(color.by = "cell.groups")
+cao$plotEmbedding(color.by = c("cell.groups", "diagnosis"))
 ```
 
 <div class="figure">
-<img src="quickstart_files/embedding-1.png" alt="The nuclei on the UMAP, colored by cell type"  />
+<img src="quickstart_files/embedding-1.png" alt="The nuclei on the UMAP, colored by cell type and by diagnosis"  />
 <p class="caption">plot of chunk embedding</p>
 </div>
 
@@ -126,18 +124,27 @@ across batches would mix batch differences into the null distribution of every t
 
 Other models: a comparison of two levels of a factor with more levels names them (`test = "diagnosis: MS vs Control"`),
 and a numeric test variable tests its slope. `setModel()` can be called again at any time; the analyses run after it use
-the new model. `checkDesign()` reports the samples per level and how the other columns relate to the tested one:
+the new model. The design plot shows how the other columns of the sample table relate to the tested one:
 
 
 ``` r
-cao$checkDesign()
+cao$plotDesign()
 ```
+
+<div class="figure">
+<img src="quickstart_files/design-1.png" alt="Associations between the sample covariates, with the tested variable framed"  />
+<p class="caption">plot of chunk design</p>
+</div>
 
 ## Composition
 
-Which cell types change in abundance: the loadings of the cell-type proportions relative to a reference set of cell types
-that do not change among themselves (marked "(ref)"), with the grey band of loadings under relabeled samples, the jackknife
-interval, and p-values from relabeling whole samples.
+Which cell types change in abundance, first per cell type, then on the cell graph without the cell types.
+
+### Cluster-based
+
+The loadings of the cell-type proportions relative to a reference set of cell types that do not change among themselves
+(marked "(ref)"), with the grey band of loadings under relabeled samples, the jackknife interval, and p-values from
+relabeling whole samples.
 
 
 ``` r
@@ -153,12 +160,36 @@ cao$plotComposition()
 Key options of the plot: `center = "none"` shows the loadings relative to the geometric mean of all cell types,
 `ordering = "magnitude"` puts the largest changes on top.
 
-## Expression shifts per cell type
+### Cluster-free
 
-How far the expression of each cell type moves between the conditions, beyond the variation among samples of one
-condition. The size of the shift comes from the distances between the samples' pseudobulk profiles (the normalized shift,
-with the noise band of the relabelings and a jackknife interval); its significance from gsd, which sums per-gene changes
-against a sampling-noise model.
+The density map asks where on the cell graph nuclei of one condition are denser, without the cell types: every nucleus is
+tested on a diffusion neighborhood of the graph, at the neighborhood scale that a scan over three candidate scales chooses.
+The three panels show the density change (log2 fold change), its z-score against the null pooled over all nuclei, and the
+z-score adjusted for testing every nucleus; the outlines mark the regions where most nuclei are significant.
+
+
+``` r
+cao$estimateDensityMap()
+cao$plotDensityMap()
+```
+
+<div class="figure">
+<img src="quickstart_files/density-1.png" alt="The density map on the UMAP: log2 fold change, pooled-null z-score and adjusted z-score, with the outline of the significant regions"  />
+<p class="caption">plot of chunk density</p>
+</div>
+
+Key options: `panels` picks one or more of the panels (`panels = "z.adj"` for the adjusted z-scores alone), `scale` in
+`estimateDensityMap()` fixes the neighborhood scale (a share of the cells; default `"auto"` among 0.01, 0.03 and 0.05).
+
+## Expression shifts
+
+How far expression moves between the conditions, beyond the variation among samples of one condition.
+
+### Cluster-based
+
+For each cell type, the size of the shift comes from the distances between the samples' pseudobulk profiles (the
+normalized shift, with the noise band of the relabelings and a jackknife interval); its significance from gsd, which sums
+per-gene changes against a sampling-noise model. The margin counts the genes changed at a gene-level FDR of 10 %.
 
 
 ``` r
@@ -167,7 +198,7 @@ cao$plotExpressionShifts()
 ```
 
 <div class="figure">
-<img src="quickstart_files/shifts-1.png" alt="Expression shift per cell type: normalized shift with noise band and jackknife interval, gsd significance"  />
+<img src="quickstart_files/shifts-1.png" alt="Expression shift per cell type: normalized shift with noise band and jackknife interval, gsd significance, and the number of changed genes"  />
 <p class="caption">plot of chunk shifts</p>
 </div>
 
@@ -195,38 +226,10 @@ head(sh$genes[[1]][[top]], 10)
 10    COL11A1 -0.04620440 0.010134527 -4.559107
 ```
 
-## Differential expression per cell type
+### Cluster-free
 
-DESeq2 on the pseudobulk counts, with the same design.
-
-
-``` r
-cao$estimateDEPerCellType()
-cao$plotDECounts()
-```
-
-<div class="figure">
-<img src="quickstart_files/de-1.png" alt="Number of differentially expressed genes per cell type"  />
-<p class="caption">plot of chunk de</p>
-</div>
-
-## The cluster-free maps
-
-The maps test every nucleus on a diffusion neighborhood of the cell graph, at the neighborhood scale that a scan over three
-candidate scales chooses. The density map asks where nuclei of one condition are denser.
-
-
-``` r
-cao$estimateDensityMap()
-cao$plotDensityMap(outline = TRUE)
-```
-
-<div class="figure">
-<img src="quickstart_files/density-1.png" alt="The density map on the UMAP: adjusted z of the density change, with the outline of the significant regions"  />
-<p class="caption">plot of chunk density</p>
-</div>
-
-The expression-shift map asks where expression moves.
+The expression-shift map tests every nucleus's neighborhood the same way, on the gsd statistic: the shift magnitude, its
+z-score against the pooled null and the adjusted z-score, with the same panels as the density map.
 
 
 ``` r
@@ -235,12 +238,12 @@ cao$plotShiftMap()
 ```
 
 <div class="figure">
-<img src="quickstart_files/shiftmap-1.png" alt="The expression-shift map on the UMAP: shift magnitude and adjusted z with significance outlines"  />
+<img src="quickstart_files/shiftmap-1.png" alt="The expression-shift map on the UMAP: shift magnitude, pooled-null z-score and adjusted z-score, with significance outlines"  />
 <p class="caption">plot of chunk shiftmap</p>
 </div>
 
-Key options: `scale` fixes the neighborhood scale (a share of the cells; default `"auto"` among 0.01, 0.03 and 0.05), and
-`keep.genes = TRUE` keeps the per-gene evidence of the shift map for `estimateGenePrograms(source = "shift.map")`.
+Key options: `panels` as for the density map, `scale` as there, and `keep.genes = TRUE` in `estimateShiftMap()` keeps the
+per-gene evidence of the map for `estimateGenePrograms(source = "shift.map")`.
 
 ## Robustness
 
@@ -273,8 +276,8 @@ cao$plotSensitivity()
 <p class="caption">plot of chunk sensitivity</p>
 </div>
 
-Without the grouping term the adjusted p-values of the shifts grow, to around 0.05 at best: relabeling across the
-batches adds the batch differences to the noise. Adding age changes little. Several panels also read "driven by one
+Without the grouping term the adjusted p-values of the shifts grow: the four strongest stay just below 0.05, the others lose
+their significance, because relabeling across the batches adds the batch differences to the noise. Adding age changes little. Several panels also read "driven by one
 sample": leaving out the control sample 5546_BA9 (from SEQ5, a batch of controls only) moves those shifts by a fifth or
 more. The shifts keep their direction, but their size rests partly on that sample.
 
@@ -283,9 +286,9 @@ covariate the screen found in several cell types.
 
 ## Where to go next
 
-The long tutorials run the full pf, sle (a processing cohort as a grouping term, the slope of age as a continuous test)
-and scc (tumor and normal of the same patients, a paired design) data sets; the reference pages describe each method's
-arguments.
+The full example analyses run every method on the complete data sets (pf, ms, scc, sle and others), in R and in Python:
+the [cacoaAnalysis repository](https://github.com/kharchenkolab/cacoaAnalysis/tree/lm2) (branch `lm2`). The reference pages
+describe each method's arguments.
 
 
 ``` r
@@ -316,33 +319,14 @@ other attached packages:
 [1] cacoa_0.5.0  Matrix_1.7-6
 
 loaded via a namespace (and not attached):
- [1] generics_0.1.4              SparseArray_1.10.10        
- [3] DESeq2_1.50.2               lattice_0.23-1             
- [5] magrittr_2.0.4              evaluate_1.0.5             
- [7] grid_4.5.1                  RColorBrewer_1.1-3         
- [9] ggrepel_0.9.8               scales_1.4.0               
-[11] codetools_0.2-20            abind_1.4-8                
-[13] cli_3.6.5                   rlang_1.3.0                
-[15] XVector_0.50.0              Biobase_2.70.0             
-[17] cowplot_1.2.0               DelayedArray_0.36.1        
-[19] withr_3.0.2                 yaml_2.3.10                
-[21] S4Arrays_1.10.1             tools_4.5.1                
-[23] parallel_4.5.1              BiocParallel_1.44.0        
-[25] dplyr_1.2.1                 ggplot2_4.0.4              
-[27] locfit_1.5-9.12             sccore_1.0.7               
-[29] SummarizedExperiment_1.40.0 BiocGenerics_0.56.0        
-[31] vctrs_0.7.3                 R6_2.6.1                   
-[33] matrixStats_1.5.0           stats4_4.5.1               
-[35] lifecycle_1.0.5             Seqinfo_1.0.0              
-[37] S4Vectors_0.48.1            IRanges_2.44.0             
-[39] MASS_7.3-66                 irlba_2.4.1                
-[41] pkgconfig_2.0.3             pillar_1.11.1              
-[43] gtable_0.3.6                glue_1.8.0                 
-[45] Rcpp_1.1.2                  xfun_0.53                  
-[47] tibble_3.3.0                GenomicRanges_1.62.1       
-[49] tidyselect_1.2.1            MatrixGenerics_1.22.0      
-[51] knitr_1.50                  farver_2.1.2               
-[53] igraph_2.3.4                labeling_0.4.3             
-[55] coda.base_1.0.8             compiler_4.5.1             
-[57] S7_1.0.0                   
+ [1] gtable_0.3.6       coda.base_1.0.8    dplyr_1.2.1        compiler_4.5.1    
+ [5] tidyselect_1.2.1   Rcpp_1.1.2         parallel_4.5.1     scales_1.4.0      
+ [9] yaml_2.3.10        lattice_0.23-1     sccore_1.0.7       ggplot2_4.0.4     
+[13] R6_2.6.1           labeling_0.4.3     generics_0.1.4     igraph_2.3.4      
+[17] knitr_1.50         MASS_7.3-66        ggrepel_0.9.8      tibble_3.3.0      
+[21] pillar_1.11.1      RColorBrewer_1.1-3 rlang_1.3.0        xfun_0.53         
+[25] S7_1.0.0           cli_3.6.5          withr_3.0.2        magrittr_2.0.4    
+[29] grid_4.5.1         irlba_2.4.1        cowplot_1.2.0      lifecycle_1.0.5   
+[33] vctrs_0.7.3        evaluate_1.0.5     glue_1.8.0         farver_2.1.2      
+[37] abind_1.4-8        matrixStats_1.5.0  tools_4.5.1        pkgconfig_2.0.3   
 ```

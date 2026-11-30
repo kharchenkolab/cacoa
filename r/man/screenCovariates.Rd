@@ -24,41 +24,44 @@ screenCovariates(
 )
 }
 \arguments{
-\item{D.list}{named list of sample x sample distance matrices (one per cell type). A matrix may carry its own distance
+\item{D.list}{list of sample x sample distance matrices, one per cell type (named by cell type; row/column names =
+sample ids). A matrix may carry its own distance
 type in \code{attr(D, "dist.type")} (overrides \code{dist}), and \code{attr(D, "summary") = TRUE} marks a summary row (all cell
 types combined, composition, pooled pseudobulk): such rows are screened like the others but are adjusted among
 themselves and do not enter the global p-values, the counts of significant cell types or the suggested model.}
 
-\item{meta}{sample metadata (rows named by sample)}
+\item{meta}{data.frame, one row per sample (row names = sample ids): sample metadata}
 
-\item{covariates}{covariates to screen (default: usable columns of \code{meta}, see \code{\link[=describeMetadata]{describeMetadata()}});
-transform strings such as \code{"log(pmi)"} are allowed}
+\item{covariates}{character vector or NULL: covariates to screen (NULL: usable columns of \code{meta}, see
+\code{\link[=describeMetadata]{describeMetadata()}}); transform strings such as \code{"log(pmi)"} are allowed}
 
-\item{mode}{\code{"both"} (default), \code{"partial"} or \code{"marginal"}}
+\item{mode}{character string: \code{"both"} (default), \code{"partial"} or \code{"marginal"}}
 
-\item{adjust.for}{optional formula of covariates always adjusted for (both modes)}
+\item{adjust.for}{formula or character string (e.g. \code{"~ batch"}) or NULL: covariates always adjusted for (both modes)}
 
-\item{dist}{distance type of the matrices}
+\item{dist}{character string, \code{"cor"}, \code{"l2"} or \code{"l1"}: distance type of the matrices}
 
-\item{test.variable}{optional variable the covariates are related to (over-adjustment annotation)}
+\item{test.variable}{character string or NULL: variable the covariates are related to (over-adjustment annotation)}
 
-\item{n.permutations}{number of permutations (default 199)}
+\item{n.permutations}{integer: number of permutations (default 199)}
 
-\item{min.samples.per.type}{cell types with fewer samples are skipped (default 6)}
+\item{min.samples.per.type}{integer: cell types with fewer samples are skipped (default 6)}
 
-\item{max.partial.df}{when the partial adjustment set would leave fewer than this many residual degrees of
+\item{max.partial.df}{integer: when the partial adjustment set would leave fewer than this many residual degrees of
 freedom in a cell type, partial tests fall back to \code{adjust.for} only (default 5)}
 
-\item{alpha}{FDR level for the summary (default 0.05)}
+\item{alpha}{numeric in (0, 1): FDR level for the summary (default 0.05)}
 
-\item{seed}{integer seed}
+\item{seed}{integer or NULL: seed of the relabelings (NULL: taken from R's random stream)}
 
-\item{n.cores}{cores for the per-cell-type loop}
+\item{n.cores}{integer: cores for the per-cell-type loop}
 
-\item{verbose}{print the summary}
+\item{verbose}{logical: print the summary}
 
-\item{robust, robust.k}{robust location / dispersion statistics (\code{"none"}, \code{"huber"}, \code{"winsor"}; tuning constant), weights
-re-estimated under every relabeling}
+\item{robust}{character string: robust location / dispersion statistics, \code{"none"}, \code{"huber"} or \code{"winsor"} (weights
+re-estimated under every relabeling)}
+
+\item{robust.k}{numeric: robust tuning constant (in robust standard deviations)}
 }
 \value{
 list of class \code{cacoaCovariateScreen}: \code{table} (long: celltype, covariate, mode, n.used, R2, R2.adj,

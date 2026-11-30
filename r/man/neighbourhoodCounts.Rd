@@ -7,11 +7,12 @@
 neighbourhoodCounts(nn, sample.per.cell, samples = NULL)
 }
 \arguments{
-\item{nn}{neighbourhood lists (0-based, see \code{\link[=knnNeighbourhoodLists]{knnNeighbourhoodLists()}})}
+\item{nn}{list named by cell of 0-based integer vectors: neighbourhood lists (see \code{\link[=knnNeighbourhoodLists]{knnNeighbourhoodLists()}})}
 
-\item{sample.per.cell}{factor of samples named by cell, in the order of the cells the lists index}
+\item{sample.per.cell}{factor named by cell: samples per cell (looked up by the names of \code{nn}; must cover the cells the
+lists index)}
 
-\item{samples}{column order (default: the sorted samples present)}
+\item{samples}{character vector or NULL: column order (NULL, the default: the sorted samples present)}
 }
 \value{
 numeric cells x samples matrix

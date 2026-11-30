@@ -59,162 +59,179 @@ clusterFreeExpressionShifts(
 )
 }
 \arguments{
-\item{cm}{genes x cells sparse count matrix}
+\item{cm}{sparse matrix (dgCMatrix, genes x cells) of counts; column names = cell ids}
 
-\item{sample.per.cell}{factor of sample per cell (named by cell, aligned to \code{colnames(cm)})}
+\item{sample.per.cell}{factor named by cell: sample of each cell (aligned to \code{colnames(cm)})}
 
-\item{nns.per.cell}{list (per cell) of neighbour indices (0-based, as returned by the graph adjacency)}
+\item{nns.per.cell}{list with one integer vector per cell (optionally named by cell): neighbour indices (0-based, as returned
+by the graph adjacency)}
 
-\item{design}{sample-level design of a contrast test (\code{buildDesignMatrices()} output or a \code{cacoaModel})}
+\item{design}{list: sample-level design of a contrast test (\code{\link[=buildDesignMatrices]{buildDesignMatrices()}} output, or a \code{cacoaModel}, whose first test
+is used)}
 
-\item{meta}{sample metadata}
+\item{meta}{data.frame, one row per sample (row names = sample ids): sample metadata}
 
-\item{statistic}{test of each neighbourhood: \code{"gsd"} (default) tests every gene of the neighbourhood and combines them: per gene the contrast
-estimate over its variance (the noise model's prediction moderated towards the residual variance of each relabeled fit),
-combined over genes as the maximum over gamma = 1, 2, 4, 8 and the max of the standardized log sum of |z|^gamma
-(adaptive: many small or few large changes); \code{"distance"}: the sample distance matrix of the neighbourhood's profiles tested
-with a pseudo-F (\code{dist}, the previous method). gsd needs \code{profile = "normalized"} and \code{weighting = "noise"}, and handles any
-single-df contrast (two groups, a numeric variable, covariates; block relabeling or Freedman-Lane)}
+\item{statistic}{character string, test of each neighbourhood: \code{"gsd"} (default) tests every gene of the neighbourhood and
+combines them: per gene the contrast estimate over its variance (the noise model's prediction moderated towards the residual
+variance of each relabeled fit), combined over genes as the maximum over gamma = 1, 2, 4, 8 and the max of the standardized
+log sum of |z|^gamma (adaptive: many small or few large changes); \code{"distance"}: the sample distance matrix of the
+neighbourhood's profiles tested with a pseudo-F (\code{dist}, the previous method). gsd needs \code{profile = "normalized"} and
+\code{weighting = "noise"}, and handles any single-df contrast (two groups, a numeric variable, covariates; block relabeling or
+Freedman-Lane)}
 
-\item{dist}{distance between two samples' neighbourhood profiles (\code{statistic = "distance"}). With \code{profile = "normalized"}: \code{"cor"} (default;
-1 - the correlation of the gene-centred, noise-weighted profiles: genes are centred across the unit's samples and
-scaled by sqrt of their weight) or \code{"euclidean"} (the weighted squared Euclidean distance). With \code{profile = "raw"}:
-\code{"cor"} (1 - Pearson correlation of the two samples' profiles over genes, without centring genes across samples),
-\code{"cosine"} or \code{"js"}}
+\item{dist}{character string: distance between two samples' neighbourhood profiles (\code{statistic = "distance"}). With \code{profile = "normalized"}: \code{"cor"} (default; 1 - the correlation of the gene-centred, noise-weighted profiles: genes are centred across
+the unit's samples and scaled by sqrt of their weight) or \code{"euclidean"} (the weighted squared Euclidean distance). With
+\code{profile = "raw"}: \code{"cor"} (1 - Pearson correlation of the two samples' profiles over genes, without centring genes across
+samples), \code{"cosine"} or \code{"js"}}
 
-\item{profile}{\code{"normalized"} (default): per neighbourhood and sample, the summed counts over the summed library sizes of the
-sample's cells (\code{lib}), transformed as log10(scale p + 1), with noise weights (\code{weighting}); \code{"raw"}: the mean raw
-count per cell, log10(1e3 x + 1) (\code{log.vectors}), unweighted (the previous default)}
+\item{profile}{character string: \code{"normalized"} (default): per neighbourhood and sample, the summed counts over the summed
+library sizes of the sample's cells (\code{lib}), transformed as log10(scale p + 1), with noise weights (\code{weighting}); \code{"raw"}:
+the mean raw count per cell, log10(1e3 x + 1) (\code{log.vectors}), unweighted (the previous default)}
 
-\item{lib}{library size per cell over all genes (named by cell or aligned to \code{colnames(cm)}); needed for
-\code{profile = "normalized"} (default: the column sums of \code{cm}, i.e. over the profile genes only)}
+\item{lib}{numeric vector (named by cell, or aligned to \code{colnames(cm)}) or NULL: library size per cell over all genes; needed
+for \code{profile = "normalized"} (default: the column sums of \code{cm}, i.e. over the profile genes only)}
 
-\item{profile.scale}{transform scale of the normalized profiles: \code{"median"} (default; the median library size, so that the
-pseudocount is about one count per typical cell) or a number}
+\item{profile.scale}{character string \code{"median"} or a positive number: transform scale of the normalized profiles; \code{"median"}
+(default: the median library size, so that the pseudocount is about one count per typical cell) or a number}
 
-\item{weighting}{\code{"noise"} (default): gene weights 1 / (predicted sampling variance + between-sample floor) from a
-label-free noise model (Poisson variance of the transform plus within-unit heterogeneity, see
+\item{weighting}{character string: \code{"noise"} (default): gene weights 1 / (predicted sampling variance + between-sample floor)
+from a label-free noise model (Poisson variance of the transform plus within-unit heterogeneity, see
 \code{\link[=fitShiftNoiseCurves]{fitShiftNoiseCurves()}}); \code{"none"}: unweighted}
 
-\item{sample.floor}{include the between-sample variance floor tau2(mu) in the gene weights (default TRUE)}
+\item{sample.floor}{logical: include the between-sample variance floor tau2(mu) in the gene weights (default TRUE)}
 
-\item{noise.correction}{subtract each sample's predicted noise: for \code{"cor"} the squared norms of the weighted
-profiles are disattenuated (|z|^2 - c, floored at 5 \% of |z|^2), for \code{"euclidean"} the distance is reduced by
-c_a + c_b. Default FALSE: in thin units (few cells per sample) the predicted noise approaches the profile norm and the
-corrected correlations clamp at +-1 (the test then degenerates); on the benchmark the correction added about 0.01 recall
-for \code{"cor"}, while for \code{"euclidean"} it is sensitive to a misfitted noise model}
+\item{noise.correction}{logical: subtract each sample's predicted noise: for \code{"cor"} the squared norms of the weighted profiles
+are disattenuated (|z|^2 - c, floored at 5 \% of |z|^2), for \code{"euclidean"} the distance is reduced by c_a + c_b. Default
+FALSE: in thin units (few cells per sample) the predicted noise approaches the profile norm and the corrected correlations
+clamp at +-1 (the test then degenerates); on the benchmark the correction added about 0.01 recall for \code{"cor"}, while for
+\code{"euclidean"} it is sensitive to a misfitted noise model}
 
-\item{noise.curves}{fitted noise curves (\code{\link[=fitShiftNoiseCurves]{fitShiftNoiseCurves()}} output with the same \code{scale}); default: fitted on
-\code{n.fit.units} random units of the data}
+\item{noise.curves}{list or NULL: fitted noise curves (\code{\link[=fitShiftNoiseCurves]{fitShiftNoiseCurves()}} output with the same \code{scale}); default: fitted
+on \code{n.fit.units} random units of the data}
 
-\item{n.fit.units}{units used to fit the noise curves (default 200)}
+\item{n.fit.units}{integer: units used to fit the noise curves (default 200)}
 
-\item{min.n.obs.per.samp}{minimum cells of a sample inside the neighbourhood (default 3)}
+\item{min.n.obs.per.samp}{integer: minimum cells of a sample inside the neighbourhood (default 3)}
 
-\item{min.samp.per.level}{minimum samples per compared level (default 2)}
+\item{min.samp.per.level}{integer: minimum samples per compared level (default 2)}
 
-\item{permutation, n.permutations, block.vars, seed}{permutation settings (see \code{\link[=permutationPlan]{permutationPlan()}}); \code{block.vars} defaults to the model's}
+\item{permutation}{character string: \code{"auto"} (default), \code{"block"} or \code{"freedman-lane"}, the relabeling scheme (see
+\code{\link[=permutationPlan]{permutationPlan()}})}
 
-\item{max.enumerate}{enumerate all relabelings when there are at most this many (and at most \code{n.permutations}); the permutation p is
-then exact (the identity included, no +1). Default 0: always random draws (the cluster-free maps)}
+\item{n.permutations}{integer: number of relabelings of the samples (default 199)}
 
-\item{adjust}{max-statistic adjustment of the z-scores across cells (default TRUE)}
+\item{block.vars}{character vector of metadata columns defining permutation strata, or NULL (default: the design's
+\code{block.vars})}
 
-\item{smooth}{median-filter the shifts and adjusted z-scores over the graph (default TRUE)}
+\item{seed}{integer: seed of the relabelings (and of the label-free random choices)}
 
-\item{wins}{winsorizing fraction for the adjustment (default 0.025)}
+\item{max.enumerate}{integer: enumerate all relabelings when there are at most this many (and at most \code{n.permutations}); the
+permutation p is then exact (the identity included, no +1). Default 0: always random draws (the cluster-free maps)}
 
-\item{log.vectors}{log10(1e3 x + 1) transform of the mean profiles with \code{profile = "raw"} (default TRUE)}
+\item{adjust}{logical: max-statistic adjustment of the z-scores across cells (default TRUE)}
 
-\item{n.cores}{threads for the per-cell loop (C++)}
+\item{smooth}{logical: median-filter the shifts and adjusted z-scores over the graph (default TRUE)}
 
-\item{verbose}{progress}
+\item{wins}{numeric: winsorizing fraction for the adjustment (default 0.025)}
 
-\item{robust}{\code{"none"}, \code{"huber"} or \code{"winsor"}. With \code{statistic = "distance"}: down-weight samples with outlying residual
-distances (re-estimated under every relabeling). With \code{statistic = "gsd"}: \code{"winsor"} winsorizes each gene's sample values
-in the neighbourhood before the test (label-free: at the median +- \code{winsor.k} robust sd, the sd being the larger of the sample's
-predicted noise and the MAD-based spread), \code{"huber"} is not available}
+\item{log.vectors}{logical: log10(1e3 x + 1) transform of the mean profiles with \code{profile = "raw"} (default TRUE)}
 
-\item{robust.k}{robust tuning constant (\code{statistic = "distance"})}
+\item{n.cores}{integer: threads for the per-cell loop (C++)}
 
-\item{adjust.method}{\code{"bh"} (the default with gsd: BH on \code{p.source}, by default the pooled p), \code{"perm-fdr"} (the default
-with the distance map: pooled permutation FDR over cells, see \code{\link[=permutationFDR]{permutationFDR()}}; no per-cell floor), \code{"spatial-fdr"},
-\code{"neighbourhood"} or \code{"max-t"}, see \code{\link[=adjustCellScores]{adjustCellScores()}}}
+\item{verbose}{logical: progress}
 
-\item{p.source}{per-cell p-values for the BH-type adjustments (default \code{"pooled"} with gsd, \code{"permutation"} with the
-distance map): \code{"permutation"} (calibrated but floored at
-1 / (n.permutations + 1), so with many cells and sparse signal BH may call nothing), \code{"pooled"} (the cell's
-standardized z against the pooled null of all cells' permuted z-scores, see \code{\link[=pooledPermutationP]{pooledPermutationP()}}: no floor,
-calibrated with enough permutations; about 2,000 keep the far tail within a factor of 2, 10,000 make it exact),
-\code{"z"} (the normal tail of the permutation-standardized z-score: no floor, but anti-conservative in the tail by
-orders of magnitude) or \code{"parametric"} (F statistic; not calibrated for this statistic)}
+\item{robust}{character string: \code{"none"}, \code{"huber"} or \code{"winsor"}. With \code{statistic = "distance"}: down-weight samples with
+outlying residual distances (re-estimated under every relabeling). With \code{statistic = "gsd"}: \code{"winsor"} winsorizes each
+gene's sample values in the neighbourhood before the test (label-free: at the median +- \code{winsor.k} robust sd, the sd being
+the larger of the sample's predicted noise and the MAD-based spread), \code{"huber"} is not available}
 
-\item{z.grid}{thresholds of the permutation-standardized z at which the pooled null exceedance counts are
+\item{robust.k}{numeric: robust tuning constant (\code{statistic = "distance"})}
+
+\item{adjust.method}{character string or NULL (statistic-dependent default): \code{"bh"} (the default with gsd: BH on \code{p.source}, by
+default the pooled p), \code{"perm-fdr"} (the default with the distance map: pooled permutation FDR over cells, see
+\code{\link[=permutationFDR]{permutationFDR()}}; no per-cell floor), \code{"spatial-fdr"}, \code{"neighbourhood"} or \code{"max-t"}, see \code{\link[=adjustCellScores]{adjustCellScores()}}}
+
+\item{p.source}{character string or NULL (statistic-dependent default): per-cell p-values for the BH-type adjustments (default
+\code{"pooled"} with gsd, \code{"permutation"} with the distance map): \code{"permutation"} (calibrated but floored at 1 / (n.permutations +
+1), so with many cells and sparse signal BH may call nothing), \code{"pooled"} (the cell's standardized z against the pooled null
+of all cells' permuted z-scores, see \code{\link[=pooledPermutationP]{pooledPermutationP()}}: no floor, calibrated with enough permutations; about 2,000 keep
+the far tail within a factor of 2, 10,000 make it exact), \code{"z"} (the normal tail of the permutation-standardized z-score: no
+floor, but anti-conservative in the tail by orders of magnitude) or \code{"parametric"} (F statistic; not calibrated for this
+statistic)}
+
+\item{z.grid}{numeric vector: thresholds of the permutation-standardized z at which the pooled null exceedance counts are
 accumulated for \code{"perm-fdr"} and the pooled p-values (default -6 to 25 in steps of 0.02)}
 
-\item{groups}{optional factor of cell groups (named by cell): the kernel then also accumulates the sum of the
-permuted z-scores per group, from which \code{group.test} gives the exact group-level permutation test (the mean z of
-the group's cells against its permutation distribution; one-sided) with BH across groups; the permutation
-distribution of the group means is stored as \code{attr(group.test, "perm.means")}}
+\item{groups}{factor named by cell, or NULL: optional cell groups; the kernel then also accumulates the sum of the permuted
+z-scores per group, from which \code{group.test} gives the exact group-level permutation test (the mean z of the group's cells
+against its permutation distribution; one-sided) with BH across groups; the permutation distribution of the group means is
+stored as \code{attr(group.test, "perm.means")}}
 
-\item{return.perm}{return the permutations x cells matrix of the permuted statistics as \code{stats.perm} (default
-FALSE; \code{n.permutations} x cells doubles, NaN where a cell is not tested under a relabeling)}
+\item{return.perm}{logical: return the permutations x cells matrix of the permuted statistics as \code{stats.perm} (default FALSE;
+\code{n.permutations} x cells doubles, NaN where a cell is not tested under a relabeling)}
 
-\item{post}{post-processing on the cell graph (default \code{"averaged"} with gsd, \code{"none"} with the distance map): \code{"none"}, \code{"averaged"} (the shift statistic averaged over
-each cell and its graph neighbours, under every permutation alike, before the pooled FDR: an exact test of the
-one-hop-larger unit with calibrated q-values, \code{\link[=averageOverNeighbours]{averageOverNeighbours()}}; needs \code{adjust.method = "perm-fdr"} (or \code{"bh"} with the pooled p) and
-keeps the permutation matrix in memory) or \code{"inherit"} (every cell takes the smallest q among itself and its
-graph neighbours after the test, \code{\link[=inheritNeighbourQ]{inheritNeighbourQ()}})}
+\item{post}{character string or NULL (statistic-dependent default): post-processing on the cell graph (default \code{"averaged"}
+with gsd, \code{"none"} with the distance map): \code{"none"}, \code{"averaged"} (the shift statistic averaged over each cell and its graph
+neighbours, under every permutation alike, before the pooled FDR: an exact test of the one-hop-larger unit with calibrated
+q-values, \code{\link[=averageOverNeighbours]{averageOverNeighbours()}}; needs \code{adjust.method = "perm-fdr"} (or \code{"bh"} with the pooled p) and keeps the
+permutation matrix in memory) or \code{"inherit"} (every cell takes the smallest q among itself and its graph neighbours after the
+test, \code{\link[=inheritNeighbourQ]{inheritNeighbourQ()}})}
 
-\item{nns.graph}{the 1-hop graph neighbourhoods used by \code{post} (list of 0-based indices per cell, the cell
-itself included; default: \code{nns.per.cell}, which is the 1-hop graph unless a kNN unit was passed)}
+\item{nns.graph}{list with one integer vector of 0-based indices per cell (named by cell), or NULL: the 1-hop graph
+neighbourhoods used by \code{post} (the cell itself included; default: \code{nns.per.cell}, which is the 1-hop graph unless a kNN unit
+was passed)}
 
-\item{vectorize}{permutation loop of the complete-sample cells as matrix products (default TRUE; FALSE for the reference loop)}
+\item{vectorize}{logical: permutation loop of the complete-sample cells as matrix products (default TRUE; FALSE for the
+reference loop)}
 
-\item{pooled.statistic}{statistic pooled over cells for the pooled p-values and FDR: \code{"standardized"} (default) or \code{"raw"} (the shift F itself)}
+\item{pooled.statistic}{character string: statistic pooled over cells for the pooled p-values and FDR: \code{"standardized"}
+(default) or \code{"raw"} (the shift F itself)}
 
-\item{neighbourhood.gene.frac}{both statistics: in each cell's neighbourhood, use the genes of \code{cm} detected in at least this
-fraction of the neighbourhood's cells (pooled over samples, label-free; default 0.05), so that genes specific to a population
-are analyzed where they are expressed (the rule of the per-cell-type analyses); 0 uses every gene of \code{cm} present in the
-neighbourhood}
+\item{neighbourhood.gene.frac}{numeric in [0, 1); both statistics: in each cell's neighbourhood, use the genes of \code{cm} detected
+in at least this fraction of the neighbourhood's cells (pooled over samples, label-free; default 0.05), so that genes
+specific to a population are analyzed where they are expressed (the rule of the per-cell-type analyses); 0 uses every gene of
+\code{cm} present in the neighbourhood}
 
-\item{centres.per.cell}{gsd with \code{post = "averaged"}: test the neighbourhoods of only a subset of cells (the centres), chosen
-so that each cell has about \code{centres.per.cell} centres among its graph neighbours (an integer; default 2, about 12-14 \% of
-the cells). Each tested neighbourhood's statistic, observed and permuted alike, is passed to all cells of the
-neighbourhood, and a cell's statistic is the mean over the tested neighbourhoods that contain it (typically 20-30), so
+\item{centres.per.cell}{integer, \code{Inf} or NULL: gsd with \code{post = "averaged"}: test the neighbourhoods of only a subset of cells
+(the centres), chosen so that each cell has about \code{centres.per.cell} centres among its graph neighbours (an integer; default
+2, about 12-14 \% of the cells). Each tested neighbourhood's statistic, observed and permuted alike, is passed to all cells of
+the neighbourhood, and a cell's statistic is the mean over the tested neighbourhoods that contain it (typically 20-30), so
 every cell is still tested exactly. Larger values test more neighbourhoods (slower, marginally smoother); \code{Inf} or \code{NULL}
 tests every cell's neighbourhood (the full map, for example for very small populations)}
 
-\item{centres}{tested centres given explicitly (1-based indices of \code{nns.per.cell}; gsd with \code{post = "averaged"}): only their
-neighbourhoods are tested and each one's statistic is scattered to its cells, as with \code{centres.per.cell}, whose greedy
-cover they replace (default NULL); the neighbourhoods of the other cells may be empty (\code{\link[=diffusionNeighbourhoodLists]{diffusionNeighbourhoodLists()}})}
+\item{centres}{integer vector or NULL: tested centres given explicitly (1-based indices of \code{nns.per.cell}; gsd with \code{post = "averaged"}): only their neighbourhoods are tested and each one's statistic is scattered to its cells, as with
+\code{centres.per.cell}, whose greedy cover they replace (default NULL); the neighbourhoods of the other cells may be empty
+(\code{\link[=diffusionNeighbourhoodLists]{diffusionNeighbourhoodLists()}})}
 
-\item{gsd.variance}{gsd per-gene variance: \code{"moderated"} (default) or \code{"model"} (the noise model only)}
+\item{gsd.variance}{character string: gsd per-gene variance: \code{"moderated"} (default) or \code{"model"} (the noise model only)}
 
-\item{gsd.gamma}{gsd combination over genes: 0 (default, adaptive) or one of 1, 2, 4, 8, 99 (max) alone. Under residual exchange (a continuous covariate
-without a grouping term) the variance of the contrast and the expected residual sum of squares differ between relabelings; gsd takes
-both from its noise model for every relabeling and gene and removes the dependence between the relabeled contrast and the residuals of
-the relabeled fit, so that the relabeled statistics are on the scale of the observed one (\code{residual.scale}:
-\code{"independent"}, the default; \code{"relabeling"} without the last step, more sensitive but above the nominal level in some designs;
-\code{"average"} the former single average factor). The standardizations over relabelings inside the statistic (of the combinations over
-genes, and of a neighborhood's statistic) include the observed data set, so that it is treated exactly as the relabeled ones
-(\code{gsd.symmetric = FALSE}: over the relabeled data sets only, the former behavior)}
+\item{gsd.gamma}{numeric: gsd combination over genes: 0 (default, adaptive) or one of 1, 2, 4, 8, 99 (max) alone. Under
+residual exchange (a continuous covariate without a grouping term) the variance of the contrast and the expected residual sum
+of squares differ between relabelings; gsd takes both from its noise model for every relabeling and gene and removes the
+dependence between the relabeled contrast and the residuals of the relabeled fit, so that the relabeled statistics are on the
+scale of the observed one (\code{residual.scale}: \code{"independent"}, the default; \code{"relabeling"} without the last step, more
+sensitive but above the nominal level in some designs; \code{"average"} the former single average factor). The standardizations
+over relabelings inside the statistic (of the combinations over genes, and of a neighborhood's statistic) include the
+observed data set, so that it is treated exactly as the relabeled ones (\code{gsd.symmetric = FALSE}: over the relabeled data sets
+only, the former behavior)}
 
-\item{gsd.d0}{prior degrees of freedom of the model variance in the moderated variance (default 3)}
+\item{gsd.d0}{numeric: prior degrees of freedom of the model variance in the moderated variance (default 3)}
 
-\item{winsor.k}{winsorization threshold of \code{robust = "winsor"} with gsd, in robust sd units (default 3)}
+\item{winsor.k}{numeric: winsorization threshold of \code{robust = "winsor"} with gsd, in robust sd units (default 3)}
 
-\item{gsd.symmetric, residual.scale}{see \code{gsd.gamma}; \code{residual.scale = NULL} (default) is \code{"independent"}, or \code{"average"} when the residuals leave the
-levels of a fitted factor (\code{residuals.within = FALSE} in \code{\link[=permutationPlan]{permutationPlan()}})}
+\item{gsd.symmetric}{logical: see \code{gsd.gamma} (default TRUE)}
 
-\item{noise.smoother}{smoother of the noise curves (see \code{\link[=fitShiftNoiseCurves]{fitShiftNoiseCurves()}}): \code{"core"} (default), the core's exact
-local quadratic fit, shared with the Python interface}
+\item{residual.scale}{character string or NULL: see \code{gsd.gamma}; NULL (default) is \code{"independent"}, or \code{"average"} when the
+residuals leave the levels of a fitted factor (\code{residuals.within = FALSE} in \code{\link[=permutationPlan]{permutationPlan()}})}
 
-\item{draws}{generator of the relabelings (see \code{\link[=permutationPlan]{permutationPlan()}}) and of the label-free choices (the centre order, the unit subset
-of the noise fit): \code{"core"} (default) or \code{"r"}}
+\item{noise.smoother}{character string, \code{"core"} or \code{"loess"}: smoother of the noise curves (see \code{\link[=fitShiftNoiseCurves]{fitShiftNoiseCurves()}}):
+\code{"core"} (default), the core's exact local quadratic fit, shared with the Python interface}
 
-\item{keep.genes}{with \code{statistic = "gsd"}: keep, per tested neighbourhood, the contrast estimate and error of every gene (the
-observed labels), scattered to the cells (\code{genes}, see \code{\link[=scatterGeneEvidence]{scatterGeneEvidence()}}); the input of the gene programs}
+\item{draws}{character string: generator of the relabelings (see \code{\link[=permutationPlan]{permutationPlan()}}) and of the label-free choices (the centre
+order, the unit subset of the noise fit): \code{"core"} (default) or \code{"r"}}
+
+\item{keep.genes}{logical: with \code{statistic = "gsd"}: keep, per tested neighbourhood, the contrast estimate and error of every
+gene (the observed labels), scattered to the cells (\code{genes}, see \code{\link[=scatterGeneEvidence]{scatterGeneEvidence()}}); the input of the gene programs}
 }
 \value{
 list: \code{stat} (the neighbourhood statistic per cell: the shift F, or the gsd combination), \code{p.value} (exact permutation p), \code{p.pooled} (pooled-null p, no floor), \code{p.param} (NA for gsd),

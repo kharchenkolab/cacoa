@@ -13,8 +13,8 @@
 
 #' Map a distance matrix to the matrix used as a squared Euclidean distance
 #'
-#' @param D numeric sample x sample distance matrix (symmetric, zero diagonal)
-#' @param dist distance type: `"cor"` (gene-centred cosine distance `1 - cos`, which already equals half a
+#' @param D numeric matrix or `dist` object: sample x sample distance matrix (symmetric, zero diagonal)
+#' @param dist character string, distance type: `"cor"` (gene-centered cosine distance `1 - cos`, which already equals half a
 #'   squared Euclidean distance of unit-norm centred profiles), `"l2"` (Euclidean; squared here) or `"l1"`
 #'   (Manhattan; of negative type, used as is: location/dispersion separation is approximate)
 #' @return numeric matrix playing the role of `D^2`
@@ -79,14 +79,16 @@ isEstimable <- function(X, cvec, tol = 1e-8) {
 #' endpoints (`num` = target, `den` = reference). Returns the three effects, their normalized versions,
 #' the estimated effect matrix and per-sample dispersions.
 #'
-#' @param D2 squared-type distance matrix (see [asSquaredDistance()]); ignored when `G` is given
-#' @param X location design matrix (n x q)
-#' @param contrast numeric contrast vector over the columns of `X`
-#' @param Z dispersion design matrix (n x r); default: intercept only
-#' @param z.end list(num =, den =) rows of `Z` at the contrast endpoints; default: both equal to the
-#'   intercept-only row (var and total are then 0)
-#' @param bias.correct logical; subtract the model-based dispersion term `A diag(s) A'` from `M` (default TRUE)
-#' @param G optional precomputed Gower matrix (`gowerCenter(D2)`)
+#' @param D2 numeric matrix (samples x samples), squared-type distances (see [asSquaredDistance()]); ignored when `G` is
+#'   given (may then be NULL)
+#' @param X numeric matrix (samples x q): location design matrix
+#' @param contrast numeric vector of length `ncol(X)`: contrast over the columns of `X`
+#' @param Z numeric matrix (samples x r) or NULL: dispersion design matrix (NULL: intercept only)
+#' @param z.end list with numeric vectors `num` and `den` (length `ncol(Z)`) or NULL: rows of `Z` at the contrast
+#'   endpoints (NULL: both equal to the intercept-only row; var and total are then 0)
+#' @param bias.correct logical: subtract the model-based dispersion term `A diag(s) A'` from `M` (default TRUE)
+#' @param G numeric matrix (samples x samples) or NULL: precomputed Gower matrix (`gowerCenter(D2)`; NULL: computed
+#'   from `D2`)
 #' @details The dispersion model is fitted without bias under arbitrary (heteroscedastic) per-sample
 #'   dispersions: with r_i = (R G R)_ii the squared residual norm and R the residual projection,
 #'   E(r) = (R o R) s exactly, so `gamma` is the least-squares solution of the regression of r on (R o R) Z. In the one-way
@@ -96,10 +98,11 @@ isEstimable <- function(X, cvec, tol = 1e-8) {
 #'   `shift.norm`, `var.norm`, `total.norm`, `M` (q x q), `gamma`, `s` (model-based per-sample dispersion),
 #'   `v` (leverage-corrected per-sample dispersion), `h` (leverage), `n`, `rank`
 #' @export
-#' @param w sample weights (`NULL`: unweighted); `robust` and `robust.k`: robust down-weighting of samples with outlying residual
-#'   distances (`"none"`, `"huber"`, `"winsor"`; tuning constant in robust standard deviations). Either switches to the weighted
-#'   reference implementation [weightedContrastStats()]
-#' @param robust,robust.k see `w`
+#' @param w numeric vector of sample weights (one per row of `X`) or NULL (unweighted). A non-NULL `w` or a robust fit
+#'   switches to the weighted reference implementation [weightedContrastStats()]
+#' @param robust character string: robust down-weighting of samples with outlying residual distances (`"none"`, `"huber"`,
+#'   `"winsor"`)
+#' @param robust.k numeric: tuning constant of the robust fit, in robust standard deviations
 estimatePairwiseEffects <- function(D2, X, contrast, Z = NULL, z.end = NULL, bias.correct = TRUE, G = NULL, w = NULL, robust = "none", robust.k = 1.345) {
   X <- as.matrix(X); n <- nrow(X)
   if (is.null(G)) G <- gowerCenter(D2)
@@ -309,11 +312,12 @@ uncenterGower <- function(G) {
 
 #' Sample-sample distance matrices per cell type
 #'
-#' @param cm.per.type list (per cell type) of normalized sample x gene matrices (samples lacking the cell
-#'   type may be absent or all-NA; they are dropped)
-#' @param dist `"cor"` (gene-centred cosine), `"l2"` or `"l1"`
-#' @param n.pcs optional number of principal components to reduce each matrix to before computing distances
-#' @param center.genes logical; centre every gene across the samples present for the cell type before the
+#' @param cm.per.type list of numeric matrices (samples x genes), one per cell type (named by cell type): normalized
+#'   expression (samples lacking the cell type may be absent or all-NA; they are dropped)
+#' @param dist character string: `"cor"` (gene-centered cosine), `"l2"` or `"l1"`
+#' @param n.pcs integer or NULL: number of principal components to reduce each matrix to before computing distances
+#'   (NULL: no reduction)
+#' @param center.genes logical: center every gene across the samples present for the cell type before the
 #'   cosine distance (default TRUE; this is what makes `"cor"` a squared-Euclidean-type distance on unit
 #'   profiles). Ignored for `"l1"`/`"l2"`.
 #' @return named list of square distance matrices (samples present for that cell type)
@@ -374,24 +378,27 @@ defaultDispersionFormula <- function(spec) {
 #' estimable, builds the dispersion design from `dispersion.formula` and evaluates it at the contrast
 #' endpoints, then calls [estimatePairwiseEffects()].
 #'
-#' @param D distance matrix over (a subset of) the samples in `design`
-#' @param design output of `buildDesignMatrices()` (sample level)
-#' @param meta sample metadata used to build `design` (rows named by sample)
-#' @param dispersion.formula formula for the dispersion model (default: main effects of the contrast
-#'   variables)
-#' @param dist distance type of `D` (see [asSquaredDistance()])
-#' @param bias.correct see [estimatePairwiseEffects()]
-#' @param influence logical; also compute leave-one-sample-out effects and jackknife SEs
-#' @param min.samp.per.level minimum number of samples at each contrasted level (for factor contrasts)
+#' @param D numeric matrix (samples x samples, row/column names = sample ids): distances over (a subset of) the samples
+#'   in `design`; an optional `n.cells` attribute (named numeric vector) gives the cells per sample
+#' @param design list: output of [buildDesignMatrices()] (sample level)
+#' @param meta data.frame, one row per sample (row names = sample ids): metadata used to build `design`
+#' @param dispersion.formula formula or character string (e.g. `"~ condition"`) or NULL: dispersion model (NULL: main
+#'   effects of the contrast variables)
+#' @param dist character string: distance type of `D`, `"cor"`, `"l2"` or `"l1"` (see [asSquaredDistance()])
+#' @param bias.correct logical: see [estimatePairwiseEffects()]
+#' @param influence logical: also compute leave-one-sample-out effects and jackknife SEs
+#' @param min.samp.per.level integer: minimum number of samples at each contrasted level (for factor contrasts)
 #' @return list with `ok` (logical), `reason` (when skipped), the elements of [estimatePairwiseEffects()],
 #'   `G`, `X`, `Z`, `contrast`, `z.end`, `samples`, `r2` (partial R^2 per location term), `cell.table`
 #'   (model-implied table over the contrasted factor's levels, when applicable), `n.ref`, `n.alt`,
 #'   `influence`
 #' @export
-#' @param robust,na.mode,robust.k robust fit (`"none"`, `"huber"`, `"winsor"`), treatment of samples absent from this cell type
-#' @param cell.number.adjust per-sample 1 / n.cells term in the dispersion design, `var` at equal cell numbers (default TRUE; needs the
-#'   `n.cells` attribute of the distance matrices)
-#'   (`"drop"` fits the present samples; `"impute_weak"` keeps them with a near-zero weight) and robust tuning constant
+#' @param robust character string: robust fit, `"none"`, `"huber"` or `"winsor"`
+#' @param na.mode character string: treatment of samples absent from this cell type (`"drop"` fits the present samples;
+#'   `"impute_weak"` keeps them with a near-zero weight)
+#' @param robust.k numeric: robust tuning constant (in robust standard deviations)
+#' @param cell.number.adjust logical: add a per-sample 1 / n.cells term to the dispersion design, `var` at equal cell numbers
+#'   (default TRUE; needs the `n.cells` attribute of the distance matrices)
 pairwiseEffectsFromDesign <- function(D, design, meta, dispersion.formula = NULL, dist = c("cor", "l2", "l1"),
                                       bias.correct = TRUE, influence = FALSE, min.samp.per.level = 3, robust = "none", na.mode = "drop", robust.k = 1.345,
                                       cell.number.adjust = TRUE) {

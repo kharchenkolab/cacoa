@@ -19,25 +19,30 @@ buildCacoaModel(
 )
 }
 \arguments{
-\item{meta}{sample metadata (rows named by sample)}
+\item{meta}{data.frame, one row per sample (row names = sample ids): sample metadata}
 
-\item{formula}{location formula (default: \verb{~ <test variables> + <block.vars>})}
+\item{formula}{formula or character string or NULL: location formula, may contain grouping terms \code{(1 | g)} (NULL:
+\verb{~ <test variables> + <block.vars>})}
 
-\item{test, contrast}{what to test (see \code{\link[=resolveTests]{resolveTests()}})}
+\item{test}{character string or character vector or list, or NULL: what to test (see \code{\link[=resolveTests]{resolveTests()}})}
 
-\item{dispersion.formula}{dispersion formula (default: main effects of the test variables)}
+\item{contrast}{character vector (triple) or list (structured contrast) or NULL: expert synonym of \code{test} (see
+\code{\link[=resolveTests]{resolveTests()}})}
 
-\item{block.vars}{metadata columns defining permutation strata}
+\item{dispersion.formula}{formula or character string or NULL: dispersion formula (NULL: main effects of the test
+variables)}
 
-\item{numeric.ref}{\code{"auto"} or a named list of anchors for numeric covariates}
+\item{block.vars}{character vector or NULL: metadata columns defining permutation strata}
 
-\item{numeric.step}{step for numeric tests}
+\item{numeric.ref}{character string \code{"auto"} or named list (names = numeric covariates): anchors for numeric covariates}
 
-\item{permutation}{permutation scheme (\code{"auto"}, \code{"block"}, \code{"freedman-lane"})}
+\item{numeric.step}{numeric: step for numeric tests}
 
-\item{n.permutations}{number of permutations the plan is made for}
+\item{permutation}{character string: permutation scheme (\code{"auto"}, \code{"block"}, \code{"freedman-lane"})}
 
-\item{verbosity}{passed to \code{\link[=buildDesignMatrices]{buildDesignMatrices()}}}
+\item{n.permutations}{integer: number of permutations the plan is made for}
+
+\item{verbosity}{character string, \code{"none"}, \code{"warn"}, \code{"info"} or \code{"debug"}: passed to \code{\link[=buildDesignMatrices]{buildDesignMatrices()}}}
 }
 \value{
 object of class \code{cacoaModel}

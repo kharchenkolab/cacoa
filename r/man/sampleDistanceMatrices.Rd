@@ -12,14 +12,15 @@ sampleDistanceMatrices(
 )
 }
 \arguments{
-\item{cm.per.type}{list (per cell type) of normalized sample x gene matrices (samples lacking the cell
-type may be absent or all-NA; they are dropped)}
+\item{cm.per.type}{list of numeric matrices (samples x genes), one per cell type (named by cell type): normalized
+expression (samples lacking the cell type may be absent or all-NA; they are dropped)}
 
-\item{dist}{\code{"cor"} (gene-centred cosine), \code{"l2"} or \code{"l1"}}
+\item{dist}{character string: \code{"cor"} (gene-centered cosine), \code{"l2"} or \code{"l1"}}
 
-\item{n.pcs}{optional number of principal components to reduce each matrix to before computing distances}
+\item{n.pcs}{integer or NULL: number of principal components to reduce each matrix to before computing distances
+(NULL: no reduction)}
 
-\item{center.genes}{logical; centre every gene across the samples present for the cell type before the
+\item{center.genes}{logical: center every gene across the samples present for the cell type before the
 cosine distance (default TRUE; this is what makes \code{"cor"} a squared-Euclidean-type distance on unit
 profiles). Ignored for \code{"l1"}/\code{"l2"}.}
 }

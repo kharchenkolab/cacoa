@@ -17,7 +17,21 @@ from .shifts import as_squared_distance, gower_center, hat_info, uncenter_gower,
 
 def covariate_columns(meta: pd.DataFrame, cov: str) -> pd.DataFrame:
     """The design columns of one covariate without the intercept (R: covariateColumns()): treatment-coded factors, numeric
-    columns per standard deviation; formula transforms such as "np.log(pmi)" are allowed. Missing values stay missing."""
+    columns per standard deviation; formula transforms such as "np.log(pmi)" are allowed. Missing values stay missing.
+
+    Parameters
+    ----------
+    meta : pandas.DataFrame (rows = samples, columns = covariates)
+        The sample table.
+    cov : str
+        A column of `meta`, or a formula term over its columns (e.g. ``"np.log(pmi)"``).
+
+    Returns
+    -------
+    pandas.DataFrame (rows = samples)
+        One column per non-reference level of a factor (named ``<cov><level>``, 0/1), or the numeric column; columns with
+        more than two distinct values divided by their standard deviation.
+    """
     from formulaic import model_matrix
     if cov in meta.columns:
         x = meta[cov]
@@ -59,7 +73,24 @@ def _effective_dimension(W, nu):
 
 
 def term_test_gower(G, Xf, Xr) -> dict:
-    """PERMANOVA-type location test of the columns of Xf not in Xr on the Gower matrix (R: termTestGower())."""
+    """PERMANOVA-type location test of the columns of Xf not in Xr on the Gower matrix (R: termTestGower()).
+
+    Parameters
+    ----------
+    G : numpy.ndarray (n_samples x n_samples)
+        Gower-centered matrix of the squared distances.
+    Xf : numpy.ndarray (n_samples x columns)
+        The full design (with the intercept), the reduced design plus the tested term's columns.
+    Xr : numpy.ndarray (n_samples x columns)
+        The reduced design (without the tested term).
+
+    Returns
+    -------
+    dict
+        ``R2`` (share of the total variation), ``R2_adj`` (chance-corrected), ``R2_partial`` (share of the variation left by
+        `Xr`), ``F``, ``df``, ``nu`` (residual df), ``r_eff`` (effective dimension) and ``p_analytic`` (scaled F p-value); NaN
+        when the term adds no rank or no residual df is left.
+    """
     from scipy.stats import f as fdist
     n = G.shape[0]; hf = hat_info(Xf); hr = hat_info(Xr); df = hf.rank - hr.rank; nu = n - hf.rank
     if df <= 0 or nu <= 0:
@@ -82,7 +113,25 @@ def _rss(Z, y):
 
 def dispersion_term_test(G, Xloc, Zf, Zr) -> dict:
     """The term's association with the per-sample leverage-corrected dispersion, sqrt(v) regressed on Zf against Zr (R:
-    dispersionTermTest())."""
+    dispersionTermTest()).
+
+    Parameters
+    ----------
+    G : numpy.ndarray (n_samples x n_samples)
+        Gower-centered matrix of the squared distances.
+    Xloc : numpy.ndarray (n_samples x columns)
+        The location design whose residuals give the per-sample dispersion.
+    Zf : numpy.ndarray (n_samples x columns)
+        The full design of the dispersion regression.
+    Zr : numpy.ndarray (n_samples x columns)
+        The reduced design of the dispersion regression (without the tested term).
+
+    Returns
+    -------
+    dict
+        ``F_disp``, ``p_disp`` (F-test p-value), ``df_disp`` and ``nu_disp``; NaN when the term adds no rank or no residual df
+        is left.
+    """
     from scipy.stats import f as fdist
     y, ok = _dispersion_y(G, Xloc); Zf = np.asarray(Zf)[ok]; Zr = np.asarray(Zr)[ok]; m = int(ok.sum())
     qf, qr = np.linalg.matrix_rank(Zf), np.linalg.matrix_rank(Zr); df = qf - qr; nu = m - qf
@@ -93,7 +142,24 @@ def dispersion_term_test(G, Xloc, Zf, Zr) -> dict:
 
 
 def dispersion_r2(G, Xloc, Zf, Zr) -> float:
-    """Chance-corrected R2 of the dispersion regression (R: dispersionR2())."""
+    """Chance-corrected R2 of the dispersion regression (R: dispersionR2()).
+
+    Parameters
+    ----------
+    G : numpy.ndarray (n_samples x n_samples)
+        Gower-centered matrix of the squared distances.
+    Xloc : numpy.ndarray (n_samples x columns)
+        The location design whose residuals give the per-sample dispersion.
+    Zf : numpy.ndarray (n_samples x columns)
+        The full design of the dispersion regression.
+    Zr : numpy.ndarray (n_samples x columns)
+        The reduced design of the dispersion regression.
+
+    Returns
+    -------
+    float
+        The adjusted R2 of the term in the regression of sqrt(dispersion); NaN when it cannot be computed.
+    """
     y, ok = _dispersion_y(G, Xloc); Zf = np.asarray(Zf)[ok]; Zr = np.asarray(Zr)[ok]; m = int(ok.sum())
     qf, qr = np.linalg.matrix_rank(Zf), np.linalg.matrix_rank(Zr); df = qf - qr; nu = m - qf
     if df <= 0 or nu <= 0:
@@ -155,6 +221,36 @@ def _screen_one(G, meta, covariates, mode, adjust_cols, n_perm, P, dispersion=Tr
 
 @dataclass
 class CovariateScreen:
+    """The result of the covariate screen (`screen_covariates()`; R: cao$screenCovariates()).
+
+    Attributes
+    ----------
+    table : pandas.DataFrame
+        Long table, one row per cell type (or summary row), covariate and mode: ``celltype``, ``covariate``, ``mode``,
+        ``n_used`` (samples), ``R2``, ``R2_adj`` (chance-corrected), ``R2_partial``, ``F``, ``p`` and ``padj`` (BH per mode),
+        the dispersion association ``F_disp``, ``R2_disp_adj``, ``p_disp``, ``padj_disp``, ``fallback`` (partial run as
+        marginal for lack of df) and ``summary`` (a summary row).
+    global_ : pandas.DataFrame
+        Per covariate and mode: ``p_global`` (max-statistic p across cell types), ``n_sig`` and ``n_sig_disp`` (cell types
+        with padj below alpha), ``n_types``, ``median_R2_adj``, and ``assoc_test`` (association with the tested variable,
+        0-1) when a test variable is given.
+    suggestion : str or None
+        A model formula: the tested variable, the adjusting variables and the covariates significant in several cell types
+        (not strongly associated with the tested variable).
+    covariates : list of str
+        The covariates screened.
+    modes : list of str
+        ``"marginal"`` and/or ``"partial"``.
+    celltypes : list of str
+        The cell types screened (summary rows excluded).
+    summaries : list of str
+        The summary rows (e.g. ``"all cell types"``, ``"composition"``).
+    notes : list of str
+        Excluded covariates and covariates constant within a cell type.
+    settings : dict
+        ``dist``, ``n_permutations``, ``alpha``, ``seed``, ``threshold_types`` (cell types needed for the suggestion),
+        ``test_variable``, ``over_adjustment`` (covariates associated with the tested variable).
+    """
     table: pd.DataFrame          # long: celltype, covariate, mode, n_used, R2, R2_adj, R2_partial, F, p, padj, F_disp, R2_disp_adj, p_disp, padj_disp, fallback, summary
     global_: pd.DataFrame        # per covariate and mode: the max-statistic p across cell types, the number of significant cell types, the median R2_adj
     suggestion: str | None       # a model formula: the tested variable and the covariates associated in several cell types
@@ -170,8 +266,49 @@ def screen_covariates(D: dict, meta: pd.DataFrame, covariates=None, mode: str = 
                       n_permutations: int = 199, min_samples_per_type: int = 6, max_partial_df: int = 5, alpha: float = 0.05, seed: int = 1,
                       summary=(), dist_of=None) -> CovariateScreen:
     """The covariate screen on per-cell-type sample distances `D` (name -> samples x samples DataFrame), as R's
-    screenCovariates(). `summary`: names in `D` screened as summary rows (all cell types, composition), adjusted among
-    themselves and kept out of the global p-values; `dist_of`: per name a distance type overriding `dist`."""
+    screenCovariates(): per covariate and cell type the chance-corrected R2 of the between-sample variation, alone and next to
+    the other covariates, with Freedman-Lane permutation p-values from relabelings shared across the cell types.
+
+    Parameters
+    ----------
+    D : dict of str to pandas.DataFrame (n_samples x n_samples)
+        Per cell type (or summary row) the sample distance matrix; entries with fewer than `min_samples_per_type` samples are
+        left out.
+    meta : pandas.DataFrame (rows = samples, columns = covariates)
+        The sample table; its rows must cover the samples of `D`.
+    covariates : sequence of str, optional
+        Columns (or formula terms) to screen; None takes the columns `describe_metadata()` marks usable. Constant, mostly
+        missing and id-like columns are excluded.
+    mode : {"both", "marginal", "partial"}, default "both"
+        ``"marginal"``: each covariate alone; ``"partial"``: next to the other screened covariates; ``"both"``: both.
+    adjust_for : str, optional
+        Variables in every model, as ``"~ a + b"`` or ``"a + b"`` (columns of `meta`); they are not screened.
+    dist : str, default "cor"
+        Distance type of the matrices (``"cor"``, ``"l2"``, ``"l1"``), which sets how they are squared for the Gower matrix.
+    test_variable : str, optional
+        The tested variable of the model: covariates strongly associated with it are kept out of the suggestion.
+    n_permutations : int, default 199
+        Number of relabelings for the p-values; 0 uses the analytic p-values.
+    min_samples_per_type : int, default 6
+        Fewest samples a distance matrix needs to be screened.
+    max_partial_df : int, default 5
+        A partial screen with fewer residual df than this falls back to the marginal one (``fallback`` in the table).
+    alpha : float, default 0.05
+        Adjusted p-value threshold for counting significant cell types.
+    seed : int, default 1
+        Seed of the relabelings.
+    summary : sequence of str, default ()
+        Names in `D` screened as summary rows (all cell types, composition): adjusted among themselves and kept out of the
+        global p-values.
+    dist_of : dict of str to str, optional
+        Per name in `D` a distance type overriding `dist` (e.g. ``"l2"`` for the composition).
+
+    Returns
+    -------
+    CovariateScreen
+        The long ``table`` (R2, p, padj per cell type and covariate), the per-covariate ``global_`` p-values and the
+        ``suggestion`` formula.
+    """
     from .design import describe_metadata
     desc = describe_metadata(meta); notes = []
     covs = list(covariates) if covariates is not None else list(desc.loc[desc["role"] == "usable", "column"])
@@ -264,7 +401,25 @@ def screen_covariates(D: dict, meta: pd.DataFrame, covariates=None, mode: str = 
 
 def variance_partition(D: pd.DataFrame, meta: pd.DataFrame, covariates, dist: str = "cor") -> pd.Series | None:
     """Unique, shared and residual fractions of the between-sample variation of one distance matrix explained by 2-4
-    covariates, chance-corrected (R: variancePartition()). None when the samples or degrees of freedom do not allow it."""
+    covariates, chance-corrected (R: variancePartition()).
+
+    Parameters
+    ----------
+    D : pandas.DataFrame (n_samples x n_samples)
+        The sample distance matrix.
+    meta : pandas.DataFrame (rows = samples, columns = covariates)
+        The sample table; its rows must cover the samples of `D`.
+    covariates : sequence of str
+        Two to four columns (or formula terms) of `meta`.
+    dist : str, default "cor"
+        Distance type of `D` (``"cor"``, ``"l2"``, ``"l1"``).
+
+    Returns
+    -------
+    pandas.Series or None
+        One value per covariate (its unique fraction), ``shared`` and ``residual``; None when fewer than 6 complete samples,
+        a covariate constant, or no residual df.
+    """
     G = gower_center(as_squared_distance(D.to_numpy(), dist)); samples = list(D.index); m = meta.loc[samples]
     if len(m) < 6 or any(m[v].dropna().astype(str).nunique() < 2 for v in covariates if v in m.columns):
         return None
@@ -293,7 +448,23 @@ def variance_partition(D: pd.DataFrame, meta: pd.DataFrame, covariates, dist: st
 
 def joint_distance(D: dict, n_cells: dict, weighting: str = "cells") -> pd.DataFrame:
     """The sample distance over all cell types (R: prepareJointExpressionDistance()): the mean of the per-type matrices,
-    a pair weighted in a type by sqrt(min(cells)) of its two samples (`"cells"`) or equally (`"equal"`)."""
+    a pair weighted in a type by sqrt(min(cells)) of its two samples (`"cells"`) or equally (`"equal"`). Cell types with fewer
+    than three samples are left out; pairs that share no cell type are completed by `additive_completion()`.
+
+    Parameters
+    ----------
+    D : dict of str to pandas.DataFrame (n_samples x n_samples)
+        Per cell type the sample distance matrix.
+    n_cells : dict of str to pandas.Series
+        Per cell type the number of cells per sample (index = samples).
+    weighting : {"cells", "equal"}, default "cells"
+        Weight of a pair in a cell type: sqrt of the smaller cell count of its two samples, or 1 for samples with cells.
+
+    Returns
+    -------
+    pandas.DataFrame (n_samples x n_samples)
+        The joint distance over the union of the samples (sorted), zero diagonal.
+    """
     samples = sorted(set().union(*[set(d.index) for d in D.values()])); idx = {s: i for i, s in enumerate(samples)}; n = len(samples)
     num = np.zeros((n, n)); den = np.zeros((n, n))
     for ct, d in D.items():
@@ -314,7 +485,18 @@ def additive_completion(D) -> np.ndarray:
     """Missing entries (NaN or negative) of a distance matrix estimated from the four-point condition of an additive tree, as
     ape::additive() does (Makarenkov and Lapointe; ape's C_additive): each missing d(i, j) becomes the smallest
     max(d(i,k) + d(j,l), d(i,l) + d(j,k)) - d(k,l) over the quadruples with known distances, in passes until nothing changes;
-    entries are filled in place in the order of the upper triangle, so later estimates use earlier ones."""
+    entries are filled in place in the order of the upper triangle, so later estimates use earlier ones.
+
+    Parameters
+    ----------
+    D : array-like (n x n)
+        Symmetric distance matrix; NaN or negative entries are missing.
+
+    Returns
+    -------
+    numpy.ndarray (n x n)
+        The completed matrix (estimates capped at the largest known distance); entries with no usable quadruple stay -1.
+    """
     d = np.array(D, dtype=float); n = d.shape[0]
     d[~np.isfinite(d) | (d < 0)] = -1; np.fill_diagonal(d, 0)
     iu = np.triu_indices(n, 1); mx0 = float(d[iu].max()) if len(iu[0]) else 0.0
@@ -340,7 +522,20 @@ def additive_completion(D) -> np.ndarray:
 
 def shift_sample_residuals(res) -> pd.DataFrame:
     """Samples x cell types: how far each sample's profile lies from its fitted position, relative to a typical sample of the
-    cell type (log2 of the ratio of distances; R: shiftSampleResiduals())."""
+    cell type (log2 of the ratio of distances; R: shiftSampleResiduals()).
+
+    Parameters
+    ----------
+    res : cacoa.shifts.ExpressionShifts
+        Expression shifts of the distance model (``statistic="distance"``): its ``design``, ``distances`` and
+        ``settings["dist"]`` are used.
+
+    Returns
+    -------
+    pandas.DataFrame (rows = samples, columns = cell types)
+        0.5 * log2 of each sample's leverage-corrected residual dispersion over the cell type's median; NaN where the cell
+        type has fewer than 4 samples or too few residual df; all-NaN cell types dropped.
+    """
     F = res.design.F; out = pd.DataFrame(np.nan, index=F.index, columns=list(res.distances))
     for ct, D in res.distances.items():
         sm = [s for s in F.index if s in D.index]

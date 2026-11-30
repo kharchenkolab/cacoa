@@ -6,18 +6,18 @@ effectTitle <- c(shift = "shift", var = "var (dispersion change)", total = "tota
 
 #' Dot / bar plot of effects per cell type
 #'
-#' @param df long results table (`test`, `celltype`, `effect`, `estimate`, `estimate.norm`, `se.jk`, `ci.low`,
-#'   `ci.high`, `p`, `padj`, `p.fwer`)
-#' @param normalized use `estimate.norm` (default) or `estimate`
-#' @param type `"dot"` or `"bar"`
-#' @param order.by effect used to order cell types (default: first effect present)
-#' @param show.ci show jackknife 95% intervals
-#' @param significance p-value column marking significance (`padj`, `p.fwer`, `p`)
-#' @param alpha significance level
-#' @param palette named colours per cell type
+#' @param df data.frame: long results table (`test`, `test.id`, `celltype`, `effect`, `estimate`, `estimate.norm`, `se.jk`,
+#'   `ci.low`, `ci.high`, `p`, `padj`, `p.fwer`)
+#' @param normalized logical: use `estimate.norm` (TRUE, default) or `estimate`
+#' @param type character string: `"dot"` or `"bar"`
+#' @param order.by character string or NULL: effect used to order cell types (NULL: first effect present)
+#' @param show.ci logical: show jackknife 95% intervals
+#' @param significance character string: p-value column marking significance (`padj`, `p.fwer`, `p`)
+#' @param alpha numeric in (0, 1): significance level
+#' @param palette color palette (character vector named by cell type) or NULL: colors per cell type (NULL: no colors)
 #' @param plot.theme ggplot2 theme
-#' @param subtitle provenance subtitle
-#' @param cell.types optional subset / order of cell types
+#' @param subtitle character string or NULL: provenance subtitle
+#' @param cell.types character vector or NULL: subset / order of cell types (NULL: all)
 #' @return ggplot2 object
 #' @export
 plotEffectsPerCellType <- function(df, normalized = TRUE, type = c("dot", "bar"), order.by = NULL, show.ci = TRUE,
@@ -78,18 +78,20 @@ sampleHeatmapOrder <- function(m, groups = NULL) {
 #' deviating first within a group), cell types in columns, a diverging colour scale centred on "as the model expects", and a
 #' dot on the tiles beyond `mark` (the samples and cell types worth a look).
 #'
-#' @param m samples x cell types matrix
-#' @param groups optional named vector of sample groups (annotation strip)
-#' @param title,legend plot title and legend title
-#' @param mark tiles with an absolute value beyond this are marked with a dot (NULL: none)
-#' @param subtitle optional subtitle (how to read the values)
+#' @param m numeric matrix (samples x cell types; row names = samples)
+#' @param groups factor, character or numeric vector named by sample, or NULL: sample groups or values (annotation strip;
+#'   NULL: none)
+#' @param title,legend character strings: plot title and legend title (`title = NULL`: none)
+#' @param mark numeric or NULL: tiles with an absolute value beyond this are marked with a dot (NULL: none)
+#' @param subtitle character string or NULL: subtitle (how to read the values)
 #' @param plot.theme ggplot2 theme
-#' @param palette colours for the groups
-#' @param sample.order optional order of the samples (bottom to top), to align several heatmaps
-#' @param group.title legend title of the groups (default NULL: the name of the tested variable)
-#' @param max.sample.labels sample labels are dropped above this number of samples (default 60)
-#' @param layout `"heatmap"` (samples in rows), `"dots"` (one row per column of `m`, samples as points) or `"auto"`: dots above `max.heatmap.samples` samples
-#' @param max.heatmap.samples the number of samples above which `layout = "auto"` draws dots (default 120)
+#' @param palette color palette (character vector named by group level) or NULL: colors for the groups
+#' @param sample.order character vector or NULL: order of the samples (bottom to top), to align several heatmaps
+#' @param group.title character string or NULL: legend title of the groups (default NULL: the name of the tested variable)
+#' @param max.sample.labels integer: sample labels are dropped above this number of samples (default 60)
+#' @param layout character string: `"heatmap"` (samples in rows), `"dots"` (one row per column of `m`, samples as points) or
+#'   `"auto"`: dots above `max.heatmap.samples` samples
+#' @param max.heatmap.samples integer: the number of samples above which `layout = "auto"` draws dots (default 120)
 #' @return ggplot2 object
 #' @export
 plotSampleHeatmap <- function(m, groups = NULL, title = NULL, legend = "value", mark = NULL, subtitle = NULL, plot.theme = ggplot2::theme_bw(), palette = NULL, sample.order = NULL,
@@ -133,16 +135,17 @@ plotSampleHeatmap <- function(m, groups = NULL, title = NULL, legend = "value", 
 
 #' Heatmap of leave-one-sample-out influence
 #'
-#' @param m samples x cell types matrix: change in the effect when the sample is left out
-#' @param se optional per-cell-type jackknife SE; when given, the change is shown in SE units
-#' @param groups optional named vector of sample groups (annotation strip)
-#' @param effect effect name (title)
+#' @param m numeric matrix (samples x cell types; row names = samples): change in the effect when the sample is left out
+#' @param se numeric vector named by cell type, or NULL: per-cell-type jackknife SE; when given, the change is shown in SE units
+#' @param groups factor, character or numeric vector named by sample, or NULL: sample groups (annotation strip; NULL: none)
+#' @param effect character string: effect name (title)
 #' @param plot.theme ggplot2 theme
-#' @param palette colours for the groups
-#' @param group.title legend title of the groups (default NULL: the name of the tested variable)
-#' @param max.sample.labels sample labels are dropped above this number of samples (default 60)
-#' @param layout `"heatmap"` (samples in rows), `"dots"` (one row per column of `m`, samples as points) or `"auto"`: dots above `max.heatmap.samples` samples
-#' @param max.heatmap.samples the number of samples above which `layout = "auto"` draws dots (default 120)
+#' @param palette color palette (character vector named by group level) or NULL: colors for the groups
+#' @param group.title character string: legend title of the groups (default "group")
+#' @param max.sample.labels integer: sample labels are dropped above this number of samples (default 60)
+#' @param layout character string: `"heatmap"` (samples in rows), `"dots"` (one row per column of `m`, samples as points) or
+#'   `"auto"`: dots above `max.heatmap.samples` samples
+#' @param max.heatmap.samples integer: the number of samples above which `layout = "auto"` draws dots (default 120)
 #' @return ggplot2 object
 #' @export
 plotInfluenceHeatmap <- function(m, se = NULL, groups = NULL, effect = "shift", plot.theme = ggplot2::theme_bw(), palette = NULL, group.title = "group",
@@ -188,17 +191,20 @@ plotInfluenceHeatmap <- function(m, se = NULL, groups = NULL, effect = "shift", 
 #' without a change) and the per-sample jackknife pseudo-values (small points coloured by group; their mean and spread give
 #' the estimate and its interval, and a single outlying sample stands out). Significant cell types (by `significance`) come
 #' first, ordered by the magnitude, and are drawn filled; the others follow, faded.
-#' @param df long results rows of one test (`celltype`, `estimate`, `estimate.norm`, `se.jk`, `se.jk.norm`, p-value columns)
-#' @param null relabelings x cell types matrix of the magnitude under relabelings (or NULL)
-#' @param influence samples x cell types matrix of the leave-one-out change of the magnitude (or NULL)
-#' @param groups named vector of sample groups (colours of the pseudo-values)
-#' @param normalized standardized (default) or total shift
-#' @param significance,alpha p-value column and level marking significance
-#' @param order `"significance"` (default: significant types first, each part by magnitude) or `"magnitude"`
-#' @param palette named colours per group; @param plot.theme ggplot2 theme; @param subtitle provenance subtitle
-#' @param cell.types optional subset
+#' @param df data.frame: long results rows of one test (`celltype`, `estimate`, `estimate.norm`, `se.jk`, `se.jk.norm`,
+#'   p-value columns)
+#' @param null numeric matrix (relabelings x cell types) or NULL: the magnitude under relabelings (NULL: no band)
+#' @param influence numeric matrix (samples x cell types) or NULL: the leave-one-out change of the magnitude (NULL: no
+#'   pseudo-values)
+#' @param groups vector named by sample, or NULL: sample groups (colors of the pseudo-values)
+#' @param normalized logical: standardized (TRUE, default) or total shift
+#' @param significance,alpha character string and numeric in (0, 1): p-value column and level marking significance
+#' @param order character string: `"significance"` (default: significant types first, each part by magnitude) or
+#'   `"magnitude"`
+#' @param palette color palette (character vector named by group) or NULL: colors per group (NULL: Brewer "Set1")
 #' @param plot.theme ggplot2 theme
-#' @param subtitle provenance subtitle
+#' @param subtitle character string or NULL: provenance subtitle
+#' @param cell.types character vector or NULL: subset of cell types (NULL: all)
 #' @return ggplot2 object
 #' @export
 plotGsdShiftMagnitudes <- function(df, null = NULL, influence = NULL, groups = NULL, normalized = TRUE, significance = "padj", alpha = 0.05,
@@ -251,10 +257,10 @@ plotGsdShiftMagnitudes <- function(df, null = NULL, influence = NULL, groups = N
 #' gene-level FDR of `gene.fdr` (BH on the normal p-values of its z-scores within the cell type) is a dot sized by |z| and
 #' coloured by the change (log2 fold change of the profile, from the log10 change); otherwise a small grey dot (tested, not
 #' changed) or nothing (not tested in that cell type). Cell types are ordered as given.
-#' @param genes per cell type data.frames (`gene`, `beta`, `z`), as `res$genes[[test]]`
-#' @param cell.types cell types to show (in this order)
-#' @param n.genes top genes per cell type (default 10)
-#' @param gene.fdr gene-level FDR of the coloured dots (default 0.1)
+#' @param genes list of data.frames named by cell type (`gene`, `beta`, `z`), as `res$genes[[test]]`
+#' @param cell.types character vector: cell types to show (in this order)
+#' @param n.genes integer: top genes per cell type (default 10)
+#' @param gene.fdr numeric in (0, 1): gene-level FDR of the colored dots (default 0.1)
 #' @param plot.theme ggplot2 theme
 #' @return ggplot2 object
 #' @export
@@ -285,21 +291,21 @@ plotGsdShiftGenes <- function(genes, cell.types, n.genes = 10, gene.fdr = 0.1, p
 #' Optional: the 95 % range of the effect over the test's relabelings (what noise alone gives), the jackknife 95 % interval (how
 #' firmly the samples determine the size; not a test), the p-values, and a margin with the number of genes changed at a gene-level
 #' FDR (gsd runs).
-#' @param w wide results table of one contrast test (`res$wide[[test]]`)
-#' @param effect `"shift"` or `"var"`
-#' @param show.null,show.ci,show.genes see [Cacoa] `plotExpressionShiftMagnitudes()`
-#' @param show.pvalues `"adjusted"`, `"raw"` or `"none"`
-#' @param gene.counts named vector of changed genes per cell type (for `show.genes`)
-#' @param gene.fdr FDR of the gene counts (label only)
-#' @param significance column prefix marking significance: `"padj"`, `"p.fwer"` or `"p"`
-#' @param alpha significance level
-#' @param sig.label legend label of the significant points
-#' @param palette cell-type colours
+#' @param w data.frame: wide results table of one contrast test (`res$wide[[test]]`)
+#' @param effect character string: `"shift"` or `"var"`
+#' @param show.null,show.ci,show.genes logical: see [Cacoa] `plotExpressionShiftMagnitudes()`
+#' @param show.pvalues character string: `"adjusted"`, `"raw"` or `"none"`
+#' @param gene.counts numeric vector named by cell type, or NULL: number of changed genes per cell type (for `show.genes`)
+#' @param gene.fdr numeric in (0, 1): FDR of the gene counts (label only)
+#' @param significance character string: column prefix marking significance: `"padj"`, `"p.fwer"` or `"p"`
+#' @param alpha numeric in (0, 1): significance level
+#' @param sig.label character string or NULL: legend label of the significant points (NULL: `"<significance> < <alpha>"`)
+#' @param palette color palette (character vector named by cell type) or NULL: cell-type colors (NULL: grey)
 #' @param plot.theme ggplot2 theme
-#' @param subtitle optional subtitle
-#' @param cell.types optional subset of cell types
-#' @param order `"magnitude"` (default) or `"significance"`
-#' @param legend.position legend position (default "bottom"; "none" hides it)
+#' @param subtitle character string or NULL: subtitle
+#' @param cell.types character vector or NULL: subset of cell types (NULL: all)
+#' @param order character string: `"magnitude"` (default) or `"significance"`
+#' @param legend.position character string: legend position (default "bottom"; "none" hides it)
 #' @return ggplot2 object
 #' @export
 plotShiftMagnitudes <- function(w, effect = c("shift", "var"), show.null = TRUE, show.ci = FALSE, show.pvalues = c("adjusted", "raw", "none"),

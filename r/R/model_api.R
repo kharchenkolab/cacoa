@@ -67,9 +67,9 @@ idLikeName <- function(nm) grepl("(^|[._ ])(sample|donor|library|lib|patient|sub
 #' (`role`). Used by `Cacoa$new()` for the startup summary and by `screenCovariates()` /
 #' `checkDesign()` to choose default covariate sets.
 #'
-#' @param meta data.frame of sample metadata (rows = samples)
-#' @param max.missing.frac columns with more missing values than this fraction get role `mostly-missing`
-#' @param max.levels.frac factors with more than `max.levels.frac * n` levels get role `high-cardinality`
+#' @param meta data.frame, one row per sample (row names = sample ids): sample metadata
+#' @param max.missing.frac numeric in (0, 1): columns with more missing values than this fraction get role `mostly-missing`
+#' @param max.levels.frac numeric in (0, 1): factors with more than `max.levels.frac * n` levels get role `high-cardinality`
 #' @return data.frame with columns `column`, `type` (factor / numeric / logical / character / date / other),
 #'   `n.levels`, `min.level.size`, `n.missing`, `role` (`usable` / `id-like` / `constant` /
 #'   `high-cardinality` / `mostly-missing`) and `notes`
@@ -150,7 +150,7 @@ controlLikeNames <- function() c("control", "controls", "ctrl", "ctl", "con", "h
 #' 2) the unique level whose name looks like a control (`control`, `ctrl`, `healthy`, `wt`, `untreated`,
 #' `vehicle`, `baseline`, `0`, `FALSE`, ...); 3) the most frequent level.
 #'
-#' @param x factor, character or logical vector
+#' @param x factor, character vector or logical vector: values of the test variable (one per sample)
 #' @return list with `level`, `reason` (one of `explicit-order`, `control-like`, `most-frequent`) and `levels`
 #' @export
 chooseReferenceLevel <- function(x) {
@@ -192,14 +192,15 @@ mainEffectTerms <- function(formula, meta) {
 
 #' Resolve what to test from the `test` / `contrast` grammar
 #'
-#' @param test variable name(s), `"all"`, `"var: alt vs ref"`, `"var: all"` (whole-factor test of a multi-level
-#'   factor), a `c(var, alt, ref)` triple, or a structured contrast list (see [buildDesignMatrices()]). A two-level
-#'   factor or a numeric variable is tested by name; a factor with more than two levels needs the comparison
-#'   (`"stage: II vs I"`) or `"stage: all"`.
-#' @param contrast expert synonym of `test` (a triple or structured contrast); either may be given
-#' @param meta sample metadata
-#' @param formula the location formula (needed for `"all"` and to check variables)
-#' @param numeric.step step for numeric variables (per unit of the variable)
+#' @param test character string or character vector, or list (structured contrast), or NULL: variable name(s), `"all"`, `"var: alt
+#'   vs ref"`, `"var: all"` (whole-factor test of a multi-level factor), a `c(var, alt, ref)` triple, or a structured contrast
+#'   list (see [buildDesignMatrices()]). A two-level factor or a numeric variable is tested by name; a factor with more than two
+#'   levels needs the comparison (`"stage: II vs I"`) or `"stage: all"`.
+#' @param contrast character vector (a `c(var, alt, ref)` triple) or list (structured contrast) or NULL: expert synonym of
+#'   `test`; either may be given
+#' @param meta data.frame, one row per sample (row names = sample ids): sample metadata
+#' @param formula formula or character string or NULL: the location formula (needed for `"all"` and to check variables)
+#' @param numeric.step numeric: step for numeric variables (per unit of the variable)
 #' @return list of test specifications: each has `id`, `kind` (`contrast` / `term`), `variable`, `contrast`
 #'   (a specification accepted by [buildDesignMatrices()], or `NULL` for terms), `levels` (`ref`, `alt`),
 #'   `step`, `label`, `reference.reason`, `interpretation`
@@ -323,16 +324,20 @@ testInterpretation <- function(t) {
 #' (first) test's design fields at the top level (`F`, `X`, `Z`, `contrast.F`, `contrast_spec`, ...), so
 #' code that expects a `buildDesignMatrices()` result keeps working.
 #'
-#' @param meta sample metadata (rows named by sample)
-#' @param formula location formula (default: `~ <test variables> + <block.vars>`)
-#' @param test,contrast what to test (see [resolveTests()])
-#' @param dispersion.formula dispersion formula (default: main effects of the test variables)
-#' @param block.vars metadata columns defining permutation strata
-#' @param numeric.ref `"auto"` or a named list of anchors for numeric covariates
-#' @param numeric.step step for numeric tests
-#' @param permutation permutation scheme (`"auto"`, `"block"`, `"freedman-lane"`)
-#' @param n.permutations number of permutations the plan is made for
-#' @param verbosity passed to [buildDesignMatrices()]
+#' @param meta data.frame, one row per sample (row names = sample ids): sample metadata
+#' @param formula formula or character string or NULL: location formula, may contain grouping terms `(1 | g)` (NULL:
+#'   `~ <test variables> + <block.vars>`)
+#' @param test character string or character vector or list, or NULL: what to test (see [resolveTests()])
+#' @param contrast character vector (triple) or list (structured contrast) or NULL: expert synonym of `test` (see
+#'   [resolveTests()])
+#' @param dispersion.formula formula or character string or NULL: dispersion formula (NULL: main effects of the test
+#'   variables)
+#' @param block.vars character vector or NULL: metadata columns defining permutation strata
+#' @param numeric.ref character string `"auto"` or named list (names = numeric covariates): anchors for numeric covariates
+#' @param numeric.step numeric: step for numeric tests
+#' @param permutation character string: permutation scheme (`"auto"`, `"block"`, `"freedman-lane"`)
+#' @param n.permutations integer: number of permutations the plan is made for
+#' @param verbosity character string, `"none"`, `"warn"`, `"info"` or `"debug"`: passed to [buildDesignMatrices()]
 #' @return object of class `cacoaModel`
 #' @export
 buildCacoaModel <- function(meta, formula = NULL, test = NULL, contrast = NULL, dispersion.formula = NULL, block.vars = NULL,
@@ -588,7 +593,7 @@ modelProvenance <- function(model, test = NULL, extra = NULL) {
 #' for any response `y`. For a balanced two-group comparison without covariates they are +1/n_alt and
 #' -1/n_ref; with covariates they are the adjusted weights (which sum to zero within every stratum of a
 #' discrete covariate).
-#' @param design output of [buildDesignMatrices()] (or a `cacoaModel`)
+#' @param design list: output of [buildDesignMatrices()] (or a `cacoaModel`)
 #' @return named numeric vector over samples
 #' @export
 regressionWeights <- function(design) {

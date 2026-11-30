@@ -16,9 +16,9 @@ extractGeneExpression(object, gene)
 \method{extractGeneExpression}{dgCMatrix}(object, gene)
 }
 \arguments{
-\item{object}{object from which to extract the cell groups}
+\item{object}{Conos or Seurat object, or a cells x genes dgCMatrix: the object from which to extract the gene expression}
 
-\item{gene}{character vector of the specific gene names on which to subset}
+\item{gene}{character vector: names of the genes on which to subset}
 }
 \description{
 Extract the gene expression from the object

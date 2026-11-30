@@ -70,3 +70,7 @@ def test_screen_partition_sensitivity_and_diagnostics_run():
     sens2 = tl.check_sensitivity(ad, "~ treatment", "treatment", meta, formulas={"current": "~ treatment", "plus age": "~ treatment + age"}, n_permutations=19,
                                  min_samp_per_level=2, min_cells_per_sample=3)
     assert len(sens2.summary) > 0; pl.sensitivity(sens2, show=False)
+    alt = sens2.table[sens2.table["model"] == "plus age"]; assert alt["loo_min"].notna().any()   # jackknife=True (default): every model
+    sens3 = tl.check_sensitivity(ad, "~ treatment", "treatment", meta, formulas={"current": "~ treatment", "plus age": "~ treatment + age"}, n_permutations=19,
+                                 min_samp_per_level=2, min_cells_per_sample=3, jackknife=False)
+    t3 = sens3.table; assert t3.loc[t3["model"] == "plus age", "loo_min"].isna().all() and t3.loc[t3["model"] == "current", "loo_min"].notna().any()

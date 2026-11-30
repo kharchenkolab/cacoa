@@ -1,6 +1,6 @@
 """The design check without expression data (R: design_check.R, describeMetadata()): the role of each column of the sample
 table as a covariate, and the associations among covariates on a common 0-1 scale (bias-corrected Cramer's V for two
-factors, the correlation ratio for a factor and a number, |Spearman| for two numbers)."""
+factors, the correlation ratio for a factor and a number, ``|Spearman|`` for two numbers)."""
 from __future__ import annotations
 
 import re
@@ -17,7 +17,23 @@ def _discrete(x: pd.Series) -> bool:
 
 def describe_metadata(meta: pd.DataFrame, max_missing_frac: float = 0.3, max_levels_frac: float = 1 / 3) -> pd.DataFrame:
     """One row per column of the sample table: its type, number of levels, smallest level, missing values and its role as a
-    covariate (`usable`, `id-like`, `constant`, `high-cardinality`, `mostly-missing`), as R's describeMetadata()."""
+    covariate (`usable`, `id-like`, `constant`, `high-cardinality`, `mostly-missing`), as R's describeMetadata().
+
+    Parameters
+    ----------
+    meta : pandas.DataFrame
+        Sample table, one row per sample.
+    max_missing_frac : float, default 0.3
+        A column missing in more than this share of the samples is "mostly-missing".
+    max_levels_frac : float, default 1/3
+        A discrete column with more levels than this share of the samples (and more than 2) is "high-cardinality".
+
+    Returns
+    -------
+    pandas.DataFrame
+        One row per column: ``column``, ``type`` ("factor", "numeric" or "logical"), ``n_levels``, ``min_level_size`` (discrete
+        columns), ``n_missing`` and ``role``.
+    """
     n = len(meta); rows = []
     for v in meta.columns:
         x = meta[v]; disc = _discrete(x); xx = x.dropna(); miss = int(x.isna().sum())
@@ -42,13 +58,37 @@ def describe_metadata(meta: pd.DataFrame, max_missing_frac: float = 0.3, max_lev
 
 
 def usable_covariates(meta: pd.DataFrame) -> list:
-    """The columns of the sample table usable as covariates (R: describeMetadata()$role == "usable")."""
+    """The columns of the sample table usable as covariates (R: describeMetadata()$role == "usable").
+
+    Parameters
+    ----------
+    meta : pandas.DataFrame
+        Sample table, one row per sample.
+
+    Returns
+    -------
+    list of str
+        Column names whose role in `describe_metadata()` (default thresholds) is "usable".
+    """
     d = describe_metadata(meta)
     return list(d.loc[d["role"] == "usable", "column"])
 
 
 def cramers_v(x, y) -> float:
-    """Bias-corrected Cramer's V (Bergsma 2013) of two discrete vectors."""
+    """Bias-corrected Cramer's V (Bergsma 2013) of two discrete vectors.
+
+    Parameters
+    ----------
+    x : array-like (n_samples,)
+        First variable (values compared as strings).
+    y : array-like (n_samples,)
+        Second variable, aligned to `x`; pairs with a missing value are dropped.
+
+    Returns
+    -------
+    float
+        V in [0, 1]; NaN with fewer than 2 complete pairs or fewer than 2 levels of either variable.
+    """
     from scipy.stats import chi2_contingency
     d = pd.DataFrame({"x": x, "y": y}).dropna(); n = len(d)
     tb = pd.crosstab(d["x"].astype(str), d["y"].astype(str))
@@ -62,7 +102,20 @@ def cramers_v(x, y) -> float:
 
 
 def correlation_ratio(f, y) -> float:
-    """The correlation ratio eta of a factor and a number: sqrt(between-group SS / total SS)."""
+    """The correlation ratio eta of a factor and a number: sqrt(between-group SS / total SS).
+
+    Parameters
+    ----------
+    f : array-like (n_samples,)
+        The factor (levels compared as strings).
+    y : array-like of float (n_samples,)
+        The number, aligned to `f`; pairs with a missing value are dropped.
+
+    Returns
+    -------
+    float
+        eta in [0, 1]; NaN with fewer than 3 complete pairs, fewer than 2 levels or a constant `y`.
+    """
     d = pd.DataFrame({"f": f, "y": y}).dropna(); yv = d["y"].astype(float)
     if len(d) < 3 or d["f"].astype(str).nunique() < 2 or yv.var() == 0:
         return np.nan
@@ -71,7 +124,21 @@ def correlation_ratio(f, y) -> float:
 
 
 def covariate_association(x: pd.Series, y: pd.Series) -> float:
-    """The association of two covariates on a 0-1 scale (R: covariateAssociation())."""
+    """The association of two covariates on a 0-1 scale (R: covariateAssociation()): bias-corrected Cramer's V for two factors,
+    the correlation ratio for a factor and a number, abs(Spearman) for two numbers.
+
+    Parameters
+    ----------
+    x : pandas.Series (n_samples,)
+        First covariate; non-numeric or boolean values count as a factor.
+    y : pandas.Series (n_samples,)
+        Second covariate, aligned to `x`.
+
+    Returns
+    -------
+    float
+        The association in [0, 1]; NaN when too few complete samples.
+    """
     dx, dy = _discrete(x), _discrete(y)
     if dx and dy:
         return cramers_v(x, y)
@@ -84,7 +151,20 @@ def covariate_association(x: pd.Series, y: pd.Series) -> float:
 
 
 def association_matrix(meta: pd.DataFrame, covariates) -> pd.DataFrame:
-    """The covariates' pairwise associations (diagonal 1)."""
+    """The covariates' pairwise associations (diagonal 1), by `covariate_association()`.
+
+    Parameters
+    ----------
+    meta : pandas.DataFrame
+        Sample table, one row per sample.
+    covariates : sequence of str
+        Columns of `meta` to compare.
+
+    Returns
+    -------
+    pandas.DataFrame (covariates x covariates)
+        Symmetric matrix of associations in [0, 1] (NaN where undefined).
+    """
     cov = list(covariates); A = pd.DataFrame(np.eye(len(cov)), index=cov, columns=cov)
     for i in range(len(cov)):
         for j in range(i + 1, len(cov)):

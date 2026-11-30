@@ -24,38 +24,43 @@ scanShiftScales(
 )
 }
 \arguments{
-\item{cm}{genes x cells count matrix (the columns in the order of the graph's vertices)}
+\item{cm}{sparse matrix (dgCMatrix, genes x cells) of counts (the columns in the order of the graph's vertices)}
 
-\item{sample.per.cell}{named factor of samples per cell}
+\item{sample.per.cell}{factor named by cell: sample of each cell}
 
-\item{graph}{igraph cell graph over the columns of \code{cm} (reordered to them)}
+\item{graph}{\code{igraph} cell graph over the columns of \code{cm} (reordered to them)}
 
-\item{design, meta}{the model and its sample metadata (see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}})}
+\item{design}{list: design of a contrast test from \code{\link[=buildDesignMatrices]{buildDesignMatrices()}}, or a \code{cacoaModel} (see
+\code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}})}
 
-\item{scale}{scales: shares of the cells (one or several)}
+\item{meta}{data.frame, one row per sample (row names = sample ids): the sample metadata of the model}
 
-\item{beta}{kernel strength per scale (default NULL: solved for the scale)}
+\item{scale}{numeric vector in (0, 1): scales, as shares of the cells (one or several)}
 
-\item{cover}{tested neighbourhoods per cell (default 2)}
+\item{beta}{numeric vector (one per scale) or NULL: kernel strength per scale (NULL or NA: solved for the scale)}
 
-\item{min.size}{smallest neighbourhood (cells; default NULL: the kNN unit size \code{\link[=defaultNeighbourhoodSize]{defaultNeighbourhoodSize()}} of the cells and
-samples, so that a neighbourhood centred on a weakly connected cell, whose kernel stays on itself, still holds enough cells
-per sample to be tested)}
+\item{cover}{integer: tested neighbourhoods per cell (default 2)}
 
-\item{neighbourhoods}{the neighbourhoods per scale, built beforehand (\code{\link[=diffusionNeighbourhoodLists]{diffusionNeighbourhoodLists()}} on this graph, in the
-order of \code{scale}; default NULL: built here); they are label-free, so a calibration over relabelings reuses them}
+\item{min.size}{integer or NULL: smallest neighbourhood (cells; default NULL: the kNN unit size \code{\link[=defaultNeighbourhoodSize]{defaultNeighbourhoodSize()}} of
+the cells and samples, so that a neighbourhood centred on a weakly connected cell, whose kernel stays on itself, still holds
+enough cells per sample to be tested)}
 
-\item{n.permutations}{number of relabelings}
+\item{neighbourhoods}{list or NULL: the neighbourhoods per scale, one \code{\link[=diffusionNeighbourhoodLists]{diffusionNeighbourhoodLists()}} result per scale, built
+beforehand (\code{\link[=diffusionNeighbourhoodLists]{diffusionNeighbourhoodLists()}} on this graph, in the order of \code{scale}; default NULL: built here); they are
+label-free, so a calibration over relabelings reuses them}
 
-\item{seed}{seed of the relabelings and of the centres (the same for every scale)}
+\item{n.permutations}{integer: number of relabelings}
 
-\item{groups}{optional cell groups (the group-level test per scale)}
+\item{seed}{integer: seed of the relabelings and of the centres (the same for every scale)}
 
-\item{n.cores}{cores}
+\item{groups}{factor named by cell or NULL: optional cell groups (the group-level test per scale)}
 
-\item{verbose}{print the neighbourhoods per scale}
+\item{n.cores}{integer: cores}
 
-\item{...}{further arguments of \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}} (\code{lib}, \code{profile}, \code{weighting}, \code{neighbourhood.gene.frac}, \code{gsd.d0}, \code{permutation}, \code{block.vars}, \code{robust}, ...)}
+\item{verbose}{logical: print the neighbourhoods per scale}
+
+\item{...}{further named arguments of \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}} (\code{lib}, \code{profile}, \code{weighting},
+\code{neighbourhood.gene.frac}, \code{gsd.d0}, \code{permutation}, \code{block.vars}, \code{robust}, ...)}
 }
 \value{
 list: \code{q} and \code{p} (the scan), \code{best} (index of the scale of the smallest p per cell), \code{P}, \code{E}, \code{Q} (cells x

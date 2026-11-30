@@ -15,19 +15,20 @@ checkDesign(
 )
 }
 \arguments{
-\item{meta}{sample metadata (rows = samples)}
+\item{meta}{data.frame, one row per sample (row names = sample ids): sample metadata}
 
-\item{model}{optional \code{cacoaModel}; its tests, formula and permutation plans are checked}
+\item{model}{\code{cacoaModel} from \code{\link[=buildCacoaModel]{buildCacoaModel()}} (or \code{cao$model}) or NULL: its tests, formula and permutation plans
+are checked}
 
-\item{test.variable}{test variable name (default: from \code{model})}
+\item{test.variable}{character string or NULL: test variable name (NULL: from \code{model})}
 
-\item{covariates}{covariates to examine (default: all usable columns, see \code{\link[=describeMetadata]{describeMetadata()}})}
+\item{covariates}{character vector or NULL: covariates to examine (NULL: all usable columns, see \code{\link[=describeMetadata]{describeMetadata()}})}
 
-\item{block.vars}{permutation strata variables}
+\item{block.vars}{character vector or NULL: permutation strata variables}
 
-\item{assoc.flag}{association level above which two covariates are reported as related (default 0.3)}
+\item{assoc.flag}{numeric in (0, 1): association level above which two covariates are reported as related (default 0.3)}
 
-\item{overadjust.flag}{association with the test variable above which a covariate is an
+\item{overadjust.flag}{numeric in (0, 1): association with the test variable above which a covariate is an
 over-adjustment candidate (default 0.5)}
 }
 \value{

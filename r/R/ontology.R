@@ -183,18 +183,21 @@ filterOntologies <- function(ont.list, p.adj) {
 
 #' Calculate ontologies based on DEs
 #'
-#' @param de.gene.scores input DE gene scores
-#' @param go.environment GO environment set (Homo sapiens, Mus musculus, etc.)
-#' @param type character string Ontology type, either GO (gene ontology) or DO (disease ontology) (default="GO")
-#' Please see DOSE package for more information.
-#' @param org.db organism db, e.g. org.Hs.eg.db::org.Hs.eg.db
-#' @param n.top.genes numeric Number of most different genes to take as input. If less are left after filtering
-#' for p.adj.cutoff, additional genes are included. To disable, set n.top.genes=0 (default=1e2)
-#' @param keep.gene.sets boolean Keep gene sets (default=FALSE)
-#' @param verbose boolean Print progress (default=TRUE)
-#' @param n.cores integer Number of cores (default=1)
-#' @param ... Additional parameters for DO/GO/GSEA functions. In case of GSEA, pass nPerm to call fgseaSimple
-#' instead of fgseaMultilevel
+#' @param de.gene.scores list per cell type of lists of numeric vectors of DE Z scores named by Entrez gene id
+#'   (`down`, `up`, `all` and `universe`, the last one holding all input genes), as returned by `getDEEntrezIdsSplitted()`:
+#'   input DE gene scores
+#' @param go.environment list of environments, one per GO domain (`BP`, `CC`, `MF`), as returned by
+#'   `cao$getGOEnvironment()`: GO environment set (Homo sapiens, Mus musculus, etc.)
+#' @param type character string: ontology type, either GO (gene ontology), DO (disease ontology) or GSEA (default="GO").
+#'   Please see DOSE package for more information.
+#' @param org.db `OrgDb` object, e.g. org.Hs.eg.db::org.Hs.eg.db: organism db (default=NULL)
+#' @param n.top.genes integer: number of most different genes to take as input (GO and DO). If less are left after
+#'   filtering for p.adj.cutoff, additional genes are included. To disable, set n.top.genes=0 (default=5e2)
+#' @param keep.gene.sets logical: keep gene sets (default=FALSE)
+#' @param verbose logical: print progress (default=TRUE)
+#' @param n.cores integer: number of cores (default=1)
+#' @param ... named arguments: additional parameters for DO/GO/GSEA functions. In case of GSEA, pass nPerm to call
+#'   fgseaSimple instead of fgseaMultilevel
 #' @return A list containing a list of ontologies per type of ontology, and a data frame with merged results
 #' @export
 estimateOntologyFromIds <- function(de.gene.scores, go.environment, type="GO", org.db=NULL, n.top.genes=5e2,
@@ -288,8 +291,8 @@ filterOntologyDf <- function(ont.df, p.adj=0.05, q.value=0.2, min.genes=1, subty
 
 #' @title Wrap strings for readibility on plots
 #' @description Handy function for wrapping long text strings for usage in plots
-#' @param strings Text strings
-#' @param width Max length before inserting line shift
+#' @param strings character vector: text strings
+#' @param width integer: max length before inserting line shift
 #' @return Text strings with inserted line shifts
 #' @examples 
 #' wrapped_string <- wrap_strings(c("This is a long text to be wrapped"), 10)

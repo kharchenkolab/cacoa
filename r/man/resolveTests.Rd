@@ -13,18 +13,18 @@ resolveTests(
 )
 }
 \arguments{
-\item{test}{variable name(s), \code{"all"}, \code{"var: alt vs ref"}, \code{"var: all"} (whole-factor test of a multi-level
-factor), a \code{c(var, alt, ref)} triple, or a structured contrast list (see \code{\link[=buildDesignMatrices]{buildDesignMatrices()}}). A two-level
-factor or a numeric variable is tested by name; a factor with more than two levels needs the comparison
-(\code{"stage: II vs I"}) or \code{"stage: all"}.}
+\item{test}{character string or character vector, or list (structured contrast), or NULL: variable name(s), \code{"all"}, \code{"var: alt vs ref"}, \code{"var: all"} (whole-factor test of a multi-level factor), a \code{c(var, alt, ref)} triple, or a structured contrast
+list (see \code{\link[=buildDesignMatrices]{buildDesignMatrices()}}). A two-level factor or a numeric variable is tested by name; a factor with more than two
+levels needs the comparison (\code{"stage: II vs I"}) or \code{"stage: all"}.}
 
-\item{contrast}{expert synonym of \code{test} (a triple or structured contrast); either may be given}
+\item{contrast}{character vector (a \code{c(var, alt, ref)} triple) or list (structured contrast) or NULL: expert synonym of
+\code{test}; either may be given}
 
-\item{meta}{sample metadata}
+\item{meta}{data.frame, one row per sample (row names = sample ids): sample metadata}
 
-\item{formula}{the location formula (needed for \code{"all"} and to check variables)}
+\item{formula}{formula or character string or NULL: the location formula (needed for \code{"all"} and to check variables)}
 
-\item{numeric.step}{step for numeric variables (per unit of the variable)}
+\item{numeric.step}{numeric: step for numeric variables (per unit of the variable)}
 }
 \value{
 list of test specifications: each has \code{id}, \code{kind} (\code{contrast} / \code{term}), \code{variable}, \code{contrast}

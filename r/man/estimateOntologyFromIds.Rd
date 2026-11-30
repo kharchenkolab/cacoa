@@ -17,26 +17,29 @@ estimateOntologyFromIds(
 )
 }
 \arguments{
-\item{de.gene.scores}{input DE gene scores}
+\item{de.gene.scores}{list per cell type of lists of numeric vectors of DE Z scores named by Entrez gene id
+(\code{down}, \code{up}, \code{all} and \code{universe}, the last one holding all input genes), as returned by \code{getDEEntrezIdsSplitted()}:
+input DE gene scores}
 
-\item{go.environment}{GO environment set (Homo sapiens, Mus musculus, etc.)}
+\item{go.environment}{list of environments, one per GO domain (\code{BP}, \code{CC}, \code{MF}), as returned by
+\code{cao$getGOEnvironment()}: GO environment set (Homo sapiens, Mus musculus, etc.)}
 
-\item{type}{character string Ontology type, either GO (gene ontology) or DO (disease ontology) (default="GO")
+\item{type}{character string: ontology type, either GO (gene ontology), DO (disease ontology) or GSEA (default="GO").
 Please see DOSE package for more information.}
 
-\item{org.db}{organism db, e.g. org.Hs.eg.db::org.Hs.eg.db}
+\item{org.db}{\code{OrgDb} object, e.g. org.Hs.eg.db::org.Hs.eg.db: organism db (default=NULL)}
 
-\item{n.top.genes}{numeric Number of most different genes to take as input. If less are left after filtering
-for p.adj.cutoff, additional genes are included. To disable, set n.top.genes=0 (default=1e2)}
+\item{n.top.genes}{integer: number of most different genes to take as input (GO and DO). If less are left after
+filtering for p.adj.cutoff, additional genes are included. To disable, set n.top.genes=0 (default=5e2)}
 
-\item{keep.gene.sets}{boolean Keep gene sets (default=FALSE)}
+\item{keep.gene.sets}{logical: keep gene sets (default=FALSE)}
 
-\item{verbose}{boolean Print progress (default=TRUE)}
+\item{verbose}{logical: print progress (default=TRUE)}
 
-\item{n.cores}{integer Number of cores (default=1)}
+\item{n.cores}{integer: number of cores (default=1)}
 
-\item{...}{Additional parameters for DO/GO/GSEA functions. In case of GSEA, pass nPerm to call fgseaSimple
-instead of fgseaMultilevel}
+\item{...}{named arguments: additional parameters for DO/GO/GSEA functions. In case of GSEA, pass nPerm to call
+fgseaSimple instead of fgseaMultilevel}
 }
 \value{
 A list containing a list of ontologies per type of ontology, and a data frame with merged results

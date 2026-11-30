@@ -12,14 +12,14 @@ codaLoadingsTable(
 )
 }
 \arguments{
-\item{res}{result of \code{lmCoda()} (as stored by \code{cao$estimateCellLoadings()})}
+\item{res}{list: result of \code{lmCoda()} (as stored by \code{cao$estimateCellLoadings()})}
 
-\item{center}{\code{"none"} (default; relative to the geometric mean) or \code{"reference"} (relative to the reference cell types; those
-p-values are not adjusted for the data-driven choice of the reference, see \code{\link[=plotCodaLoadings]{plotCodaLoadings()}})}
+\item{center}{character string: \code{"none"} (default; relative to the geometric mean) or \code{"reference"} (relative to the reference
+cell types; those p-values are not adjusted for the data-driven choice of the reference, see \code{\link[=plotCodaLoadings]{plotCodaLoadings()}})}
 
-\item{level}{confidence level (default 0.95)}
+\item{level}{numeric in (0, 1): confidence level (default 0.95)}
 
-\item{min.effect}{optional fold change (> 1), e.g. 1.5}
+\item{min.effect}{numeric > 1 or NULL: fold change, e.g. 1.5 (NULL: no \code{beyond.min.effect} column)}
 }
 \value{
 data.frame ordered by the p-value

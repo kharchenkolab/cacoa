@@ -18,42 +18,44 @@ permutationPlan(
 )
 }
 \arguments{
-\item{design}{output of \code{buildDesignMatrices()}}
+\item{design}{list: output of \code{\link[=buildDesignMatrices]{buildDesignMatrices()}} (or a \code{cacoaModel})}
 
-\item{meta}{sample metadata (rows named by sample)}
+\item{meta}{data.frame, one row per sample (row names = sample ids): sample metadata}
 
-\item{samples}{samples taking part (default: all rows of the design)}
+\item{samples}{character vector of sample ids taking part (default: all rows of the design)}
 
-\item{scheme}{\code{"auto"}, \code{"block"} (the tested variable, i.e. the rows of the design, is exchanged within the strata) or
-\code{"freedman-lane"} (residuals of the model without the tested variable are exchanged). \code{"auto"}: block, except for a model
-with a continuous covariate and no grouping variable (\code{block.vars}, which include the grouping terms \code{(1 | g)} of the model),
-where residuals are exchanged. Residuals are exchanged within the levels of the model's discrete covariates (and \code{block.vars}),
-as the tested variable is under \code{"block"}: for a fitted factor with a level per pair of samples, the exchange among all samples
-is valid but found an added effect in 16 \% of the tests where the exchange within the levels found it in 31 \% (gsd) and
-15 \% against 59 \% (distance model). With a grouping variable the rows are exchanged within its levels also when a
-continuous covariate is present: the groups are not fitted, so the covariate's coefficient in the model without the tested
-variable is fitted partly to the group baselines, and residuals exchanged within groups are not comparable with the observed
-ones (9-11 \% false positives at a nominal 5 \% in calibration; 4-7 \% with the exchange of rows)}
+\item{scheme}{character string: \code{"auto"}, \code{"block"} (the tested variable, i.e. the rows of the design, is exchanged within the
+strata) or \code{"freedman-lane"} (residuals of the model without the tested variable are exchanged). \code{"auto"}: block, except for
+a model with a continuous covariate and no grouping variable (\code{block.vars}, which include the grouping terms \code{(1 | g)} of the
+model), where residuals are exchanged. Residuals are exchanged within the levels of the model's discrete covariates (and
+\code{block.vars}), as the tested variable is under \code{"block"}: for a fitted factor with a level per pair of samples, the exchange
+among all samples is valid but found an added effect in 16 \% of the tests where the exchange within the levels found it in
+31 \% (gsd) and 15 \% against 59 \% (distance model). With a grouping variable the rows are exchanged within its levels also
+when a continuous covariate is present: the groups are not fitted, so the covariate's coefficient in the model without the
+tested variable is fitted partly to the group baselines, and residuals exchanged within groups are not comparable with the
+observed ones (9-11 \% false positives at a nominal 5 \% in calibration; 4-7 \% with the exchange of rows)}
 
-\item{block.vars}{additional metadata columns defining strata}
+\item{block.vars}{character vector or NULL: additional metadata columns defining strata}
 
-\item{n.permutations}{requested number of permutations; when fewer distinct relabelings exist they are
+\item{n.permutations}{integer: requested number of permutations; when fewer distinct relabelings exist they are
 enumerated exhaustively}
 
-\item{max.enumerate}{largest number of relabelings that is enumerated}
+\item{max.enumerate}{integer: largest number of relabelings that is enumerated}
 
-\item{residuals.within}{\code{TRUE} (default): under \code{"freedman-lane"} the residuals are exchanged within the levels of the discrete
-covariates of the model and of \code{block.vars}. \code{FALSE}: within the levels of \code{block.vars} only, i.e. among all samples when there
-are none (the behavior before 2026-11; of use when the levels are so small that too few relabelings exist)}
+\item{residuals.within}{logical: \code{TRUE} (default): under \code{"freedman-lane"} the residuals are exchanged within the levels of the
+discrete covariates of the model and of \code{block.vars}. \code{FALSE}: within the levels of \code{block.vars} only, i.e. among all samples
+when there are none (the behavior before 2026-11; of use when the levels are so small that too few relabelings exist)}
 
-\item{whole.levels}{\code{TRUE} (default): under \code{"block"} with one grouping variable, its levels that hold one value of the tested
-variable (a condition per donor, several samples per donor) are exchanged as wholes among the levels with the same make-up
-(the same number of samples in every cell of the other discrete covariates): the label, with every covariate, moves with the
-level. The test then rests on the levels as the independent units. \code{FALSE}: such levels keep their value in every relabeling}
+\item{whole.levels}{logical: \code{TRUE} (default): under \code{"block"} with one grouping variable, its levels that hold one value of
+the tested variable (a condition per donor, several samples per donor) are exchanged as wholes among the levels with the same
+make-up (the same number of samples in every cell of the other discrete covariates): the label, with every covariate, moves
+with the level. The test then rests on the levels as the independent units. \code{FALSE}: such levels keep their value in every
+relabeling}
 
-\item{draws}{\code{"core"} (default): the relabelings are drawn by the core's portable generator, which the Python interface
-shares, so that both languages draw the same relabelings from the same seed (seeded from R's stream, so \code{set.seed()} fixes
-them); \code{"r"}: with \code{sample.int()}, the generator before 2026-11-28. The choice is kept in the plan and read by \code{\link[=drawPermutations]{drawPermutations()}}}
+\item{draws}{character string: \code{"core"} (default): the relabelings are drawn by the core's portable generator, which the Python
+interface shares, so that both languages draw the same relabelings from the same seed (seeded from R's stream, so
+\code{set.seed()} fixes them); \code{"r"}: with \code{sample.int()}, the generator before 2026-11-28. The choice is kept in the plan and
+read by \code{\link[=drawPermutations]{drawPermutations()}}}
 }
 \value{
 list with \code{scheme}, \code{in.set} (logical over \code{samples}), \code{strata} (factor), \code{labels}, \code{unit} and \code{slot} (whole levels: per

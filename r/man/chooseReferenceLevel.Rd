@@ -7,7 +7,7 @@
 chooseReferenceLevel(x)
 }
 \arguments{
-\item{x}{factor, character or logical vector}
+\item{x}{factor, character vector or logical vector: values of the test variable (one per sample)}
 }
 \value{
 list with \code{level}, \code{reason} (one of \code{explicit-order}, \code{control-like}, \code{most-frequent}) and \code{levels}

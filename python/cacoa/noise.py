@@ -19,7 +19,14 @@ _table = None
 
 
 def poisson_table() -> dict:
-    """Var(log10(s Y + 1)) for Y ~ Poisson(lambda) on grids of log10(lambda) in [-3, 3] and log10(s) in [-5, 4] (R: shiftPoissonTable())."""
+    """Var(log10(s Y + 1)) for Y ~ Poisson(lambda) on grids of log10(lambda) in [-3, 3] and log10(s) in [-5, 4]
+    (R: shiftPoissonTable()). Computed once per session.
+
+    Returns
+    -------
+    dict
+        ``lam_grid`` (log10 lambda, step 0.05), ``s_grid`` (log10 s, step 0.1) and ``V1`` (lambda x s matrix of variances).
+    """
     global _table
     if _table is not None:
         return _table
@@ -34,13 +41,55 @@ def poisson_table() -> dict:
 
 
 def local_quadratic_fit(x, y, w, xout, span: float = 0.5) -> np.ndarray:
+    """The core's exact local quadratic fit (weighted, tricube neighborhood of `span`) evaluated at `xout`.
+
+    Parameters
+    ----------
+    x : array-like of float (points,)
+        Predictor.
+    y : array-like of float (points,)
+        Response.
+    w : array-like of float (points,)
+        Weights.
+    xout : array-like of float
+        Where to evaluate the fit.
+    span : float, default 0.5
+        Share of the points in each local fit.
+
+    Returns
+    -------
+    numpy.ndarray of float
+        The fitted values at `xout` (flattened).
+    """
     f = lambda a: np.ascontiguousarray(np.asarray(a, dtype=np.float64).ravel())
     return np.asarray(_core.local_quadratic_fit(f(x), f(y), f(w), span, f(xout)))
 
 
 def binned_noise_curve(mu, val, mu_grid=MU_GRID, cap: float = 0.999, min_bin: int = 20):
     """Per bin of mu (width 0.1) the mean of the values capped at the bin's 99.9 % quantile, smoothed over the bin centers
-    (weights sqrt(bin size)) and evaluated on mu_grid, held flat outside the fitted range (R: binnedNoiseCurve(smoother = "core"))."""
+    (weights sqrt(bin size)) and evaluated on mu_grid, held flat outside the fitted range (R: binnedNoiseCurve(smoother =
+    "core")).
+
+    Parameters
+    ----------
+    mu : array-like of float (points,)
+        log10 of the mean expression share per point; non-finite points are dropped.
+    val : array-like of float (points,)
+        Values to bin (e.g. the phi or tau2 moment estimates).
+    mu_grid : array-like of float, default -7 to -1 in steps of 0.05
+        Where the curve is evaluated.
+    cap : float, default 0.999
+        Quantile at which the values of a bin are capped.
+    min_bin : int, default 20
+        Bins with fewer points are left out (at least 4 bins must remain).
+
+    Returns
+    -------
+    curve : numpy.ndarray of float (len(mu_grid),)
+        The smoothed curve, floored at 0.
+    bins : dict
+        ``b`` (bin centers), ``m`` (capped bin means) and ``n`` (bin sizes) of the bins used.
+    """
     mu = np.asarray(mu, dtype=float); val = np.asarray(val, dtype=float)
     ok = np.isfinite(mu) & np.isfinite(val); key = np.floor(mu[ok] / 0.1).astype(np.int64); v = val[ok]
     uk, code = np.unique(key, return_inverse=True)
@@ -58,6 +107,25 @@ def binned_noise_curve(mu, val, mu_grid=MU_GRID, cap: float = 0.999, min_bin: in
 
 @dataclass
 class NoiseCurves:
+    """The sampling-noise model of the normalized neighborhood profiles (the output of `fit_noise_curves()`).
+
+    Attributes
+    ----------
+    mu_grid : numpy.ndarray of float
+        Grid of mu = log10 of the mean expression share.
+    phi : numpy.ndarray of float (len(mu_grid),)
+        Within-unit heterogeneity (squared CV of the per-cell rates) on the grid.
+    tau2 : numpy.ndarray of float (len(mu_grid),)
+        Between-sample variance floor on the grid.
+    scale : float
+        Transform scale of the profiles (x = log10(scale p + 1)).
+    n_units : int
+        Units used for the fit.
+    bins : dict, default {}
+        The binned values behind each curve (``phi``, ``tau2``; see `binned_noise_curve()`).
+    smoother : str, default "core"
+        Smoother of the curves.
+    """
     mu_grid: np.ndarray
     phi: np.ndarray
     tau2: np.ndarray
@@ -67,7 +135,24 @@ class NoiseCurves:
     smoother: str = "core"
 
     def profile_options(self, dist: int = 2, tau: bool = True, unit_detection: float = 0.0, correct: bool = False) -> dict:
-        """The profile options of the kernels with this noise model (R: prof.opts)."""
+        """The profile options of the kernels with this noise model (R: prof.opts).
+
+        Parameters
+        ----------
+        dist : {1, 2}, default 2
+            Profile distance of the kernel: 1 correlation (gene-centered), 2 Euclidean.
+        tau : bool, default True
+            Include the between-sample floor tau2(mu) in the gene weights.
+        unit_detection : float, default 0.0
+            In each unit use the genes detected in at least this share of its cells, in [0, 1); 0 uses every gene.
+        correct : bool, default False
+            Subtract the predicted noise (known-noise correction).
+
+        Returns
+        -------
+        dict
+            The options passed to the core's shift kernels: the scale, the flags, the noise curves and the Poisson table.
+        """
         t = poisson_table()
         return dict(scale=float(self.scale), dist=int(dist), noise=True, tau=bool(tau), correct=bool(correct), unit_detection=float(unit_detection),
                     mu_grid=np.ascontiguousarray(self.mu_grid, dtype=float), phi=np.ascontiguousarray(self.phi, dtype=float), tau2=np.ascontiguousarray(self.tau2, dtype=float),
@@ -81,9 +166,36 @@ def _csc_parts(counts: sp.spmatrix):
 
 def fit_noise_curves(counts: sp.spmatrix, lib, sample_codes, units: list, scale: float, n_units: int = 200, min_n_obs_per_samp: int = 3, seed: int = 1,
                      mu_grid=MU_GRID) -> NoiseCurves:
-    """phi(mu) and tau2(mu) on a random subset of the units (R: fitShiftNoiseCurves(smoother = "core")): counts genes x cells (sparse),
-    lib the library size per cell, sample_codes 0-based sample per cell (-1: none), units lists of 0-based cell indices. The unit
-    draw and its order come from the core's generator, as in R."""
+    """phi(mu) and tau2(mu) on a random subset of the units (R: fitShiftNoiseCurves(smoother = "core")). Label-free: the counts,
+    library sizes and samples of the cells, never the sample groups. The unit draw and its order come from the core's generator,
+    as in R.
+
+    Parameters
+    ----------
+    counts : scipy.sparse matrix (n_genes x n_cells)
+        Raw counts of the genes of the shift profiles.
+    lib : numpy.ndarray of float (n_cells,)
+        Library size per cell over all genes.
+    sample_codes : numpy.ndarray of int (n_cells,)
+        0-based sample per cell; -1: none.
+    units : list of array-like of int
+        Neighborhood units: 0-based cell indices per unit.
+    scale : float
+        Transform scale of the profiles (x = log10(scale p + 1); the shift map uses the median library size).
+    n_units : int, default 200
+        Units used for the fit (drawn among those with at least ``3 * min_n_obs_per_samp`` cells).
+    min_n_obs_per_samp : int, default 3
+        Minimum cells of a sample in a unit for the sample to count.
+    seed : int, default 1
+        Seed of the unit draw.
+    mu_grid : array-like of float, default -7 to -1 in steps of 0.05
+        Grid of mu = log10 mean expression share on which the curves are evaluated.
+
+    Returns
+    -------
+    NoiseCurves
+        ``phi`` and ``tau2`` on ``mu_grid``, with ``scale``, ``n_units`` and the ``bins``.
+    """
     sizes = np.array([len(u) for u in units]); cand = np.flatnonzero(sizes >= 3 * min_n_obs_per_samp)
     if len(cand) == 0:
         raise ValueError("no neighborhood unit is large enough to fit the noise curves")

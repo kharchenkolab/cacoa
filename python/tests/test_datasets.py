@@ -55,10 +55,14 @@ def test_plots_and_tables_on_the_simulated_cohort():
     pl.expression_shifts(sh, gsd=gs, show=False); pl.expression_shifts(sh, effect="var", show=False)
     pl.sample_influence(sh, meta, show=False); pl.shift_detail(sh, sh.wide["celltype"].iloc[0], meta, show=False)
     dm = tl.density_map(ad, "~ treatment + age", "treatment", sample_meta=meta, scale=0.1, n_permutations=19, seed=1)
-    ax = pl.density_map(ad, dm, show=False); assert len(ax) == 3
+    ax = pl.density_map(ad, dm, show=False); assert len(ax) == 3; assert len(pl.density_map(ad, dm, panels="z_adj", show=False)) == 1
     s = pl.map_summary(ad, dm); assert len(s) == 9 and (s["frac_significant"] <= 1).all()
     pl.map_summary_plot(ad, dm, show=False)
     sm = tl.shift_map(ad, "~ treatment + age", "treatment", sample_meta=meta, scale=0.1, n_permutations=19, seed=1)
-    pl.shift_map(ad, sm, show=False); pl.map_summary_plot(ad, sm, show=False)
+    assert len(pl.shift_map(ad, sm, show=False)) == 3 and len(pl.shift_map(ad, sm, panels=("effect", "z_adj"), show=False)) == 2
+    assert {"z_pooled", "z_adj"} <= set(sm.cells.columns) and {"z_pooled", "z_adj"} <= set(dm.cells.columns)
+    with pytest.raises(ValueError, match="panels"):
+        pl.shift_map(ad, sm, panels="pvalue", show=False)
+    pl.map_summary_plot(ad, sm, show=False)
     rng = np.random.default_rng(1); xy = np.r_[rng.normal(0, 1, (10000, 2)), rng.normal(6, 1, (10000, 2))]; sig = np.arange(20000) < 10000
     lines = pl.significance_contours(xy, sig); assert len(lines) == 1 and np.all(lines[0][:, 0] < 4.5)   # one loop, around the first blob

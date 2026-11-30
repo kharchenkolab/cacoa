@@ -19,28 +19,28 @@ plotEffectsPerCellType(
 )
 }
 \arguments{
-\item{df}{long results table (\code{test}, \code{celltype}, \code{effect}, \code{estimate}, \code{estimate.norm}, \code{se.jk}, \code{ci.low},
-\code{ci.high}, \code{p}, \code{padj}, \code{p.fwer})}
+\item{df}{data.frame: long results table (\code{test}, \code{test.id}, \code{celltype}, \code{effect}, \code{estimate}, \code{estimate.norm}, \code{se.jk},
+\code{ci.low}, \code{ci.high}, \code{p}, \code{padj}, \code{p.fwer})}
 
-\item{normalized}{use \code{estimate.norm} (default) or \code{estimate}}
+\item{normalized}{logical: use \code{estimate.norm} (TRUE, default) or \code{estimate}}
 
-\item{type}{\code{"dot"} or \code{"bar"}}
+\item{type}{character string: \code{"dot"} or \code{"bar"}}
 
-\item{order.by}{effect used to order cell types (default: first effect present)}
+\item{order.by}{character string or NULL: effect used to order cell types (NULL: first effect present)}
 
-\item{show.ci}{show jackknife 95\% intervals}
+\item{show.ci}{logical: show jackknife 95\% intervals}
 
-\item{significance}{p-value column marking significance (\code{padj}, \code{p.fwer}, \code{p})}
+\item{significance}{character string: p-value column marking significance (\code{padj}, \code{p.fwer}, \code{p})}
 
-\item{alpha}{significance level}
+\item{alpha}{numeric in (0, 1): significance level}
 
-\item{palette}{named colours per cell type}
+\item{palette}{color palette (character vector named by cell type) or NULL: colors per cell type (NULL: no colors)}
 
 \item{plot.theme}{ggplot2 theme}
 
-\item{subtitle}{provenance subtitle}
+\item{subtitle}{character string or NULL: provenance subtitle}
 
-\item{cell.types}{optional subset / order of cell types}
+\item{cell.types}{character vector or NULL: subset / order of cell types (NULL: all)}
 }
 \value{
 ggplot2 object

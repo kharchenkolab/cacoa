@@ -16,6 +16,21 @@ from . import _core
 
 @dataclass
 class Pseudobulk:
+    """Pseudobulk expression per cell type and sample, from ``pseudobulk()``.
+
+    Attributes
+    ----------
+    profiles : dict of str to pandas.DataFrame (rows = samples, columns = genes)
+        Per cell type the log10(scale * count / N + 1) profiles; NaN rows for samples with too few cells of the type.
+    n_cells : pandas.DataFrame (rows = cell types, columns = samples)
+        Number of cells per cell type and sample.
+    genes : list of str
+        The genes of the profiles (the common gene list).
+    det_frac : pandas.DataFrame (rows = cell types, columns = genes)
+        Fraction of the type's cells, over all samples, in which the gene is detected (the basis of ``type_gene_sets()``).
+    scale : float
+        The scale of the transform (the median per-cell library size by default).
+    """
     profiles: dict            # cell type -> samples x genes DataFrame (NaN rows for absent samples)
     n_cells: pd.DataFrame     # cell types x samples
     genes: list
@@ -25,8 +40,37 @@ class Pseudobulk:
 
 def pseudobulk(counts: sp.spmatrix, gene_names, cell_types: pd.Series, sample_of_cell: pd.Series, samples=None, min_cells_per_sample: int = 10,
                min_gene_frac: float = 0.01, genes=None, normalization: str = "library", scale="median") -> Pseudobulk:
-    """counts: genes x cells sparse matrix; cell_types and sample_of_cell: one value per cell (NaN excludes the cell from the
-    types / from the pseudobulk); samples: the samples to use, in order (default: sorted)."""
+    """Pseudobulk profiles per cell type and sample (R: pseudobulkPerCellType()), as described in the module.
+
+    Parameters
+    ----------
+    counts : scipy.sparse matrix (n_genes x n_cells)
+        Raw counts; a cell's library size is its column sum over all rows.
+    gene_names : sequence of str
+        One name per row of ``counts``.
+    cell_types : pandas.Series or array-like, one value per cell (column order of ``counts``)
+        Cell type of each cell; NaN excludes the cell from the pseudobulk.
+    sample_of_cell : pandas.Series or array-like, one value per cell
+        Sample of each cell; NaN, or a sample not in ``samples``, excludes the cell.
+    samples : list of str, optional
+        The samples to use, in order (rows of the profiles); None uses the sorted distinct values of ``sample_of_cell``.
+    min_cells_per_sample : int, default 10
+        Fewest cells of a type in a sample for its (cell type, sample) entry; smaller entries are NaN.
+    min_gene_frac : float, default 0.01
+        Gene filter: keep genes detected in more than this fraction of a sample's cells in more than 10 % of the samples.
+    genes : list of str, optional
+        Explicit gene set (skips the gene filter; names not in ``gene_names`` get zero profiles); None applies the filter.
+    normalization : str, default "library"
+        ``"library"``: divide by the summed library sizes of the entry's cells; any other value (R: ``"selected"``): by the
+        entry's total over the kept genes.
+    scale : "median" or float, default "median"
+        Multiplier before the log; ``"median"`` is the median per-cell library size of the cells used.
+
+    Returns
+    -------
+    Pseudobulk
+        ``profiles`` (per cell type, samples x genes), ``n_cells``, ``genes``, ``det_frac`` and ``scale``.
+    """
     cm = sp.csc_matrix(counts)
     gene_names = list(gene_names)
     ct = pd.Series(cell_types).astype(object); sm = pd.Series(sample_of_cell).astype(object)
@@ -70,15 +114,45 @@ def pseudobulk(counts: sp.spmatrix, gene_names, cell_types: pd.Series, sample_of
 
 
 def type_gene_sets(pb: Pseudobulk, type_gene_frac: float = 0.05) -> dict:
-    """Per cell type the genes of the common list detected in at least `type_gene_frac` of the type's cells (R: typeGeneSets())."""
+    """Per cell type the genes of the common list detected in at least `type_gene_frac` of the type's cells (R: typeGeneSets()).
+
+    Parameters
+    ----------
+    pb : Pseudobulk
+        From ``pseudobulk()``.
+    type_gene_frac : float, default 0.05
+        Smallest detection fraction (``pb.det_frac``) of a gene in the type's cells; 0 or less keeps all genes of ``pb.genes``.
+
+    Returns
+    -------
+    dict of str to list of str
+        Cell type -> its genes.
+    """
     if not type_gene_frac > 0:
         return {ct: list(pb.genes) for ct in pb.profiles}
     return {ct: [g for g, v in zip(pb.det_frac.columns, pb.det_frac.loc[ct].to_numpy()) if v >= type_gene_frac] for ct in pb.profiles}
 
 
 def sample_distances(pb: Pseudobulk, dist: str = "cor", type_gene_frac: float = 0.05, center_genes: bool = True) -> dict:
-    """Per cell type the sample x sample distance matrix of the pseudobulk profiles on the type's genes (R: sampleDistanceMatrices()):
-    samples without a profile are left out; "cor": 1 - correlation (genes centered over the samples), "l2", "l1"."""
+    """Per cell type the sample x sample distance matrix of the pseudobulk profiles on the type's genes
+    (R: sampleDistanceMatrices()); samples without a profile are left out.
+
+    Parameters
+    ----------
+    pb : Pseudobulk
+        From ``pseudobulk()``.
+    dist : str, default "cor"
+        ``"cor"``: 1 - correlation of the profiles; ``"l2"``: Euclidean distance; ``"l1"``: Manhattan distance.
+    type_gene_frac : float, default 0.05
+        Per-type gene filter, as in ``type_gene_sets()``.
+    center_genes : bool, default True
+        ``"cor"`` only: center each gene over the samples before the correlation (False: cosine of the raw profiles).
+
+    Returns
+    -------
+    dict of str to pandas.DataFrame (n_samples x n_samples)
+        Cell type -> distances between its samples with a profile (all zero when fewer than two).
+    """
     gs = type_gene_sets(pb, type_gene_frac)
     out = {}
     for ct, prof in pb.profiles.items():

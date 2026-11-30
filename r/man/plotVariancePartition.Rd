@@ -7,7 +7,7 @@
 plotVariancePartition(parts, plot.theme = ggplot2::theme_bw())
 }
 \arguments{
-\item{parts}{named list (per cell type) of \code{\link[=variancePartition]{variancePartition()}} results}
+\item{parts}{list of named numeric vectors from \code{\link[=variancePartition]{variancePartition()}}, one per cell type (named by cell type)}
 
 \item{plot.theme}{ggplot2 theme}
 }

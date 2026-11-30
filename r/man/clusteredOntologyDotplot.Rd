@@ -15,15 +15,16 @@ clusteredOntologyDotplot(
 )
 }
 \arguments{
-\item{ont.res}{something}
+\item{ont.res}{\code{enrichResult} object (clusterProfiler) of the enrichment, with \code{Description}, \code{geneID} and \code{p.adjust} in
+its \verb{@result}}
 
-\item{p.adj}{numeric Adjusted p-value set (default=0.05)}
+\item{p.adj}{numeric in (0, 1): adjusted p-value threshold of the terms (default=0.05)}
 
-\item{min.genes}{integer Minimal number of genes (default=1)}
+\item{min.genes}{integer: minimal number of genes per term (default=1)}
 
-\item{cut.h}{numeric (default=0.66)}
+\item{cut.h}{numeric (default=0.66): height at which the hierarchical clustering of the terms by their genes is cut}
 
-\item{top.n}{integer Number of enriched terms to display (default=Inf). If Inf, no limit is set.}
+\item{top.n}{integer (default=Inf): number of enriched terms to display. If Inf, no limit is set.}
 
 \item{...}{additional parameters passed to enrichplot::dotplot()}
 }

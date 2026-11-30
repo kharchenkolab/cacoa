@@ -413,32 +413,36 @@ predictedCompositionCI <- function(design, coef, Y, psi, endpoints, level = 0.95
 #' type is significant by the primary test (relative to the geometric mean; `significance`). The grey band is the 95 % range of
 #' the tested quantity over the permutations on the same axis: what the loading is without a composition change.
 #'
-#' @param res result of `lmCoda()` (as stored by `cao$estimateCellLoadings()`)
-#' @param ref.level,target.level labels for the axis annotation
-#' @param alpha significance threshold on the adjusted per-cell-type p-values (default 0.05)
-#' @param palette named colours per cell type (optional)
-#' @param ordering `"loading"` (default: by the loading), `"magnitude"` (by the absolute loading, the largest on top) or `"pvalue"` (significant cell types first, by p-value)
-#' @param show.pvals print the adjusted p-values next to the points (default TRUE)
-#' @param show.null show the permutation band (default TRUE)
+#' @param res list: result of `lmCoda()` (as stored by `cao$estimateCellLoadings()`)
+#' @param ref.level,target.level character strings: labels for the axis annotation
+#' @param alpha numeric in (0, 1): significance threshold on the adjusted per-cell-type p-values (default 0.05)
+#' @param palette color palette (character vector named by cell type) or NULL: colors per cell type (NULL: all grey)
+#' @param ordering character string: `"loading"` (default: by the loading), `"magnitude"` (by the absolute loading, the largest
+#'   on top) or `"pvalue"` (significant cell types first, by p-value)
+#' @param show.pvals logical: print the adjusted p-values next to the points (default TRUE)
+#' @param show.null logical: show the permutation band (default TRUE)
 #' @param plot.theme ggplot2 theme
-#' @param legend.position legend position (default "bottom"; "none" hides it)
-#' @param significance the test behind the filled points, the p-values and the band: `"clr"` (default: the primary per-cell-type
-#'   test, each cell type relative to the geometric mean of all cell types, which does not depend on the reference) or
-#'   `"reference"` (relative to the reference cell types). The reference-relative p-values are not adjusted for the choice of
-#'   that set, which is made from the same data: in data without any change, cell types outside it fall below p = 0.05 in about
-#'   13 % of cases (5 % expected). Use them to describe the centred display, not to call changes.
-#' @param center `"reference"` (default): the loadings centred on the reference cell types (zero = no change relative to them; the
-#'   geometric mean of all cell types is marked by a dashed line), or `"none"`: the loadings as they are (zero = the geometric
-#'   mean; the reference block's mean is marked). The band is the null of the test behind the points placed on the same axis
-#' @param title plot title (optional)
-#' @param interval the interval drawn around each loading: `"jackknife"` (default: from the loadings refitted with each sample left out,
-#'   as for the expression shifts and the sensitivity plots; a fit with a random baseline falls back to the model interval), `"model"`
-#'   (the model-based interval of the least-squares fit on the log ratios, t quantile with the residual degrees of freedom) or
-#'   `"none"` (`TRUE` / `FALSE` are read as `"jackknife"` / `"none"`). With `center = "reference"` it is the interval of the loading
-#'   relative to the reference cell types. It is not the test: the filled points and the p-values come from the permutations
-#' @param interval.level level of the interval (default 0.95)
-#' @param min.effect optional fold change (e.g. 1.5) marked by dotted lines at +- log2(`min.effect`): a cell type whose interval lies
-#'   beyond a line changes by at least that factor relative to the zero of the axis (see [codaLoadingsTable()])
+#' @param legend.position character string: legend position (default "bottom"; "none" hides it)
+#' @param significance character string: the test behind the filled points, the p-values and the band: `"clr"` (default: the
+#'   primary per-cell-type test, each cell type relative to the geometric mean of all cell types, which does not depend on the
+#'   reference) or `"reference"` (relative to the reference cell types). The reference-relative p-values are not adjusted for the
+#'   choice of that set, which is made from the same data: in data without any change, cell types outside it fall below p = 0.05
+#'   in about 13 % of cases (5 % expected). Use them to describe the centered display, not to call changes.
+#' @param center character string: `"reference"` (default): the loadings centered on the reference cell types (zero = no change
+#'   relative to them; the geometric mean of all cell types is marked by a dashed line), or `"none"`: the loadings as they are
+#'   (zero = the geometric mean; the reference block's mean is marked). The band is the null of the test behind the points placed
+#'   on the same axis
+#' @param title character string or NULL: plot title (NULL: none)
+#' @param interval character string or logical: the interval drawn around each loading: `"jackknife"` (default: from the loadings
+#'   refitted with each sample left out, as for the expression shifts and the sensitivity plots; a fit with a random baseline
+#'   falls back to the model interval), `"model"` (the model-based interval of the least-squares fit on the log ratios, t quantile with
+#'   the residual degrees of freedom) or `"none"` (`TRUE` / `FALSE` are read as `"jackknife"` / `"none"`). With
+#'   `center = "reference"` it is the interval of the loading relative to the reference cell types. It is not the test: the filled
+#'   points and the p-values come from the permutations
+#' @param interval.level numeric in (0, 1): level of the interval (default 0.95)
+#' @param min.effect numeric > 1 or NULL: fold change (e.g. 1.5) marked by dotted lines at +- log2(`min.effect`): a cell type
+#'   whose interval lies beyond a line changes by at least that factor relative to the zero of the axis (see
+#'   [codaLoadingsTable()]); NULL: no lines
 #' @return ggplot object
 #' @export
 plotCodaLoadings <- function(res, ref.level = "reference", target.level = "target", alpha = 0.05, palette = NULL,
@@ -532,11 +536,11 @@ plotCodaLoadings <- function(res, ref.level = "reference", target.level = "targe
 #' how far it moves, in standard errors, when the pseudocount is halved or doubled: values near or above 1 mark loadings whose
 #' size (not their significance, which simulations show to be insensitive) depends on the treatment of small counts.
 #'
-#' @param res result of `lmCoda()` (as stored by `cao$estimateCellLoadings()`)
-#' @param center `"none"` (default; relative to the geometric mean) or `"reference"` (relative to the reference cell types; those
-#'   p-values are not adjusted for the data-driven choice of the reference, see [plotCodaLoadings()])
-#' @param level confidence level (default 0.95)
-#' @param min.effect optional fold change (> 1), e.g. 1.5
+#' @param res list: result of `lmCoda()` (as stored by `cao$estimateCellLoadings()`)
+#' @param center character string: `"none"` (default; relative to the geometric mean) or `"reference"` (relative to the reference
+#'   cell types; those p-values are not adjusted for the data-driven choice of the reference, see [plotCodaLoadings()])
+#' @param level numeric in (0, 1): confidence level (default 0.95)
+#' @param min.effect numeric > 1 or NULL: fold change, e.g. 1.5 (NULL: no `beyond.min.effect` column)
 #' @return data.frame ordered by the p-value
 #' @export
 codaLoadingsTable <- function(res, center = c("none", "reference"), level = 0.95, min.effect = NULL) {
@@ -559,7 +563,7 @@ codaLoadingsTable <- function(res, center = c("none", "reference"), level = 0.95
 #' fitted value, the studentized residual, and the influence of the sample on the cell type's loading (the change of the loading
 #' when the sample is left out, in standard errors of the loading; exact for the least-squares fit, no refit needed).
 #'
-#' @param res result of `lmCoda()` (as stored by `cao$estimateCellLoadings()`), with the counts (`res$cnts`)
+#' @param res list: result of `lmCoda()` (as stored by `cao$estimateCellLoadings()`), with the counts (`res$cnts`)
 #' @return long data.frame: `sample`, `celltype`, `count`, `n.cells` (of the sample), `proportion` (count / n.cells), `value`
 #'   (proportion with the pseudocount, as fitted), `clr`, `fitted.clr`, `fitted.proportion`, `residual` (studentized),
 #'   `influence` (change of the loading without the sample, in standard errors), `leverage`
@@ -589,14 +593,17 @@ codaSampleDiagnostics <- function(res) {
 #' than `influence.se` standard errors, and those with a studentized residual beyond `resid.thresh`. With `pair.by`, samples of
 #' the same unit (e.g. patient) are joined.
 #'
-#' @param res result of `lmCoda()` with the counts (as stored by `cao$estimateCellLoadings()`)
-#' @param cell.types cell types to show (default: the `n.top` with the smallest p-values)
-#' @param n.top number of cell types shown by default (12)
-#' @param pair.by optional column of the sample metadata; samples sharing a value are joined by a line
-#' @param influence.se,resid.thresh thresholds for naming a sample (defaults 1 standard error of the loading; residual 3)
-#' @param palette named colours of the levels of the tested variable (optional)
-#' @param label.samples name the flagged samples (default TRUE)
-#' @param ncol number of panel columns (default: chosen from the number of cell types)
+#' @param res list: result of `lmCoda()` with the counts (as stored by `cao$estimateCellLoadings()`)
+#' @param cell.types character vector or NULL: cell types to show (NULL: the `n.top` with the smallest p-values)
+#' @param n.top integer: number of cell types shown by default (12)
+#' @param pair.by character string or NULL: column of the sample metadata; samples sharing a value are joined by a line
+#'   (NULL: no lines)
+#' @param influence.se,resid.thresh numeric: thresholds for naming a sample (defaults 1 standard error of the loading;
+#'   residual 3)
+#' @param palette color palette (character vector named by level of the tested variable) or NULL: colors of the levels
+#'   (NULL: Brewer "Set1")
+#' @param label.samples logical: name the flagged samples (default TRUE)
+#' @param ncol integer or NULL: number of panel columns (NULL: chosen from the number of cell types)
 #' @param plot.theme ggplot2 theme
 #' @return ggplot object
 #' @export

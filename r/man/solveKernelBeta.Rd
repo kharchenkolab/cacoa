@@ -19,27 +19,27 @@ solveKernelBeta(
 )
 }
 \arguments{
-\item{graph}{igraph cell graph}
+\item{graph}{igraph object: the cell graph (vertices named by cell)}
 
-\item{target.size}{target median effective size in cells}
+\item{target.size}{numeric: target median effective size in cells}
 
-\item{range}{search interval for beta (default c(0.5, 5000))}
+\item{range}{numeric vector of length 2: search interval for beta (default c(0.5, 5000))}
 
-\item{tol}{relative tolerance on the size (default 0.1)}
+\item{tol}{numeric: relative tolerance on the size (default 0.1)}
 
-\item{max.iter}{bisection steps (default 12)}
+\item{max.iter}{integer: bisection steps (default 12)}
 
-\item{n.vec}{number of probe vectors (default 24)}
+\item{n.vec}{integer: number of probe vectors (default 24)}
 
-\item{m}{Chebyshev order (default 50)}
+\item{m}{integer: Chebyshev order (default 50)}
 
-\item{n.cores}{cores for the smoothing}
+\item{n.cores}{integer: number of cores for the smoothing}
 
-\item{verbose}{report each step of the search}
+\item{verbose}{logical: report each step of the search}
 
-\item{start}{first strength evaluated; the target is bracketed from there in steps of 4x (default 30)}
+\item{start}{numeric: first strength evaluated; the target is bracketed from there in steps of 4x (default 30)}
 
-\item{draws}{see \code{\link[=diffusionNeighbourhoodLists]{diffusionNeighbourhoodLists()}}}
+\item{draws}{character string, \code{"core"} (default) or \code{"r"}: see \code{\link[=diffusionNeighbourhoodLists]{diffusionNeighbourhoodLists()}}}
 }
 \value{
 list with \code{beta}, \code{size}, \code{self} and \code{off.size} (per cell at that beta, \code{\link[=kernelEffectiveSize]{kernelEffectiveSize()}}) and the search \code{trace}

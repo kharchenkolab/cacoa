@@ -21,8 +21,8 @@ diffCellDensity(
 
 \item{target.level}{target/disease level for sample.group vector}
 
-\item{type}{method to calculate differential cell density of each bin; subtract: target density minus ref density; entropy: estimated kl divergence entropy between sample groups ; t.test: zscore of t-test,
-global variance is setting for t.test}
+\item{type}{method to calculate differential cell density of each bin; subtract: target density minus ref density; entropy:
+estimated kl divergence entropy between sample groups ; t.test: zscore of t-test, global variance is setting for t.test}
 }
 \description{
 Estimate differential cell density

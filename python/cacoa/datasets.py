@@ -11,9 +11,21 @@ import scipy.sparse as sp
 
 
 def sim_cohort(as_anndata: bool = True):
-    """The simulated cohort: an AnnData object (cells x genes raw counts in `X`, `obs` with `sample` and `cell_type`,
-    `obsm["X_umap"]`, `obsp["connectivities"]`, the sample table in `uns["sample_meta"]`), or with `as_anndata=False` a dict
-    of the parts (`counts` genes x cells CSC, `genes`, `cells`, `sample_meta`, `graph`)."""
+    """The simulated cohort of the tutorials (the R package's `sim_cohort`), read from the package data.
+
+    Parameters
+    ----------
+    as_anndata : bool, default True
+        Return an AnnData object; False returns a dict of the parts instead (no anndata import needed).
+
+    Returns
+    -------
+    anndata.AnnData or dict
+        AnnData: cells x genes raw counts in ``X``, ``obs`` with ``sample`` and ``cell_type``, ``obsm["X_umap"]``,
+        ``obsp["connectivities"]`` and the sample table in ``uns["sample_meta"]``. dict: ``counts`` (scipy.sparse CSC,
+        genes x cells), ``genes`` (list of str), ``cells`` (pandas.DataFrame with ``sample``, ``cell_type``, ``umap1``,
+        ``umap2``), ``sample_meta`` (pandas.DataFrame, rows = samples) and ``graph`` (scipy.sparse CSR, cells x cells).
+    """
     d = resources.files("cacoa") / "data" / "sim_cohort"
     with resources.as_file(d / "sim_cohort.npz") as p:
         z = np.load(p, allow_pickle=False)
@@ -50,7 +62,27 @@ def load_example_data(name: str = "ms", cache_dir=None, url: str | None = None, 
     single-nucleus RNA-seq), 14 well-covered cell types, at most 1,800 nuclei per sample and 2,000 genes; "pf": the lungs of
     Habermann et al. 2020 (GSE135893; idiopathic pulmonary fibrosis against control, 22 samples), thinned to about 15,000
     cells and 2,000 genes. Each with the Harmony kNN graph (`obsp["connectivities"]`), the UMAP and the sample table
-    (`uns["sample_meta"]`); the same cells and genes as the R package's `loadExampleData()`."""
+    (`uns["sample_meta"]`); the same cells and genes as the R package's `loadExampleData()`.
+
+    Parameters
+    ----------
+    name : {"ms", "pf", "alz"}, default "ms"
+        The data set: ``"ms"`` (multiple sclerosis cortex), ``"pf"`` (pulmonary fibrosis lung) or ``"alz"``; the file
+        ``<name>_tutorial.h5ad`` of the data record.
+    cache_dir : str or pathlib.Path, optional
+        Directory the file is downloaded to and read from; None uses ``$XDG_CACHE_HOME/cacoa`` or ``~/.cache/cacoa``.
+    url : str, optional
+        Base URL of the files; None uses ``$CACOA_DATA_URL`` or the project's Zenodo record (a ``file://`` URL serves a
+        local copy).
+    force : bool, default False
+        Download again even when the file is already in the cache.
+
+    Returns
+    -------
+    anndata.AnnData
+        Raw counts in ``X``, ``obs`` with the sample and cell type of each cell, ``obsp["connectivities"]``, the UMAP in
+        ``obsm`` and the sample table in ``uns["sample_meta"]``.
+    """
     import os, urllib.request
     from pathlib import Path
     if name not in ("ms", "pf", "alz"):
@@ -65,10 +97,32 @@ def load_example_data(name: str = "ms", cache_dir=None, url: str | None = None, 
 
 
 def pf(**kw):
-    """The pf tutorial data set (see `load_example_data`)."""
+    """The pf tutorial data set (see `load_example_data`).
+
+    Parameters
+    ----------
+    **kw
+        Forwarded to `load_example_data()`: ``cache_dir``, ``url``, ``force``.
+
+    Returns
+    -------
+    anndata.AnnData
+        The pulmonary fibrosis data set.
+    """
     return load_example_data("pf", **kw)
 
 
 def ms(**kw):
-    """The ms tutorial data set (see `load_example_data`)."""
+    """The ms tutorial data set (see `load_example_data`).
+
+    Parameters
+    ----------
+    **kw
+        Forwarded to `load_example_data()`: ``cache_dir``, ``url``, ``force``.
+
+    Returns
+    -------
+    anndata.AnnData
+        The multiple sclerosis data set.
+    """
     return load_example_data("ms", **kw)

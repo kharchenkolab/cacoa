@@ -1,7 +1,7 @@
 """Gene programs on the shift map's per-gene evidence (plan: GENE_PROGRAMS_PLAN.md, option 1): groups of genes whose condition
 effect rises and falls together across the cells. The input is the map's per-cell gene evidence (`ShiftMap.genes`, from
 `shift_map(..., keep_genes=True)`): per cell and gene the contrast estimate beta of the gsd statistic, scattered from the tested
-neighborhoods, and its precision. Genes changed in at least `min_cell_frac` of the tested cells (|z| above `z_min`) are
+neighborhoods, and its precision. Genes changed in at least `min_cell_frac` of the tested cells (``|z|`` above `z_min`) are
 clustered by the precision-weighted correlation of their change profiles across the cells (k-medoids, the number of programs
 given or chosen by the silhouette), each program scored per cell by the precision-weighted mean change of its genes, with
 gene loadings (the correlation of the gene's profile with the program's score). Descriptive: programs found on the data are
@@ -17,7 +17,7 @@ import scipy.sparse as sp
 
 
 def _weighted_corr(B: np.ndarray, W: np.ndarray) -> np.ndarray:
-    """Pairwise precision-weighted correlation of the columns of B (cells x genes) with weights sqrt(W_g W_h) per cell."""
+    """Pairwise precision-weighted correlation of the columns of B (n_cells x n_genes) with weights sqrt(W_g W_h) per cell."""
     G = B.shape[1]; C = np.eye(G)
     sw = np.sqrt(W)
     for g in range(G):
@@ -33,7 +33,26 @@ def _weighted_corr(B: np.ndarray, W: np.ndarray) -> np.ndarray:
 
 
 def k_medoids(D: np.ndarray, k: int, seed: int = 1, max_iter: int = 50, n_init: int = 5) -> np.ndarray:
-    """k-medoids on a distance matrix (the alternating assignment / medoid update, several seeded starts): labels 0..k-1."""
+    """k-medoids on a distance matrix (the alternating assignment / medoid update, several seeded starts): labels 0..k-1.
+
+    Parameters
+    ----------
+    D : numpy.ndarray of float (items x items)
+        Symmetric distance matrix.
+    k : int
+        Number of clusters (at most the number of items).
+    seed : int, default 1
+        Seed of the random initial medoids.
+    max_iter : int, default 50
+        Most assignment / update rounds per start.
+    n_init : int, default 5
+        Number of random starts; the one with the smallest total distance to the medoids is kept.
+
+    Returns
+    -------
+    numpy.ndarray of int (items,)
+        Cluster label per item, in 0..k-1.
+    """
     n = D.shape[0]; rng = np.random.default_rng(seed); best = None; best_cost = np.inf
     for _ in range(n_init):
         med = rng.choice(n, k, replace=False)
@@ -50,6 +69,20 @@ def k_medoids(D: np.ndarray, k: int, seed: int = 1, max_iter: int = 50, n_init: 
 
 
 def silhouette(D: np.ndarray, lab: np.ndarray) -> float:
+    """Mean silhouette width of a clustering on a distance matrix.
+
+    Parameters
+    ----------
+    D : numpy.ndarray of float (items x items)
+        Symmetric distance matrix.
+    lab : numpy.ndarray of int (items,)
+        Cluster label per item, in 0..k-1.
+
+    Returns
+    -------
+    float
+        The mean silhouette over the items; -1 when there is a single cluster.
+    """
     n = D.shape[0]; k = lab.max() + 1
     if k < 2:
         return -1.0
@@ -64,6 +97,24 @@ def silhouette(D: np.ndarray, lab: np.ndarray) -> float:
 
 @dataclass
 class GenePrograms:
+    """Gene programs found on the shift map's gene evidence (the output of `gene_programs()`).
+
+    Attributes
+    ----------
+    programs : dict of str -> list of str
+        Per program ("P1", "P2", ...) its genes.
+    scores : pandas.DataFrame (n_cells x programs)
+        Per cell the precision-weighted mean change of the program's genes (NaN where no gene carries evidence).
+    loadings : pandas.DataFrame (n_genes x programs)
+        Correlation of each clustered gene's z profile with the program's score over the tested cells.
+    genes : pandas.DataFrame
+        Per clustered gene: ``gene``, ``program``, ``cell_frac`` (share of tested cells changed) and ``mean_abs_z``.
+    similarity : pandas.DataFrame (n_genes x n_genes)
+        Precision-weighted correlation of the clustered genes' change profiles.
+    settings : dict
+        ``n_programs``, ``silhouette`` (of the chosen number), ``silhouettes`` (per candidate), the filters, gene and cell
+        counts, and the seed.
+    """
     programs: dict                  # program -> list of genes
     scores: pd.DataFrame            # cells x programs: the precision-weighted mean change of the program's genes
     loadings: pd.DataFrame          # genes x programs: the correlation of the gene's z profile with the program's score
@@ -77,7 +128,37 @@ class GenePrograms:
 
 def gene_programs(evidence, gene_names, cell_names=None, n_programs: int | None = None, candidates=range(2, 11), min_cell_frac: float = 0.01, z_min: float = 2.0,
                   z_clip: float = 5.0, max_genes: int = 2000, seed: int = 1) -> GenePrograms:
-    """Programs from a `GeneEvidence` (see the module docstring)."""
+    """Programs from a `GeneEvidence` (see the module docstring): genes changed in enough tested cells, clustered by the
+    precision-weighted correlation of their change profiles (k-medoids; the number given or chosen by the silhouette).
+
+    Parameters
+    ----------
+    evidence : GeneEvidence
+        Per-cell gene evidence (``ShiftMap.genes`` from ``shift_map(..., keep_genes=True)``); at least 10 cells carry evidence.
+    gene_names : sequence of str (n_genes,)
+        Names of the columns of the evidence (the rows of the map's count matrix).
+    cell_names : array-like (n_cells,), optional
+        Index of ``scores``; None uses 0..cells-1.
+    n_programs : int, optional
+        Number of programs; None chooses among `candidates` by the largest mean silhouette.
+    candidates : iterable of int, default range(2, 11)
+        Numbers of programs tried when `n_programs` is None (those below the number of kept genes).
+    min_cell_frac : float, default 0.01
+        Keep genes with abs(z) >= `z_min` in at least this share of the tested cells (at least 4 genes must remain).
+    z_min : float, default 2.0
+        abs(z) at which a gene counts as changed in a cell.
+    z_clip : float, default 5.0
+        Not used.
+    max_genes : int, default 2000
+        At most this many genes are clustered (those changed in the largest share of cells).
+    seed : int, default 1
+        Seed of the k-medoids starts.
+
+    Returns
+    -------
+    GenePrograms
+        ``programs`` (genes per program), ``scores`` (n_cells x programs), ``loadings``, ``genes``, ``similarity`` and ``settings``.
+    """
     beta = sp.csr_matrix(evidence.beta); prec = sp.csr_matrix(evidence.prec); n_cells, n_genes = beta.shape
     tested = np.flatnonzero(np.asarray((prec > 0).sum(axis=1)).ravel() > 0)
     if len(tested) < 10:
@@ -121,6 +202,28 @@ def gene_programs(evidence, gene_names, cell_names=None, n_programs: int | None 
 
 @dataclass
 class SplitTest:
+    """The split-sample test of gene programs (the output of `split_test()`).
+
+    Attributes
+    ----------
+    discovery_samples : list of str
+        Samples of the discovery half.
+    test_samples : list of str
+        Samples of the test half.
+    programs : GenePrograms
+        Programs found on the discovery half.
+    discovery : ShiftMap
+        The shift map of the discovery half (with its gene evidence).
+    test_all : ShiftMap
+        The shift map of the test half on all genes (its noise curves serve the program maps).
+    tests : dict of str -> ShiftMap
+        Per program the shift map of the test half on the program's genes.
+    summary : pandas.DataFrame
+        Per program: ``n_genes``, ``n_cells_tested``, ``called`` (share of tested cells with q < alpha), ``median_z`` and
+        ``group_p_min`` (smallest group-test p, NaN without groups).
+    settings : dict
+        ``scale`` (of the discovery map), ``n_permutations``, ``alpha``, ``split_seed`` and ``seed``.
+    """
     discovery_samples: list
     test_samples: list
     programs: GenePrograms          # found on the discovery half
@@ -135,7 +238,26 @@ class SplitTest:
 
 
 def split_samples(meta: pd.DataFrame, test: str, seed: int = 1, samples=None):
-    """A random half of the samples per level of the tested variable (the discovery half) and the rest (the test half)."""
+    """A random half of the samples per level of the tested variable (the discovery half) and the rest (the test half).
+
+    Parameters
+    ----------
+    meta : pandas.DataFrame
+        Sample table, indexed by sample.
+    test : str
+        The test as in `build_design()` (``"var"`` or ``"var: target vs reference"``); only the variable name is used.
+    seed : int, default 1
+        Seed of the split.
+    samples : sequence of str, optional
+        Samples to split (those absent from `meta` are dropped); None uses every row of `meta`.
+
+    Returns
+    -------
+    discovery : list of str
+        Per level half of its samples (an odd count gives the extra sample to either half at random), sorted.
+    test : list of str
+        The other samples, in the order of `samples`.
+    """
     var = test.split(":")[0].strip(); rng = np.random.default_rng(seed)
     samples = list(meta.index) if samples is None else [s for s in samples if s in meta.index]
     disc = []
@@ -150,8 +272,59 @@ def split_test(counts, gene_names, sample_of_cell, meta: pd.DataFrame, formula: 
     """The split-sample test of gene programs (GENE_PROGRAMS_PLAN.md, D): programs are found on a random half of the samples
     (the shift map with its gene evidence, then `gene_programs()`), and each program is tested on the other half by the shift
     map on the program's genes alone, at the discovery's scale, under relabelings of the test half only. The test half never
-    took part in choosing the genes, so its p-values are exact. `counts`: genes x cells (the tested genes); `A`: the cell
-    graph; `discovery`: the discovery samples (default: `split_samples(meta, test, split_seed)`)."""
+    took part in choosing the genes, so its p-values are exact.
+
+    Parameters
+    ----------
+    counts : scipy.sparse matrix (n_genes x n_cells)
+        Raw counts of the tested genes.
+    gene_names : sequence of str (n_genes,)
+        Names of the rows of `counts`.
+    sample_of_cell : array-like of str (n_cells,)
+        The sample of each cell.
+    meta : pandas.DataFrame
+        Sample table, indexed by sample.
+    formula : str
+        Model formula on the sample table (as in `build_design()`), built separately on each half.
+    test : str
+        The test (``"var"`` or ``"var: target vs reference"``).
+    A : scipy.sparse matrix (n_cells x n_cells), symmetric
+        The cell graph.
+    cell_names : array-like (n_cells,), optional
+        Cell names of the result tables; None uses "0".."cells-1".
+    groups : array-like (n_cells,), optional
+        Group label per cell for the group-level test of each program map; None skips it.
+    discovery : sequence of str, optional
+        The discovery samples; None draws them with ``split_samples(meta, test, split_seed)`` among the samples with cells.
+    split_seed : int, default 1
+        Seed of the split.
+    scale : float, "auto" or sequence of float, default 0.05
+        Scale of the discovery map; the test maps use the discovery's scale (or `scale` itself when the discovery ran a scan).
+    n_permutations : int, default 199
+        Relabelings of every map.
+    seed : int, default 1
+        Seed of the maps and of the k-medoids.
+    n_programs : int, optional
+        Number of programs; None chooses it by the silhouette.
+    alpha : float, default 0.1
+        q-value level of the ``called`` share in the summary.
+    min_cell_frac : float, default 0.01
+        Gene filter of `gene_programs()`.
+    z_min : float, default 2.0
+        abs(z) at which a gene counts as changed in a cell (`gene_programs()`).
+    max_genes : int, default 2000
+        Most genes clustered (`gene_programs()`).
+    n_cores : int, default 1
+        Threads of the core.
+    **map_options
+        ``lib`` (library size per cell of `counts`; default: its column sums, also used for the program maps), then forwarded to
+        every `shift_map()` call.
+
+    Returns
+    -------
+    SplitTest
+        The two sample halves, the discovery programs and maps, the per-program test maps and the ``summary`` table.
+    """
     from .model import build_design
     from .shiftmap import shift_map
     spc = pd.Series(np.asarray(sample_of_cell, dtype=object)).astype(str).to_numpy(); present = sorted(set(spc) & set(map(str, meta.index)))

@@ -7,7 +7,7 @@
 codaSampleDiagnostics(res)
 }
 \arguments{
-\item{res}{result of \code{lmCoda()} (as stored by \code{cao$estimateCellLoadings()}), with the counts (\code{res$cnts})}
+\item{res}{list: result of \code{lmCoda()} (as stored by \code{cao$estimateCellLoadings()}), with the counts (\code{res$cnts})}
 }
 \value{
 long data.frame: \code{sample}, \code{celltype}, \code{count}, \code{n.cells} (of the sample), \code{proportion} (count / n.cells), \code{value}

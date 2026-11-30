@@ -10,13 +10,13 @@ knnNeighbourhoodLists(graph, k, cells = NULL, n.cores = 1)
 knnNeighbourhoodMatrix(graph, k, cells = NULL, n.cores = 1)
 }
 \arguments{
-\item{graph}{igraph cell graph}
+\item{graph}{igraph object: the cell graph (vertices named by cell)}
 
-\item{k}{minimum neighbourhood size including the cell itself}
+\item{k}{integer (at least 2): minimum neighbourhood size including the cell itself}
 
-\item{cells}{cells to use (default: all vertices)}
+\item{cells}{character vector or NULL: names of the cells to use (NULL, the default: all vertices)}
 
-\item{n.cores}{threads}
+\item{n.cores}{integer: number of threads}
 }
 \value{
 \code{knnNeighbourhoodLists()}: a list named by cell of 0-based integer vectors into \code{cells} (the cell itself

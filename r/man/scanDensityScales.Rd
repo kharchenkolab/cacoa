@@ -25,38 +25,43 @@ scanDensityScales(
 )
 }
 \arguments{
-\item{graph}{igraph cell graph}
+\item{graph}{igraph object: the cell graph (vertices named by cell)}
 
-\item{sample.per.cell}{named factor of samples per cell (cells without a sample are left out)}
+\item{sample.per.cell}{factor named by cell: sample of each cell (cells without a sample are left out)}
 
-\item{sample.model}{sample model (see \code{\link[=buildCacoaModel]{buildCacoaModel()}})}
+\item{sample.model}{\code{cacoaModel} from \code{\link[=buildCacoaModel]{buildCacoaModel()}} (or \code{cao$model}): the sample model}
 
-\item{scale}{scales: shares of the cells (one or several)}
+\item{scale}{numeric vector in (0, 1): scales, as shares of the cells (one or several)}
 
-\item{beta}{kernel strength per scale (default NULL: solved for the scale by \code{\link[=solveKernelBeta]{solveKernelBeta()}})}
+\item{beta}{numeric vector or NULL: kernel strength per scale, one per scale (default NULL: solved for the scale by
+\code{\link[=solveKernelBeta]{solveKernelBeta()}})}
 
-\item{self, off.size}{lists per scale of the kernel's diagonal and the arriving heat's effective size per cell
-(\code{\link[=kernelEffectiveSize]{kernelEffectiveSize()}}), for given strengths; default NULL: from the strength search, or estimated per scale}
+\item{self, off.size}{list or NULL: lists per scale (numeric vectors named by cell) of the kernel's diagonal and the arriving
+heat's effective size per cell (\code{\link[=kernelEffectiveSize]{kernelEffectiveSize()}}), for given strengths; default NULL: from the strength search, or
+estimated per scale}
 
-\item{alpha}{pseudo-count of the kernel density on the log scale, as a fraction of the mean density (\code{\link[=heatLogDensity]{heatLogDensity()}})}
+\item{alpha}{numeric: pseudo-count of the kernel density on the log scale, as a fraction of the mean density
+(\code{\link[=heatLogDensity]{heatLogDensity()}})}
 
-\item{post}{\code{"averaged"} (default) or \code{"none"}}
+\item{post}{character string: \code{"averaged"} (default) or \code{"none"}}
 
-\item{alternative}{\code{"two-sided"} (default), \code{"greater"} or \code{"less"}}
+\item{alternative}{character string: \code{"two-sided"} (default), \code{"greater"} or \code{"less"}}
 
-\item{n.permutations}{number of relabelings}
+\item{n.permutations}{integer: number of relabelings of the samples}
 
-\item{seed}{seed of the relabelings (the same for every scale)}
+\item{seed}{integer: seed of the relabelings (the same for every scale)}
 
-\item{groups}{optional cell groups: the group-level permutation test (\code{\link[=groupPermutationTest]{groupPermutationTest()}}) per scale}
+\item{groups}{factor named by cell, or NULL: optional cell groups: the group-level permutation test (\code{\link[=groupPermutationTest]{groupPermutationTest()}})
+per scale}
 
-\item{n.cores}{cores}
+\item{n.cores}{integer: number of cores}
 
-\item{verbose}{print the strength per scale}
+\item{verbose}{logical: print the strength per scale}
 
-\item{draws}{see \code{\link[=diffusionNeighbourhoodLists]{diffusionNeighbourhoodLists()}}}
+\item{draws}{character string, \code{"core"} (default) or \code{"r"}: see \code{\link[=diffusionNeighbourhoodLists]{diffusionNeighbourhoodLists()}}}
 
-\item{...}{further arguments of \code{diffCellDensityPermutations()} (\code{perm.method}, \code{robust.method}, \code{na.mode}, \code{moderate.perm}, ...)}
+\item{...}{named arguments: further arguments of \code{diffCellDensityPermutations()} (\code{perm.method}, \code{robust.method}, \code{na.mode},
+\code{moderate.perm}, ...)}
 }
 \value{
 list: \code{q} and \code{p} (the scan: pooled permutation FDR and p of the smallest p over scales), \code{best} (index of the

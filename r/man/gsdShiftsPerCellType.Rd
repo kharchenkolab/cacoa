@@ -30,43 +30,56 @@ gsdShiftsPerCellType(
 )
 }
 \arguments{
-\item{cm}{gene x cell count matrix (sparse) of the tested genes}
+\item{cm}{sparse matrix (dgCMatrix, genes x cells) of counts of the tested genes; column names = cell ids}
 
-\item{sample.per.cell}{named factor of sample per cell}
+\item{sample.per.cell}{factor named by cell: sample of each cell}
 
-\item{cell.groups}{named factor of cell type per cell}
+\item{cell.groups}{factor named by cell: cell type of each cell (NA cells are dropped)}
 
-\item{model}{a \code{cacoaModel} (see \code{\link[=buildCacoaModel]{buildCacoaModel()}}); whole-factor (term) tests are skipped (use the distance test)}
+\item{model}{\code{cacoaModel} from \code{\link[=buildCacoaModel]{buildCacoaModel()}} (or \code{cao$model}); whole-factor (term) tests are skipped (use the
+distance test)}
 
-\item{lib}{library size per cell over all genes (named by cell)}
+\item{lib}{numeric vector named by cell: library size per cell over all genes}
 
-\item{min.cells.per.sample}{minimum cells of a sample in a cell type for the sample to enter its test (default 5)}
+\item{min.cells.per.sample}{integer: minimum cells of a sample in a cell type for the sample to enter its test (default 5)}
 
-\item{min.samp.per.level}{minimum samples per compared level (default 3)}
+\item{min.samp.per.level}{integer: minimum samples per compared level (default 2)}
 
-\item{neighbourhood.gene.frac}{test, per cell type, the genes detected in at least this fraction of its cells (default 0.05)}
+\item{neighbourhood.gene.frac}{numeric in [0, 1): test, per cell type, the genes detected in at least this fraction of its
+cells (default 0.05)}
 
-\item{permutation, n.permutations, block.vars, seed}{permutation settings (see \code{\link[=permutationPlan]{permutationPlan()}})}
+\item{permutation}{character string: \code{"auto"} (default), \code{"block"} or \code{"freedman-lane"}, the relabeling scheme (see
+\code{\link[=permutationPlan]{permutationPlan()}})}
 
-\item{robust}{\code{"none"} or \code{"winsor"} (label-free winsorization of each gene's sample values at \code{winsor.k} robust sd)}
+\item{n.permutations}{integer: number of relabelings of the samples (default 999)}
 
-\item{winsor.k}{winsorization threshold (default 3)}
+\item{block.vars}{character vector of metadata columns defining permutation strata (default: the model's), or NULL}
 
-\item{gsd.d0}{prior degrees of freedom of the moderated variance (default 3)}
+\item{seed}{integer or NULL: seed of the relabelings (NULL: drawn from R's random stream)}
 
-\item{influence}{jackknife standard errors and leave-one-sample-out changes of the magnitude (default TRUE)}
+\item{robust}{character string: \code{"none"} or \code{"winsor"} (label-free winsorization of each gene's sample values at \code{winsor.k}
+robust sd)}
 
-\item{n.null}{relabelings at which the magnitudes are also computed, for the null band of the plots (default 99; 0 skips)}
+\item{winsor.k}{numeric: winsorization threshold (default 3)}
 
-\item{n.cores}{threads}
+\item{gsd.d0}{numeric: prior degrees of freedom of the moderated variance (default 3)}
 
-\item{verbose}{progress}
+\item{influence}{logical: jackknife standard errors and leave-one-sample-out changes of the magnitude (default TRUE)}
 
-\item{return.profiles}{also return, per test, the profiles the test was computed from (\code{profiles}: per cell type the genes x samples
-matrix \code{x} of normalized expression, its sampling variance \code{v}, the gene-wise extra variance \code{tau2}, the samples and genes; the
-design \code{F} and the contrast), for evaluations of the statistic outside the compiled kernel (default FALSE)}
+\item{n.null}{integer: relabelings at which the magnitudes are also computed, for the null band of the plots (default 99;
+0 skips)}
 
-\item{noise.smoother, draws}{the smoother of the noise curves and the generator of the relabelings (see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}})}
+\item{n.cores}{integer: threads}
+
+\item{verbose}{logical: progress}
+
+\item{return.profiles}{logical: also return, per test, the profiles the test was computed from (\code{profiles}: per cell type the
+genes x samples matrix \code{x} of normalized expression, its sampling variance \code{v}, the gene-wise extra variance \code{tau2}, the
+samples and genes; the design \code{F} and the contrast), for evaluations of the statistic outside the compiled kernel (default
+FALSE)}
+
+\item{noise.smoother, draws}{character string each: the smoother of the noise curves (\code{"core"} or \code{"loess"}) and the
+generator of the relabelings (\code{"core"} or \code{"r"}) (see \code{\link[=clusterFreeExpressionShifts]{clusterFreeExpressionShifts()}})}
 }
 \value{
 list: \code{results} (long table as for the distance test, \code{effect = "shift"}, plus \code{n.genes}, \code{n.eff}, \code{se.jk.norm}),

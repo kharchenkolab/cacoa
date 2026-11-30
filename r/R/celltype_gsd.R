@@ -71,26 +71,36 @@ gsdWinsorize <- function(x, v, tau2, k) {
 #' changed genes. All are fitted with the test's design plus the permutation strata (`block.vars`) as nuisance factors; the
 #' magnitudes can be slightly negative when there is no change.
 #'
-#' @param cm gene x cell count matrix (sparse) of the tested genes
-#' @param sample.per.cell named factor of sample per cell
-#' @param cell.groups named factor of cell type per cell
-#' @param model a `cacoaModel` (see [buildCacoaModel()]); whole-factor (term) tests are skipped (use the distance test)
-#' @param lib library size per cell over all genes (named by cell)
-#' @param min.cells.per.sample minimum cells of a sample in a cell type for the sample to enter its test (default 5)
-#' @param min.samp.per.level minimum samples per compared level (default 3)
-#' @param neighbourhood.gene.frac test, per cell type, the genes detected in at least this fraction of its cells (default 0.05)
-#' @param permutation,n.permutations,block.vars,seed permutation settings (see [permutationPlan()])
-#' @param robust `"none"` or `"winsor"` (label-free winsorization of each gene's sample values at `winsor.k` robust sd)
-#' @param winsor.k winsorization threshold (default 3)
-#' @param gsd.d0 prior degrees of freedom of the moderated variance (default 3)
-#' @param influence jackknife standard errors and leave-one-sample-out changes of the magnitude (default TRUE)
-#' @param n.null relabelings at which the magnitudes are also computed, for the null band of the plots (default 99; 0 skips)
-#' @param n.cores threads
-#' @param verbose progress
-#' @param noise.smoother,draws the smoother of the noise curves and the generator of the relabelings (see [clusterFreeExpressionShifts()])
-#' @param return.profiles also return, per test, the profiles the test was computed from (`profiles`: per cell type the genes x samples
-#'   matrix `x` of normalized expression, its sampling variance `v`, the gene-wise extra variance `tau2`, the samples and genes; the
-#'   design `F` and the contrast), for evaluations of the statistic outside the compiled kernel (default FALSE)
+#' @param cm sparse matrix (dgCMatrix, genes x cells) of counts of the tested genes; column names = cell ids
+#' @param sample.per.cell factor named by cell: sample of each cell
+#' @param cell.groups factor named by cell: cell type of each cell (NA cells are dropped)
+#' @param model `cacoaModel` from [buildCacoaModel()] (or `cao$model`); whole-factor (term) tests are skipped (use the
+#'   distance test)
+#' @param lib numeric vector named by cell: library size per cell over all genes
+#' @param min.cells.per.sample integer: minimum cells of a sample in a cell type for the sample to enter its test (default 5)
+#' @param min.samp.per.level integer: minimum samples per compared level (default 2)
+#' @param neighbourhood.gene.frac numeric in [0, 1): test, per cell type, the genes detected in at least this fraction of its
+#'   cells (default 0.05)
+#' @param permutation character string: `"auto"` (default), `"block"` or `"freedman-lane"`, the relabeling scheme (see
+#'   [permutationPlan()])
+#' @param n.permutations integer: number of relabelings of the samples (default 999)
+#' @param block.vars character vector of metadata columns defining permutation strata (default: the model's), or NULL
+#' @param seed integer or NULL: seed of the relabelings (NULL: drawn from R's random stream)
+#' @param robust character string: `"none"` or `"winsor"` (label-free winsorization of each gene's sample values at `winsor.k`
+#'   robust sd)
+#' @param winsor.k numeric: winsorization threshold (default 3)
+#' @param gsd.d0 numeric: prior degrees of freedom of the moderated variance (default 3)
+#' @param influence logical: jackknife standard errors and leave-one-sample-out changes of the magnitude (default TRUE)
+#' @param n.null integer: relabelings at which the magnitudes are also computed, for the null band of the plots (default 99;
+#'   0 skips)
+#' @param n.cores integer: threads
+#' @param verbose logical: progress
+#' @param noise.smoother,draws character string each: the smoother of the noise curves (`"core"` or `"loess"`) and the
+#'   generator of the relabelings (`"core"` or `"r"`) (see [clusterFreeExpressionShifts()])
+#' @param return.profiles logical: also return, per test, the profiles the test was computed from (`profiles`: per cell type the
+#'   genes x samples matrix `x` of normalized expression, its sampling variance `v`, the gene-wise extra variance `tau2`, the
+#'   samples and genes; the design `F` and the contrast), for evaluations of the statistic outside the compiled kernel (default
+#'   FALSE)
 #' @return list: `results` (long table as for the distance test, `effect = "shift"`, plus `n.genes`, `n.eff`, `se.jk.norm`),
 #'   `global` (per test: max-statistic p across cell types), `genes` (per test, per cell type: data.frame of `gene`,
 #'   `beta` (change in log10 expression), `se`, `z`, ordered by |z|), `influence` (per test: list with the samples x cell

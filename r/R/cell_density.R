@@ -196,7 +196,8 @@ ownCellDensity <- function(d, si, self, off.size) {
 #' @param m Chebyshev order (default 50)
 #' @param n.cores cores for the smoothing
 #' @param self,off.size per cell, named ([kernelEffectiveSize()]); default NULL: estimated here
-#' @param n.vec probe vectors when `self` and `off.size` are estimated here (default 16, the strength search's, so that a given strength gives the same map as a solved one)
+#' @param n.vec probe vectors when `self` and `off.size` are estimated here (default 16, the strength search's, so that a given
+#'   strength gives the same map as a solved one)
 #' @return cells x samples matrix of `log2` densities (the graph's cells that have a sample)
 #' @keywords internal
 heatLogDensity <- function(graph, sample.per.cell, beta = 120, alpha = 0.3, m = 50, n.cores = 1, self = NULL, off.size = NULL, n.vec = 16, draws = c("core", "r")) {
@@ -232,23 +233,28 @@ heatLogDensity <- function(graph, sample.per.cell, beta = 120, alpha = 0.3, m = 
 #'
 #' Memory: the permuted statistics of one scale (`n.permutations` x cells) and the running minimum over scales are held
 #' at once.
-#' @param graph igraph cell graph
-#' @param sample.per.cell named factor of samples per cell (cells without a sample are left out)
-#' @param sample.model sample model (see [buildCacoaModel()])
-#' @param scale scales: shares of the cells (one or several)
-#' @param beta kernel strength per scale (default NULL: solved for the scale by [solveKernelBeta()])
-#' @param self,off.size lists per scale of the kernel's diagonal and the arriving heat's effective size per cell
-#'   ([kernelEffectiveSize()]), for given strengths; default NULL: from the strength search, or estimated per scale
-#' @param alpha pseudo-count of the kernel density on the log scale, as a fraction of the mean density ([heatLogDensity()])
-#' @param post `"averaged"` (default) or `"none"`
-#' @param alternative `"two-sided"` (default), `"greater"` or `"less"`
-#' @param n.permutations number of relabelings
-#' @param seed seed of the relabelings (the same for every scale)
-#' @param groups optional cell groups: the group-level permutation test ([groupPermutationTest()]) per scale
-#' @param n.cores cores
-#' @param verbose print the strength per scale
-#' @param ... further arguments of `diffCellDensityPermutations()` (`perm.method`, `robust.method`, `na.mode`, `moderate.perm`, ...)
-#' @param draws see [diffusionNeighbourhoodLists()]
+#' @param graph igraph object: the cell graph (vertices named by cell)
+#' @param sample.per.cell factor named by cell: sample of each cell (cells without a sample are left out)
+#' @param sample.model `cacoaModel` from [buildCacoaModel()] (or `cao$model`): the sample model
+#' @param scale numeric vector in (0, 1): scales, as shares of the cells (one or several)
+#' @param beta numeric vector or NULL: kernel strength per scale, one per scale (default NULL: solved for the scale by
+#'   [solveKernelBeta()])
+#' @param self,off.size list or NULL: lists per scale (numeric vectors named by cell) of the kernel's diagonal and the arriving
+#'   heat's effective size per cell ([kernelEffectiveSize()]), for given strengths; default NULL: from the strength search, or
+#'   estimated per scale
+#' @param alpha numeric: pseudo-count of the kernel density on the log scale, as a fraction of the mean density
+#'   ([heatLogDensity()])
+#' @param post character string: `"averaged"` (default) or `"none"`
+#' @param alternative character string: `"two-sided"` (default), `"greater"` or `"less"`
+#' @param n.permutations integer: number of relabelings of the samples
+#' @param seed integer: seed of the relabelings (the same for every scale)
+#' @param groups factor named by cell, or NULL: optional cell groups: the group-level permutation test ([groupPermutationTest()])
+#'   per scale
+#' @param n.cores integer: number of cores
+#' @param verbose logical: print the strength per scale
+#' @param ... named arguments: further arguments of `diffCellDensityPermutations()` (`perm.method`, `robust.method`, `na.mode`,
+#'   `moderate.perm`, ...)
+#' @param draws character string, `"core"` (default) or `"r"`: see [diffusionNeighbourhoodLists()]
 #' @return list: `q` and `p` (the scan: pooled permutation FDR and p of the smallest p over scales), `best` (index of the
 #'   scale of the smallest p per cell), `P`, `E`, `Q` (cells x scales: the per-scale pooled p, effect (log2 fold change)
 #'   and permutation FDR), `scales` (data.frame: `scale`, `beta`, `size` (median effective size when solved)),
@@ -492,8 +498,8 @@ plotDensityKde <- function(mat, bins, cell.emb, show.grid=TRUE, lims=NULL, show.
 #' @param sample.groups A two-level factor on the sample names describing the conditions being compared (default: stored vector)
 #' @param ref.level Reference sample group, e.g., ctrl, healthy, or untreated. (default: stored value)
 #' @param target.level target/disease level for sample.group vector
-#' @param type method to calculate differential cell density of each bin; subtract: target density minus ref density; entropy: estimated kl divergence entropy between sample groups ; t.test: zscore of t-test,
-#'   global variance is setting for t.test
+#' @param type method to calculate differential cell density of each bin; subtract: target density minus ref density; entropy:
+#'   estimated kl divergence entropy between sample groups ; t.test: zscore of t-test, global variance is setting for t.test
 #' @keywords internal
 diffCellDensity <- function(density.mat, sample.groups, ref.level, target.level, type='subtract'){
   nt <- names(sample.groups[sample.groups == target.level]) # sample name of target

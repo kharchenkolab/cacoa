@@ -16,9 +16,10 @@ extractRawCountMatrices(object, transposed = TRUE)
 \method{extractRawCountMatrices}{dgCMatrix}(object, transposed = TRUE)
 }
 \arguments{
-\item{object}{object from which to extract the cell groups}
+\item{object}{Conos or Seurat object, or a cells x genes dgCMatrix built by \code{Cacoa$new()} (with the \code{sample.per.cell}
+attribute): the object from which to extract the per-sample raw count matrices}
 
-\item{transposed}{boolean Whether the raw count matrix should be transposed (default=TRUE)}
+\item{transposed}{logical: whether to return each matrix transposed, cells x genes (default=TRUE)}
 }
 \description{
 Extract the cell groups from the object

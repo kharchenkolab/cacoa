@@ -7,13 +7,14 @@
 referenceBlock(l, P, p.thresh = 0.05, size.frac = 0.5)
 }
 \arguments{
-\item{l}{named clr loadings of the contrast}
+\item{l}{numeric vector named by cell type: clr loadings of the contrast}
 
-\item{P}{their permutation null (cell types x relabelings)}
+\item{P}{numeric matrix (cell types x relabelings): permutation null of the loadings}
 
-\item{p.thresh}{p-value below which two groups are kept apart (default 0.05)}
+\item{p.thresh}{numeric in (0, 1): p-value below which two groups are kept apart (default 0.05)}
 
-\item{size.frac}{groups at least this fraction of the largest group's size compete for the reference (default 0.5)}
+\item{size.frac}{numeric in (0, 1]: groups at least this fraction of the largest group's size compete for the reference
+(default 0.5)}
 }
 \value{
 list: \code{idx}, \code{celltypes}, \code{mean} (mean loading of the block), \code{clusters} (all groups after the merging), \code{sizes},

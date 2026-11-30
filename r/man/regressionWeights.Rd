@@ -7,7 +7,7 @@
 regressionWeights(design)
 }
 \arguments{
-\item{design}{output of \code{\link[=buildDesignMatrices]{buildDesignMatrices()}} (or a \code{cacoaModel})}
+\item{design}{list: output of \code{\link[=buildDesignMatrices]{buildDesignMatrices()}} (or a \code{cacoaModel})}
 }
 \value{
 named numeric vector over samples

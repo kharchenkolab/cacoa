@@ -4,10 +4,10 @@
 #' Split the samples into a discovery half and a test half
 #'
 #' A random half of the samples per level of the tested variable (the discovery half) and the rest (the test half).
-#' @param meta sample table (samples in rows)
-#' @param test the tested variable, as given to the analyses (`"var"` or `"var: B vs A"`)
-#' @param seed seed of the split (the global generator's state is restored afterwards)
-#' @param samples the samples to split (default: all rows of `meta`)
+#' @param meta data.frame, one row per sample (row names = sample ids): sample table
+#' @param test character string: the tested variable, as given to the analyses (`"var"` or `"var: B vs A"`)
+#' @param seed integer: seed of the split (the global generator's state is restored afterwards)
+#' @param samples character vector of sample ids: the samples to split (default: all rows of `meta`)
 #' @return list: `discovery` and `test`, two vectors of sample names
 #' @export
 splitSamples <- function(meta, test, seed = 1, samples = rownames(meta)) {
@@ -29,23 +29,30 @@ splitSamples <- function(meta, test, seed = 1, samples = rownames(meta)) {
 #' then the clustering of [Cacoa]'s `estimateGenePrograms()`: the `n.top.genes` genes changed in the most cells, PAM), and
 #' each program is tested on the other half by the shift map on the program's genes alone, at the same scale, under
 #' relabelings of the test half only. The test half took no part in choosing the genes, so its p-values are exact.
-#' @param cm genes x cells sparse count matrix of the tested genes (as [scanShiftScales()])
-#' @param sample.per.cell sample of each cell (named by cell)
-#' @param graph igraph cell graph over the columns of `cm`
-#' @param sample.meta sample table
-#' @param formula,test,block.vars the model, as [buildCacoaModel()] (built per half)
-#' @param discovery the discovery samples (default: [splitSamples()] with `split.seed`)
-#' @param split.seed seed of the split
-#' @param scale the neighbourhood scale (share of the cells; one value)
-#' @param n.permutations,seed relabelings of each shift map
-#' @param n.programs number of programs (PAM)
-#' @param n.top.genes genes clustered: those changed (|z| >= `min.z`) in the most cells of the discovery map (default 1000)
-#' @param min.z,max.z,min.change.frac the z-score clipping and the gene filter of `estimateGenePrograms()`
-#' @param alpha the FDR level of the calls counted in `summary`
-#' @param groups optional cell groups (the group-level test per program)
-#' @param lib library sizes of the cells (default: the column sums of `cm`; given when `cm` holds a gene subset)
-#' @param n.cores,verbose as elsewhere
-#' @param ... further arguments of [scanShiftScales()]
+#' @param cm sparse matrix (dgCMatrix, genes x cells) of counts of the tested genes (as [scanShiftScales()])
+#' @param sample.per.cell factor or character vector named by cell: sample of each cell
+#' @param graph `igraph` cell graph (vertex names = cell ids) over the columns of `cm`
+#' @param sample.meta data.frame, one row per sample (row names = sample ids): sample table
+#' @param formula formula or character string: the model's location formula, as in [buildCacoaModel()] (built per half)
+#' @param test character string: what to test, as in [buildCacoaModel()] (`"var"` or `"var: B vs A"`)
+#' @param block.vars character vector or NULL: metadata columns defining permutation strata, as in [buildCacoaModel()]
+#' @param discovery character vector of sample ids or NULL: the discovery samples (default: [splitSamples()] with `split.seed`)
+#' @param split.seed integer: seed of the split
+#' @param scale numeric in (0, 1): the neighbourhood scale (share of the cells; one value)
+#' @param n.permutations integer: relabelings of each shift map
+#' @param seed integer: seed of the relabelings of each shift map
+#' @param n.programs integer: number of programs (PAM)
+#' @param n.top.genes integer: genes clustered: those changed (|z| >= `min.z`) in the most cells of the discovery map (default
+#'   1000)
+#' @param min.z,max.z numeric: the z-score clipping of `estimateGenePrograms()` (|z| below `min.z` set to 0, clipped at `max.z`)
+#' @param min.change.frac numeric in [0, 1): the gene filter of `estimateGenePrograms()` (share of the cells with a nonzero z)
+#' @param alpha numeric in (0, 1): the FDR level of the calls counted in `summary`
+#' @param groups factor named by cell or NULL: optional cell groups (the group-level test per program)
+#' @param lib numeric vector named by cell, or NULL: library sizes of the cells (default: the column sums of `cm`; given when `cm`
+#'   holds a gene subset)
+#' @param n.cores integer: threads
+#' @param verbose logical: progress messages
+#' @param ... further named arguments of [scanShiftScales()]
 #' @return list: `discovery.samples`, `test.samples`, `programs` (as `estimateGenePrograms()`: `genes.per.clust`, `program.scores`
 #'   over the discovery cells, ...), `discovery` (the discovery scan), `tests` (per program the scan of the test half on its genes:
 #'   `q`, `p`, `Z`, `group.test`), `test.all` (the test half on all genes, whose noise curves the program maps use), `summary` (per program: genes, cells tested, share called at `alpha`, median z, the smallest

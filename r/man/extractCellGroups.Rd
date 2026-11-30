@@ -13,7 +13,7 @@ extractCellGroups(object)
 \method{extractCellGroups}{Seurat}(object)
 }
 \arguments{
-\item{object}{object from which to extract the cell groups}
+\item{object}{Conos or Seurat object: the object from which to extract the cell groups}
 }
 \description{
 Extract the cell groups from the object

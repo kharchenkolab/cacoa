@@ -25,35 +25,35 @@ plotShiftMagnitudes(
 )
 }
 \arguments{
-\item{w}{wide results table of one contrast test (\code{res$wide[[test]]})}
+\item{w}{data.frame: wide results table of one contrast test (\code{res$wide[[test]]})}
 
-\item{effect}{\code{"shift"} or \code{"var"}}
+\item{effect}{character string: \code{"shift"} or \code{"var"}}
 
-\item{show.null, show.ci, show.genes}{see \link{Cacoa} \code{plotExpressionShiftMagnitudes()}}
+\item{show.null, show.ci, show.genes}{logical: see \link{Cacoa} \code{plotExpressionShiftMagnitudes()}}
 
-\item{show.pvalues}{\code{"adjusted"}, \code{"raw"} or \code{"none"}}
+\item{show.pvalues}{character string: \code{"adjusted"}, \code{"raw"} or \code{"none"}}
 
-\item{gene.counts}{named vector of changed genes per cell type (for \code{show.genes})}
+\item{gene.counts}{numeric vector named by cell type, or NULL: number of changed genes per cell type (for \code{show.genes})}
 
-\item{gene.fdr}{FDR of the gene counts (label only)}
+\item{gene.fdr}{numeric in (0, 1): FDR of the gene counts (label only)}
 
-\item{significance}{column prefix marking significance: \code{"padj"}, \code{"p.fwer"} or \code{"p"}}
+\item{significance}{character string: column prefix marking significance: \code{"padj"}, \code{"p.fwer"} or \code{"p"}}
 
-\item{alpha}{significance level}
+\item{alpha}{numeric in (0, 1): significance level}
 
-\item{sig.label}{legend label of the significant points}
+\item{sig.label}{character string or NULL: legend label of the significant points (NULL: \code{"<significance> < <alpha>"})}
 
-\item{palette}{cell-type colours}
+\item{palette}{color palette (character vector named by cell type) or NULL: cell-type colors (NULL: grey)}
 
 \item{plot.theme}{ggplot2 theme}
 
-\item{subtitle}{optional subtitle}
+\item{subtitle}{character string or NULL: subtitle}
 
-\item{cell.types}{optional subset of cell types}
+\item{cell.types}{character vector or NULL: subset of cell types (NULL: all)}
 
-\item{order}{\code{"magnitude"} (default) or \code{"significance"}}
+\item{order}{character string: \code{"magnitude"} (default) or \code{"significance"}}
 
-\item{legend.position}{legend position (default "bottom"; "none" hides it)}
+\item{legend.position}{character string: legend position (default "bottom"; "none" hides it)}
 }
 \value{
 ggplot2 object

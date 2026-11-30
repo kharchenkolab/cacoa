@@ -20,27 +20,30 @@ plotGsdShiftMagnitudes(
 )
 }
 \arguments{
-\item{df}{long results rows of one test (\code{celltype}, \code{estimate}, \code{estimate.norm}, \code{se.jk}, \code{se.jk.norm}, p-value columns)}
+\item{df}{data.frame: long results rows of one test (\code{celltype}, \code{estimate}, \code{estimate.norm}, \code{se.jk}, \code{se.jk.norm},
+p-value columns)}
 
-\item{null}{relabelings x cell types matrix of the magnitude under relabelings (or NULL)}
+\item{null}{numeric matrix (relabelings x cell types) or NULL: the magnitude under relabelings (NULL: no band)}
 
-\item{influence}{samples x cell types matrix of the leave-one-out change of the magnitude (or NULL)}
+\item{influence}{numeric matrix (samples x cell types) or NULL: the leave-one-out change of the magnitude (NULL: no
+pseudo-values)}
 
-\item{groups}{named vector of sample groups (colours of the pseudo-values)}
+\item{groups}{vector named by sample, or NULL: sample groups (colors of the pseudo-values)}
 
-\item{normalized}{standardized (default) or total shift}
+\item{normalized}{logical: standardized (TRUE, default) or total shift}
 
-\item{significance, alpha}{p-value column and level marking significance}
+\item{significance, alpha}{character string and numeric in (0, 1): p-value column and level marking significance}
 
-\item{order}{\code{"significance"} (default: significant types first, each part by magnitude) or \code{"magnitude"}}
+\item{order}{character string: \code{"significance"} (default: significant types first, each part by magnitude) or
+\code{"magnitude"}}
 
-\item{palette}{named colours per group; @param plot.theme ggplot2 theme; @param subtitle provenance subtitle}
+\item{palette}{color palette (character vector named by group) or NULL: colors per group (NULL: Brewer "Set1")}
 
 \item{plot.theme}{ggplot2 theme}
 
-\item{subtitle}{provenance subtitle}
+\item{subtitle}{character string or NULL: provenance subtitle}
 
-\item{cell.types}{optional subset}
+\item{cell.types}{character vector or NULL: subset of cell types (NULL: all)}
 }
 \value{
 ggplot2 object

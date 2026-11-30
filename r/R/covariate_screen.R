@@ -87,32 +87,34 @@ inducePermutationSimple <- function(P, idx) {
 #' grid, and a per-covariate global p-value (max-statistic across cell types). Also an association of the
 #' covariate with per-sample dispersion.
 #'
-#' @param D.list named list of sample x sample distance matrices (one per cell type). A matrix may carry its own distance
+#' @param D.list list of sample x sample distance matrices, one per cell type (named by cell type; row/column names =
+#'   sample ids). A matrix may carry its own distance
 #'   type in `attr(D, "dist.type")` (overrides `dist`), and `attr(D, "summary") = TRUE` marks a summary row (all cell
 #'   types combined, composition, pooled pseudobulk): such rows are screened like the others but are adjusted among
 #'   themselves and do not enter the global p-values, the counts of significant cell types or the suggested model.
-#' @param meta sample metadata (rows named by sample)
-#' @param covariates covariates to screen (default: usable columns of `meta`, see [describeMetadata()]);
-#'   transform strings such as `"log(pmi)"` are allowed
-#' @param mode `"both"` (default), `"partial"` or `"marginal"`
-#' @param adjust.for optional formula of covariates always adjusted for (both modes)
-#' @param dist distance type of the matrices
-#' @param test.variable optional variable the covariates are related to (over-adjustment annotation)
-#' @param n.permutations number of permutations (default 199)
-#' @param min.samples.per.type cell types with fewer samples are skipped (default 6)
-#' @param max.partial.df when the partial adjustment set would leave fewer than this many residual degrees of
+#' @param meta data.frame, one row per sample (row names = sample ids): sample metadata
+#' @param covariates character vector or NULL: covariates to screen (NULL: usable columns of `meta`, see
+#'   [describeMetadata()]); transform strings such as `"log(pmi)"` are allowed
+#' @param mode character string: `"both"` (default), `"partial"` or `"marginal"`
+#' @param adjust.for formula or character string (e.g. `"~ batch"`) or NULL: covariates always adjusted for (both modes)
+#' @param dist character string, `"cor"`, `"l2"` or `"l1"`: distance type of the matrices
+#' @param test.variable character string or NULL: variable the covariates are related to (over-adjustment annotation)
+#' @param n.permutations integer: number of permutations (default 199)
+#' @param min.samples.per.type integer: cell types with fewer samples are skipped (default 6)
+#' @param max.partial.df integer: when the partial adjustment set would leave fewer than this many residual degrees of
 #'   freedom in a cell type, partial tests fall back to `adjust.for` only (default 5)
-#' @param alpha FDR level for the summary (default 0.05)
-#' @param seed integer seed
-#' @param n.cores cores for the per-cell-type loop
-#' @param verbose print the summary
+#' @param alpha numeric in (0, 1): FDR level for the summary (default 0.05)
+#' @param seed integer or NULL: seed of the relabelings (NULL: taken from R's random stream)
+#' @param n.cores integer: cores for the per-cell-type loop
+#' @param verbose logical: print the summary
 #' @return list of class `cacoaCovariateScreen`: `table` (long: celltype, covariate, mode, n.used, R2, R2.adj,
 #'   R2.partial, F, df, r.eff, p, padj, F.disp, R2.disp.adj, p.disp, padj.disp, p.source, fallback),
 #'   `global` (per covariate x mode: max-T p, number of significant cell types, median R2.adj), `suggestion`
 #'   (formula), `settings`, `notes`
 #' @export
-#' @param robust,robust.k robust location / dispersion statistics (`"none"`, `"huber"`, `"winsor"`; tuning constant), weights
-#'   re-estimated under every relabeling
+#' @param robust character string: robust location / dispersion statistics, `"none"`, `"huber"` or `"winsor"` (weights
+#'   re-estimated under every relabeling)
+#' @param robust.k numeric: robust tuning constant (in robust standard deviations)
 screenCovariates <- function(D.list, meta, covariates = NULL, mode = c("both", "partial", "marginal"), adjust.for = NULL,
                              dist = c("cor", "l2", "l1"), test.variable = NULL,
                              n.permutations = 199, min.samples.per.type = 6, max.partial.df = 5, alpha = 0.05, seed = 1,
@@ -273,10 +275,12 @@ fallbackNote <- function(tb, is.sum, ord.ct, ord.sum) {
 #' Chance-corrected fractions of the between-sample variation explained uniquely by each covariate, shared among
 #' them, and residual (api note E2).
 #'
-#' @param G Gower matrix (or a distance matrix with `dist`)
-#' @param meta sample metadata
-#' @param covariates 2-4 covariates
-#' @param dist when `G` is a distance matrix, its type; `NULL` means `G` is already a Gower matrix
+#' @param G numeric matrix (samples x samples, row/column names = sample ids): Gower matrix (or a distance matrix with
+#'   `dist`)
+#' @param meta data.frame, one row per sample (row names = sample ids): sample metadata
+#' @param covariates character vector of 2-4 covariates (column names of `meta`; transform strings allowed)
+#' @param dist character string (`"cor"`, `"l2"`, `"l1"`) or NULL: when `G` is a distance matrix, its type; NULL means `G`
+#'   is already a Gower matrix
 #' @return named numeric: one entry per covariate (unique), `shared`, `residual`; attribute `raw` holds the
 #'   uncorrected fractions
 #' @export
@@ -316,13 +320,14 @@ variancePartition <- function(G, meta, covariates, dist = NULL) {
 
 #' Heatmap of a covariate screen
 #'
-#' @param x `cacoaCovariateScreen`
-#' @param effect `"location"` (default) or `"dispersion"`
-#' @param mode `"partial"` (default when available), `"marginal"` or `"both"` (two panels)
-#' @param value fill: `"R2.adj"` (default), `"R2"` or `"neglog10p"`
-#' @param cell.types,covariates optional subsets
-#' @param cluster order rows and columns by clustering (default TRUE)
-#' @param alpha significance level for the marks (default: the screen's)
+#' @param x `cacoaCovariateScreen` from [screenCovariates()] or [screenResidualCovariates()]
+#' @param effect character string: `"location"` (default) or `"dispersion"`
+#' @param mode character string or NULL: `"partial"` (NULL: the default when available), `"marginal"` or `"both"` (two
+#'   panels)
+#' @param value character string, the fill: `"R2.adj"` (default), `"R2"` or `"neglog10p"`
+#' @param cell.types,covariates character vector or NULL: subsets of cell types and covariates to show (NULL: all)
+#' @param cluster logical: order rows and columns by clustering (default TRUE)
+#' @param alpha numeric in (0, 1) or NULL: significance level for the marks (NULL: the screen's)
 #' @param plot.theme ggplot2 theme
 #' @return ggplot2 object. Dot = `padj < alpha`; ring = significant marginally but not partially (when both modes
 #'   are available); a "global" column shows the per-covariate global p-value.
@@ -389,8 +394,8 @@ plotCovariateScreen <- function(x, effect = c("location", "dispersion"), mode = 
 #'
 #' One bar per covariate: median chance-corrected R2 across cell types for the location association, labelled with the
 #' number of significant cell types as a label.
-#' @param x `cacoaCovariateScreen`
-#' @param mode `"partial"` (default when available) or `"marginal"`
+#' @param x `cacoaCovariateScreen` from [screenCovariates()] or [screenResidualCovariates()]
+#' @param mode character string or NULL: `"partial"` (NULL: the default when available) or `"marginal"`
 #' @param plot.theme ggplot2 theme
 #' @return ggplot2 object
 #' @export
@@ -421,7 +426,7 @@ plotCovariateSummary <- function(x, mode = NULL, plot.theme = ggplot2::theme_bw(
 }
 
 #' Stacked bars of a variance partition per cell type
-#' @param parts named list (per cell type) of [variancePartition()] results
+#' @param parts list of named numeric vectors from [variancePartition()], one per cell type (named by cell type)
 #' @param plot.theme ggplot2 theme
 #' @return ggplot2 object
 #' @export
@@ -450,13 +455,18 @@ plotVariancePartition <- function(parts, plot.theme = ggplot2::theme_bw()) {
 #' the same table, global max-statistic p-value and plots as the covariate screen of the expression shifts. The
 #' covariates already in the model carry no residual structure by construction and are excluded.
 #'
-#' @param residuals samples x features residual matrix (rows named by sample), or a named list of such matrices
-#'   (one per gene for cluster-free DE)
-#' @param meta sample metadata (rows named by sample)
-#' @param covariates covariates to screen (default: all usable columns minus `exclude`)
-#' @param exclude covariates not to screen (the model's variables)
-#' @param n.permutations,seed,n.cores,test.variable,robust,robust.k,verbose passed to [screenCovariates()]
-#' @param min.samples matrices with fewer samples carrying finite residuals are skipped (default 4)
+#' @param residuals matrix or data.frame (samples x features, row names = sample ids) of residuals, or a named list of such
+#'   matrices (one per gene for cluster-free DE)
+#' @param meta data.frame, one row per sample (row names = sample ids): sample metadata
+#' @param covariates character vector or NULL: covariates to screen (NULL: all usable columns minus `exclude`)
+#' @param exclude character vector or NULL: covariates not to screen (the model's variables)
+#' @param n.permutations,n.cores integer: passed to [screenCovariates()]
+#' @param seed integer or NULL: passed to [screenCovariates()]
+#' @param test.variable character string or NULL: passed to [screenCovariates()]
+#' @param robust character string (`"none"`, `"huber"`, `"winsor"`): passed to [screenCovariates()]
+#' @param robust.k numeric: passed to [screenCovariates()]
+#' @param verbose logical: passed to [screenCovariates()]
+#' @param min.samples integer: matrices with fewer samples carrying finite residuals are skipped (default 4)
 #' @return object of class `cacoaCovariateScreen` (settings `space = "residuals"`)
 #' @export
 screenResidualCovariates <- function(residuals, meta, covariates = NULL, exclude = NULL, n.permutations = 199, seed = 1, n.cores = 1,

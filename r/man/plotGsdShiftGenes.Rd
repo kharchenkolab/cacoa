@@ -13,13 +13,13 @@ plotGsdShiftGenes(
 )
 }
 \arguments{
-\item{genes}{per cell type data.frames (\code{gene}, \code{beta}, \code{z}), as \code{res$genes[[test]]}}
+\item{genes}{list of data.frames named by cell type (\code{gene}, \code{beta}, \code{z}), as \code{res$genes[[test]]}}
 
-\item{cell.types}{cell types to show (in this order)}
+\item{cell.types}{character vector: cell types to show (in this order)}
 
-\item{n.genes}{top genes per cell type (default 10)}
+\item{n.genes}{integer: top genes per cell type (default 10)}
 
-\item{gene.fdr}{gene-level FDR of the coloured dots (default 0.1)}
+\item{gene.fdr}{numeric in (0, 1): gene-level FDR of the colored dots (default 0.1)}
 
 \item{plot.theme}{ggplot2 theme}
 }

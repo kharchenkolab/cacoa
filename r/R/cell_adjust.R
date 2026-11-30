@@ -36,21 +36,22 @@ graphNeighbourList <- function(graph, cells) {
 #' Adjust per-cell test statistics for multiplicity across cells
 #'
 #' @param z named numeric vector of signed per-cell z-scores (`NA` for cells that were not tested)
-#' @param p per-cell p-values (default: two-sided normal p-values from `z`; pass one-sided p-values with
-#'   `alternative = "greater"` for a one-sided statistic such as the expression shift)
-#' @param method `"bh"` (Benjamini-Hochberg over the tested cells), `"spatial-fdr"` (weighted BH with weights
+#' @param p numeric vector or NULL: per-cell p-values (NULL, the default: two-sided normal p-values from `z`; pass one-sided
+#'   p-values with `alternative = "greater"` for a one-sided statistic such as the expression shift)
+#' @param method character string: `"bh"` (Benjamini-Hochberg over the tested cells), `"spatial-fdr"` (weighted BH with weights
 #'   `1 / (1 + degree)`, so that cells in dense regions, whose neighbourhoods overlap most, count less; the spatial FDR
 #'   of Milo), `"neighbourhood"` (a covering set of index cells is tested, weighted BH over those neighbourhoods
 #'   with weights inverse to their overlap, and every cell inherits the smallest adjusted p-value of the index
 #'   neighbourhoods it belongs to; the neighbourhood-level testing of Milo without its negative-binomial model) or
 #'   `"perm-fdr"` (pooled permutation FDR, see [permutationFDR()]: the expected number of cells exceeding a threshold
 #'   under the permutations, pooled over cells, against the observed number; no per-cell p-value floor; needs `perm`)
-#' @param nn.list list of 0-based neighbour indices per cell (needed for `"spatial-fdr"` and `"neighbourhood"`)
-#' @param weights optional per-cell weights for `"spatial-fdr"`
-#' @param alternative `"two.sided"` (default) or `"greater"`: how `p` relates to `z` and how `z.adj` is derived
-#' @param seed seed of the index-cell sampling
-#' @param perm for `"perm-fdr"`: the permuted statistics, either a permutations x cells matrix on the scale of `z`, or a
-#'   list `(grid, hist)` of pooled exceedance histograms (see [permutationFDR()])
+#' @param nn.list list or NULL: integer vectors of 0-based neighbour indices per cell (needed for `"spatial-fdr"` and
+#'   `"neighbourhood"`)
+#' @param weights numeric vector or NULL: optional per-cell weights for `"spatial-fdr"`
+#' @param alternative character string: `"two.sided"` (default) or `"greater"`: how `p` relates to `z` and how `z.adj` is derived
+#' @param seed integer: seed of the index-cell sampling
+#' @param perm matrix, list or NULL: for `"perm-fdr"`, the permuted statistics, either a permutations x cells matrix on the scale
+#'   of `z`, or a list `(grid, hist)` of pooled exceedance histograms (see [permutationFDR()])
 #' @return list: `p.adj` (per cell), `z.adj` (signed z-scores of the adjusted p-values; 0 when `p.adj` is 1),
 #'   `index` (index cells of the neighbourhood method), `method`, and for `"perm-fdr"` the `fdr.curve`
 #' @export
@@ -102,14 +103,14 @@ adjustCellScores <- function(z, p = NULL, method = c("bh", "spatial-fdr", "neigh
 #' permuted statistics under the null, which holds for the permutation-standardized z-scores (shift F) and for the
 #' studentized t of the density contrast; their null distributions need not be identical across cells.
 #'
-#' @param stat observed per-cell statistics (`NA` for untested cells)
-#' @param perm either a permutations x cells numeric matrix of the permuted statistics (`NA` allowed), or a list with
-#'   `grid` (increasing thresholds) and `hist` (a permutations x (length(grid) + 1) count matrix: column k + 1 holds the
-#'   number of cells whose permuted statistic fell in `[grid[k], grid[k + 1])`, column 1 those below `grid[1]`, the last
-#'   column those at or above the last threshold), as returned by the streaming cluster-free kernel
-#' @param alternative `"two.sided"` (thresholds on `abs(stat)`) or `"greater"`
-#' @param pi0 proportion of null cells assumed (1, conservative, by default)
-#' @param n.grid number of thresholds when `perm` is a matrix (quantiles of the observed statistics)
+#' @param stat numeric vector: observed per-cell statistics (`NA` for untested cells)
+#' @param perm matrix or list: either a permutations x cells numeric matrix of the permuted statistics (`NA` allowed), or a list
+#'   with `grid` (increasing thresholds) and `hist` (a permutations x (length(grid) + 1) count matrix: column k + 1 holds the
+#'   number of cells whose permuted statistic fell in `[grid[k], grid[k + 1])`, column 1 those below `grid[1]`, the last column
+#'   those at or above the last threshold), as returned by the streaming cluster-free kernel
+#' @param alternative character string: `"two.sided"` (thresholds on `abs(stat)`) or `"greater"`
+#' @param pi0 numeric in (0, 1]: proportion of null cells assumed (1, conservative, by default)
+#' @param n.grid integer: number of thresholds when `perm` is a matrix (quantiles of the observed statistics)
 #' @return list: `q` (per cell), `curve` (data.frame: `threshold`, `n.observed`, `n.null` (expected), `fdr`)
 #' @export
 permutationFDR <- function(stat, perm, alternative = c("two.sided", "greater"), pi0 = 1, n.grid = 2000) {
@@ -163,13 +164,13 @@ permutationFDR <- function(stat, perm, alternative = c("two.sided", "greater"), 
 #' the number of permutations, not by the number of cells: about 2,000 permutations keep the false-positive rate within
 #' a factor of about 2 of the nominal level down to 1e-4, and 10,000 or more make it exact there.
 #'
-#' @param stat observed per-cell statistics (`NA` for untested cells); with a histogram `perm` these must be the
+#' @param stat numeric vector: observed per-cell statistics (`NA` for untested cells); with a histogram `perm` these must be the
 #'   per-cell standardized z-scores themselves
-#' @param perm either a permutations x cells matrix of the permuted statistics (`NA` allowed; standardized here per
-#'   column), or the kernel histogram list (`grid`, `hist`) of already standardized z-scores as returned by the
-#'   cluster-free shift kernel (see [permutationFDR()])
-#' @param alternative `"two.sided"` (ranks `abs(z)`) or `"greater"`; a histogram input is one-sided
-#' @param resolution bin width of the pooled standardized null when `perm` is a matrix (default 0.005; a cell's
+#' @param perm matrix or list: either a permutations x cells matrix of the permuted statistics (`NA` allowed; standardized here
+#'   per column), or the kernel histogram list (`grid`, `hist`) of already standardized z-scores as returned by the cluster-free
+#'   shift kernel (see [permutationFDR()])
+#' @param alternative character string: `"two.sided"` (ranks `abs(z)`) or `"greater"`; a histogram input is one-sided
+#' @param resolution numeric: bin width of the pooled standardized null when `perm` is a matrix (default 0.005; a cell's
 #'   p-value counts the pooled values at or above the lower edge of its bin)
 #' @return named numeric vector of p-values
 #' @export
@@ -213,9 +214,9 @@ pooledPermutationP <- function(stat, perm, alternative = c("two.sided", "greater
 #' neighbourhood of the embedding). Very small p-values dominate, so the combination behaves like a minimum-p test
 #' that needs no multiplicity correction within the region.
 #'
-#' @param p p-values (`NA` dropped)
-#' @param weights non-negative weights (default equal)
-#' @param p.min,p.max p-values are clamped into `[p.min, p.max]` before the transform (permutation p-values of exactly
+#' @param p numeric vector: p-values (`NA` dropped)
+#' @param weights numeric vector or NULL: non-negative weights, one per p-value (NULL, the default: equal)
+#' @param p.min,p.max numeric: p-values are clamped into `[p.min, p.max]` before the transform (permutation p-values of exactly
 #'   1 would otherwise cancel any signal)
 #' @return the combined p-value (`NA` when no finite p-value is given)
 #' @export
@@ -236,11 +237,11 @@ cauchyCombination <- function(p, weights = NULL, p.min = 1e-15, p.max = 1 - 1e-3
 #' neighbouring cells is carried along exactly). Two-sided for signed statistics (the density contrast), one-sided
 #' for the shift statistic.
 #'
-#' @param stat observed per-cell statistics named by cell (`NA` for untested cells)
-#' @param stats.perm permutations x cells matrix of the permuted statistics (columns named by cell)
-#' @param groups factor of cell groups named by cell
-#' @param alternative `"two.sided"` or `"greater"`
-#' @param min.cells groups with fewer tested cells get `NA`
+#' @param stat named numeric vector (names = cells): observed per-cell statistics (`NA` for untested cells)
+#' @param stats.perm numeric matrix (permutations x cells, columns named by cell): the permuted statistics
+#' @param groups factor named by cell: cell groups
+#' @param alternative character string: `"two.sided"` or `"greater"`
+#' @param min.cells integer: groups with fewer tested cells get `NA`
 #' @return data.frame: `group`, `n.tested`, `mean.stat`, `p.perm`, `padj` (BH across groups)
 #' @export
 groupPermutationTest <- function(stat, stats.perm, groups, alternative = c("two.sided", "greater"), min.cells = 10) {
@@ -267,17 +268,19 @@ groupPermutationTest <- function(stat, stats.perm, groups, alternative = c("two.
 #' that are calibrated in the far tail: permutation p-values rather than parametric ones). Either gives a group-level
 #' verdict where the per-cell adjustment calls nothing.
 #'
-#' @param p per-cell p-values (named by cell; untested cells `NA`)
-#' @param groups factor of cell groups named by cell
-#' @param effect optional per-cell effects (signed; for the direction and the median)
-#' @param z optional per-cell z-scores
-#' @param p.adj optional per-cell adjusted p-values (for the fraction of significant cells)
-#' @param alpha significance level for the fraction of significant cells and the `significant` flag (default 0.05)
-#' @param min.cells groups with fewer tested cells are reported with `NA` (default 10)
-#' @param stat,stats.perm observed and permuted per-cell statistics for the permutation group test
-#' @param group.test a precomputed permutation group test (data.frame with `group` and `p.perm`)
-#' @param alternative for the permutation group test
-#' @param method which p-value fills `p` and `padj`: `"permutation"` (default when available) or `"cauchy"`
+#' @param p numeric vector named by cell: per-cell p-values (untested cells `NA`)
+#' @param groups factor named by cell: cell groups
+#' @param effect numeric vector named by cell, or NULL: optional per-cell effects (signed; for the direction and the median)
+#' @param z numeric vector named by cell, or NULL: optional per-cell z-scores
+#' @param p.adj numeric vector named by cell, or NULL: optional per-cell adjusted p-values (for the fraction of significant cells)
+#' @param alpha numeric in (0, 1): significance level for the fraction of significant cells and the `significant` flag (default
+#'   0.05)
+#' @param min.cells integer: groups with fewer tested cells are reported with `NA` (default 10)
+#' @param stat,stats.perm named numeric vector and permutations x cells matrix (both named by cell), or NULL: observed and
+#'   permuted per-cell statistics for the permutation group test
+#' @param group.test data.frame or NULL: a precomputed permutation group test (data.frame with `group` and `p.perm`)
+#' @param alternative character string, `"two.sided"` or `"greater"`: alternative of the permutation group test
+#' @param method character string: which p-value fills `p` and `padj`: `"permutation"` (default when available) or `"cauchy"`
 #' @return data.frame: `group`, `n.cells`, `n.tested`, `p`, `padj`, `p.perm`, `p.cauchy`, `median.effect`, `median.z`,
 #'   `frac.sig`, `direction` (sign of the median effect: "up", "down" or "none"), `significant`, `method`
 #' @export

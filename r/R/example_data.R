@@ -10,11 +10,11 @@
 #' notebooks: a list with `counts` (genes x cells), `sample.meta`, `sample.per.cell`, `cell.groups`, `embedding`, `graph`
 #' and `source`, the input of a `Cacoa` object. The same cells and genes ship for the Python package
 #' (`cacoa.datasets.load_example_data()`).
-#' @param name data set: `"ms"` or `"pf"`
-#' @param dir cache directory (default: the user's cache directory for cacoa)
-#' @param url base URL of the files (default: `getOption("cacoa.example.data.url")`, the project's data record); a
-#'   `file://` URL serves a local copy
-#' @param force download again even when the file is cached
+#' @param name character string, one of `"ms"`, `"pf"` or `"alz"`: the data set
+#' @param dir character string or NULL: cache directory (NULL, the default: the user's cache directory for cacoa)
+#' @param url character string: base URL of the files (default: `getOption("cacoa.example.data.url")`, the project's data
+#'   record); a `file://` URL serves a local copy
+#' @param force logical: download again even when the file is cached
 #' @return the data set (a list)
 #' @examples
 #' \dontrun{

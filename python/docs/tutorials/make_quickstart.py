@@ -21,7 +21,7 @@ from cacoa import tl, pl
 from cacoa.datasets import load_example_data
 N_CORES, N_PERM = {n_cores}, {n_perm}''')
 
-md("""## The data
+md("""## Initialization
 
 An AnnData object: raw counts in `X`, the sample and the cell type of each nucleus in `obs`, the UMAP in `obsm`, the cell graph
 in `obsp["connectivities"]`, the sample table (one row per sample, with the covariates) in `uns["sample_meta"]`.""")
@@ -59,45 +59,53 @@ code('''pl.design_associations(meta, test="diagnosis");''')
 
 md("""## Composition
 
-Which cell types change in abundance: the loadings of the cell-type proportions relative to a reference set of cell types that
-do not change among themselves (marked "(ref)"), with the grey band of loadings under relabeled samples, the jackknife
-interval, and p-values from relabeling whole samples.""")
+Which cell types change in abundance, first per cell type, then on the cell graph without the cell types.
+
+### Cluster-based
+
+The loadings of the cell-type proportions relative to a reference set of cell types that do not change among themselves
+(marked "(ref)"), with the grey band of loadings under relabeled samples, the jackknife interval, and p-values from relabeling
+whole samples.""")
 code('''comp = tl.composition(adata, model, n_randomizations=N_PERM, seed=1)
 pl.composition(comp);''')
 code('''comp.table().sort_values("padj").head()''')
 md("""Key options of the plot: `center="none"` shows the loadings relative to the geometric mean of all cell types,
-`order="magnitude"` puts the largest changes on top.""")
+`order="magnitude"` puts the largest changes on top.
 
-md("""## Expression shifts per cell type
+### Cluster-free
 
-How far the expression of each cell type moves between the conditions, beyond the variation among samples of one condition.
-The size of the shift comes from the distances between the samples' pseudobulk profiles (the normalized shift, with the noise
-band of the relabelings and a jackknife interval); its significance from gsd, which sums per-gene changes against a
-sampling-noise model.""")
+The density map asks where on the cell graph nuclei of one condition are denser, without the cell types: every nucleus is
+tested on a diffusion neighborhood of the graph, at the neighborhood scale that a scan over three candidate scales chooses.
+The three panels show the density change (log2 fold change), its z-score against the null pooled over all nuclei, and the
+z-score adjusted for testing every nucleus; the outlines mark the regions where most nuclei are significant.""")
+code('''dm = tl.density_map(adata, model, n_permutations=N_PERM, seed=1, n_cores=N_CORES)
+pl.density_map(adata, dm);''')
+md("""Key options: `panels` picks one or more of the panels (`panels="z_adj"` for the adjusted z-scores alone), `scale` in
+`tl.density_map` fixes the neighborhood scale (a share of the cells; default `"auto"` among 0.01, 0.03 and 0.05).
+
+## Expression shifts
+
+How far expression moves between the conditions, beyond the variation among samples of one condition.
+
+### Cluster-based
+
+For each cell type, the size of the shift comes from the distances between the samples' pseudobulk profiles (the normalized
+shift, with the noise band of the relabelings and a jackknife interval); its significance from gsd, which sums per-gene changes
+against a sampling-noise model. The margin counts the genes changed at a gene-level FDR of 10 %.""")
 code('''gs = tl.expression_shifts(adata, model, n_permutations=N_PERM, seed=1)
 sh = tl.expression_shifts(adata, model, statistic="distance", n_permutations=N_PERM, seed=1, min_samp_per_level=2)
 pl.expression_shifts(sh, gsd=gs);''')
 md("""The genes behind a cell type's shift: the per-gene estimates and z-scores of the statistic.""")
 code('''top = gs.results.sort_values("p")["celltype"].iloc[0]
 gs.genes[top].head(10)''')
+md("""### Cluster-free
 
-md("""## Differential expression per cell type
-
-DESeq2's Wald test (through pydeseq2) on the pseudobulk counts, with the same design.""")
-code('''de = tl.de_per_cell_type(adata, model)
-pl.de_counts(de);''')
-
-md("""## The cluster-free maps
-
-The maps test every nucleus on a diffusion neighborhood of the cell graph, at the neighborhood scale that a scan over three
-candidate scales chooses. The density map asks where nuclei of one condition are denser.""")
-code('''dm = tl.density_map(adata, model, n_permutations=N_PERM, seed=1, n_cores=N_CORES)
-pl.density_map(adata, dm);''')
-md("""The expression-shift map asks where expression moves.""")
+The expression-shift map tests every nucleus's neighborhood the same way, on the gsd statistic: the shift magnitude, its
+z-score against the pooled null and the adjusted z-score, with the same panels as the density map.""")
 code('''sm = tl.shift_map(adata, model, n_permutations=N_PERM, seed=1, n_cores=N_CORES)
 pl.shift_map(adata, sm);''')
-md("""Key options: `scale` fixes the neighborhood scale (a share of the cells, default `"auto"` among 0.01, 0.03 and 0.05) and
-`keep_genes=True` keeps the per-gene evidence of the shift map for the gene programs (`tl.gene_programs`).""")
+md("""Key options: `panels` as for the density map, `scale` as there, and `keep_genes=True` in `tl.shift_map` keeps the per-gene
+evidence of the map for the gene programs (`tl.gene_programs`).""")
 
 md("""## Robustness
 
@@ -110,8 +118,8 @@ grouping term, and with age added:""")
 code('''models = {"current": model.formula, "without (1 | Seqbatch)": "~ diagnosis", "plus age": "~ diagnosis + age + (1 | Seqbatch)"}
 sens = tl.check_sensitivity(adata, model, formulas=models, n_permutations=N_PERM, seed=1, current=sh, current_gsd=gs)
 pl.sensitivity(sens);''')
-md("""Without the grouping term the adjusted p-values of the shifts grow, to around 0.05 at best: relabeling across the
-batches adds the batch differences to the noise. Adding age changes little. Several panels also read "driven by one
+md("""Without the grouping term the adjusted p-values of the shifts grow: the four strongest stay just below 0.05, the others lose
+their significance, because relabeling across the batches adds the batch differences to the noise. Adding age changes little. Several panels also read "driven by one
 sample": leaving out the control sample 5546_BA9 (from SEQ5, a batch of controls only) moves those shifts by a fifth or
 more. The shifts keep their direction, but their size rests partly on that sample.
 
@@ -120,8 +128,9 @@ and with each covariate the screen found in several cell types.""")
 
 md("""## Where to go next
 
-The long tutorials run the full pf, sle (a processing cohort as a grouping term, the slope of age as a continuous test) and scc
-(tumor and normal of the same patients, a paired design) data sets; the API reference describes each function's arguments.""")
+The full example analyses run every method on the complete data sets (pf, ms, scc, sle and others), in R and in Python: the
+[cacoaAnalysis repository](https://github.com/kharchenkolab/cacoaAnalysis/tree/lm2) (branch `lm2`). The API reference describes
+each function's arguments.""")
 code('''import importlib.metadata as im
 {m: im.version(m) for m in ["cacoa", "numpy", "pandas", "scipy", "anndata"]}''')
 nb = new_notebook(cells=cells, metadata={"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"}, "language_info": {"name": "python"}})

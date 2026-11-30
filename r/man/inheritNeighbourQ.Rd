@@ -7,11 +7,11 @@
 inheritNeighbourQ(q, effect, graph)
 }
 \arguments{
-\item{q}{named vector of q-values}
+\item{q}{named numeric vector (names = cells): q-values}
 
-\item{effect}{named vector of effects}
+\item{effect}{named numeric vector (names = cells): effects}
 
-\item{graph}{igraph cell graph}
+\item{graph}{igraph object: the cell graph (vertices named by cell)}
 }
 \value{
 list with \code{q} and \code{effect}

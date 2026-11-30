@@ -7,13 +7,13 @@
 splitSamples(meta, test, seed = 1, samples = rownames(meta))
 }
 \arguments{
-\item{meta}{sample table (samples in rows)}
+\item{meta}{data.frame, one row per sample (row names = sample ids): sample table}
 
-\item{test}{the tested variable, as given to the analyses (\code{"var"} or \code{"var: B vs A"})}
+\item{test}{character string: the tested variable, as given to the analyses (\code{"var"} or \code{"var: B vs A"})}
 
-\item{seed}{seed of the split (the global generator's state is restored afterwards)}
+\item{seed}{integer: seed of the split (the global generator's state is restored afterwards)}
 
-\item{samples}{the samples to split (default: all rows of \code{meta})}
+\item{samples}{character vector of sample ids: the samples to split (default: all rows of \code{meta})}
 }
 \value{
 list: \code{discovery} and \code{test}, two vectors of sample names

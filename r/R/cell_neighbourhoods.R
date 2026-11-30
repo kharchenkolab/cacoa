@@ -8,12 +8,12 @@
 #' `k / n.samples`), its resolution by how far the neighbourhood reaches. The default takes the larger of `min.k`
 #' cells and `per.sample` cells per sample, capped at `max.frac` of the cells, but the cap never goes below
 #' `min.per.sample` cells per sample (a count test on one cell per sample has no power, whatever the dataset size).
-#' @param n.cells number of cells in the graph
-#' @param n.samples number of samples
-#' @param per.sample cells per sample (default 10)
-#' @param min.k lower bound (default 100)
-#' @param max.frac upper bound as a fraction of the cells (default 0.01)
-#' @param min.per.sample the cap's own floor in cells per sample (default 5)
+#' @param n.cells integer: number of cells in the graph
+#' @param n.samples integer: number of samples
+#' @param per.sample integer: cells per sample (default 10)
+#' @param min.k integer: lower bound in cells (default 100)
+#' @param max.frac numeric in (0, 1): upper bound as a fraction of the cells (default 0.01)
+#' @param min.per.sample integer: the cap's own floor in cells per sample (default 5)
 #' @return integer neighbourhood size
 #' @export
 defaultNeighbourhoodSize <- function(n.cells, n.samples, per.sample = 10, min.k = 100, max.frac = 0.01, min.per.sample = 5) {
@@ -31,10 +31,10 @@ defaultNeighbourhoodSize <- function(n.cells, n.samples, per.sample = 10, min.k 
 #' it is meant to test (on a dense simulated graph the own-arm share of such a unit was 0.60 against 0.50 for the
 #' full neighbourhood, and the planted changes vanished). Cells with more than `k - 1` neighbours therefore get a
 #' larger unit; `lengths()` of the lists or `Matrix::rowSums()` of the matrix give the sizes. Computed in C++.
-#' @param graph igraph cell graph
-#' @param k minimum neighbourhood size including the cell itself
-#' @param cells cells to use (default: all vertices)
-#' @param n.cores threads
+#' @param graph igraph object: the cell graph (vertices named by cell)
+#' @param k integer (at least 2): minimum neighbourhood size including the cell itself
+#' @param cells character vector or NULL: names of the cells to use (NULL, the default: all vertices)
+#' @param n.cores integer: number of threads
 #' @return `knnNeighbourhoodLists()`: a list named by cell of 0-based integer vectors into `cells` (the cell itself
 #'   first); `knnNeighbourhoodMatrix()`: the same as a sparse `cells x cells` 0/1 matrix, row i marking the
 #'   neighbourhood of cell i
@@ -55,9 +55,10 @@ knnNeighbourhoodMatrix <- function(graph, k, cells = NULL, n.cores = 1) {
 }
 
 #' Per-sample counts of the cells of each neighbourhood
-#' @param nn neighbourhood lists (0-based, see [knnNeighbourhoodLists()])
-#' @param sample.per.cell factor of samples named by cell, in the order of the cells the lists index
-#' @param samples column order (default: the sorted samples present)
+#' @param nn list named by cell of 0-based integer vectors: neighbourhood lists (see [knnNeighbourhoodLists()])
+#' @param sample.per.cell factor named by cell: samples per cell (looked up by the names of `nn`; must cover the cells the
+#'   lists index)
+#' @param samples character vector or NULL: column order (NULL, the default: the sorted samples present)
 #' @return numeric cells x samples matrix
 #' @export
 neighbourhoodCounts <- function(nn, sample.per.cell, samples = NULL) {
@@ -176,13 +177,6 @@ chebyshevSmooth <- function(X, lap, l.max, coeffs) {
 #' over is `r_i^2 / sum_k K_ik^2` with `r_i = sum_k K_ik` (the size of an equally weighted neighbourhood with the same
 #' variance). Both sums are estimated by a Hutchinson probe: `sum_k K_ik^2 = E[(K v)_i^2]` for random `v` of +-1 and
 #' `r_i = (K 1)_i`, which costs one smoothing of `n.vec + 1` vectors.
-#' @param graph igraph cell graph
-#' @param beta kernel strength (as in `estimateCellDensity`)
-#' @param n.vec number of probe vectors (default 24)
-#' @param m Chebyshev order (default 50)
-#' @param n.cores cores for the smoothing
-#' @param seed seed of the probe
-#' @param draws see [diffusionNeighbourhoodLists()]
 #' The same probes give the kernel's diagonal, `K_ii = E[v_i (K v)_i]` (`self`: the share of a cell's heat that stays on
 #' the cell), and the effective number of cells the heat arriving from the other cells represents,
 #' `(r_i - K_ii)^2 / sum_{k != i} K_ik^2` (`off.size`), which the density map uses to count the cell as one cell of its
@@ -190,6 +184,13 @@ chebyshevSmooth <- function(X, lap, l.max, coeffs) {
 #' one cell's share, below the probe's standard error `sqrt(sum_{k != i} K_ik^2 / n.vec)`), so `self` is the estimate
 #' less two standard errors, floored at one cell's share `1 / size`: a weakly connected cell's self-mass is taken as
 #' measured, a well-connected cell's as the one cell it is.
+#' @param graph igraph object: the cell graph (vertices named by cell)
+#' @param beta numeric: kernel strength (as in `estimateCellDensity`)
+#' @param n.vec integer: number of probe vectors (default 24)
+#' @param m integer: Chebyshev order (default 50)
+#' @param n.cores integer: number of cores for the smoothing
+#' @param seed integer: seed of the probe
+#' @param draws character string, `"core"` (default) or `"r"`: see [diffusionNeighbourhoodLists()]
 #' @return list with `size`, `row.sum`, `self` and `off.size` (per cell) and `beta`
 #' @export
 kernelEffectiveSize <- function(graph, beta, n.vec = 24, m = 50, n.cores = 1, seed = 7, draws = c("core", "r")) {
@@ -224,13 +225,13 @@ probeSummaries <- function(R, KR, cells) {
 #' same `beta` gives very different widths on different graphs (a 20-fold spread between datasets in the benchmark),
 #' so the width is better stated in cells.
 #' @inheritParams kernelEffectiveSize
-#' @param target.size target median effective size in cells
-#' @param draws see [diffusionNeighbourhoodLists()]
-#' @param range search interval for beta (default c(0.5, 5000))
-#' @param start first strength evaluated; the target is bracketed from there in steps of 4x (default 30)
-#' @param tol relative tolerance on the size (default 0.1)
-#' @param max.iter bisection steps (default 12)
-#' @param verbose report each step of the search
+#' @param target.size numeric: target median effective size in cells
+#' @param draws character string, `"core"` (default) or `"r"`: see [diffusionNeighbourhoodLists()]
+#' @param range numeric vector of length 2: search interval for beta (default c(0.5, 5000))
+#' @param start numeric: first strength evaluated; the target is bracketed from there in steps of 4x (default 30)
+#' @param tol numeric: relative tolerance on the size (default 0.1)
+#' @param max.iter integer: bisection steps (default 12)
+#' @param verbose logical: report each step of the search
 #' @return list with `beta`, `size`, `self` and `off.size` (per cell at that beta, [kernelEffectiveSize()]) and the search `trace`
 #' @export
 solveKernelBeta <- function(graph, target.size, range = c(0.5, 5000), tol = 0.1, max.iter = 12, n.vec = 24, m = 50, n.cores = 1, verbose = FALSE, start = 30, draws = c("core", "r")) {
@@ -300,18 +301,18 @@ resolveScales <- function(scale, n.cells, floor.cells, verbose = FALSE) {
 #' every neighbourhood holds about the scale's number of cells and nearly every cell lies in one or more.
 #' Indices refer to the graph's vertex order (`cells`). [scanShiftScales()] sets `min.size` to the kNN unit size
 #' ([defaultNeighbourhoodSize()]) so that every neighbourhood holds enough cells per sample to be tested.
-#' @param graph igraph cell graph
-#' @param scale share of the cells a neighbourhood holds
-#' @param cover neighbourhoods per cell the joins aim at (default 2)
-#' @param seed seed of the centre order
-#' @param draws `"core"` (default): the centre order and the kernel probes from the core's generator, the same as the Python
-#'   interface draws; `"r"`: R's `sample()` (the behavior before 2026-11-28)
-#' @param beta kernel strength (default NULL: solved for the scale)
-#' @param pool candidate centres per smoothing (default 100)
-#' @param min.size smallest neighbourhood (default 10; the shift scan passes the kNN unit size)
-#' @param min.reach smallest reach of a centre's kernel as a share of the scale's cells (default 1/3)
-#' @param m Chebyshev order (default 50)
-#' @param n.cores cores
+#' @param graph igraph object: the cell graph (vertices named by cell)
+#' @param scale numeric in (0, 1): share of the cells a neighbourhood holds
+#' @param cover integer: neighbourhoods per cell the joins aim at (default 2)
+#' @param seed integer: seed of the centre order
+#' @param draws character string: `"core"` (default): the centre order and the kernel probes from the core's generator, the same
+#'   as the Python interface draws; `"r"`: R's `sample()` (the behavior before 2026-11-28)
+#' @param beta numeric or NULL: kernel strength (default NULL: solved for the scale)
+#' @param pool integer: candidate centres per smoothing (default 100)
+#' @param min.size integer: smallest neighbourhood (default 10; the shift scan passes the kNN unit size)
+#' @param min.reach numeric in (0, 1]: smallest reach of a centre's kernel as a share of the scale's cells (default 1/3)
+#' @param m integer: Chebyshev order (default 50)
+#' @param n.cores integer: number of cores
 #' @return list: `units` (per centre, 0-based indices of its cells in the graph's order, the centre included; named
 #'   by the centre's 1-based index), `centres` (1-based indices), `beta`, `size` (cells of each centre's own
 #'   neighbourhood before the joins), `cover` (neighbourhoods per cell), `cells`, `n.smooth` (smoothings run)
@@ -365,10 +366,10 @@ neighbourAveragingMatrix <- function(graph, cells) {
 #'
 #' Averages the observed and the permuted per-cell statistics over each cell and its graph neighbours, under every
 #' permutation alike, so the result is an exact test of the one-hop-larger unit. Non-finite statistics count as 0.
-#' @param stat named vector of observed statistics
-#' @param stats.perm permutations x cells matrix of permuted statistics (columns in the order of `stat`)
-#' @param graph igraph cell graph
-#' @param effect optional per-cell effect to average alongside
+#' @param stat named numeric vector (names = cells): observed statistics
+#' @param stats.perm numeric matrix (permutations x cells) of permuted statistics (columns in the order of `stat`)
+#' @param graph igraph object: the cell graph (vertices named by cell)
+#' @param effect numeric vector named by cell, or NULL: optional per-cell effect to average alongside
 #' @return list with `stat`, `stats.perm` and `effect` (averaged)
 #' @export
 averageOverNeighbours <- function(stat, stats.perm, graph, effect = NULL) {
@@ -386,9 +387,9 @@ averageOverNeighbours <- function(stat, stats.perm, graph, effect = NULL) {
 #' cell inherit the best spatial FDR of the neighbourhoods containing it. A selection step, not a test: the realized
 #' false-call rate at a nominal threshold is about the nominal rate against a localized truth, where the averaged
 #' statistic stays well below it (benchmark). Calibrated under the null (nothing to select).
-#' @param q named vector of q-values
-#' @param effect named vector of effects
-#' @param graph igraph cell graph
+#' @param q named numeric vector (names = cells): q-values
+#' @param effect named numeric vector (names = cells): effects
+#' @param graph igraph object: the cell graph (vertices named by cell)
 #' @return list with `q` and `effect`
 #' @export
 inheritNeighbourQ <- function(q, effect, graph) {
@@ -441,11 +442,11 @@ averageVectorOverLists <- function(x, nn) {
 #' contributes to a unit (the power side: a sample with fewer than `min.cells` cells in a unit is dropped from
 #' that unit's test), how large the units are, and how pure they are with respect to an annotation (the
 #' resolution side: the fraction of a unit's cells that share the centre cell's label).
-#' @param nn neighbourhood lists (see [knnNeighbourhoodLists()])
-#' @param sample.per.cell factor of samples named by cell
-#' @param cell.groups optional factor of cell groups named by cell
-#' @param min.cells cells per sample below which a sample is dropped from a unit's test (default 3)
-#' @param k the requested minimum size (reported; default: the smallest unit)
+#' @param nn list named by cell of 0-based integer vectors: neighbourhood lists (see [knnNeighbourhoodLists()])
+#' @param sample.per.cell factor named by cell: samples per cell
+#' @param cell.groups factor named by cell, or NULL: optional cell groups
+#' @param min.cells integer: cells per sample below which a sample is dropped from a unit's test (default 3)
+#' @param k integer or NULL: the requested minimum size (reported; default: the smallest unit)
 #' @return list: `size` (quantiles of the unit size), `per.sample` (data.frame: sample, median cells per unit,
 #'   fraction of units with fewer than `min.cells` of the sample's cells), `purity` (data.frame per cell group:
 #'   number of cells, median purity, fraction of cells with purity below 0.5; `NULL` without groups), `summary`

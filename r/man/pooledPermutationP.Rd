@@ -12,16 +12,16 @@ pooledPermutationP(
 )
 }
 \arguments{
-\item{stat}{observed per-cell statistics (\code{NA} for untested cells); with a histogram \code{perm} these must be the
+\item{stat}{numeric vector: observed per-cell statistics (\code{NA} for untested cells); with a histogram \code{perm} these must be the
 per-cell standardized z-scores themselves}
 
-\item{perm}{either a permutations x cells matrix of the permuted statistics (\code{NA} allowed; standardized here per
-column), or the kernel histogram list (\code{grid}, \code{hist}) of already standardized z-scores as returned by the
-cluster-free shift kernel (see \code{\link[=permutationFDR]{permutationFDR()}})}
+\item{perm}{matrix or list: either a permutations x cells matrix of the permuted statistics (\code{NA} allowed; standardized here
+per column), or the kernel histogram list (\code{grid}, \code{hist}) of already standardized z-scores as returned by the cluster-free
+shift kernel (see \code{\link[=permutationFDR]{permutationFDR()}})}
 
-\item{alternative}{\code{"two.sided"} (ranks \code{abs(z)}) or \code{"greater"}; a histogram input is one-sided}
+\item{alternative}{character string: \code{"two.sided"} (ranks \code{abs(z)}) or \code{"greater"}; a histogram input is one-sided}
 
-\item{resolution}{bin width of the pooled standardized null when \code{perm} is a matrix (default 0.005; a cell's
+\item{resolution}{numeric: bin width of the pooled standardized null when \code{perm} is a matrix (default 0.005; a cell's
 p-value counts the pooled values at or above the lower edge of its bin)}
 }
 \value{

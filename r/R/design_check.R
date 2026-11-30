@@ -31,7 +31,7 @@ isDiscreteVar <- function(x) is.factor(x) || is.character(x) || is.logical(x)
 #'
 #' Bias-corrected Cramer's V for two discrete variables, the correlation ratio eta for a discrete and a
 #' numeric variable, and |Spearman rho| for two numeric variables.
-#' @param x,y vectors of equal length
+#' @param x,y vectors of equal length (factor, character or logical: discrete; numeric: continuous)
 #' @return a number between 0 and 1 (NA when undefined)
 #' @export
 covariateAssociation <- function(x, y) {
@@ -97,13 +97,14 @@ rangeOverlapIssue <- function(x, g, v, tv, note.share = 0.1, warn.share = 0.25) 
 
 #' Check a study design from the sample metadata alone
 #'
-#' @param meta sample metadata (rows = samples)
-#' @param model optional `cacoaModel`; its tests, formula and permutation plans are checked
-#' @param test.variable test variable name (default: from `model`)
-#' @param covariates covariates to examine (default: all usable columns, see [describeMetadata()])
-#' @param block.vars permutation strata variables
-#' @param assoc.flag association level above which two covariates are reported as related (default 0.3)
-#' @param overadjust.flag association with the test variable above which a covariate is an
+#' @param meta data.frame, one row per sample (row names = sample ids): sample metadata
+#' @param model `cacoaModel` from [buildCacoaModel()] (or `cao$model`) or NULL: its tests, formula and permutation plans
+#'   are checked
+#' @param test.variable character string or NULL: test variable name (NULL: from `model`)
+#' @param covariates character vector or NULL: covariates to examine (NULL: all usable columns, see [describeMetadata()])
+#' @param block.vars character vector or NULL: permutation strata variables
+#' @param assoc.flag numeric in (0, 1): association level above which two covariates are reported as related (default 0.3)
+#' @param overadjust.flag numeric in (0, 1): association with the test variable above which a covariate is an
 #'   over-adjustment candidate (default 0.5)
 #' @return object of class `cacoaDesignCheck`: `associations` (matrix), `balance` (per covariate), `issues`
 #'   (data.frame: severity, message, suggestion), `df` (n, parameters, residual), `gvif`, `permutation` (per
@@ -265,13 +266,13 @@ print.cacoaDesignCheck <- function(x, ...) {
 
 #' Plots of a design check
 #'
-#' @param x `cacoaDesignCheck` object
-#' @param type `"associations"` (clustered heatmap of covariate associations), `"balance"` (covariates split by the
-#'   test variable) or `"issues"` (table of issues)
-#' @param meta sample metadata (needed for `"balance"`)
-#' @param covariates optional subset
+#' @param x `cacoaDesignCheck` object from [checkDesign()]
+#' @param type character string: `"associations"` (clustered heatmap of covariate associations), `"balance"` (covariates split by
+#'   the test variable) or `"issues"` (table of issues)
+#' @param meta data.frame, one row per sample (row names = sample ids), or NULL: sample metadata (needed for `"balance"`)
+#' @param covariates character vector or NULL: subset of covariates to show (NULL: all)
 #' @param plot.theme ggplot2 theme
-#' @param label.min label association cells above this value (default: the check's `assoc.flag`)
+#' @param label.min numeric or NULL: label association cells above this value (NULL: the check's `assoc.flag`)
 #' @return ggplot2 object (for `"balance"`: a cowplot grid)
 #' @export
 plotDesignCheck <- function(x, type = c("associations", "balance", "issues"), meta = NULL, covariates = NULL,

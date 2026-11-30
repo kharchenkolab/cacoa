@@ -7,13 +7,13 @@
 averageOverNeighbours(stat, stats.perm, graph, effect = NULL)
 }
 \arguments{
-\item{stat}{named vector of observed statistics}
+\item{stat}{named numeric vector (names = cells): observed statistics}
 
-\item{stats.perm}{permutations x cells matrix of permuted statistics (columns in the order of \code{stat})}
+\item{stats.perm}{numeric matrix (permutations x cells) of permuted statistics (columns in the order of \code{stat})}
 
-\item{graph}{igraph cell graph}
+\item{graph}{igraph object: the cell graph (vertices named by cell)}
 
-\item{effect}{optional per-cell effect to average alongside}
+\item{effect}{numeric vector named by cell, or NULL: optional per-cell effect to average alongside}
 }
 \value{
 list with \code{stat}, \code{stats.perm} and \code{effect} (averaged)

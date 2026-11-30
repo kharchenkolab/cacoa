@@ -9,7 +9,8 @@ and legend.justification (i.e. the anchor point for positioning legend inside th
 theme_legend_position(position)
 }
 \arguments{
-\item{position}{character string to pass into ggplot2::theme(legend.position=position, legend.justification=position)}
+\item{position}{character string (e.g. \code{"right"}, \code{"none"}) or numeric vector of length 2 (coordinates inside the plot):
+passed into ggplot2::theme(legend.position=position, legend.justification=position)}
 }
 \value{
 returns ggplot2 theme() such that ggplot2::theme(legend.position=position, legend.justification=position)

@@ -5,8 +5,10 @@
 
 #' A Cacoa object from a container
 #'
-#' @param x a `Cacoa` object (returned as is), a genes x cells count matrix, a Seurat object or a Conos object
-#' @param ... the arguments of `Cacoa$new()`: `sample.per.cell`, `cell.groups`, `sample.metadata`, `formula`, `test`, `n.cores`, ...
+#' @param x `Cacoa` object (returned as is), matrix (genes x cells counts; sparse dgCMatrix accepted), Seurat object or
+#'   Conos object
+#' @param ... named arguments: the arguments of `Cacoa$new()`: `sample.per.cell`, `cell.groups`, `sample.metadata`, `formula`,
+#'   `test`, `n.cores`, ...
 #' @return a `Cacoa` object
 #' @export
 asCacoa <- function(x, ...) UseMethod("asCacoa")
@@ -40,8 +42,8 @@ asCacoa.default <- function(x, ...) {
 #'
 #' The same analysis as `cao$estimateComposition()`: on a `Cacoa` object, or on a container with the constructor's arguments
 #' (`sample.per.cell`, `cell.groups`, `sample.metadata`, `formula`, `test`, ...) given along with the analysis arguments.
-#' @param x a `Cacoa` object or a container (see [asCacoa()])
-#' @param ... arguments of the method, and of `Cacoa$new()` when `x` is a container
+#' @param x `Cacoa` object, or a container accepted by [asCacoa()] (count matrix, Seurat or Conos object)
+#' @param ... named arguments: arguments of the method, and of `Cacoa$new()` when `x` is a container
 #' @return the result of the method (also stored in the object)
 #' @export
 estimateComposition <- function(x, ...) UseMethod("estimateComposition")

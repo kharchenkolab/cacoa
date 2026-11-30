@@ -6,5 +6,6 @@
 quickstart
 ```
 
-The quick start runs every analysis once on a thinned real cohort (the lungs of Habermann et al. 2020, IPF against control).
+The quick start runs every analysis once on a thinned real cohort (the cortex of Schirmer et al. 2019, multiple sclerosis
+lesions against control tissue).
 The long tutorials on the full pf, sle and scc data sets follow.

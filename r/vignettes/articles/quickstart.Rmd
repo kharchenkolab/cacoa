@@ -10,16 +10,17 @@ params:
   n.permutations: 999
 ---
 
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(message = FALSE, warning = FALSE, fig.width = 8, fig.height = 4.5, dpi = 96, comment = "")
-```
+<!-- quickstart.Rmd is generated: edit quickstart.Rmd.orig and run tools/render_tutorials.sh (see CONTRIBUTING.md) -->
+
+
 
 One real cohort, every analysis once: the cortex of Schirmer et al. 2019 (single-nucleus RNA-seq of multiple sclerosis
 lesions and control tissue, 21 samples), with the 14 cell types seen in most samples, at most 1,800 nuclei per sample and
 5,000 genes, downloaded once from the project's data record. The same tutorial exists for Python, on the same cells, and
 reaches the same results: both interfaces share one core and draw the same relabelings from the same seed.
 
-```{r libs}
+
+``` r
 library(cacoa)
 ```
 
@@ -28,13 +29,39 @@ library(cacoa)
 A list with the raw counts (genes x cells), the sample table (one row per sample, with the covariates), the sample and the
 cell type of each cell, a UMAP embedding and the cell graph.
 
-```{r load}
+
+``` r
 ms <- loadExampleData("ms")
 str(ms, max.level = 1)
 ```
 
-```{r meta}
+```
+List of 7
+ $ counts         :Formal class 'dgCMatrix' [package "Matrix"] with 6 slots
+ $ sample.meta    :'data.frame':	21 obs. of  9 variables:
+ $ sample.per.cell: Factor w/ 21 levels "1_A4","1_A9",..: 1 1 1 1 1 1 1 1 1 1 ...
+  ..- attr(*, "names")= chr [1:32469] "AAACCTGAGAACTCGG-1_1_A4" "AAACCTGAGCTAGCCC-1_1_A4" "AAACCTGCAGCTGTAT-1_1_A4" "AAACCTGGTATGGTTC-1_1_A4" ...
+ $ cell.groups    : Factor w/ 14 levels "Astrocytes","EN-L2-3",..: 14 13 13 13 14 13 13 13 13 13 ...
+  ..- attr(*, "names")= chr [1:32469] "AAACCTGAGAACTCGG-1_1_A4" "AAACCTGAGCTAGCCC-1_1_A4" "AAACCTGCAGCTGTAT-1_1_A4" "AAACCTGGTATGGTTC-1_1_A4" ...
+ $ embedding      : num [1:32469, 1:2] 11.91 1.14 -1.29 -2.03 12.45 ...
+  ..- attr(*, "dimnames")=List of 2
+ $ graph          :Formal class 'nsCMatrix' [package "Matrix"] with 6 slots
+ $ source         : chr "Schirmer et al. 2019 (Nature 573:75-82; SRA PRJNA544731), multiple sclerosis lesions and control cortex, single"| __truncated__
+```
+
+
+``` r
 head(ms$sample.meta[, c("diagnosis", "age", "sex", "region", "Seqbatch")])
+```
+
+```
+         diagnosis age    sex         region Seqbatch
+1_A4            MS  35 female motor-premotor     SEQ1
+1_A9            MS  55   male       temporal     SEQ2
+2_B4       Control  82   male motor-premotor     SEQ1
+2_B9            MS  53   male       parietal     SEQ2
+25G_P3C1   Control  35   male       parietal     SEQ3
+3_C4            MS  50 female motor-premotor     SEQ1
 ```
 
 ## The object
@@ -42,16 +69,23 @@ head(ms$sample.meta[, c("diagnosis", "age", "sex", "region", "Seqbatch")])
 A `Cacoa` object holds the data: the counts, the sample table, and for each cell its sample and cell type, with the
 embedding and the cell graph for the plots and the cluster-free maps.
 
-```{r construct}
+
+``` r
 cao <- Cacoa$new(ms$counts, sample.metadata = ms$sample.meta, sample.per.cell = ms$sample.per.cell, cell.groups = ms$cell.groups,
                  embedding = ms$embedding, graph = ms$graph, n.cores = params$n.cores, verbose = FALSE)
 cao$setOptions(n.permutations = params$n.permutations, seed = 1)
 n.types <- nlevels(cao$cell.groups)
 ```
 
-```{r embedding, fig.alt = "The nuclei on the UMAP, colored by cell type", fig.height = 5}
+
+``` r
 cao$plotEmbedding(color.by = "cell.groups")
 ```
+
+<div class="figure">
+<img src="quickstart_files/embedding-1.png" alt="The nuclei on the UMAP, colored by cell type"  />
+<p class="caption">plot of chunk embedding</p>
+</div>
 
 ## The model
 
@@ -59,9 +93,21 @@ This is the key step. The model states what is compared and which samples are ex
 table and the variable under test. Every analysis below uses it, for its estimates and for the relabelings of the samples
 that give its p-values, so all the results answer the same question about the same samples.
 
-```{r model}
+
+``` r
 cao$setModel(~ diagnosis + (1 | Seqbatch), test = "diagnosis")
 cao$model
+```
+
+```
+Model: ~diagnosis + (1 | Seqbatch)      dispersion: ~diagnosis
+       grouping term (1 | Seqbatch): not fitted; the tested variable is exchanged within its levels
+Test: diagnosis: MS vs Control  (reference 'Control': matched a control-like name; to change: test = "diagnosis: Control vs MS")
+       unadjusted; permutations: block within 5 strata (140 distinct); 10 of 21 samples can change their value; smallest p-value 0.0071
+       shift > 0: MS samples differ from Control samples in a common direction, beyond within-group variability
+Samples: 21 used.   Issues: 1 warning, 1 note
+  warning: test 'diagnosis: MS vs Control': only 140 distinct permutations; the smallest attainable p-value is 0.00714 -> fewer strata (block.vars), or more samples
+  note: 'Seqbatch': 3 of 5 levels hold one value of 'diagnosis'; their samples keep it in every relabeling (10 of 21 samples can change their value)
 ```
 
 The printout says what will be tested and how:
@@ -82,7 +128,8 @@ Other models: a comparison of two levels of a factor with more levels names them
 and a numeric test variable tests its slope. `setModel()` can be called again at any time; the analyses run after it use
 the new model. `checkDesign()` reports the samples per level and how the other columns relate to the tested one:
 
-```{r design, fig.alt = "Associations between the sample covariates and their balance between the diagnoses"}
+
+``` r
 cao$checkDesign()
 ```
 
@@ -92,10 +139,16 @@ Which cell types change in abundance: the loadings of the cell-type proportions 
 that do not change among themselves (marked "(ref)"), with the grey band of loadings under relabeled samples, the jackknife
 interval, and p-values from relabeling whole samples.
 
-```{r composition, fig.alt = "Composition loadings per cell type relative to the reference cell types, with null bands and jackknife intervals", fig.height = 0.3 * n.types + 2}
+
+``` r
 cao$estimateComposition()
 cao$plotComposition()
 ```
+
+<div class="figure">
+<img src="quickstart_files/composition-1.png" alt="Composition loadings per cell type relative to the reference cell types, with null bands and jackknife intervals"  />
+<p class="caption">plot of chunk composition</p>
+</div>
 
 Key options of the plot: `center = "none"` shows the loadings relative to the geometric mean of all cell types,
 `ordering = "magnitude"` puts the largest changes on top.
@@ -107,45 +160,84 @@ condition. The size of the shift comes from the distances between the samples' p
 with the noise band of the relabelings and a jackknife interval); its significance from gsd, which sums per-gene changes
 against a sampling-noise model.
 
-```{r shifts, fig.alt = "Expression shift per cell type: normalized shift with noise band and jackknife interval, gsd significance", fig.height = 0.3 * n.types + 2}
+
+``` r
 cao$estimateExpressionShifts()
 cao$plotExpressionShifts()
 ```
 
+<div class="figure">
+<img src="quickstart_files/shifts-1.png" alt="Expression shift per cell type: normalized shift with noise band and jackknife interval, gsd significance"  />
+<p class="caption">plot of chunk shifts</p>
+</div>
+
 The genes behind a cell type's shift: the per-gene estimates and z-scores of the statistic, stored per test and cell type,
 the largest |z| first.
 
-```{r shift-genes}
+
+``` r
 sh <- cao$test.results$expression.shifts
 top <- sh$results$celltype[which.min(sh$results$p)]
 head(sh$genes[[1]][[top]], 10)
+```
+
+```
+         gene        beta          se         z
+1  STXBP5-AS1 -0.07944011 0.013730371 -5.785722
+2  AC114765.1 -0.09971672 0.018539354 -5.378651
+3       MOB3B -0.03464501 0.007116996 -4.867926
+4      GREB1L  0.05695917 0.011974907  4.756544
+5       HDAC9 -0.10558962 0.022403397 -4.713107
+6      PTCHD4 -0.02390381 0.005148207 -4.643133
+7  AC067956.1 -0.06785604 0.014658919 -4.628994
+8   LINC01202 -0.02999298 0.006502353 -4.612636
+9        PSD3  0.08719686 0.019051993  4.576784
+10    COL11A1 -0.04620440 0.010134527 -4.559107
 ```
 
 ## Differential expression per cell type
 
 DESeq2 on the pseudobulk counts, with the same design.
 
-```{r de, fig.alt = "Number of differentially expressed genes per cell type", eval = requireNamespace("DESeq2", quietly = TRUE)}
+
+``` r
 cao$estimateDEPerCellType()
 cao$plotDECounts()
 ```
+
+<div class="figure">
+<img src="quickstart_files/de-1.png" alt="Number of differentially expressed genes per cell type"  />
+<p class="caption">plot of chunk de</p>
+</div>
 
 ## The cluster-free maps
 
 The maps test every nucleus on a diffusion neighborhood of the cell graph, at the neighborhood scale that a scan over three
 candidate scales chooses. The density map asks where nuclei of one condition are denser.
 
-```{r density, fig.alt = "The density map on the UMAP: adjusted z of the density change, with the outline of the significant regions", fig.height = 5}
+
+``` r
 cao$estimateDensityMap()
 cao$plotDensityMap(outline = TRUE)
 ```
 
+<div class="figure">
+<img src="quickstart_files/density-1.png" alt="The density map on the UMAP: adjusted z of the density change, with the outline of the significant regions"  />
+<p class="caption">plot of chunk density</p>
+</div>
+
 The expression-shift map asks where expression moves.
 
-```{r shiftmap, fig.alt = "The expression-shift map on the UMAP: shift magnitude and adjusted z with significance outlines", fig.width = 11, fig.height = 5}
+
+``` r
 cao$estimateShiftMap()
 cao$plotShiftMap()
 ```
+
+<div class="figure">
+<img src="quickstart_files/shiftmap-1.png" alt="The expression-shift map on the UMAP: shift magnitude and adjusted z with significance outlines"  />
+<p class="caption">plot of chunk shiftmap</p>
+</div>
 
 Key options: `scale` fixes the neighborhood scale (a share of the cells; default `"auto"` among 0.01, 0.03 and 0.05), and
 `keep.genes = TRUE` keeps the per-gene evidence of the shift map for `estimateGenePrograms(source = "shift.map")`.
@@ -155,19 +247,31 @@ Key options: `scale` fixes the neighborhood scale (a share of the cells; default
 Which covariates explain expression differences between samples, and whether the results depend on adjusting for them or
 on single samples.
 
-```{r screen, fig.alt = "Covariate screen heatmap: chance-corrected R2 of each covariate per cell type", fig.width = 9}
+
+``` r
 cao$screenCovariates(covariates = c("age", "sex", "region", "Seqbatch"))
 cao$plotCovariateScreen()
 ```
 
+<div class="figure">
+<img src="quickstart_files/screen-1.png" alt="Covariate screen heatmap: chance-corrected R2 of each covariate per cell type"  />
+<p class="caption">plot of chunk screen</p>
+</div>
+
 The screen points at the sequencing batch. The sensitivity check refits the shifts under other models: without the
 grouping term, and with age added:
 
-```{r sensitivity, fig.alt = "Sensitivity of the shifts to the covariate set, one panel per cell type", fig.width = 10, fig.height = 0.6 * n.types + 1}
+
+``` r
 cao$checkSensitivity(covariate.sets = list(current = ~ diagnosis + (1 | Seqbatch), "without (1 | Seqbatch)" = ~ diagnosis,
                                            "plus age" = ~ diagnosis + age + (1 | Seqbatch)))
 cao$plotSensitivity()
 ```
+
+<div class="figure">
+<img src="quickstart_files/sensitivity-1.png" alt="Sensitivity of the shifts to the covariate set, one panel per cell type"  />
+<p class="caption">plot of chunk sensitivity</p>
+</div>
 
 Without the grouping term the adjusted p-values of the shifts grow, to around 0.05 at best: relabeling across the
 batches adds the batch differences to the noise. Adding age changes little. Several panels also read "driven by one
@@ -183,6 +287,62 @@ The long tutorials run the full pf, sle (a processing cohort as a grouping term,
 and scc (tumor and normal of the same patients, a paired design) data sets; the reference pages describe each method's
 arguments.
 
-```{r session}
+
+``` r
 sessionInfo()
+```
+
+```
+R version 4.5.1 (2025-06-13)
+Platform: x86_64-pc-linux-gnu
+Running under: Red Hat Enterprise Linux 10.2 (Coughlan)
+
+Matrix products: default
+BLAS/LAPACK: FlexiBLAS OPENBLAS;  LAPACK version 3.12.0
+
+locale:
+ [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8       
+ [4] LC_COLLATE=C.UTF-8     LC_MONETARY=C.UTF-8    LC_MESSAGES=C.UTF-8   
+ [7] LC_PAPER=C.UTF-8       LC_NAME=C              LC_ADDRESS=C          
+[10] LC_TELEPHONE=C         LC_MEASUREMENT=C.UTF-8 LC_IDENTIFICATION=C   
+
+time zone: Europe/Vienna
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+other attached packages:
+[1] cacoa_0.5.0  Matrix_1.7-6
+
+loaded via a namespace (and not attached):
+ [1] generics_0.1.4              SparseArray_1.10.10        
+ [3] DESeq2_1.50.2               lattice_0.23-1             
+ [5] magrittr_2.0.4              evaluate_1.0.5             
+ [7] grid_4.5.1                  RColorBrewer_1.1-3         
+ [9] ggrepel_0.9.8               scales_1.4.0               
+[11] codetools_0.2-20            abind_1.4-8                
+[13] cli_3.6.5                   rlang_1.3.0                
+[15] XVector_0.50.0              Biobase_2.70.0             
+[17] cowplot_1.2.0               DelayedArray_0.36.1        
+[19] withr_3.0.2                 yaml_2.3.10                
+[21] S4Arrays_1.10.1             tools_4.5.1                
+[23] parallel_4.5.1              BiocParallel_1.44.0        
+[25] dplyr_1.2.1                 ggplot2_4.0.4              
+[27] locfit_1.5-9.12             sccore_1.0.7               
+[29] SummarizedExperiment_1.40.0 BiocGenerics_0.56.0        
+[31] vctrs_0.7.3                 R6_2.6.1                   
+[33] matrixStats_1.5.0           stats4_4.5.1               
+[35] lifecycle_1.0.5             Seqinfo_1.0.0              
+[37] S4Vectors_0.48.1            IRanges_2.44.0             
+[39] MASS_7.3-66                 irlba_2.4.1                
+[41] pkgconfig_2.0.3             pillar_1.11.1              
+[43] gtable_0.3.6                glue_1.8.0                 
+[45] Rcpp_1.1.2                  xfun_0.53                  
+[47] tibble_3.3.0                GenomicRanges_1.62.1       
+[49] tidyselect_1.2.1            MatrixGenerics_1.22.0      
+[51] knitr_1.50                  farver_2.1.2               
+[53] igraph_2.3.4                labeling_0.4.3             
+[55] coda.base_1.0.8             compiler_4.5.1             
+[57] S7_1.0.0                   
 ```

@@ -16,3 +16,6 @@ Every `estimation*` method of the Cacoa class should be a wrapper around `estima
 4. Spaces around matrix operations, but not around function parameters (e.g. "x + 2 / 3" or "f(x=1, y=(2 / 3))")
 5. Parentheses are required everywhere except one-line "return" or "stop" statements or short messages (i.e. "message" or "cat")
 6. Trailing whitespaces must be removed before commiting files to git (see ["Strip trailing horizontal whitespace when saving" in RStudio](https://support.rstudio.com/hc/en-us/articles/200549016-Customizing-RStudio?mobile_site=true) and [Emacs](https://www.emacswiki.org/emacs/DeletingWhitespace#toc3) guides)
+
+
+Repository-wide notes (CI, rendering the tutorials locally, the example data): [../CONTRIBUTING.md](../CONTRIBUTING.md).

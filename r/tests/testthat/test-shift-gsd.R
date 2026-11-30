@@ -62,7 +62,7 @@ checkAgainstReference <- function(ty, model, scheme = "auto", n.units = 12, B = 
   k <- run()
   samples <- levels(droplevels(factor(cao$sample.per.cell))); n <- length(samples); des <- model; des$F <- model$F[samples, , drop = FALSE]
   gplan <- permutationPlan(des, model$meta[samples, , drop = FALSE], samples, scheme = scheme, block.vars = model$block.vars, n.permutations = B, max.enumerate = 0)
-  P <- withSeed(7, drawPermutations(gplan, B)); fl <- gplan$scheme == "freedman-lane"; cF <- model$contrast.F[colnames(des$F)]
+  P <- cacoa:::drawSeeded(gplan, B, 7); fl <- gplan$scheme == "freedman-lane"; cF <- model$contrast.F[colnames(des$F)]
   spec <- model$contrast_spec; lev <- NULL
   if (!is.null(spec) && spec$type %in% c("simple", "marginal") && spec$term %in% names(model$meta) && !is.numeric(model$meta[[spec$term]])) {
     g <- as.character(model$meta[samples, spec$term]); lev <- ifelse(g == spec$den, 1, ifelse(g == spec$num, 2, 0)) }

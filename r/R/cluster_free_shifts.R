@@ -208,7 +208,7 @@ clusterFreeExpressionShifts <- function(cm, sample.per.cell, nns.per.cell, desig
   meta <- meta[samples, , drop = FALSE]
   des <- design; des$F <- design$F[samples, , drop = FALSE]
   gplan <- permutationPlan(des, meta, samples, scheme = permutation, block.vars = block.vars, n.permutations = n.permutations, max.enumerate = max.enumerate, draws = draws)
-  P.global <- withSeed(seed, drawPermutations(gplan, n.permutations)); storage.mode(P.global) <- "integer"
+  P.global <- drawSeeded(gplan, n.permutations, seed); storage.mode(P.global) <- "integer"
   B <- ncol(P.global)
   cF <- design$contrast.F[colnames(des$F)]
   spec <- design$contrast_spec

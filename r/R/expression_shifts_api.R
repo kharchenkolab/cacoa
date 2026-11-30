@@ -226,7 +226,7 @@ testTermEffects <- function(D.list, design, meta, dispersion.formula = NULL, dis
   all.samples <- intersect(rownames(design$F), rownames(meta))
   if (is.null(seed)) seed <- sample.int(.Machine$integer.max, 1L)
   gplan <- permutationPlan(design, meta, all.samples, scheme = permutation, block.vars = block.vars, n.permutations = n.permutations, draws = draws)   # enumerated when small
-  P.global <- withSeed(seed, drawPermutations(gplan, n.permutations))
+  P.global <- drawSeeded(gplan, n.permutations, seed)
   fits <- lapply(D.list, function(D) termEffectsFromDesign(D, design, meta, dispersion.formula = dispersion.formula, dist = dist,
                                                           min.samp.per.level = min.samp.per.level, robust = robust, na.mode = na.mode, robust.k = robust.k))
   ok <- vapply(fits, function(f) isTRUE(f$ok), logical(1))

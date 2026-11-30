@@ -290,7 +290,7 @@ distinctLabelPermutations <- function(labels) {
 modelPermutations <- function(model, scheme = "auto", n.permutations = 999, block.vars = NULL, seed = NULL, samples = rownames(model$F), draws = c("core", "r")) {
   if (is.null(model$meta)) stop("the model carries no sample metadata; cannot build a permutation plan")
   plan <- permutationPlan(model, model$meta, samples, scheme = scheme, block.vars = block.vars %||% model$block.vars, n.permutations = n.permutations, draws = match.arg(draws))
-  P <- if (is.null(seed)) drawPermutations(plan) else withSeed(seed, drawPermutations(plan))
+  P <- if (is.null(seed)) drawPermutations(plan) else drawSeeded(plan, plan$n.permutations, seed)
   storage.mode(P) <- "integer"
   # all distinct relabelings enumerated (the observed labeling among them): p-values are then counted over the set itself, without
   # adding the observed data set once more (see relabelingPValue())
@@ -615,7 +615,7 @@ testPairwiseEffects <- function(D.list, design, meta, dispersion.formula = NULL,
   gplan <- permutationPlan(design, meta, all.samples, scheme = permutation, block.vars = block.vars,
                            n.permutations = n.permutations, draws = draws)
   if (verbose && length(gplan$notes)) message(paste(gplan$notes, collapse = "\n"))
-  P.global <- withSeed(seed, drawPermutations(gplan, n.permutations))
+  P.global <- drawSeeded(gplan, n.permutations, seed)
 
   # effects per cell type
   fits <- lapply(D.list, function(D) pairwiseEffectsFromDesign(D, design, meta, dispersion.formula = dispersion.formula,
@@ -720,6 +720,12 @@ testPairwiseEffects <- function(D.list, design, meta, dispersion.formula = NULL,
 }
 
 # run expr with a given seed, restoring the RNG state afterwards
+# B relabelings of `plan` from `seed`: the core's generator takes the seed itself (the same relabelings as Python's
+# Plan.draw(seed)); the R generator ("r") draws after set.seed(seed)
+drawSeeded <- function(plan, B, seed) {
+  if (identical(plan$draws %||% "core", "core")) drawPermutations(plan, B, seed = seed) else withSeed(seed, drawPermutations(plan, B))
+}
+
 withSeed <- function(seed, expr) {
   had <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
   old <- if (had) get(".Random.seed", envir = globalenv()) else NULL

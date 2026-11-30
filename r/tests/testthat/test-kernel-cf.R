@@ -7,7 +7,7 @@ cfInputs <- function(cao, nns, permutation = "auto", B = 29, seed = 1, min.n.obs
   Y <- cacoa:::estimateExpressionShiftsPairsLM(cm = cm, sample_per_cell = as.integer(spc), nn_ids = lapply(nns, as.integer), pairs_mat = pairs, min_n_obs_per_samp = min.n.obs, dist = "cor", log_vecs = TRUE)
   des <- cao$model; des$F <- cao$model$F[samples, , drop = FALSE]
   gplan <- cacoa:::permutationPlan(des, cao$sample.meta[samples, ], samples, scheme = permutation, n.permutations = B, max.enumerate = 0)
-  P <- cacoa:::withSeed(seed, drawPermutations(gplan, B)); storage.mode(P) <- "integer"
+  P <- cacoa:::drawSeeded(gplan, B, seed); storage.mode(P) <- "integer"
   list(Y = Y, pairs = pairs, samples = samples, gplan = gplan, P = P, meta = cao$sample.meta[samples, ], cm = cm)
 }
 
@@ -107,7 +107,7 @@ test_that("label permutations are global relabelings: a cell is skipped where th
     meta <- meta0; meta$cond <- factor(sample(rep(c("A", "B"), n / 2)))
     model <- buildCacoaModel(meta, formula = ~ cond, test = "cond")
     gp <- cacoa:::permutationPlan(model, model$meta, rownames(meta), scheme = "auto", n.permutations = B, max.enumerate = 0)
-    P <- cacoa:::withSeed(k, drawPermutations(gp, B)); storage.mode(P) <- "integer"
+    P <- cacoa:::drawSeeded(gp, B, k); storage.mode(P) <- "integer"
     r <- cacoa:::cluster_free_shift_batch(Y, pairs - 1L, n, model$F, model$contrast.F, ifelse(meta$cond == "A", 1L, 2L), 2L, as.integer(gp$strata), as.integer(gp$in.set), P,
                                           FALSE, TRUE, 2L, 0L, 1.345, as.numeric(c()), as.integer(regions) - 1L)
     mo <- r$group_obs / r$group_n; pm <- r$group_sum / r$group_count; pm[r$group_count == 0] <- NA

@@ -162,7 +162,7 @@ gsdShiftsPerCellType <- function(cm, sample.per.cell, cell.groups, model, lib, m
     if (n.null > 0) {
       des0 <- t$design; des0$F <- Fd
       pl0 <- permutationPlan(des0, meta[samples, , drop = FALSE], samples, scheme = "block", block.vars = block.vars, n.permutations = n.null, max.enumerate = 0, draws = draws)
-      P0 <- withSeed(as.integer(seed %% 1e9) + 1L, drawPermutations(pl0, n.null))
+      P0 <- drawSeeded(pl0, n.null, as.integer(seed %% 1e9) + 1L)
     }
     null.mag <- list(total = matrix(NA_real_, ncol(P0) %||% 0, length(types), dimnames = list(NULL, types))); null.mag$std <- null.mag$total
     # distinct relabelings of each type's own samples (the floor of its p-value)
@@ -173,7 +173,7 @@ gsdShiftsPerCellType <- function(cm, sample.per.cell, cell.groups, model, lib, m
     # type's own plan counts differently when samples are missing, e.g. a pair with one sample left)
     if (ex) { des.g <- t$design; des.g$F <- Fd
       gpl <- permutationPlan(des.g, meta[samples, , drop = FALSE], samples, scheme = permutation, block.vars = block.vars, n.permutations = B, max.enumerate = B, draws = draws)
-      Pg <- withSeed(seed, drawPermutations(gpl, B)) }
+      Pg <- drawSeeded(gpl, B, seed) }
     floors <- rep(NA_real_, length(types)); swaps <- rep(FALSE, length(types))
     n.dist <- vapply(seq_along(types), function(k) { pres <- prof[[k]]$present + 1L; if (!tested[k] || length(pres) < 2) return(NA_real_)
       dk <- t$design; dk$F <- Fd[pres, , drop = FALSE]

@@ -210,7 +210,7 @@ test_that("exchangeability: the permutation path reproduces the observed statist
   cm.t <- Matrix::t(cao$data.object)
   # force the identity into the first column of every drawn permutation matrix
   orig <- cacoa:::drawPermutations
-  assignInNamespace("drawPermutations", function(plan, B = plan$n.permutations) { P <- orig(plan, B); P[, 1] <- seq_len(nrow(P)); P }, "cacoa")
+  assignInNamespace("drawPermutations", function(plan, B = plan$n.permutations, ...) { P <- orig(plan, B, ...); P[, 1] <- seq_len(nrow(P)); P }, "cacoa")
   on.exit(assignInNamespace("drawPermutations", orig, "cacoa"), add = TRUE)
   exact.p <- function(obs, P) { ok <- is.finite(obs); pool <- sort(P[, ok][is.finite(P[, ok])]); p <- rep(NA_real_, length(obs))
     p[ok] <- 1 - findInterval(obs[ok] - 1e-9 * pmax(1, abs(obs[ok])), pool) / length(pool); p }
@@ -220,7 +220,8 @@ test_that("exchangeability: the permutation path reproduces the observed statist
     expect_equal(unname(s$stats.perm[1, ok]), unname(s$stat[ok]), tolerance = 1e-5)                     # float32 accumulation under averaging
     mu <- colMeans(s$stats.perm, na.rm = TRUE); sdv <- apply(s$stats.perm, 2, stats::sd, na.rm = TRUE); Z <- sweep(sweep(s$stats.perm, 2, mu), 2, sdv, "/"); z.obs <- (s$stat - mu) / sdv
     pe <- exact.p(z.obs, Z); i <- ok & pe > 0.01; expect_true(sum(i) > 20)                               # the binned null (grid 0.02 in z) is compared where the bins hold enough values
-    expect_true(max(abs(log10(s$p.pooled[i] / pe[i]))) < 0.1); expect_true(all(s$p.pooled[ok] >= pe[ok] - 0.02))   # the histogram p is never below the exact rank by more than a bin
+    expect_true(max(abs(log10(s$p.pooled[i] / pe[i]))) < 0.15);   # (99 draws among 70 distinct relabelings repeat some, the observed one too: ties the bins spread)
+    expect_true(all(s$p.pooled[ok] >= pe[ok] - 0.02))   # the histogram p is never below the exact rank by more than a bin
   }
   w <- stats::setNames(rep(1, nlevels(spc)), levels(spc)); d <- cacoa:::estimateCellDensityGraph(g, spc, w, smoothing = "knn", k = 15, verbose = FALSE)
   Y <- log2(t((t(d$density.mat) * d$sample.sizes[colnames(d$density.mat)] + 0.5) / (d$sample.sizes[colnames(d$density.mat)] + 1)) * 1e4); Y[, 1] <- Y[, 1] + stats::rnorm(ncol(Y), 0, 0.3)

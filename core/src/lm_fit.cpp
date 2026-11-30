@@ -500,9 +500,11 @@ FitResult fitAndRandomize(const arma::mat& X, const arma::mat& Y, const arma::ve
       }
       stats_perm[r] = s_p; effects_perm[r] = eff_p;
       if (std::isfinite(s_p)) {   // ties count (exact test): a label swap gives exactly the opposite t up to rounding
-        if (std::abs(s_p) >= std::abs(stat_obs) - 1e-12) ge_abs++;
-        if (s_p >= stat_obs - 1e-12) ge++;
-        if (s_p <= stat_obs + 1e-12) le++;
+        // Huber fits stop at a relative change of huber_tol, so equivalent relabelings agree only to ~1e-9: ties within 1e-7 * |t|
+        const double tie = is_huber ? 1e-7 * std::max(1.0, std::abs(stat_obs)) : 1e-12;
+        if (std::abs(s_p) >= std::abs(stat_obs) - tie) ge_abs++;
+        if (s_p >= stat_obs - tie) ge++;
+        if (s_p <= stat_obs + tie) le++;
       }
       if (cfg.ret_fits) fits_perm.row(r) = b_p.t();
     }

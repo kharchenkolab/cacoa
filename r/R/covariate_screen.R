@@ -140,7 +140,10 @@ screenCovariates <- function(D.list, meta, covariates = NULL, mode = c("both", "
   if (length(summary.rows) == length(D.list)) summary.rows <- character(0)   # nothing but summaries: screen them as the grid
   adjust.cols <- if (length(adj.vars)) do.call(cbind, lapply(adj.vars, function(v) covariateColumns(meta, v))) else NULL
   nperm <- if (p.values == "permutation") n.permutations else 0
-  P <- if (nperm > 0) withSeed(seed, replicate(nperm, sample.int(length(all.samples)))) else NULL
+  # free relabelings of all samples from the core's generator (the same seed gives the same relabelings as Python's screen)
+  n.all <- length(all.samples)
+  P <- if (nperm > 0) draw_permutations_core(rep(1L, n.all), integer(n.all), seq_len(n.all) - 1L, integer(n.all), integer(n.all), integer(0),
+                                             as.integer(nperm), as.numeric(seed %||% sample.int(.Machine$integer.max, 1L))) else NULL
   if (!is.null(P)) rownames(P) <- all.samples
 
   runOne <- function(ct) {

@@ -100,13 +100,15 @@ test_that("class level: scale = a vector runs the scan, one value a single scale
   expect_equal(unname(b$effect), unname(b$scales$effect[cbind(seq_along(cl), match(b$scales$best[cl], c(0.1, 0.3)))]))
   one <- cao$estimateDiffCellDensity(type = "permutation", n.permutations = 29, scale = 0.1, verbose = FALSE)$diff$permutation
   expect_equal(one$scale.mode, "single"); expect_equal(one$scale, 0.1); expect_null(one$effect.scale)
-  expect_equal(unname(one$p.adj[cl]), unname(s$scales$q[cl, 1]), tolerance = 1e-12)                  # the single-scale map is the scan's per-scale map (same relabelings)
+  # the single-scale map is the scan's per-scale map (same relabelings); the kernels are recomputed per call and agree to 1e-15, which can
+  # flip exact ties among the toy graph's many identical cells in the pooled null: a few pooled counts (1/(N B) each)
+  expect_equal(unname(one$p.adj[cl]), unname(s$scales$q[cl, 1]), tolerance = 1e-3)
   expect_equal(unname(one$effect[cl]), unname(s$scales$effect[cl, 1]), tolerance = 1e-8)
   a <- cao$estimateDiffCellDensity(type = "permutation", n.permutations = 29, scale = "auto", verbose = FALSE)$diff$permutation
   d0 <- cao$estimateDiffCellDensity(type = "permutation", n.permutations = 29, verbose = FALSE)$diff$permutation   # the default is "auto" over 1, 3 and 10 %
   expect_equal(d0$scale.mode, "auto"); expect_equal(d0$scales$scale, a$scales$scale); expect_equal(d0$p.adj, a$p.adj)
   a2 <- cao$estimateDiffCellDensity(type = "permutation", n.permutations = 29, scale = "auto", auto.scales = c(0.3, 0.1), verbose = FALSE)$diff$permutation
-  expect_equal(a2$scale.mode, "auto"); expect_equal(a2$scales$scale, c(0.1, 0.3)); expect_true(a2$scale %in% c(0.1, 0.3)); expect_equal(a2$scales$scan.q, s$p.adj)
+  expect_equal(a2$scale.mode, "auto"); expect_equal(a2$scales$scale, c(0.1, 0.3)); expect_true(a2$scale %in% c(0.1, 0.3)); expect_equal(a2$scales$scan.q, s$p.adj, tolerance = 1e-3)
   expect_error(cao$estimateDiffCellDensity(type = "permutation", n.permutations = 9, scale = "auto", auto.scales = 0.1, verbose = FALSE), "at least two")
   expect_error(cao$estimateDiffCellDensity(type = "permutation", n.permutations = 9, scale = "auto", auto.scales = c(0.1, 2), verbose = FALSE), "auto.scales must")
   expect_equal(a$scale.mode, "auto"); expect_true(a$scale %in% a$scales$scale); j <- match(a$scale, a$scales$scale)   # (on 240 cells the default scales are raised to the floor)

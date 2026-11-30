@@ -44,16 +44,17 @@ def _cache_dir():
     d = Path(base) / "cacoa"; d.mkdir(parents=True, exist_ok=True); return d
 
 
-def load_example_data(name: str = "pf", cache_dir=None, url: str | None = None, force: bool = False):
+def load_example_data(name: str = "ms", cache_dir=None, url: str | None = None, force: bool = False):
     """A tutorial data set, downloaded once into the cache directory (`~/.cache/cacoa`, or `XDG_CACHE_HOME`) and read as
-    AnnData. "pf": the lungs of Habermann et al. 2020 (GSE135893; idiopathic pulmonary fibrosis against control, 22 samples)
-    as used by the cacoa example notebooks, thinned to about 15,000 cells and 2,000 genes, with the Harmony kNN graph
-    (`obsp["connectivities"]`), the UMAP and the sample table (`uns["sample_meta"]`); the same cells and genes as the R
-    package's `loadExampleData("pf")`."""
+    AnnData. "ms" (the default): the cortex of Schirmer et al. 2019 (multiple sclerosis lesions against control, 21 samples,
+    single-nucleus RNA-seq), 14 well-covered cell types, at most 1,800 nuclei per sample and 2,000 genes; "pf": the lungs of
+    Habermann et al. 2020 (GSE135893; idiopathic pulmonary fibrosis against control, 22 samples), thinned to about 15,000
+    cells and 2,000 genes. Each with the Harmony kNN graph (`obsp["connectivities"]`), the UMAP and the sample table
+    (`uns["sample_meta"]`); the same cells and genes as the R package's `loadExampleData()`."""
     import os, urllib.request
     from pathlib import Path
-    if name not in ("pf",):
-        raise ValueError("name must be 'pf'")
+    if name not in ("ms", "pf", "alz"):
+        raise ValueError("name must be 'ms', 'pf' or 'alz'")
     base = (url or os.environ.get("CACOA_DATA_URL") or DATA_URL).rstrip("/"); file = f"{name}_tutorial.h5ad"
     path = Path(cache_dir) if cache_dir else _cache_dir(); path.mkdir(parents=True, exist_ok=True); path = path / file
     if force or not path.exists():
@@ -66,3 +67,8 @@ def load_example_data(name: str = "pf", cache_dir=None, url: str | None = None, 
 def pf(**kw):
     """The pf tutorial data set (see `load_example_data`)."""
     return load_example_data("pf", **kw)
+
+
+def ms(**kw):
+    """The ms tutorial data set (see `load_example_data`)."""
+    return load_example_data("ms", **kw)

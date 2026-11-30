@@ -1,0 +1,188 @@
+---
+title: "Quick start: a case-control cohort in R"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Quick start: a case-control cohort in R}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+params:
+  n.cores: 4
+  n.permutations: 999
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, fig.width = 8, fig.height = 4.5, dpi = 96, comment = "")
+```
+
+One real cohort, every analysis once: the cortex of Schirmer et al. 2019 (single-nucleus RNA-seq of multiple sclerosis
+lesions and control tissue, 21 samples), with the 14 cell types seen in most samples, at most 1,800 nuclei per sample and
+5,000 genes, downloaded once from the project's data record. The same tutorial exists for Python, on the same cells, and
+reaches the same results: both interfaces share one core and draw the same relabelings from the same seed.
+
+```{r libs}
+library(cacoa)
+```
+
+## The data
+
+A list with the raw counts (genes x cells), the sample table (one row per sample, with the covariates), the sample and the
+cell type of each cell, a UMAP embedding and the cell graph.
+
+```{r load}
+ms <- loadExampleData("ms")
+str(ms, max.level = 1)
+```
+
+```{r meta}
+head(ms$sample.meta[, c("diagnosis", "age", "sex", "region", "Seqbatch")])
+```
+
+## The object
+
+A `Cacoa` object holds the data: the counts, the sample table, and for each cell its sample and cell type, with the
+embedding and the cell graph for the plots and the cluster-free maps.
+
+```{r construct}
+cao <- Cacoa$new(ms$counts, sample.metadata = ms$sample.meta, sample.per.cell = ms$sample.per.cell, cell.groups = ms$cell.groups,
+                 embedding = ms$embedding, graph = ms$graph, n.cores = params$n.cores, verbose = FALSE)
+cao$setOptions(n.permutations = params$n.permutations, seed = 1)
+n.types <- nlevels(cao$cell.groups)
+```
+
+```{r embedding, fig.alt = "The nuclei on the UMAP, colored by cell type", fig.height = 5}
+cao$plotEmbedding(color.by = "cell.groups")
+```
+
+## The model
+
+This is the key step. The model states what is compared and which samples are exchangeable: a formula over the sample
+table and the variable under test. Every analysis below uses it, for its estimates and for the relabelings of the samples
+that give its p-values, so all the results answer the same question about the same samples.
+
+```{r model}
+cao$setModel(~ diagnosis + (1 | Seqbatch), test = "diagnosis")
+cao$model
+```
+
+The printout says what will be tested and how:
+
+- **Test**: MS against Control. Control is the reference because of its name; `test = "diagnosis: Control vs MS"` turns
+  the comparison around.
+- **Adjustment**: none. Covariates in the formula (`~ diagnosis + age`) are adjusted for.
+- **Permutations**: the samples are relabeled only within the five sequencing batches (`Seqbatch`). That gives 140
+  distinct relabelings, all of which are used, so the smallest possible p-value is 0.0071.
+- **Issues**: the design checks. Here, three of the five batches hold only one condition, so only the 10 samples of the
+  two mixed batches ever change their label.
+
+Why the grouping term: the batches differ strongly in expression, and only two of them hold both conditions. Relabeling
+across batches would mix batch differences into the null distribution of every test and hide the disease effect;
+`(1 | Seqbatch)` keeps them out. The robustness section below shows what it changes.
+
+Other models: a comparison of two levels of a factor with more levels names them (`test = "diagnosis: MS vs Control"`),
+and a numeric test variable tests its slope. `setModel()` can be called again at any time; the analyses run after it use
+the new model. `checkDesign()` reports the samples per level and how the other columns relate to the tested one:
+
+```{r design, fig.alt = "Associations between the sample covariates and their balance between the diagnoses"}
+cao$checkDesign()
+```
+
+## Composition
+
+Which cell types change in abundance: the loadings of the cell-type proportions relative to a reference set of cell types
+that do not change among themselves (marked "(ref)"), with the grey band of loadings under relabeled samples, the jackknife
+interval, and p-values from relabeling whole samples.
+
+```{r composition, fig.alt = "Composition loadings per cell type relative to the reference cell types, with null bands and jackknife intervals", fig.height = 0.3 * n.types + 2}
+cao$estimateComposition()
+cao$plotComposition()
+```
+
+Key options of the plot: `center = "none"` shows the loadings relative to the geometric mean of all cell types,
+`ordering = "magnitude"` puts the largest changes on top.
+
+## Expression shifts per cell type
+
+How far the expression of each cell type moves between the conditions, beyond the variation among samples of one
+condition. The size of the shift comes from the distances between the samples' pseudobulk profiles (the normalized shift,
+with the noise band of the relabelings and a jackknife interval); its significance from gsd, which sums per-gene changes
+against a sampling-noise model.
+
+```{r shifts, fig.alt = "Expression shift per cell type: normalized shift with noise band and jackknife interval, gsd significance", fig.height = 0.3 * n.types + 2}
+cao$estimateExpressionShifts()
+cao$plotExpressionShifts()
+```
+
+The genes behind a cell type's shift: the per-gene estimates and z-scores of the statistic, stored per test and cell type,
+the largest |z| first.
+
+```{r shift-genes}
+sh <- cao$test.results$expression.shifts
+top <- sh$results$celltype[which.min(sh$results$p)]
+head(sh$genes[[1]][[top]], 10)
+```
+
+## Differential expression per cell type
+
+DESeq2 on the pseudobulk counts, with the same design.
+
+```{r de, fig.alt = "Number of differentially expressed genes per cell type", eval = requireNamespace("DESeq2", quietly = TRUE)}
+cao$estimateDEPerCellType()
+cao$plotDECounts()
+```
+
+## The cluster-free maps
+
+The maps test every nucleus on a diffusion neighborhood of the cell graph, at the neighborhood scale that a scan over three
+candidate scales chooses. The density map asks where nuclei of one condition are denser.
+
+```{r density, fig.alt = "The density map on the UMAP: adjusted z of the density change, with the outline of the significant regions", fig.height = 5}
+cao$estimateDensityMap()
+cao$plotDensityMap(outline = TRUE)
+```
+
+The expression-shift map asks where expression moves.
+
+```{r shiftmap, fig.alt = "The expression-shift map on the UMAP: shift magnitude and adjusted z with significance outlines", fig.width = 11, fig.height = 5}
+cao$estimateShiftMap()
+cao$plotShiftMap()
+```
+
+Key options: `scale` fixes the neighborhood scale (a share of the cells; default `"auto"` among 0.01, 0.03 and 0.05), and
+`keep.genes = TRUE` keeps the per-gene evidence of the shift map for `estimateGenePrograms(source = "shift.map")`.
+
+## Robustness
+
+Which covariates explain expression differences between samples, and whether the results depend on adjusting for them or
+on single samples.
+
+```{r screen, fig.alt = "Covariate screen heatmap: chance-corrected R2 of each covariate per cell type", fig.width = 9}
+cao$screenCovariates(covariates = c("age", "sex", "region", "Seqbatch"))
+cao$plotCovariateScreen()
+```
+
+The screen points at the sequencing batch. The sensitivity check refits the shifts under other models: without the
+grouping term, and with age added:
+
+```{r sensitivity, fig.alt = "Sensitivity of the shifts to the covariate set, one panel per cell type", fig.width = 10, fig.height = 0.6 * n.types + 1}
+cao$checkSensitivity(covariate.sets = list(current = ~ diagnosis + (1 | Seqbatch), "without (1 | Seqbatch)" = ~ diagnosis,
+                                           "plus age" = ~ diagnosis + age + (1 | Seqbatch)))
+cao$plotSensitivity()
+```
+
+Without the grouping term the adjusted p-values of the shifts grow, to around 0.05 at best: relabeling across the
+batches adds the batch differences to the noise. Adding age changes little. Several panels also read "driven by one
+sample": leaving out the control sample 5546_BA9 (from SEQ5, a batch of controls only) moves those shifts by a fifth or
+more. The shifts keep their direction, but their size rests partly on that sample.
+
+Without `covariate.sets`, the alternative models come from the screen: the model without each adjusting covariate, and with each
+covariate the screen found in several cell types.
+
+## Where to go next
+
+The long tutorials run the full pf, sle (a processing cohort as a grouping term, the slope of age as a continuous test)
+and scc (tumor and normal of the same patients, a paired design) data sets; the reference pages describe each method's
+arguments.
+
+```{r session}
+sessionInfo()
+```

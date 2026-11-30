@@ -45,13 +45,26 @@ def raw_counts(adata, layer: str | None = None, use_raw: bool = False) -> sp.csc
     M = sp.csc_matrix(X.T) if sp.issparse(X) else sp.csc_matrix(np.asarray(X).T)
     if M.nnz and np.any(np.abs(M.data - np.round(M.data)) > 1e-8):
         raise ValueError("the matrix does not hold raw counts; pass the counts layer (layer=...) or adata.raw (use_raw=True)")
-    return M
+    return M if M.dtype == np.float64 else M.astype(np.float64)   # counts stored as integers or float32: the core computes in double
 
 
-def composition(adata, formula: str, test: str, sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,
+def set_model(adata, formula: str, test: str, sample_key: str = "sample", sample_meta: pd.DataFrame | None = None, n_permutations: int = 999,
+              block_vars=None):
+    """The model every analysis uses (R: `cao$setModel()`): `formula` over the sample table (from `obs`, or `sample_meta`) and
+    the tested variable `test`, on the samples of `adata`. Printing it shows the test and its reference level, the adjusting
+    covariates, how the samples are relabeled for the p-values and the design issues; pass it to the analyses in place of
+    `formula` and `test` (`tl.composition(adata, model)`)."""
+    from .model import set_model as _set_model
+    meta = sample_table(adata, sample_key) if sample_meta is None else sample_meta
+    return _set_model(meta, formula, test, samples=set(_obs_column(adata, sample_key)), n_permutations=n_permutations, block_vars=block_vars)
+
+
+def composition(adata, formula, test: str | None = None, sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,
                 n_randomizations: int = 999, seed: int | None = None, strata_key: str | None = None, exclude_types=None, **options):
     """The composition test on an AnnData object: `formula` and `test` on the sample table (from `obs`, or `sample_meta`).
     `exclude_types` leaves cell types out of the test (R: `cells.to.remove`), for instance types that occur in one condition only."""
+    from .model import resolve_model
+    formula, test, sample_meta = resolve_model(formula, test, sample_meta)
     from .composition import composition as _composition
     from .model import build_design
     meta = sample_table(adata, sample_key) if sample_meta is None else sample_meta
@@ -80,13 +93,15 @@ def sample_distances(adata, sample_key: str = "sample", group_key: str = "cell_t
     return _sample_distances(pb, dist=dist, type_gene_frac=type_gene_frac)
 
 
-def expression_shifts(adata, formula: str, test: str, sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,
+def expression_shifts(adata, formula, test: str | None = None, sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,
                       statistic: str = "gsd", dist: str = "cor", n_permutations: int = 999, seed: int | None = None, min_cells_per_sample: int | None = None,
                       type_gene_frac: float = 0.05, layer: str | None = None, use_raw: bool = False, **options):
     """Cell-type expression shifts on an AnnData object: the pseudobulk profiles per cell type and sample and the test of
     `formula` / `test` on the sample table. `statistic = "gsd"` (the default, as in R): the per-gene statistic; `statistic = "distance"`: the distance model on the profiles' distances (see
     cacoa.shifts.expression_shifts; min_cells_per_sample defaults to 10); `"gsd"`: the per-gene statistic on the normalized
     profiles with the sampling-noise model (see cacoa.gsd.gsd_shifts_per_cell_type; default 5 cells per sample)."""
+    from .model import resolve_model
+    formula, test, sample_meta = resolve_model(formula, test, sample_meta)
     from .model import build_design
     meta = sample_table(adata, sample_key) if sample_meta is None else sample_meta
     if statistic not in ("distance", "gsd"):
@@ -108,12 +123,14 @@ def expression_shifts(adata, formula: str, test: str, sample_key: str = "sample"
                                     min_cells_per_sample=min_cells_per_sample, neighbourhood_gene_frac=type_gene_frac, n_permutations=n_permutations, seed=seed, **options)
 
 
-def shift_map(adata, formula: str, test: str, sample_key: str = "sample", group_key: str | None = "cell_type", graph_key: str = "connectivities",
+def shift_map(adata, formula, test: str | None = None, sample_key: str = "sample", group_key: str | None = "cell_type", graph_key: str = "connectivities",
               sample_meta: pd.DataFrame | None = None, min_gene_frac: float = 0.01, scale="auto", n_permutations: int = 499, seed: int = 1, layer: str | None = None,
               use_raw: bool = False, n_cores: int = 1, **options):
     """The cluster-free expression-shift map on an AnnData object: the gsd statistic on diffusion neighborhoods of the cell graph
     `adata.obsp[graph_key]` (symmetric), genes detected in at least `min_gene_frac` of the cells, the scale chosen among the
     candidates (see cacoa.shiftmap.shift_map). Returns a ShiftMap whose `cells` table is indexed by the cell names."""
+    from .model import resolve_model
+    formula, test, sample_meta = resolve_model(formula, test, sample_meta)
     from .model import build_design
     from .shiftmap import shift_map as _shift_map
     meta = sample_table(adata, sample_key) if sample_meta is None else sample_meta
@@ -128,11 +145,13 @@ def shift_map(adata, formula: str, test: str, sample_key: str = "sample", group_
                       n_cores=n_cores, **options)
 
 
-def density_map(adata, formula: str, test: str, sample_key: str = "sample", group_key: str | None = "cell_type", graph_key: str = "connectivities",
+def density_map(adata, formula, test: str | None = None, sample_key: str = "sample", group_key: str | None = "cell_type", graph_key: str = "connectivities",
                 sample_meta: pd.DataFrame | None = None, scale="auto", n_permutations: int = 999, seed: int = 1, n_cores: int = 1, **options):
     """The cell-density map on an AnnData object: per sample the heat-kernel density of its cells on `adata.obsp[graph_key]`, the
     per-cell test of `formula` / `test` on the log densities under the model's relabelings, on diffusion neighborhoods at the
     chosen scale (see cacoa.density.density_map). Returns a DensityMap whose `cells` table is indexed by the cell names."""
+    from .model import resolve_model
+    formula, test, sample_meta = resolve_model(formula, test, sample_meta)
     from .density import density_map as _density_map
     from .model import build_design
     meta = sample_table(adata, sample_key) if sample_meta is None else sample_meta
@@ -143,10 +162,12 @@ def density_map(adata, formula: str, test: str, sample_key: str = "sample", grou
                         n_cores=n_cores, **options)
 
 
-def de_per_cell_type(adata, formula: str, test: str, sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,
+def de_per_cell_type(adata, formula, test: str | None = None, sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,
                      layer: str | None = None, use_raw: bool = False, **options):
     """Differential expression per cell type on an AnnData object: pseudobulk counts per cell type and sample, DESeq2's Wald test
     through pydeseq2 on the model's design (see cacoa.de.de_per_cell_type)."""
+    from .model import resolve_model
+    formula, test, sample_meta = resolve_model(formula, test, sample_meta)
     from .de import de_per_cell_type as _de
     from .model import build_design
     meta = sample_table(adata, sample_key) if sample_meta is None else sample_meta
@@ -156,10 +177,12 @@ def de_per_cell_type(adata, formula: str, test: str, sample_key: str = "sample",
     return _de(counts, list(adata.var_names), spc, _obs_column(adata, group_key).to_numpy(), design, meta, **options)
 
 
-def gene_programs(adata, formula: str, test: str, n_programs: int | None = None, sample_key: str = "sample", group_key: str | None = "cell_type", graph_key: str = "connectivities",
+def gene_programs(adata, formula, test: str | None = None, n_programs: int | None = None, sample_key: str = "sample", group_key: str | None = "cell_type", graph_key: str = "connectivities",
                   sample_meta: pd.DataFrame | None = None, min_cell_frac: float = 0.01, z_min: float = 2.0, seed: int = 1, n_cores: int = 1, **map_options):
     """Gene programs on an AnnData object: the shift map with its per-gene evidence kept (see `shift_map`), then the programs
     (see cacoa.programs.gene_programs). Returns (GenePrograms, ShiftMap)."""
+    from .model import resolve_model
+    formula, test, sample_meta = resolve_model(formula, test, sample_meta)
     from .programs import gene_programs as _programs
     sm = shift_map(adata, formula, test, sample_key=sample_key, group_key=group_key, graph_key=graph_key, sample_meta=sample_meta, seed=seed, n_cores=n_cores, keep_genes=True, **map_options)
     counts = raw_counts(adata)
@@ -236,6 +259,9 @@ def screen_covariates(adata, covariates=None, sample_key: str = "sample", group_
         if np.any(np.abs(M.to_numpy()) > 1e-12):
             D[name] = M; summ.append(name); dist_of[name] = "l2" if sr == "composition" else dist
     D.update(Dl)
+    from .model import Model
+    if isinstance(test, Model):
+        test = test.test
     tv = test.split(":")[0].strip() if test else None
     return _screen(D, meta, covariates=covariates, mode=mode, adjust_for=adjust_for, dist=dist, test_variable=tv, n_permutations=n_permutations,
                    min_samples_per_type=min_samples_per_type, alpha=alpha, seed=seed, summary=summ, dist_of=dist_of)

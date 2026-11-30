@@ -70,10 +70,24 @@ def _label_groups(ax, xy, groups, fontsize):
         idx = np.asarray(idx)
         if len(idx) == 0:
             continue
-        x0, y0 = np.median(xy[idx, 0]), np.median(xy[idx, 1]); anchors.append((x0, y0))
+        x0, y0 = _densest_point(xy[idx]); anchors.append((x0, y0))
         texts.append(ax.text(x0, y0, c, fontsize=fontsize, ha="center", va="center", zorder=5,
                              bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="0.3", lw=0.4, alpha=0.85)))
     _repel(ax, texts, anchors)
+
+
+def _densest_point(p, n_bins: int = 30, w: int = 2):
+    """Where to label a group of points: the median of the points around the busiest region of a coarse grid over them (counts
+    summed over a (2w+1) x (2w+1) window of cells), so that a group split over several islands is labeled on its largest one,
+    not between them or on a small tight island."""
+    if len(p) < 20:
+        return float(np.median(p[:, 0])), float(np.median(p[:, 1]))
+    H, ex, ey = np.histogram2d(p[:, 0], p[:, 1], bins=n_bins)
+    Hp = np.pad(H, w); S = sum(Hp[i:i + n_bins, j:j + n_bins] for i in range(2 * w + 1) for j in range(2 * w + 1))
+    i, j = np.unravel_index(np.argmax(S), S.shape)
+    lo_x, hi_x = ex[max(i - w, 0)], ex[min(i + w + 1, n_bins)]; lo_y, hi_y = ey[max(j - w, 0)], ey[min(j + w + 1, n_bins)]
+    sel = (p[:, 0] >= lo_x) & (p[:, 0] <= hi_x) & (p[:, 1] >= lo_y) & (p[:, 1] <= hi_y)
+    return float(np.median(p[sel, 0])), float(np.median(p[sel, 1]))
 
 
 def _repel(ax, texts, anchors, n_iter: int = 200):
@@ -384,7 +398,7 @@ def composition(comp, alpha: float = 0.05, order: str = "loading", center: str =
     d = d.loc[key.sort_values(kind="stable").index]
     pal = palette_ or palette(sorted(comp.counts.columns) if comp.counts is not None else cts)
     if ax is None:
-        ax = _figure(8.0, 0.45 * len(d) + 1.9)[1]
+        ax = _figure(8.0, 0.28 * len(d) + 1.9)[1]
     other = (-off if center == "reference" else off) / ln2 if ref else None
     _effect_dots(ax, d, pal, f"loading (log2)   (<- {comp.levels[0]}   |   {comp.levels[1]} ->)", f"padj < {alpha:g}", show_pvals=show_pvals,
                  null_label="null: 95 % of permutations" if show_null else None, interval_label=int_lab, other=other,
@@ -411,7 +425,7 @@ def expression_shifts(res, gsd=None, effect: str = "shift", alpha: float = 0.05,
         g = res.results.set_index("celltype")
         d = pd.DataFrame({"value": g["statistic"], "p_show": g["padj"], "lo": np.nan, "hi": np.nan, "nlo": np.nan, "nhi": np.nan}); d["sig"] = d["p_show"] < alpha
         d = d.loc[(d["value"] if order == "magnitude" else -d["p_show"]).sort_values(kind="stable").index]
-        ax = ax or _figure(7.5, 0.42 * len(d) + 1.8)[1]
+        ax = ax or _figure(7.5, 0.28 * len(d) + 1.8)[1]
         _effect_dots(ax, d, palette_ or palette(sorted(d.index)), "gsd statistic", f"gsd padj < {alpha:g}", show_pvals=show_pvals)
         if show:
             plt.tight_layout(); plt.show()
@@ -448,9 +462,9 @@ def expression_shifts(res, gsd=None, effect: str = "shift", alpha: float = 0.05,
         counts = pd.Series({k: int(np.sum(bh_adjust(2 * norm.sf(np.abs(v["z"].to_numpy()))) < gene_fdr)) for k, v in gsd.genes.items()})
     if ax is None:
         if counts is not None:
-            fig, axs = plt.subplots(1, 2, figsize=(9.5, 0.45 * len(d) + 1.9), dpi=DPI, gridspec_kw=dict(width_ratios=[1, 0.16], wspace=0.04)); ax, axg = axs
+            fig, axs = plt.subplots(1, 2, figsize=(9.5, 0.28 * len(d) + 1.9), dpi=DPI, gridspec_kw=dict(width_ratios=[1, 0.16], wspace=0.04)); ax, axg = axs
         else:
-            ax = _figure(8.0, 0.45 * len(d) + 1.9)[1]; axg = None
+            ax = _figure(8.0, 0.28 * len(d) + 1.9)[1]; axg = None
     else:
         axg = None
     _effect_dots(ax, d, pal, xlab, f"{'gsd ' if use_gsd else ''}padj < {alpha:g}", show_pvals=show_pvals, null_label="noise: 95 % of relabelings" if show_null else None,
@@ -970,7 +984,7 @@ def sensitivity(sens, cell_types=None, ncols: int = 3, interval: bool = True, sh
     s = s.assign(_r=s["verdict"] != "robust", _e=-s["estimate_current"].abs()).sort_values(["_r", "_e"], kind="stable")
     cts = [c for c in s["celltype"] if cell_types is None or c in cell_types]; models = list(dict.fromkeys(t["model"]))[::-1]
     nr = int(np.ceil(len(cts) / ncols)); nc = min(ncols, len(cts))
-    fig, axs = plt.subplots(nr, nc, figsize=(3.4 * nc + 1.6, (0.3 * len(models) + 1.45) * nr + 0.9), dpi=DPI, squeeze=False)
+    fig, axs = plt.subplots(nr, nc, figsize=(3.4 * nc + 1.6, (0.22 * len(models) + 1.25) * nr + 0.9), dpi=DPI, squeeze=False)
     sr = s.set_index("celltype")
     for a, ct in zip(axs.ravel(), cts):
         d = t[t["celltype"] == ct].set_index("model").reindex(models); y = np.arange(len(models)); r = sr.loc[ct]
@@ -990,7 +1004,8 @@ def sensitivity(sens, cell_types=None, ncols: int = 3, interval: bool = True, sh
             a.scatter(row["estimate_norm"], yi, s=42, color=col if sig else "white", edgecolors=col, linewidths=1.3, zorder=3)
         a.set_yticks(y); a.set_yticklabels(models if a in axs[:, 0] else [""] * len(models), fontsize=7.5); a.tick_params(axis="x", labelsize=7)
         vm, vs = str(r["verdict_magnitude"]), str(r["verdict_significance"])
-        a.set_title(f"{ct}\n{_short_sig(vs) if vm == 'one model' else _short_mag(vm) + chr(10) + _short_sig(vs)}", fontsize=7.5, backgroundcolor="0.88")
+        a.set_title(f"{ct}\n{_short_sig(vs) if vm == 'one model' else _short_mag(vm) + chr(10) + _short_sig(vs)}", fontsize=7.5, backgroundcolor="0.88", pad=7)
+        a.margins(y=0.25)   # room between the first row and the title
         a.grid(axis="x", color="0.93"); a.set_axisbelow(True); a.xaxis.set_major_locator(plt.MaxNLocator(3))
     for a in axs.ravel()[len(cts):]:
         a.set_visible(False)

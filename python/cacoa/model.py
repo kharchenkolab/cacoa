@@ -167,3 +167,106 @@ def build_design(meta: pd.DataFrame, formula: str, test: str, reference: str | N
     Z = pd.DataFrame(F.values @ N, index=F.index, columns=[f"nuisance{i + 1}" for i in range(N.shape[1])]) if N.shape[1] else None
     return Design(F=F, contrast=c, X=X, Z=Z, tested=tested, reference=ref_level, target=target if not numeric_test else None,
                   block_vars=block_vars, formula=fixed, notes=notes, numeric_ref=numeric_ref, numeric_endpoints=numeric_endpoints)
+
+
+_REASONS = {"control-like": "matched a control-like name", "explicit-order": "first level of the category order",
+            "most-frequent": "the most frequent level", "user": "given"}
+
+
+@dataclass
+class Model:
+    """The model every analysis uses (R: `cao$setModel()`): the formula, the test, the sample table, the design and the
+    relabeling plan of the samples. Pass it to the analyses in place of `formula` and `test`."""
+    formula: str
+    test: str
+    meta: pd.DataFrame
+    design: Design
+    plan: object
+    reference_reason: str | None = None
+    issues: list = field(default_factory=list)      # (severity, message)
+
+    @property
+    def samples(self) -> list:
+        return list(self.design.F.index)
+
+    def summary(self) -> str:
+        d, p = self.design, self.plan
+        lines = [f"Model: {self.formula}"]
+        if d.block_vars:
+            g = ", ".join(f"(1 | {v})" for v in d.block_vars)
+            lines.append(f"       grouping term{'s' if len(d.block_vars) > 1 else ''} {g}: not fitted; the tested variable is exchanged within "
+                         f"{'their' if len(d.block_vars) > 1 else 'its'} levels" + ("; levels that hold one value of it are exchanged as wholes" if p.unit.any() else ""))
+        if d.target is not None:
+            alt = f'; to change: test = "{d.tested}: {d.reference} vs {d.target}"' if self.reference_reason not in (None, "user") else ""
+            lines.append(f"Test: {d.tested}: {d.target} vs {d.reference}  (reference '{d.reference}': {_REASONS.get(self.reference_reason, self.reference_reason)}{alt})")
+        else:
+            lines.append(f"Test: slope of {d.tested}")
+        fixed_vars = [v for v in re.findall(r"[A-Za-z_.][A-Za-z0-9_.]*", d.formula.split("~", 1)[1]) if v != d.tested and v in self.meta.columns]
+        adj = f"adjusted for {', '.join(dict.fromkeys(fixed_vars))}; " if fixed_vars else "unadjusted; "
+        in_set = p.in_set.astype(bool); n_strata = len(np.unique(p.stratum[in_set]))
+        nd = f"{p.n_distinct:,.0f} distinct" if np.isfinite(p.n_distinct) and p.n_distinct < 1e7 else "> 10 million distinct"
+        n_ch = self.n_exchangeable()
+        lines.append(f"       {adj}permutations: {p.scheme}{f' within {n_strata} strata' if n_strata > 1 else ''} ({nd}); "
+                     f"{n_ch} of {len(self.samples)} samples can change their value; smallest p-value {p.p_floor:.2g}")
+        if d.target is not None:
+            lines.append(f"       shift > 0: {d.target} samples differ from {d.reference} samples in a common direction, beyond within-group variability")
+        sev = [s for s, _ in self.issues]
+        iss = ", ".join(f"{sev.count(s)} {s}{'' if sev.count(s) == 1 else 's'}" for s in ("error", "warning", "note") if sev.count(s)) or "none"
+        lines.append(f"Samples: {len(self.samples)} used.   Issues: {iss}")
+        lines += [f"  {s}: {m}" for s, m in self.issues]
+        return "\n".join(lines)
+
+    def n_exchangeable(self) -> int:
+        """Samples that take another value of the tested variable in some relabeling."""
+        p = self.plan; in_set = p.in_set.astype(bool)
+        if p.scheme != "block":
+            return int(in_set.sum())
+        ok = np.zeros(len(in_set), dtype=bool)
+        for s in np.unique(p.stratum[in_set]):
+            idx = in_set & (p.stratum == s)
+            if len(np.unique(p.label[idx])) > 1:
+                ok |= idx
+        units = p.unit > 0
+        if units.any() and len(np.unique(p.unit_key)) > 1:
+            ok |= units & in_set
+        return int(ok.sum())
+
+    def __repr__(self) -> str:
+        return self.summary()
+
+
+def set_model(meta: pd.DataFrame, formula: str, test: str, samples=None, n_permutations: int = 999, block_vars=None) -> Model:
+    """The model of `formula` and `test` on the sample table `meta` (rows: samples; `samples` restricts them), with its relabeling
+    plan and the design checks, as R's `cao$setModel()` prints them. The analyses take it in place of `formula` and `test`."""
+    from .plan import build_plan
+    m = meta if samples is None else meta.loc[[s for s in meta.index if s in set(samples)]]
+    design = build_design(m, formula, test)
+    plan = build_plan(design, m, block_vars=block_vars, n_permutations=n_permutations)
+    reason = None
+    if design.target is not None:
+        mm = re.fullmatch(r"\s*[A-Za-z_.][A-Za-z0-9_.]*\s*:\s*(.+?)\s+vs\s+(.+?)\s*", test)
+        reason = "user" if mm else choose_reference(m[design.tested])[2]
+    model = Model(formula=formula, test=test, meta=m, design=design, plan=plan, reference_reason=reason)
+    n_ch = model.n_exchangeable()
+    if plan.p_floor > 0.001 + 1e-12 and plan.exhaustive:
+        model.issues.append(("warning", f"only {plan.n_distinct:,.0f} distinct permutations; the smallest attainable p-value is {plan.p_floor:.3g} "
+                                        "-> fewer strata (grouping terms), or more samples"))
+    if design.target is not None:
+        for v in design.block_vars:
+            if v in m.columns:
+                per = m.loc[design.F.index].groupby(v, observed=True)[design.tested].nunique()
+                k = int((per == 1).sum())
+                if k:
+                    model.issues.append(("note", f"'{v}': {k} of {len(per)} levels hold one value of '{design.tested}'; their samples keep it in every "
+                                                 f"relabeling ({n_ch} of {len(design.F)} samples can change their value)"))
+    model.issues += [("note", n) for n in plan.notes]
+    return model
+
+
+def resolve_model(formula, test, meta):
+    """`formula` may be a Model: its formula and test, and its sample table unless `meta` is given."""
+    if isinstance(formula, Model):
+        return formula.formula, (test or formula.test), (meta if meta is not None else formula.meta)
+    if test is None:
+        raise ValueError("give the test variable, or a model from set_model() in place of the formula")
+    return formula, test, meta

@@ -3,12 +3,14 @@
 #' Example data sets of the tutorials
 #'
 #' Downloads a tutorial data set once into the user's cache directory (`tools::R_user_dir("cacoa", "cache")`, or `dir`) and
-#' reads it. `"pf"`: the lungs of Habermann et al. 2020 (GSE135893; idiopathic pulmonary fibrosis against control, 22
-#' samples) as used by the cacoa example notebooks, thinned to about 15,000 cells and 2,000 genes, with the Harmony kNN
-#' graph, the UMAP and the sample table: a list with `counts` (genes x cells), `sample.meta`, `sample.per.cell`,
-#' `cell.groups`, `embedding`, `graph` and `source`, the input of a `Cacoa` object. The same cells and genes ship for the
-#' Python package (`cacoa.datasets.pf()`).
-#' @param name data set: `"pf"`
+#' reads it. `"ms"` (the default): the cortex of Schirmer et al. 2019 (multiple sclerosis lesions against control, 21
+#' samples, single-nucleus RNA-seq), 14 well-covered cell types, at most 1,800 nuclei per sample and 2,000 genes; `"pf"`: the
+#' lungs of Habermann et al. 2020 (GSE135893; idiopathic pulmonary fibrosis against control, 22 samples), thinned to about
+#' 15,000 cells and 2,000 genes. Each comes with the Harmony kNN graph, the UMAP and the sample table of the cacoa example
+#' notebooks: a list with `counts` (genes x cells), `sample.meta`, `sample.per.cell`, `cell.groups`, `embedding`, `graph`
+#' and `source`, the input of a `Cacoa` object. The same cells and genes ship for the Python package
+#' (`cacoa.datasets.load_example_data()`).
+#' @param name data set: `"ms"` or `"pf"`
 #' @param dir cache directory (default: the user's cache directory for cacoa)
 #' @param url base URL of the files (default: `getOption("cacoa.example.data.url")`, the project's data record); a
 #'   `file://` URL serves a local copy
@@ -16,12 +18,12 @@
 #' @return the data set (a list)
 #' @examples
 #' \dontrun{
-#' pf <- loadExampleData("pf")
-#' cao <- Cacoa$new(pf$counts, sample.metadata = pf$sample.meta, sample.per.cell = pf$sample.per.cell,
-#'                  cell.groups = pf$cell.groups, embedding = pf$embedding, formula = ~ Diagnosis, test = "Diagnosis")
+#' ms <- loadExampleData("ms")
+#' cao <- Cacoa$new(ms$counts, sample.metadata = ms$sample.meta, sample.per.cell = ms$sample.per.cell,
+#'                  cell.groups = ms$cell.groups, embedding = ms$embedding, graph = ms$graph, formula = ~ diagnosis, test = "diagnosis")
 #' }
 #' @export
-loadExampleData <- function(name = c("pf"), dir = NULL, url = getOption("cacoa.example.data.url", "https://zenodo.org/records/24652982/files"), force = FALSE) {
+loadExampleData <- function(name = c("ms", "pf", "alz"), dir = NULL, url = getOption("cacoa.example.data.url", "https://zenodo.org/records/24652982/files"), force = FALSE) {
   name <- match.arg(name); file <- sprintf("%s_tutorial.rds", name)
   dir <- dir %||% tools::R_user_dir("cacoa", "cache"); dir.create(dir, showWarnings = FALSE, recursive = TRUE)
   path <- file.path(dir, file)

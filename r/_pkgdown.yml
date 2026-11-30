@@ -22,13 +22,13 @@ navbar:
       text: Tutorials
       menu:
         - text: Quick start (pf, a thinned real cohort)
-          href: articles/pf_quickstart.html
+          href: articles/quickstart.html
 
 articles:
   - title: Tutorials
     navbar: ~
     contents:
-      - articles/pf_quickstart
+      - articles/quickstart
 
 reference:
   - title: The object and the model

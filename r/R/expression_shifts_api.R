@@ -469,8 +469,12 @@ permutationPhrase <- function(prov, d) {
   np <- max(d$n.perm, na.rm = TRUE)
   exact <- all(abs(d$n.perm - d$n.perm.distinct) < 0.5, na.rm = TRUE)
   prov <- sub(" \\(floor [^)]*\\)", "", prov)
-  fl <- range(d$p.floor, na.rm = TRUE)
+  # cell types with a single possible labeling (no relabeling within the blocks) are reported apart, not as a floor of 1
+  none <- is.finite(d$n.perm.distinct) & d$n.perm.distinct < 1.5
+  fl <- if (any(!none & is.finite(d$p.floor))) range(d$p.floor[!none], na.rm = TRUE) else c(1, 1)
   fl.txt <- if (diff(fl) > 1e-12) sprintf("%.2g-%.2g", fl[1], fl[2]) else sprintf("%.2g", fl[1])
+  n.none <- length(unique(d$celltype[none]))
+  if (n.none) fl.txt <- sprintf("%s; %d cell type%s with no relabeling", fl.txt, n.none, if (n.none > 1) "s" else "")
   sub("([a-z-]+) permutations", sprintf("%s %s\\1 permutations (smallest p %s)", if (exact && length(unique(d$n.perm)) > 1) paste0("up to ", np) else np, if (exact) "exact " else "", fl.txt), prov)
 }
 

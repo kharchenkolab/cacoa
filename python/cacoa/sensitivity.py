@@ -134,14 +134,19 @@ def _loo_range(rows: pd.DataFrame, infl: pd.DataFrame | None) -> pd.DataFrame:
     return rows
 
 
-def check_sensitivity(adata, formula: str, test: str, sample_meta: pd.DataFrame, screen=None, formulas: dict | None = None, top_k: int = 3,
-                      n_permutations: int = 199, seed: int = 1, jackknife: bool = True, alpha: float = 0.05, significance: str = "gsd",
-                      min_samp_per_level: int = 3, current=None, current_gsd=None, **options) -> Sensitivity:
+def check_sensitivity(adata, formula, test: str | None = None, sample_meta: pd.DataFrame | None = None, screen=None, formulas: dict | None = None, top_k: int = 3,
+                      n_permutations: int = 999, seed: int = 1, jackknife: bool = True, alpha: float = 0.05, significance: str = "gsd",
+                      min_samp_per_level: int = 2, current=None, current_gsd=None, **options) -> Sensitivity:
     """The expression shifts under alternative models (R: cao$checkSensitivity()): the distance model's normalized shift per
     model and cell type with its jackknife interval and leave-one-out range, its significance by gsd (`significance="gsd"`,
-    as the main result) or by the distance model (`"distance"`). `current` / `current_gsd`: the stored distance-model and gsd
-    results of the current model, used instead of refitting it."""
+    as the main result) or by the distance model (`"distance"`). `min_samp_per_level` (default 2, as R's gsd runs) is the
+    fewest samples per compared level a cell type needs. `current` / `current_gsd`: the stored distance-model and gsd
+    results of the current model, used instead of refitting it; the gsd refits then use the permutation count of
+    `current_gsd` (as R), so that their p-values have the resolution of the current model's."""
+    from .model import resolve_model
+    formula, test, sample_meta = resolve_model(formula, test, sample_meta)
     from . import tl
+    n_gsd = int(current_gsd.settings.get("n_permutations", n_permutations)) if current_gsd is not None and getattr(current_gsd, "settings", None) else n_permutations
     formulas = formulas or sensitivity_formulas(formula, test, sample_meta, screen, top_k=top_k)
     tabs, dropped, cur_sh = [], [], None
     for nm, f in formulas.items():
@@ -153,7 +158,7 @@ def check_sensitivity(adata, formula: str, test: str, sample_meta: pd.DataFrame,
                 dropped.append(nm); continue
             r = _loo_range(r, sh.influence.get("shift") if sh.influence else None)
             if significance == "gsd":
-                g = current_gsd if (nm == "current" and current_gsd is not None) else tl.expression_shifts(adata, f, test, sample_meta=sample_meta, statistic="gsd", n_permutations=n_permutations,
+                g = current_gsd if (nm == "current" and current_gsd is not None) else tl.expression_shifts(adata, f, test, sample_meta=sample_meta, statistic="gsd", n_permutations=n_gsd,
                                                                                                           seed=seed, influence=False, n_null=0, **options)
                 gg = g.results.set_index("celltype"); r["p_distance"] = r["p"]; r["padj_distance"] = r["padj"]
                 r["p"] = r["celltype"].map(gg["p"]); r["padj"] = r["celltype"].map(gg["padj"])
@@ -176,11 +181,13 @@ def check_sensitivity(adata, formula: str, test: str, sample_meta: pd.DataFrame,
                        settings=dict(alpha=alpha, n_permutations=n_permutations, significance=significance, jackknife=jackknife))
 
 
-def check_composition_sensitivity(adata, formula: str, test: str, sample_meta: pd.DataFrame, screen=None, formulas: dict | None = None, top_k: int = 3,
-                                  n_permutations: int = 199, seed: int = 1, alpha: float = 0.05, current=None, **options) -> Sensitivity:
+def check_composition_sensitivity(adata, formula, test: str | None = None, sample_meta: pd.DataFrame | None = None, screen=None, formulas: dict | None = None, top_k: int = 3,
+                                  n_permutations: int = 999, seed: int = 1, alpha: float = 0.05, current=None, **options) -> Sensitivity:
     """The composition loadings under alternative models (R: cao$checkSensitivity("composition")): per model and cell type
     the loading (log2, relative to the geometric mean) with its jackknife standard error and leave-one-out range, and its
     permutation p-value; `current` (the stored composition result) supplies the current model's p-values and noise band."""
+    from .model import resolve_model
+    formula, test, sample_meta = resolve_model(formula, test, sample_meta)
     from . import tl
     formulas = formulas or sensitivity_formulas(formula, test, sample_meta, screen, top_k=top_k)
     ln2 = np.log(2); tabs, dropped, cur_infl = [], [], None

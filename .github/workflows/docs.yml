@@ -66,6 +66,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: site-python, path: site/python }
       - run: cp docs/index.html site/index.html && touch site/.nojekyll
+      - name: Check the landing page's links against the built site
+        run: |
+          missing=0
+          for href in $(grep -o 'href="[^"#:]*"' site/index.html | sed 's/^href="//; s/"$//'); do
+            t="site/$href"; case "$t" in */) t="${t}index.html";; esac
+            if [ ! -f "$t" ]; then echo "::error::docs/index.html links to $href, which the build does not produce"; missing=1; fi
+          done
+          exit $missing
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
       - id: deployment

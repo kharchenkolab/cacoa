@@ -8,7 +8,7 @@ packages call the same core. Code style of the R package: [r/CONTRIBUTING.md](r/
 | Workflow | When | What |
 |---|---|---|
 | `ci.yml` | pushes to `main` and `lm2`, pull requests | core tests (CMake); `R CMD check` of the self-contained tarball, then the R tests; the Python build and pytest |
-| `docs.yml` | pushes to `main` and `lm2` | pkgdown (R) and Sphinx (Python) sites, deployed to GitHub Pages |
+| `docs.yml` | pushes to `main` and `lm2` | pkgdown (R) and Sphinx (Python) sites, deployed to GitHub Pages; fails when a link of the landing page (`docs/index.html`) has no page in the build |
 | `wheels.yml` | tags `v*` | wheels and sdist, published to PyPI |
 
 The R tarball is made self-contained by `tools/sync_core.sh` (it copies the core into `r/src/core`, never committed).

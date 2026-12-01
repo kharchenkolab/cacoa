@@ -20,7 +20,7 @@ from .shifts import bh_adjust, is_estimable
 
 def pseudobulk_counts_per_type(counts, gene_names, sample_of_cell, cell_type_of_cell, samples: list, min_cell_count: int = 10, min_cell_frac: float = 0.05):
     """Per cell type the genes x samples integer pseudobulk (R: collapseCellsByType(), the per-type gene filter and the expression
-    fractions): samples with at least `min_cell_count` cells of the type, genes with a positive sum detected in at least
+    fractions): samples with at least `min_cell_count` cells of the type, genes with a positive sum detected in more than
     `min_cell_frac` of the type's cells.
 
     Parameters
@@ -38,7 +38,7 @@ def pseudobulk_counts_per_type(counts, gene_names, sample_of_cell, cell_type_of_
     min_cell_count : int, default 10
         Fewest cells of the type for a sample to get a column.
     min_cell_frac : float, default 0.05
-        Smallest fraction of the type's cells (over all samples) in which a gene is detected for it to be kept.
+        A gene is kept when it is detected in more than this fraction of the type's cells (over all samples), as R.
 
     Returns
     -------
@@ -64,7 +64,7 @@ def pseudobulk_counts_per_type(counts, gene_names, sample_of_cell, cell_type_of_
         if not cols:
             continue
         cm = pd.DataFrame(cols, index=gene_names)
-        keep = (cm.sum(axis=1) > 0).to_numpy() & (det >= min_cell_frac)
+        keep = (cm.sum(axis=1) > 0).to_numpy() & (det > min_cell_frac)   # R: expr.frac > threshold (getPerCellTypeGeneFilter())
         out[ct] = (cm.loc[keep].astype(np.int64), pd.Series(det[keep], index=cm.index[keep]))
     return out
 
@@ -205,8 +205,9 @@ def de_per_cell_type(counts, gene_names, sample_of_cell, cell_type_of_cell, desi
         From ``build_design()``: the design matrix ``F`` and the contrast tested.
     meta : pandas.DataFrame (rows = samples)
         The sample table; the design's samples in it are used.
-    test : str, default "DESeq2.Wald"
-        The test; only ``"DESeq2.Wald"`` (or ``"DESeq2"``, any case) is available, run through pydeseq2.
+    test : {"DESeq2.Wald", "limma-voom"}, default "DESeq2.Wald"
+        ``"DESeq2.Wald"`` (any case; run through pydeseq2, the optional ``de`` extra) or ``"limma-voom"`` (native: TMM, voom,
+        empirical Bayes, as R's limma; a grouping term ``(1 | g)`` of the formula enters as an intra-block correlation).
     min_cell_frac : float, default 0.05
         Keep, per cell type, the genes detected in at least this fraction of its cells.
     min_cell_count : int, default 10
@@ -227,11 +228,15 @@ def de_per_cell_type(counts, gene_names, sample_of_cell, cell_type_of_cell, desi
     DEResults
         ``results`` (per cell type, one row per gene), ``counts``, ``skipped`` (with reasons), ``design`` and ``settings``.
     """
-    if test.lower() not in ("deseq2", "deseq2.wald"):
-        raise ValueError("the Python interface delegates the test to pydeseq2: test = 'DESeq2.Wald'")
+    tl_ = test.lower()
+    if tl_ not in ("deseq2", "deseq2.wald", "limma-voom"):
+        raise ValueError("test must be 'DESeq2.Wald' (through pydeseq2) or 'limma-voom' (native)")
+    limma = tl_ == "limma-voom"
+    if limma:
+        from .limma import limma_voom
     samples = [s for s in design.F.index if s in meta.index]
     pb = pseudobulk_counts_per_type(counts, gene_names, sample_of_cell, cell_type_of_cell, samples, min_cell_count, min_cell_frac)
-    results = {}; cms = {}; skipped = []
+    results = {}; cms = {}; skipped = []; block_cor = {}
     for ct, (cm, cell_frac) in pb.items():
         samp = list(cm.columns)
         if len(samp) < 3:
@@ -249,7 +254,13 @@ def de_per_cell_type(counts, gene_names, sample_of_cell, cell_type_of_cell, desi
                 skipped.append((ct, f"fewer than {min_samp_per_level} samples at a compared level ({n_lev})")); continue
         if verbose:
             print(f"Running DE for cell type: {ct} ({cm.shape[0]} genes, {len(samp)} samples)")
-        res = deseq2_wald(cm, meta.loc[samp], X, cvec, independent_filtering, cooks_cutoff, n_cpus)
+        if limma:   # a grouping term (1 | g): a random intercept per level through the intra-block correlation (R: duplicateCorrelation)
+            block = meta.loc[samp, design.block_vars[0]].astype(str).to_numpy() if design.block_vars else None
+            res = limma_voom(cm, X, cvec, block=block); rho = res.attrs.get("block_correlation", np.nan)
+            if np.isfinite(rho):
+                block_cor[ct] = rho
+        else:
+            res = deseq2_wald(cm, meta.loc[samp], X, cvec, independent_filtering, cooks_cutoff, n_cpus)
         res = add_z_scores(res)
         res.insert(0, "Gene", res.index.astype(str))
         res["CellFrac"] = cell_frac.reindex(res.index).to_numpy()
@@ -257,5 +268,6 @@ def de_per_cell_type(counts, gene_names, sample_of_cell, cell_type_of_cell, desi
         res = res.sort_values("pvalue", kind="stable")
         results[ct] = res.reset_index(drop=True); cms[ct] = cm
     return DEResults(results=results, counts=cms, skipped=pd.DataFrame(skipped, columns=["celltype", "reason"]), design=design,
-                     settings=dict(test="DESeq2.Wald", engine="pydeseq2", min_cell_frac=min_cell_frac, min_cell_count=min_cell_count, min_samp_per_level=min_samp_per_level,
+                     settings=dict(test="limma-voom" if limma else "DESeq2.Wald", engine="cacoa.limma" if limma else "pydeseq2",
+                                   block_correlation=block_cor, min_cell_frac=min_cell_frac, min_cell_count=min_cell_count, min_samp_per_level=min_samp_per_level,
                                    independent_filtering=independent_filtering, cooks_cutoff=cooks_cutoff))

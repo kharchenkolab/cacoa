@@ -439,10 +439,11 @@ def density_map(adata, formula, test: str | None = None, sample_key: str = "samp
                         n_cores=n_cores, **options)
 
 
-def de_per_cell_type(adata, formula, test: str | None = None, sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,
-                     layer: str | None = None, use_raw: bool = False, **options):
+def de_per_cell_type(adata, formula, test: str | None = None, method: str = "DESeq2.Wald", sample_key: str = "sample", group_key: str = "cell_type",
+                     sample_meta: pd.DataFrame | None = None, layer: str | None = None, use_raw: bool = False, **options):
     """Differential expression per cell type on an AnnData object (R: cao$estimateDEPerCellType()): pseudobulk counts per cell
-    type and sample, DESeq2's Wald test through pydeseq2 on the model's design (see cacoa.de.de_per_cell_type).
+    type and sample, tested on the model's design by DESeq2's Wald test (through pydeseq2) or by limma-voom (native; see
+    cacoa.de.de_per_cell_type).
 
     Parameters
     ----------
@@ -454,6 +455,9 @@ def de_per_cell_type(adata, formula, test: str | None = None, sample_key: str = 
     test : str, optional
         The tested variable: a column of the sample table, or ``"var: target vs reference"``; required when `formula` is a
         string.
+    method : {"DESeq2.Wald", "limma-voom"}, default "DESeq2.Wald"
+        The DE test (R: ``test`` of ``estimateDEPerCellType()``): DESeq2's Wald test through pydeseq2 (the optional ``de``
+        extra), or limma-voom, native, with a grouping term ``(1 | g)`` as an intra-block correlation.
     sample_key : str, default "sample"
         Column of ``obs`` with the sample of each cell.
     group_key : str, default "cell_type"
@@ -482,7 +486,7 @@ def de_per_cell_type(adata, formula, test: str | None = None, sample_key: str = 
     counts = raw_counts(adata, layer=layer, use_raw=use_raw)
     spc = _obs_column(adata, sample_key).to_numpy()
     design = build_design(meta.loc[[s for s in meta.index if s in set(spc)]], formula, test)
-    return _de(counts, list(adata.var_names), spc, _obs_column(adata, group_key).to_numpy(), design, meta, **options)
+    return _de(counts, list(adata.var_names), spc, _obs_column(adata, group_key).to_numpy(), design, meta, test=method, **options)
 
 
 def gene_programs(adata, formula, test: str | None = None, n_programs: int | None = None, sample_key: str = "sample", group_key: str | None = "cell_type", graph_key: str = "connectivities",

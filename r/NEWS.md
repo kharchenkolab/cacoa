@@ -1,5 +1,13 @@
 # cacoa 0.5.0 (development, branch lm2)
 
+## Python: limma-voom (2026-12-01)
+
+- Python: `tl.de_per_cell_type(method="limma-voom")` (and `cacoa.de.de_per_cell_type(test="limma-voom")`), native in numpy
+  (`cacoa.limma`): TMM factors, voom weights with limma's adaptive span, the intra-block correlation of a grouping term
+  `(1 | g)` (`duplicateCorrelation()` with statmod's REML), the fit on the contrast design and the empirical Bayes moderation;
+  equal to R's to rounding on the tutorial data. The per-type gene filter keeps genes detected in more than `min_cell_frac` of
+  the cells, as R (it was "at least").
+
 ## Dead arguments removed; checks and consistency (2026-11-30)
 
 - Removed arguments that no longer did anything: `estimateClusterFreeDE(robust, wins, smooth, adjust.pvalues)` (from the

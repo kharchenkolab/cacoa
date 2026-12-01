@@ -2,6 +2,9 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- `plotDesign("balance")` with a numeric tested variable draws it by the levels of a discrete covariate (box plot) and
+  against a continuous one (scatter), instead of one box per value.
+
 - Python: `tl.sample_space(cell_types=)` gives one cell type's (or several types') sample distance, as R's per-type sample maps.
 
 - Python: the model report notes, as R's, a continuous covariate outside the range of a level of the tested factor (pf: the

@@ -317,6 +317,13 @@ plotDesignCheck <- function(x, type = c("associations", "balance", "issues"), me
   plots <- lapply(cv, function(v) {
     df <- data.frame(test = tv, value = meta[[v]])
     df <- df[!is.na(df$test) & !is.na(df$value), ]
+    if (is.numeric(df$test)) {   # a numeric tested variable: its values by the covariate's levels, or against the covariate
+      if (isDiscreteVar(df$value))
+        return(ggplot2::ggplot(df, ggplot2::aes(x = factor(.data$value), y = .data$test)) + ggplot2::geom_boxplot(outlier.shape = NA, fill = "grey90") +
+                 ggplot2::geom_jitter(width = 0.15, height = 0, size = 1.2, alpha = 0.7) + plot.theme + ggplot2::labs(x = v, y = x$test.variable, title = v))
+      return(ggplot2::ggplot(df, ggplot2::aes(x = .data$value, y = .data$test)) + ggplot2::geom_point(size = 1.2, alpha = 0.7) +
+               ggplot2::geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = "grey40", linewidth = 0.5) + plot.theme + ggplot2::labs(x = v, y = x$test.variable, title = v))
+    }
     if (isDiscreteVar(df$value)) {
       df$value <- factor(df$value)
       ggplot2::ggplot(df, ggplot2::aes(x = factor(.data$test), fill = .data$value)) + ggplot2::geom_bar(position = "fill", colour = "grey30") +

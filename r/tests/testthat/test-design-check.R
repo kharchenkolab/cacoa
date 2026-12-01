@@ -89,3 +89,11 @@ test_that("design check recognizes a pairing factor and the screen keeps a reque
   expect_true(any(chk$issues$severity == "note" & grepl("'patient' pairs the samples", chk$issues$message)))
   expect_false(any(grepl("nested", chk$issues$message)))
 })
+
+test_that("balance plots of a numeric tested variable: by the covariate's levels and against a continuous covariate", {
+  set.seed(2); meta <- data.frame(age = round(runif(20, 20, 80)), sex = rep(c("F", "M"), 10), bmi = rnorm(20, 25, 3), row.names = paste0("s", 1:20))
+  dc <- checkDesign(meta, test.variable = "age", covariates = c("sex", "bmi"))
+  g <- plotDesignCheck(dc, type = "balance", meta = meta)
+  expect_s3_class(g, "ggplot")
+  expect_silent(print(g))   # draws without warnings: a box plot per sex, a scatter against bmi
+})

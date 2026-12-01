@@ -1154,6 +1154,89 @@ def design_balance(meta: pd.DataFrame, test: str, covariates=None, levels=None, 
     return axs
 
 
+def _term_label(t: str, width: int = 60) -> str:
+    """A readable gene-set name: MSigDB's ``GOBP_T_CELL_ACTIVATION`` -> "t cell activation (BP)"; others as they are."""
+    import re
+    m = re.match(r"^GO(BP|CC|MF)_(.*)$", t)
+    lab = f"{m.group(2).replace('_', ' ').lower()} ({m.group(1)})" if m else t
+    return lab if len(lab) <= width else lab[:width - 1] + "…"
+
+
+def enrichment(enr, p_adj: float = 0.05, n_terms: int = 30, max_overlap: float = 0.5, cell_types=None, ax=None, show: bool = True):
+    """The enriched gene sets across cell types as a heatmap (R: ``plotOntologyHeatmapCollapsed()``): one row per gene set,
+    one column per cell type; GSEA: the normalized enrichment score (red: up in the target, blue: down), ORA: -log10 adjusted
+    p signed by the direction of the genes (up / down). Gene sets significant (adjusted p below `p_adj`) in some cell type are
+    candidates; a set sharing more than `max_overlap` of its genes (leading edge or overlapping genes, Jaccard) with a more
+    significant one is left out (R groups GO terms into families instead), and the `n_terms` most significant remain. Cells
+    with a set that is not significant there are left white.
+
+    Parameters
+    ----------
+    enr : Enrichment
+        From ``tl.enrichment()``.
+    p_adj : float, default 0.05
+        Significance threshold on the adjusted p-values (GSEA: the false-discovery rate).
+    n_terms : int, default 30
+        Most gene sets shown.
+    max_overlap : float in [0, 1], default 0.5
+        Jaccard overlap of the genes above which a less significant set is dropped as redundant.
+    cell_types : sequence of str, optional
+        Columns to show, in order; None: the cell types with a significant set, by name.
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw into; None: a new figure sized to the rows.
+    show : bool, default True
+        Call ``plt.show()`` at the end.
+
+    Returns
+    -------
+    matplotlib.axes.Axes or None
+        None when no gene set is significant.
+    """
+    plt = _plt()
+    gsea_ = enr.method == "gsea"; rows = []
+    for ct, d in enr.results.items():
+        if not len(d):
+            continue
+        if gsea_:
+            dd = d.assign(value=d["NES"], gen=d["leading_edge"])
+        else:
+            dd = d[d["direction"] != "all"].assign(value=lambda x: -np.log10(np.maximum(x["padj"], 1e-300)) * np.where(x["direction"] == "up", 1, -1), gen=d["genes"])
+        rows.append(dd.assign(celltype=ct)[["celltype", "term", "value", "padj", "gen"]])
+    if not rows:
+        return None
+    t = pd.concat(rows, ignore_index=True); sig = t[t["padj"] < p_adj].sort_values("padj", kind="stable")
+    if not len(sig):
+        print(f"no gene set at adjusted p < {p_adj}")
+        return None
+    kept, genes_kept = [], []
+    for _, r in sig.drop_duplicates("term").iterrows():   # most significant first; skip sets redundant with a kept one
+        g = set(str(r["gen"]).split("/")) if isinstance(r["gen"], str) else set()
+        if any(len(g & h) / max(len(g | h), 1) > max_overlap for h in genes_kept):
+            continue
+        kept.append(r["term"]); genes_kept.append(g)
+        if len(kept) >= n_terms:
+            break
+    cts = list(cell_types) if cell_types is not None else sorted(sig["celltype"].unique())
+    tt = t[t["term"].isin(kept)]
+    M = tt.pivot_table(index="term", columns="celltype", values="value", aggfunc=lambda v: v.iloc[np.argmax(np.abs(v.to_numpy()))]).reindex(index=kept, columns=cts)
+    P = tt.pivot_table(index="term", columns="celltype", values="padj", aggfunc="min").reindex(index=kept, columns=cts)
+    M = M.where(P < p_adj)
+    if ax is None:
+        ax = _figure(max(4.5, 0.42 * len(cts) + 4.2), 0.24 * len(kept) + 1.6)[1]
+    lim = np.nanmax(np.abs(M.to_numpy())) if np.isfinite(M.to_numpy()).any() else 1.0
+    im = ax.imshow(M.to_numpy(dtype=float), aspect="auto", cmap="RdBu_r", vmin=-lim, vmax=lim, interpolation="nearest")
+    ax.set_yticks(range(len(kept))); ax.set_yticklabels([_term_label(k) for k in kept], fontsize=7)
+    ax.set_xticks(range(len(cts))); ax.set_xticklabels(cts, rotation=45, ha="right", fontsize=8)
+    ax.set_xticks(np.arange(-0.5, len(cts)), minor=True); ax.set_yticks(np.arange(-0.5, len(kept)), minor=True)
+    ax.grid(which="minor", color="0.9", lw=0.5); ax.tick_params(which="minor", length=0)
+    cb = plt.colorbar(im, ax=ax, shrink=0.5, aspect=12, pad=0.02); cb.ax.tick_params(labelsize=7)
+    cb.set_label("NES" if gsea_ else "signed -log10 adj. p", fontsize=8)
+    ax.set_title(f"{'GSEA' if gsea_ else 'Over-representation'}: gene sets at adjusted p < {p_adj:g}", fontsize=9, loc="left")
+    if show:
+        plt.show()
+    return ax
+
+
 def de_counts(de, alpha: float = 0.05, palette_: dict | None = None, ax=None, show: bool = True):
     """The number of genes at adjusted p < `alpha` per cell type, as R draws it (`plotNumberOfDEGenes()`), in the
     cell-type colors.

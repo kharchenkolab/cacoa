@@ -50,6 +50,12 @@
 .. automodule:: cacoa.de
    :members:
 
+.. automodule:: cacoa.limma
+   :members:
+
+.. automodule:: cacoa.enrichment
+   :members:
+
 .. automodule:: cacoa.programs
    :members:
 

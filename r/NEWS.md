@@ -1,6 +1,13 @@
 # cacoa 0.5.0 (development, branch lm2)
 
-## Python: limma-voom (2026-12-01)
+## Python: limma-voom and gene-set enrichment (2026-12-01)
+
+- Python: `tl.enrichment(de, sets="GO:BP", method="gsea" | "ora")` (`cacoa.enrichment`), native: preranked GSEA on the DE
+  z-scores (enrichment scores equal to fgsea's; NES against random sets of the same size; GSEA's pooled false-discovery rate,
+  where R uses fgsea's multilevel p-values with BH) and over-representation of the top genes per direction (hypergeometric, as
+  clusterProfiler); gene sets from a dict, a GMT file or MSigDB's GO collections (`tl.gene_sets()`, human or mouse, downloaded
+  once and cached); `pl.enrichment()` draws the gene sets across cell types (R: `plotOntologyHeatmapCollapsed()`; redundant
+  sets dropped by gene overlap instead of GO families).
 
 - Python: `tl.de_per_cell_type(method="limma-voom")` (and `cacoa.de.de_per_cell_type(test="limma-voom")`), native in numpy
   (`cacoa.limma`): TMM factors, voom weights with limma's adaptive span, the intra-block correlation of a grouping term

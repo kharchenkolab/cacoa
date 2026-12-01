@@ -2,6 +2,9 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Python: `pl.composition_samples()` draws a numeric tested variable as R does (the proportions against its values, the fold
+  change per unit in the panel title); it required a two-level contrast.
+
 - Python gene programs: the precision-weighted gene correlation comes from five matrix products instead of a loop over the
   genes (equal to 1e-15; pf, 89k cells x 1,000 genes: the programs took 22 min, now seconds); a constant gene correlates 0.
 

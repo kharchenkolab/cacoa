@@ -105,3 +105,13 @@ def test_sample_map_takes_the_distance_kind(cohort):
     assert a == b
     with pytest.raises(ValueError, match="dist must be one of"):
         pl.sample_map(D, meta, color_by="treatment", dist="euclid", show=False)
+
+
+def test_composition_samples_numeric_test(cohort):
+    ad, meta, comp, sh, gs = cohort
+    c = tl.composition(ad, "~ age", "age", sample_meta=meta, n_randomizations=19, seed=1)
+    axs = pl.composition_samples(c, n_top=4, show=False)
+    vis = [a for a in axs.ravel() if a.get_visible()]
+    assert len(vis) == 4 and "per unit" in vis[0].get_title(loc="left")
+    xs = np.concatenate([c.get_offsets()[:, 0] for c in vis[0].collections if len(c.get_offsets())])
+    assert np.allclose(sorted(xs), sorted(meta["age"].astype(float)))   # one point per sample at its age

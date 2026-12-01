@@ -1881,7 +1881,8 @@ def composition_samples(comp, cell_types=None, n_top: int = 12, ncols: int = 5, 
     Parameters
     ----------
     comp : Composition
-        Result of ``tl.composition()`` with a two-level contrast.
+        Result of ``tl.composition()`` with a two-level contrast, or with a numeric tested variable (then the proportions are
+        drawn against its values, the panel title gives the fold change per unit, as R).
     cell_types : sequence of str, optional
         Cell types to draw, in order; None: the `n_top` with the smallest adjusted p-values.
     n_top : int, default 12
@@ -1901,9 +1902,12 @@ def composition_samples(comp, cell_types=None, n_top: int = 12, ncols: int = 5, 
         The panels; unused ones are hidden.
     """
     plt = _plt(); d = comp.sample_diagnostics(); des = comp.design
-    if des.target is None:
-        raise ValueError("the sample panels need a two-level contrast")
+    num = des.target is None and des.tested in des.F.columns   # a numeric tested variable: proportions against its values
+    if des.target is None and not num:
+        raise ValueError("the sample panels need a two-level contrast or a numeric tested variable")
     cts = list(cell_types) if cell_types is not None else list(comp.p_adjusted.sort_values(kind="stable").index[:n_top])
+    if num:
+        return _composition_samples_numeric(comp, d, des, cts, ncols, influence_se, resid_thresh, show)
     meta_g = des.F[[f"{des.tested}{des.reference}", f"{des.tested}{des.target}"]].idxmax(axis=1).str[len(des.tested):]
     levels = [des.reference, des.target]; pal = palette(levels); nr = int(np.ceil(len(cts) / ncols)); nc = min(ncols, len(cts))
     fig, axs = plt.subplots(nr, nc, figsize=(2.7 * nc, 2.5 * nr + 0.6), dpi=DPI, squeeze=False); rng = np.random.default_rng(1); pr = comp.predicted
@@ -1934,6 +1938,38 @@ def composition_samples(comp, cell_types=None, n_top: int = 12, ncols: int = 5, 
     fig.legend([Line2D([], [], marker="o", ls="", color="0.25"), Line2D([], [], marker="o", ls="", markerfacecolor="white", markeredgecolor="0.25"), plt.Rectangle((0, 0), 1, 1, fc="0.94", ec="0.4")],
                ["observed", "no cells (pseudocount)", "fitted proportion and its 95 % interval"], loc="lower center", ncol=3, fontsize=7.5, frameon=False)
     fig.tight_layout(rect=(0, 0.05, 1, 1))
+    if show:
+        plt.show()
+    return axs
+
+
+def _composition_samples_numeric(comp, d, des, cts, ncols, influence_se, resid_thresh, show):
+    """`composition_samples()` for a numeric tested variable (R: plotCodaSamples() with a numeric variable)."""
+    plt = _plt(); xv = des.F[des.tested]; pr = comp.predicted
+    nr = int(np.ceil(len(cts) / ncols)); nc = min(ncols, len(cts))
+    fig, axs = plt.subplots(nr, nc, figsize=(2.7 * nc, 2.5 * nr + 0.6), dpi=DPI, squeeze=False)
+    from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter
+    for a, ct in zip(axs.ravel(), cts):
+        dd = d[d["celltype"] == ct].set_index("sample"); x = xv.reindex(dd.index).to_numpy(dtype=float); obs = dd["count"].to_numpy() > 0
+        floor = dd.loc[obs, "proportion"].min() / 2 if obs.any() else 1e-4; y = np.where(obs, dd["proportion"], floor)
+        a.scatter(x[obs], y[obs], s=14, color="0.2", zorder=3); a.scatter(x[~obs], y[~obs], s=18, facecolor="white", edgecolor="0.2", zorder=3)
+        flag = ((np.abs(dd["influence"]) > influence_se) | (np.abs(dd["residual"]) > resid_thresh)).to_numpy()
+        for xi, yi, nm in zip(x[flag], y[flag], dd.index[flag]):
+            a.annotate(nm, (xi, yi), xytext=(-3, 2), textcoords="offset points", fontsize=5.5, ha="right")
+        a.set_yscale("log"); a.tick_params(labelsize=6.5)
+        a.yaxis.set_major_locator(LogLocator(base=10, subs=(1.0, 2.0, 5.0))); a.yaxis.set_minor_formatter(NullFormatter())
+        a.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{100 * v:.3g} %"))
+        fc = pr.loc[ct, "target"] / pr.loc[ct, "baseline"] if pr is not None else float(np.exp(comp.loadings[ct]))
+        f = fc if fc >= 1 else 1 / fc; fs = f"{f:.2f}" if f < 1.095 else f"{f:.2g}"   # small changes per unit keep two decimals, as R
+        a.set_title(f"{ct}\n{fs}-fold {'higher' if fc >= 1 else 'lower'} per unit, padj {comp.p_adjusted[ct]:.2g}", loc="left", fontsize=7.5)
+        a.grid(axis="y", color="0.93"); a.set_axisbelow(True)
+    for a in axs.ravel()[len(cts):]:
+        a.set_visible(False)
+    fig.supylabel("proportion of the sample's cells", fontsize=9); fig.supxlabel(des.tested, fontsize=9)
+    from matplotlib.lines import Line2D
+    fig.legend([Line2D([], [], marker="o", ls="", color="0.2"), Line2D([], [], marker="o", ls="", markerfacecolor="white", markeredgecolor="0.2")],
+               ["observed", "no cells (pseudocount)"], loc="lower center", ncol=2, fontsize=7.5, frameon=False)
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
     if show:
         plt.show()
     return axs

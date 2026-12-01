@@ -1624,7 +1624,7 @@ def variance_partition(parts: pd.DataFrame, ax=None, show: bool = True):
     return ax
 
 
-def sample_map(D: pd.DataFrame, sample_meta: pd.DataFrame, color_by: str, shape_by: str | None = None, title: str = "", dist: str = "l2",
+def sample_map(D: pd.DataFrame, sample_meta: pd.DataFrame, color_by: str, shape_by: str | None = None, title: str = "", dist: str | None = None,
                test_covariates=None, adjusted=(), n_permutations: int = 199, seed: int = 1, levels=None, ax=None, show: bool = True):
     """The samples on a classical MDS of a sample distance, as R draws its sample maps (`plotSampleDistances()`),
     with the chance-corrected R2 and permutation p of each of `test_covariates` on the distances in the subtitle.
@@ -1641,9 +1641,9 @@ def sample_map(D: pd.DataFrame, sample_meta: pd.DataFrame, color_by: str, shape_
         Column of `sample_meta` that sets the point shapes; None: all circles.
     title : str, default ""
         Panel title, top left.
-    dist : {"l2", "cor"}, default "l2"
+    dist : {"l2", "cor"}, optional
         How `D` enters the MDS and the R2: "l2" Euclidean (squared; e.g. ``space="composition"``), "cor" as it is (the expression
-        space's correlation distance).
+        space's correlation distance). None (default) takes ``D.attrs["dist"]`` set by ``tl.sample_space()``, else "l2".
     test_covariates : sequence of str, optional
         Columns of `sample_meta` tested on `D` for the subtitle; None: `color_by` and `shape_by`.
     adjusted : sequence of str, default ()
@@ -1666,6 +1666,9 @@ def sample_map(D: pd.DataFrame, sample_meta: pd.DataFrame, color_by: str, shape_
         The axes drawn into.
     """
     from .screen import screen_covariates as _screen
+    if dist is None:
+        dist = D.attrs.get("dist", "l2")
+    check_choice("dist", dist, ("l2", "cor", "l1"))
     plt = _plt(); samples = list(D.index); m = sample_meta.loc[samples]
     n = len(samples); J = np.eye(n) - 1 / n; Bm = -0.5 * J @ (D.to_numpy() ** 2 if dist == "l2" else D.to_numpy()) @ J
     w, V = np.linalg.eigh(Bm); o = np.argsort(w)[::-1][:2]; X = V[:, o] * np.sqrt(np.maximum(w[o], 0))
@@ -1679,19 +1682,20 @@ def sample_map(D: pd.DataFrame, sample_meta: pd.DataFrame, color_by: str, shape_
         sc = None
         for s in (shapes or {None: "o"}):
             k = (m[shape_by].astype(str) == s).to_numpy() if shape_by else np.ones(n, bool)
-            sc = ax.scatter(X[k, 0], X[k, 1], c=c[k].to_numpy(dtype=float), cmap="Spectral_r", vmin=float(c.min()), vmax=float(c.max()), marker=shapes.get(s, "o"), s=70, edgecolors="none")
+            sc = ax.scatter(X[k, 0], X[k, 1], c=c[k].to_numpy(dtype=float), cmap="Spectral_r", vmin=float(c.min()), vmax=float(c.max()), marker=shapes.get(s, "o"), s=70, **({} if shapes.get(s, "o") == "x" else {"edgecolors": "none"}))
         cb = plt.colorbar(sc, ax=ax, shrink=0.5, aspect=10); cb.set_label(color_by, fontsize=8); cb.ax.tick_params(labelsize=7)
     else:
         lv = levels or (list(c.cat.categories) if hasattr(c, "cat") else sorted(c.dropna().astype(str).unique()))
         pal = palette(lv) if (levels is not None or hasattr(c, "cat")) else {l: plt.cm.tab10(i % 10) for i, l in enumerate(lv)}   # blue and red for the tested variable only
         for i in range(n):
-            ax.scatter(X[i, 0], X[i, 1], color=pal.get(str(c.iloc[i]), "0.5"), marker=shapes.get(str(m[shape_by].iloc[i]), "o") if shape_by else "o", s=70, edgecolors="none")
+            mk = shapes.get(str(m[shape_by].iloc[i]), "o") if shape_by else "o"
+            ax.scatter(X[i, 0], X[i, 1], color=pal.get(str(c.iloc[i]), "0.5"), marker=mk, s=70, **({} if mk == "x" else {"edgecolors": "none"}))
         h = [Line2D([], [], marker="o", ls="", color=pal[l], markersize=7) for l in lv]
         leg = ax.legend(h, lv, title=color_by, fontsize=7.5, title_fontsize=8, frameon=False, loc="upper left", bbox_to_anchor=(1.0, 1.0)); ax.add_artist(leg)
     if shape_by:
         h = [Line2D([], [], marker=mk, ls="", color="0.2", markersize=7) for mk in shapes.values()]
         ax.legend(h, list(shapes), title=shape_by, fontsize=7.5, title_fontsize=8, frameon=False, loc="lower left", bbox_to_anchor=(1.0, 0.0))
-    tc = list(test_covariates) if test_covariates is not None else [v for v in [color_by, shape_by] if v]
+    tc = list(dict.fromkeys(test_covariates if test_covariates is not None else [v for v in [color_by, shape_by] if v]))   # each once
     lab = []
     for v in tc:
         if v in adjusted:

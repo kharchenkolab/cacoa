@@ -90,3 +90,18 @@ def test_gene_programs_reuse_a_shift_map(cohort):
     assert sm1 is sm and p1.programs == p2.programs
     with pytest.raises(ValueError, match="keep_genes"):
         tl.gene_programs(ad, "~ treatment", "treatment", sample_meta=meta, shift_map=tl.shift_map(ad, "~ treatment", "treatment", sample_meta=meta, scale=0.1, n_permutations=9))
+
+
+def test_sample_map_takes_the_distance_kind(cohort):
+    ad, meta, comp, sh, gs = cohort
+    D = tl.sample_space(ad, "expression", sample_meta=meta, min_cells_per_sample=3); Dc = tl.sample_space(ad, "composition", sample_meta=meta)
+    assert D.attrs["dist"] == "cor" and Dc.attrs["dist"] == "l2"
+    Dr = tl.sample_space(ad, "expression", sample_meta=meta, min_cells_per_sample=3, adjust_for=["treatment"]); assert Dr.attrs["dist"] == "cor"
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)   # no edgecolor warning for the unfilled marker
+        ax = pl.sample_map(D, meta, color_by="treatment", shape_by="treatment", n_permutations=9, show=False)
+    a = ax.texts[0].get_text(); b = pl.sample_map(D, meta, color_by="treatment", dist="cor", n_permutations=9, show=False).texts[0].get_text()
+    assert a == b
+    with pytest.raises(ValueError, match="dist must be one of"):
+        pl.sample_map(D, meta, color_by="treatment", dist="euclid", show=False)

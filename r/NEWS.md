@@ -2,6 +2,10 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Python: `tl.sample_space()` records how its distance enters a sample map (`attrs["dist"]`: "cor" for the expression space,
+  "l2" for the composition) and `pl.sample_map()` takes it by default; before, the expression space's correlation distance
+  was squared as a Euclidean one, which inflated the subtitle's R2 against R's (alz: condition 0.36 instead of R's 0.21).
+
 - Gene programs: `estimateGenePrograms()` no longer stalls on large maps. The gene correlation comes from cross-products
   (sparse, or BLAS on blocks of cells) instead of `stats::cor()` on a dense copy, PAM uses FastPAM1 (`pamonce = 3`, the swaps of
   the original PAM), and the program scores take one vectorized trimmed mean; results are unchanged. `plotGeneProgramGenes()` draws

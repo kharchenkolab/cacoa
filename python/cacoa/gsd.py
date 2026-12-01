@@ -13,6 +13,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from itertools import combinations
 
+import warnings
+
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp
@@ -348,7 +350,8 @@ def gsd_shifts_per_cell_type(counts: sp.spmatrix, gene_names, sample_of_cell, ce
     P = np.asarray(kr["perm"], dtype=float)   # relabelings x cell types
     tested = np.isfinite(stat) & np.isfinite(p)
     # ---- max-statistic across cell types on the permutation-standardized statistics ----
-    with np.errstate(all="ignore"):
+    with np.errstate(all="ignore"), warnings.catch_warnings():   # untested cell types: all-NaN columns
+        warnings.simplefilter("ignore", RuntimeWarning)
         mu = np.nanmean(P, axis=0); sdv = np.nanstd(P, axis=0, ddof=1)
     sdv[~np.isfinite(sdv) | (sdv <= 0)] = np.nan
     Zp = (P - mu) / sdv; zo = (stat - mu) / sdv

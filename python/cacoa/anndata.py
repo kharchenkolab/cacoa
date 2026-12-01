@@ -643,7 +643,8 @@ def sample_space(adata, space: str = "expression", sample_key: str = "sample", g
     Returns
     -------
     pandas.DataFrame (n_samples x n_samples)
-        The distance matrix.
+        The distance matrix; ``attrs["dist"]`` records how it enters a sample map (``pl.sample_map()``): "cor" for the
+        expression space's correlation distance, "l2" for a Euclidean one (the composition).
     """
     if adjust_for is not None:
         from .shifts import as_squared_distance, gower_center, hat_info, uncenter_gower
@@ -654,7 +655,8 @@ def sample_space(adata, space: str = "expression", sample_key: str = "sample", g
         Z = pd.concat([covariate_columns(m, v) for v in vs], axis=1); ok = Z.notna().all(axis=1).to_numpy(); dt = "l2" if space == "composition" else dist
         G = gower_center(as_squared_distance(D.to_numpy()[np.ix_(ok, ok)], dt)); X = np.c_[np.ones(ok.sum()), Z[ok].to_numpy(dtype=float)]
         R = np.eye(ok.sum()) - hat_info(X).H; D2 = uncenter_gower(R @ G @ R); keep = D.index[ok]
-        return pd.DataFrame(np.sqrt(D2) if dt == "l2" else D2, index=keep, columns=keep)
+        out = pd.DataFrame(np.sqrt(D2) if dt == "l2" else D2, index=keep, columns=keep); out.attrs["dist"] = dt
+        return out
     from .composition import clr_coordinates
     from .screen import joint_distance
     counts = cell_type_counts(adata, sample_key, group_key)
@@ -663,13 +665,15 @@ def sample_space(adata, space: str = "expression", sample_key: str = "sample", g
     if space == "composition":
         z = clr_coordinates(counts.loc[:, counts.sum() > 0]).to_numpy()
         D = np.sqrt(np.maximum(((z[:, None, :] - z[None, :, :]) ** 2).sum(axis=2), 0))
-        return pd.DataFrame(D, index=counts.index, columns=counts.index)
+        out = pd.DataFrame(D, index=counts.index, columns=counts.index); out.attrs["dist"] = "l2"
+        return out
     if space != "expression":
         raise ValueError("space must be 'expression' or 'composition'")
     Dl = distances if distances is not None else sample_distances(adata, sample_key, group_key, dist=dist, min_cells_per_sample=min_cells_per_sample)
     if sample_meta is not None:
         Dl = {k: v.loc[v.index.isin(sample_meta.index), v.index.isin(sample_meta.index)] for k, v in Dl.items()}
-    return joint_distance(Dl, {ct: counts[ct] for ct in Dl if ct in counts.columns}, weighting=weighting)
+    out = joint_distance(Dl, {ct: counts[ct] for ct in Dl if ct in counts.columns}, weighting=weighting); out.attrs["dist"] = dist
+    return out
 
 
 def screen_covariates(adata, covariates=None, sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,

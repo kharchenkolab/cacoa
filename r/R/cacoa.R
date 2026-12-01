@@ -4718,8 +4718,10 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @description Estimate Gene Programs based on cluster-free Z-scores
     #' @param method character string: `"pam"` (the only method: k-medoids of the genes on the correlation distance of their
     #'   z-scores; the former "leiden" and "fabia" methods were removed)
-    #' @param n.top.genes integer: number of genes clustered (default Inf: all genes of the input); with `source = "shift.map"`
-    #'   the genes changed (|z| >= `min.z`) in the most cells, otherwise by `gene.selection` on the cluster-free DE result
+    #' @param n.top.genes integer: number of genes clustered (default 1000; Inf: all genes of the input); with `source = "shift.map"`
+    #'   the genes changed (|z| >= `min.z`) in the most cells, otherwise by `gene.selection` on the cluster-free DE result. Beyond
+    #'   the top genes the clustering is mostly noise: on pf, with the diagnosis relabeled, the median gene still reaches |z| >= 2
+    #'   in a fifth of the cells, and about 1,000 genes exceed the relabeled maps' 99th percentile
     #' @param genes character vector of gene names, or NULL: genes to cluster (default=NULL: chosen by `n.top.genes`)
     #' @param n.programs integer: number of gene programs (default=15)
     #' @param z.adj logical: use the adjusted z-scores (default=FALSE)
@@ -4746,7 +4748,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   smoothing
     #' @param shift.name Cacoa results slot name: the shift-map result (with `source = "shift.map"`; default
     #'   "cluster.free.expr.shifts")
-    estimateGenePrograms = function(method="pam", n.top.genes=Inf, genes=NULL, n.programs=15,
+    estimateGenePrograms = function(method="pam", n.top.genes=1000, genes=NULL, n.programs=15,
                                     z.adj=FALSE, gene.selection=ifelse(z.adj, "z.adj", "z"), smooth=TRUE,
                                     abs.scores=FALSE, name="gene.programs", cell.subset=NULL, n.cores=self$n.cores,
                                     verbose=self$verbose, max.z=5, min.z=0.5, min.change.frac=0.01,

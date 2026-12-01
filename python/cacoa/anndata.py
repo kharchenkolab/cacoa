@@ -490,7 +490,7 @@ def de_per_cell_type(adata, formula, test: str | None = None, method: str = "DES
 
 
 def gene_programs(adata, formula, test: str | None = None, n_programs: int | None = None, sample_key: str = "sample", group_key: str | None = "cell_type", graph_key: str = "connectivities",
-                  sample_meta: pd.DataFrame | None = None, min_cell_frac: float = 0.01, z_min: float = 2.0, max_genes: int = 2000, seed: int = 1,
+                  sample_meta: pd.DataFrame | None = None, min_cell_frac: float = 0.01, z_min: float = 2.0, max_genes: int = 1000, seed: int = 1,
                   n_cores: int = 1, shift_map=None, **map_options):
     """Gene programs on an AnnData object: the shift map with its per-gene evidence kept (see `shift_map`), then groups of genes
     whose change rises and falls together across the cells (see cacoa.programs.gene_programs). Descriptive; see
@@ -521,7 +521,7 @@ def gene_programs(adata, formula, test: str | None = None, n_programs: int | Non
         A gene is clustered when it is changed (``|z|`` >= `z_min`) in at least this fraction of the tested cells.
     z_min : float, default 2.0
         The ``|z|`` at which a gene counts as changed in a cell.
-    max_genes : int, default 2000
+    max_genes : int, default 1000
         Most genes clustered: those changed in the largest share of the cells (R: ``n.top.genes``).
     seed : int, default 1
         Seed of the shift map's relabelings and of the clustering.

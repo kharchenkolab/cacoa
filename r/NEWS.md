@@ -2,6 +2,11 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Gene programs cluster at most 1,000 genes by default (R `estimateGenePrograms(n.top.genes = 1000)`, was all; Python
+  `max_genes=1000`, was 2,000; the split test already used 1,000 in R). With the diagnosis relabeled, pf's per-gene z-scores
+  still reach |z| >= 2 in a fifth of the cells for the median gene; about 1,000 genes exceed the relabeled maps' 99th
+  percentile, so the rest adds mostly noise to the programs.
+
 - Python: `pl.composition_samples()` draws a numeric tested variable as R does (the proportions against its values, the fold
   change per unit in the panel title); it required a two-level contrast.
 

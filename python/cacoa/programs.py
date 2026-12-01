@@ -146,7 +146,7 @@ class GenePrograms:
 
 
 def gene_programs(evidence, gene_names=None, cell_names=None, n_programs: int | None = None, candidates=range(2, 11), min_cell_frac: float = 0.01, z_min: float = 2.0,
-                  z_clip: float = 5.0, max_genes: int = 2000, seed: int = 1) -> GenePrograms:
+                  z_clip: float = 5.0, max_genes: int = 1000, seed: int = 1) -> GenePrograms:
     """Programs from a `GeneEvidence` (see the module docstring): genes changed in enough tested cells, clustered by the
     precision-weighted correlation of their change profiles (k-medoids; the number given or chosen by the silhouette).
 
@@ -169,7 +169,7 @@ def gene_programs(evidence, gene_names=None, cell_names=None, n_programs: int | 
     z_clip : float, default 5.0
         The z-scores are clipped to +-`z_clip` for the program loadings and the mean |z| per gene (R: `max.z`), so that a few
         extreme cells do not carry a correlation; the clustering uses the precision-weighted estimates and is not affected.
-    max_genes : int, default 2000
+    max_genes : int, default 1000
         At most this many genes are clustered (those changed in the largest share of cells).
     seed : int, default 1
         Seed of the k-medoids starts.
@@ -294,7 +294,7 @@ def split_samples(meta: pd.DataFrame, test: str, seed: int = 1, samples=None):
 
 def split_test(counts, gene_names, sample_of_cell, meta: pd.DataFrame, formula: str, test: str, A, cell_names=None, groups=None, discovery=None, split_seed: int = 1,
                scale=0.05, n_permutations: int = 199, seed: int = 1, n_programs: int | None = None, alpha: float = 0.1, min_cell_frac: float = 0.01, z_min: float = 2.0,
-               max_genes: int = 2000, n_cores: int = 1, **map_options) -> SplitTest:
+               max_genes: int = 1000, n_cores: int = 1, **map_options) -> SplitTest:
     """The split-sample test of gene programs (GENE_PROGRAMS_PLAN.md, D): programs are found on a random half of the samples
     (the shift map with its gene evidence, then `gene_programs()`), and each program is tested on the other half by the shift
     map on the program's genes alone, at the discovery's scale, under relabelings of the test half only. The test half never
@@ -338,7 +338,7 @@ def split_test(counts, gene_names, sample_of_cell, meta: pd.DataFrame, formula: 
         Gene filter of `gene_programs()`.
     z_min : float, default 2.0
         abs(z) at which a gene counts as changed in a cell (`gene_programs()`).
-    max_genes : int, default 2000
+    max_genes : int, default 1000
         Most genes clustered (`gene_programs()`).
     n_cores : int, default 1
         Threads of the core.

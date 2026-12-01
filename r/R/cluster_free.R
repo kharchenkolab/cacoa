@@ -6,7 +6,7 @@ estimateGeneClustersPam <- function(z.scores, n.programs) {
   checkPackageInstalled(c("cluster"), cran=TRUE)
   p.dists <- 1 - columnCorrelation(z.scores)
   p.dists[is.na(p.dists)] <- 1
-  pam.res <- cluster::pam(p.dists, k=n.programs, diss=TRUE, pamonce=5)   # FastPAM1: the swaps of the original PAM, faster
+  pam.res <- cluster::pam(p.dists, k=n.programs, diss=TRUE, pamonce=3)   # FastPAM1: the swaps of the original PAM, faster (4-6 can end elsewhere)
   return(pam.res$clustering)
 }
 

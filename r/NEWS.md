@@ -3,8 +3,8 @@
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
 - Gene programs: `estimateGenePrograms()` no longer stalls on large maps. The gene correlation comes from cross-products
-  (sparse, or BLAS on blocks of cells) instead of `stats::cor()` on a dense copy, PAM uses FastPAM1 (`pamonce = 5`, the same
-  medoids), and the program scores take one vectorized trimmed mean; results are unchanged. `plotGeneProgramGenes()` draws
+  (sparse, or BLAS on blocks of cells) instead of `stats::cor()` on a dense copy, PAM uses FastPAM1 (`pamonce = 3`, the swaps of
+  the original PAM), and the program scores take one vectorized trimmed mean; results are unchanged. `plotGeneProgramGenes()` draws
   programs of the shift map (`source = "shift.map"`) from the map's gene evidence instead of requiring `estimateClusterFreeDE()`.
 
 - Embedding maps: `plotDensityMap()` and `plotShiftMap()` (Python: `pl.density_map()`, `pl.shift_map()`) label the cell types

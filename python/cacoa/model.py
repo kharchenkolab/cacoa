@@ -389,7 +389,46 @@ def set_model(meta: pd.DataFrame, formula: str, test: str, samples=None, n_permu
                     model.issues.append(("note", f"'{v}': {k} of {len(per)} levels hold one value of '{design.tested}'; their samples keep it in every "
                                                  f"relabeling ({n_ch} of {len(design.F)} samples can change their value)"))
     model.issues += [("note", n) for n in plan.notes]
+    used = [v for v in dict.fromkeys(re.findall(r"[A-Za-z_.][A-Za-z0-9_.]*", formula.split("~", 1)[-1])) if v in m.columns and v != design.tested]
+    numeric = [v for v in used if v not in design.block_vars and pd.api.types.is_numeric_dtype(m[v]) and not pd.api.types.is_bool_dtype(m[v])]
+    if numeric and design.block_vars:   # as R's permutation plan
+        model.issues.append(("note", f"continuous covariate(s) {', '.join(numeric)} with grouping variable(s) {', '.join(design.block_vars)}: the rows of the "
+                                     "design are exchanged within the groups (the covariate moves with the tested variable; approximate)"))
+    if design.target is not None:   # continuous covariates outside the range of a level of the tested factor (R: rangeOverlapIssue())
+        for v in numeric:
+            r = range_overlap_issue(m[v], m[design.tested], v, design.tested)
+            if r is not None:
+                model.issues.append((r[0], f"test '{design.tested}': {r[1]} -> {r[2]}"))
     return model
+
+
+def range_overlap_issue(x, g, v: str, tv: str, note_share: float = 0.1, warn_share: float = 0.25):
+    """A continuous covariate outside the range of the other levels of the tested factor (R: rangeOverlapIssue()).
+
+    Returns
+    -------
+    tuple of (str, str, str) or None
+        (severity, message, suggestion) for the level with the largest share of samples outside the others' range, when at
+        least two samples and `note_share` of the level are outside ("warning" from `warn_share`); None otherwise.
+    """
+    ok = x.notna() & g.notna(); x = x[ok].astype(float); g = g[ok].astype(str); lv = list(dict.fromkeys(g))
+    if len(lv) < 2 or x.nunique() < 3:
+        return None
+    worst = None
+    for k in lv:
+        xi, xo = x[g == k], x[g != k]
+        if len(xi) < 2 or len(xo) < 2:
+            continue
+        lo, hi = int((xi < xo.min()).sum()), int((xi > xo.max()).sum()); out = lo + hi
+        if out >= 2 and out / len(xi) >= note_share and (worst is None or out / len(xi) > worst["share"]):
+            worst = dict(share=out / len(xi), level=k, out=out, n=len(xi), lo=lo, hi=hi, rng=(xo.min(), xo.max()))
+    if worst is None:
+        return None
+    side = "outside" if worst["lo"] and worst["hi"] else ("below" if worst["lo"] else "above")
+    others = f"'{[l for l in lv if l != worst['level']][0]}'" if len(lv) == 2 else "the other levels"
+    msg = (f"{worst['out']} of {worst['n']} '{worst['level']}' samples have '{v}' {side} the range of {others} ({worst['rng'][0]:.3g}-{worst['rng'][1]:.3g}): "
+           f"adjusted for '{v}', the {tv} effect there rests on a fitted trend of '{v}' beyond the values observed in {others}")
+    return ("warning" if worst["share"] >= warn_share else "note", msg, f"compare with the samples in the common range of '{v}'")
 
 
 def resolve_model(formula, test, meta):

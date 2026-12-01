@@ -166,7 +166,7 @@ def gsea(scores: pd.Series, sets: dict, min_size: int = 10, max_size: int = 500,
     -------
     pandas.DataFrame
         One row per set, by p-value: ``term``, ``size``, ``ES``, ``NES``, ``pvalue`` (nominal, against random sets of the same
-        size), ``padj`` (the GSEA false-discovery rate from the null NES pooled over all sets) and ``leading_edge`` (the genes
+        size), ``padj`` (the GSEA false-discovery rate from the null NES pooled over all sets, at least one null draw's share) and ``leading_edge`` (the genes
         up to the score's extreme, "/"-separated).
     """
     s = pd.Series(scores, dtype=float).dropna(); s = s[~s.index.duplicated()].sort_values(ascending=False, kind="stable")
@@ -201,9 +201,10 @@ def gsea(scores: pd.Series, sets: dict, min_size: int = 10, max_size: int = 500,
     fdr = np.empty(len(terms))
     for i, x in enumerate(nes):   # GSEA FDR: share of null NES at least as extreme over the share of observed NES at least as extreme
         if x >= 0:
-            fn = (len(pos_null) - np.searchsorted(pos_null, x)) / max(len(pos_null), 1); fo = (len(obs_pos) - np.searchsorted(obs_pos, x)) / max(len(obs_pos), 1)
+            fn = max(len(pos_null) - np.searchsorted(pos_null, x), 1) / max(len(pos_null), 1); fo = (len(obs_pos) - np.searchsorted(obs_pos, x)) / max(len(obs_pos), 1)
         else:
-            fn = np.searchsorted(neg_null, x, side="right") / max(len(neg_null), 1); fo = np.searchsorted(obs_neg, x, side="right") / max(len(obs_neg), 1)
+            fn = max(np.searchsorted(neg_null, x, side="right"), 1) / max(len(neg_null), 1); fo = np.searchsorted(obs_neg, x, side="right") / max(len(obs_neg), 1)
+        # (the null share is floored at one null draw: the permutation resolution, never an FDR of 0)
         fdr[i] = min(1.0, fn / fo) if fo > 0 else 1.0
     le = []
     for i, p in enumerate(pos):   # leading edge: the set's genes up to the maximum (positive ES) or from the minimum (negative) of the running sum

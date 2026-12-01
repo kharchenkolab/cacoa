@@ -39,6 +39,7 @@ def test_planted_set_found():
     g = gsea(z, sets, n_perm=500, seed=1).set_index("term")
     assert g.loc["planted", "NES"] > 1.5 and g.loc["planted", "padj"] < 0.05 and (g.drop("planted")["padj"] > 0.05).mean() > 0.9
     assert set(g.loc["planted", "leading_edge"].split("/")) <= set(planted)
+    assert (g["padj"] > 0).all()   # floored at the permutation resolution: no FDR of 0 for the planted set
     top = z.sort_values(ascending=False).index[:100]
     o = ora(top, genes, sets).set_index("term"); assert o.loc["planted", "padj"] < 1e-6
 

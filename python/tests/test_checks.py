@@ -115,3 +115,15 @@ def test_composition_samples_numeric_test(cohort):
     assert len(vis) == 4 and "per unit" in vis[0].get_title(loc="left")
     xs = np.concatenate([c.get_offsets()[:, 0] for c in vis[0].collections if len(c.get_offsets())])
     assert np.allclose(sorted(xs), sorted(meta["age"].astype(float)))   # one point per sample at its age
+
+
+def test_model_reports_range_and_grouping_notes():
+    from cacoa.model import set_model
+    meta = pd.DataFrame({"dx": ["C"] * 6 + ["D"] * 6, "age": [20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 42],
+                         "site": ["a", "b"] * 6}, index=[f"s{i}" for i in range(12)])
+    m = set_model(meta, "~ dx + age", "dx")
+    w = [msg for sev, msg in m.issues if sev == "warning" and "the range of" in msg]   # as R: the first level with the largest share
+    assert len(w) == 1 and "5 of 6 'C' samples have 'age' below the range of 'D' (42-70)" in w[0]
+    g = set_model(meta, "~ dx + age + (1 | site)", "dx")
+    assert any("continuous covariate(s) age with grouping variable(s) site" in msg for _, msg in g.issues)
+    assert not any("grouping variable" in msg for _, msg in m.issues)

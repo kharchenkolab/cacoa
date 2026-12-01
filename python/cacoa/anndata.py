@@ -490,8 +490,8 @@ def de_per_cell_type(adata, formula, test: str | None = None, method: str = "DES
 
 
 def gene_programs(adata, formula, test: str | None = None, n_programs: int | None = None, sample_key: str = "sample", group_key: str | None = "cell_type", graph_key: str = "connectivities",
-                  sample_meta: pd.DataFrame | None = None, min_cell_frac: float = 0.01, z_min: float = 2.0, seed: int = 1, n_cores: int = 1,
-                  shift_map=None, **map_options):
+                  sample_meta: pd.DataFrame | None = None, min_cell_frac: float = 0.01, z_min: float = 2.0, max_genes: int = 2000, seed: int = 1,
+                  n_cores: int = 1, shift_map=None, **map_options):
     """Gene programs on an AnnData object: the shift map with its per-gene evidence kept (see `shift_map`), then groups of genes
     whose change rises and falls together across the cells (see cacoa.programs.gene_programs). Descriptive; see
     `gene_program_split_test()` for a test.
@@ -521,6 +521,8 @@ def gene_programs(adata, formula, test: str | None = None, n_programs: int | Non
         A gene is clustered when it is changed (``|z|`` >= `z_min`) in at least this fraction of the tested cells.
     z_min : float, default 2.0
         The ``|z|`` at which a gene counts as changed in a cell.
+    max_genes : int, default 2000
+        Most genes clustered: those changed in the largest share of the cells (R: ``n.top.genes``).
     seed : int, default 1
         Seed of the shift map's relabelings and of the clustering.
     n_cores : int, default 1
@@ -548,7 +550,7 @@ def gene_programs(adata, formula, test: str | None = None, n_programs: int | Non
         sm = globals()["shift_map"](adata, formula, test, sample_key=sample_key, group_key=group_key, graph_key=graph_key, sample_meta=sample_meta, seed=seed,
                                     n_cores=n_cores, keep_genes=True, **map_options)
     # the gene names travel with the map's evidence
-    return _programs(sm.genes, cell_names=sm.cells.index, n_programs=n_programs, min_cell_frac=min_cell_frac, z_min=z_min, seed=seed), sm
+    return _programs(sm.genes, cell_names=sm.cells.index, n_programs=n_programs, min_cell_frac=min_cell_frac, z_min=z_min, max_genes=max_genes, seed=seed), sm
 
 
 def gene_program_split_test(adata, formula, test: str | None = None, sample_key: str = "sample", group_key: str | None = "cell_type", graph_key: str = "connectivities",

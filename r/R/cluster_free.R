@@ -4,10 +4,50 @@ NULL
 #' @keywords internal
 estimateGeneClustersPam <- function(z.scores, n.programs) {
   checkPackageInstalled(c("cluster"), cran=TRUE)
-  p.dists <- 1 - cor(as.matrix(z.scores))
+  p.dists <- 1 - columnCorrelation(z.scores)
   p.dists[is.na(p.dists)] <- 1
-  pam.res <- cluster::pam(p.dists, k=n.programs, diss=TRUE)
+  pam.res <- cluster::pam(p.dists, k=n.programs, diss=TRUE, pamonce=5)   # FastPAM1: the swaps of the original PAM, faster
   return(pam.res$clustering)
+}
+
+#' Pearson correlation between the columns of a (sparse or dense) matrix without NAs, from cross-products: equals
+#' `cor(as.matrix(z))` (stats::cor runs a single-threaded loop, hours for 1e5 cells x 1e4 genes). A sparse matrix (under
+#' `max.sparse.density` nonzero) is multiplied as such; a denser one in dense blocks of cells by BLAS, so the whole matrix is never
+#' dense at once.
+#' @keywords internal
+columnCorrelation <- function(z, max.sparse.density = 0.05, block.size = 1e8) {
+  n <- nrow(z); G <- ncol(z); mu <- Matrix::colMeans(z)
+  sparse <- methods::is(z, "sparseMatrix")
+  if (sparse && length(z@x) / (as.numeric(n) * G) < max.sparse.density) {
+    cp <- as.matrix(Matrix::crossprod(z))
+  } else if (sparse) {
+    zt <- Matrix::t(z); step <- max(1L, floor(block.size / max(G, 1))); cp <- matrix(0, G, G)
+    for (s0 in seq(1L, n, by = step)) {
+      idx <- s0:min(n, s0 + step - 1L); cp <- cp + crossprod(t(as.matrix(zt[, idx, drop = FALSE])))
+    }
+  } else cp <- crossprod(z)
+  cv <- (cp - n * tcrossprod(mu)) / (n - 1)
+  s <- sqrt(pmax(diag(cv), 0)); r <- cv / tcrossprod(s)
+  r[s == 0, ] <- NA; r[, s == 0] <- NA; diag(r) <- 1   # as stats::cor: a constant column correlates NA with the others, 1 with itself
+  dimnames(r) <- list(colnames(z), colnames(z)); r
+}
+
+#' Row-wise trimmed means, as `apply(m, 1, mean, trim = trim)` in one sort
+#' @keywords internal
+trimmedRowMeans <- function(m, trim = 0.1) {
+  k <- ncol(m); if (k == 0) return(rep(NA_real_, nrow(m)))
+  lo <- floor(k * trim) + 1; hi <- k + 1 - lo
+  if (lo == 1) return(rowMeans(m))
+  s <- matrix(m[order(row(m), m)], ncol = k, byrow = TRUE)
+  stats::setNames(rowMeans(s[, lo:hi, drop = FALSE]), rownames(m))
+}
+
+#' Gene z-scores prepared for the programs: sparse, cells with a missing value dropped (as `na.omit(as.matrix(z))` without the
+#' dense copy)
+#' @keywords internal
+dropCellsWithNA <- function(z) {
+  z <- methods::as(z, "CsparseMatrix"); if (!anyNA(z@x)) return(z)
+  bad <- unique(z@i[is.na(z@x)] + 1L); z[-bad, , drop = FALSE]
 }
 
 #' @keywords internal
@@ -26,16 +66,16 @@ geneProgramLoadingScores <- function(program.scores, gene.scores, min.score=0.05
 #' @keywords internal
 geneProgramInfoByCluster <- function(clusters, z.scores, min.score=0.05, verbose=FALSE) {
   genes.per.clust <- clusters %>% {split(names(.), .)}
-  program.scores <- genes.per.clust %>%
-    plapply(function(ns) apply(as.matrix(z.scores[,ns,drop=FALSE]), 1, mean, trim=0.1), progress=verbose) %>%
+  dense <- lapply(genes.per.clust, function(ns) as.matrix(z.scores[, ns, drop=FALSE]))   # one program at a time: never the whole matrix
+  program.scores <- lapply(dense, trimmedRowMeans, trim=0.1) %>%
     do.call(rbind, .) %>% set_colnames(rownames(z.scores))
 
   sim.scores <- lapply(1:nrow(program.scores), function(pid) {
-    geneProgramSimilarityScores(program.scores[pid,], gene.scores=z.scores[, genes.per.clust[[pid]], drop=FALSE])
+    geneProgramSimilarityScores(program.scores[pid,], gene.scores=dense[[pid]])
   })
 
   loading.scores <- lapply(1:nrow(program.scores), function(pid) {
-    geneProgramLoadingScores(program.scores[pid,], z.scores[, genes.per.clust[[pid]], drop=FALSE], min.score=min.score)
+    geneProgramLoadingScores(program.scores[pid,], dense[[pid]], min.score=min.score)
   })
 
   return(list(program.scores=program.scores, genes.per.clust=genes.per.clust, clusters=clusters,

@@ -2,6 +2,15 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Gene programs: `estimateGenePrograms()` no longer stalls on large maps. The gene correlation comes from cross-products
+  (sparse, or BLAS on blocks of cells) instead of `stats::cor()` on a dense copy, PAM uses FastPAM1 (`pamonce = 5`, the same
+  medoids), and the program scores take one vectorized trimmed mean; results are unchanged. `plotGeneProgramGenes()` draws
+  programs of the shift map (`source = "shift.map"`) from the map's gene evidence instead of requiring `estimateClusterFreeDE()`.
+
+- Embedding maps: `plotDensityMap()` and `plotShiftMap()` (Python: `pl.density_map()`, `pl.shift_map()`) label the cell types
+  on the first panel only (`label.panels = "first"`, `"all"` for every panel). Python `pl.enrichment()` is a dot plot as R's
+  collapsed ontology plot (color: mean NES of a term group, size: share of its sets significant); `tl.gene_programs(max_genes=)`.
+
 - Python: `pl.shift_genes()` (R: `plotExpressionShiftGenes()`, the genes behind the cell-type shifts) and
   `pl.metadata_separation()` (R: `plotMetadataSeparation()`, from a covariate screen's "all cell types" row);
   `tl.gene_programs(shift_map=)` reuses a shift map computed with `keep_genes=True`; limma-voom fits designs with aliased

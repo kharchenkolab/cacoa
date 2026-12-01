@@ -3683,6 +3683,7 @@ log2 fold change with \code{transform = "log"}, the density difference otherwise
   size = 0.2,
   palette = NULL,
   cell.groups = self$cell.groups,
+  label.panels = "first",
   font.size = c(3, 5),
   build.panel = TRUE,
   ncol = NULL,
@@ -3717,7 +3718,8 @@ all three); one panel gives one ggplot}
       \item{\code{size}}{numeric: point size (default=0.2)}
       \item{\code{palette}}{color palette function (e.g. from \code{grDevices::colorRampPalette()}), or NULL: diverging palette (default
 NULL: blue - \code{mid.color} - red)}
-      \item{\code{cell.groups}}{factor named by cell (one cell type per cell), or NULL: cell-type labels drawn on every panel
+      \item{\code{cell.groups}}{factor named by cell (one cell type per cell), or NULL: cell-type labels drawn on every panel}
+      \item{\code{label.panels}}{character string: \code{"first"} (default) labels the first panel only, \code{"all"} every panel
 (default: the object's; NULL for none)}
       \item{\code{font.size}}{numeric vector of two values (min, max): size range of the cell-type labels (default c(3, 5))}
       \item{\code{build.panel}}{logical: combine the panels into one plot (default TRUE); FALSE returns the list of ggplots}
@@ -4747,7 +4749,8 @@ cao$plotGeneProgramScores()
       \item{\code{max.genes}}{integer: number of top genes plotted (default=9)}
       \item{\code{build.panel}}{logical: plot in a grid (default=TRUE)}
       \item{\code{ncol}}{integer: number of columns for build.panel (default=3)}
-      \item{\code{plots}}{character vector: panels per gene, passed to \code{plotGeneShifts()} (default="z.adj")}
+      \item{\code{plots}}{character vector: panels per gene, passed to \code{plotGeneShifts()} (default="z.adj"; for programs of the
+shift map the genes' z-scores of its evidence, \code{"z"})}
       \item{\code{...}}{additional parameters passed to plotGeneShifts()}
     }
     \if{html}{\out{</div>}}
@@ -4775,6 +4778,7 @@ cao$plotGeneProgramGenes(program.id = 1) # program.id is any gene program ID in 
     \preformatted{Cacoa$plotShiftMap(
   panels = c("effect", "z", "z.adj"),
   cell.groups = self$cell.groups,
+  label.panels = "first",
   smooth = TRUE,
   plot.na = FALSE,
   adjusted = NULL,
@@ -4807,7 +4811,8 @@ cao$plotGeneProgramGenes(program.id = 1) # program.id is any gene program ID in 
       \item{\code{panels}}{character vector, one or more of \code{"effect"} (the shift magnitude), \code{"z"} (the z-score against the pooled
 null) and \code{"z.adj"} (the adjusted z-score), in the order drawn (default: all three, as \code{plotDensityMap()}); one panel
 gives one ggplot}
-      \item{\code{cell.groups}}{factor named by cell (one cell type per cell) or NULL: cell type labels drawn on the maps; NULL
+      \item{\code{cell.groups}}{factor named by cell (one cell type per cell) or NULL: cell type labels drawn on the maps; NULL}
+      \item{\code{label.panels}}{character string: \code{"first"} (default) labels the first panel only, \code{"all"} every panel
 draws no labels (default: stored vector)}
       \item{\code{smooth}}{logical: show the smoothed shift magnitudes when they were estimated (default=TRUE)}
       \item{\code{plot.na}}{logical: whether to show cells without a value (default=FALSE)}
@@ -4940,6 +4945,7 @@ cao$plotTopGenes(n.top.genes = 10) # n.top.genes is any number of genes to plot
   subgroups = NULL,
   keep.limits = NULL,
   name = "cluster.free.de",
+  de.info = NULL,
   ...
 )}
     \if{html}{\out{</div>}}
@@ -4981,6 +4987,8 @@ passed to \code{plotEmbedding()} (default=NULL)}
       \item{\code{keep.limits}}{logical or NULL: keep the axis limits of the full embedding when plotting subgroups; NULL means
 FALSE (default=NULL)}
       \item{\code{name}}{Cacoa results slot name: results of \code{estimateClusterFreeDE()} (default="cluster.free.de")}
+      \item{\code{de.info}}{list with the per-cell gene z-scores \code{z} and \code{z.adj} (cells x genes), or NULL: used in place of the
+result \code{name} (default=NULL; \code{plotGeneProgramGenes()} passes the shift map's gene evidence)}
       \item{\code{...}}{additional parameters}
     }
     \if{html}{\out{</div>}}

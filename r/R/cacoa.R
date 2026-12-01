@@ -3680,6 +3680,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param palette color palette function (e.g. from `grDevices::colorRampPalette()`), or NULL: diverging palette (default
     #'   NULL: blue - `mid.color` - red)
     #' @param cell.groups factor named by cell (one cell type per cell), or NULL: cell-type labels drawn on every panel
+    #' @param label.panels character string: `"first"` (default) labels the first panel only, `"all"` every panel
     #'   (default: the object's; NULL for none)
     #' @param font.size numeric vector of two values (min, max): size range of the cell-type labels (default c(3, 5))
     #' @param build.panel logical: combine the panels into one plot (default TRUE); FALSE returns the list of ggplots
@@ -3723,7 +3724,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cao$plotDensityMap(panels = "z.adj")
     #' }
     plotDensityMap=function(name='cell.density', panels=c("effect", "z", "z.adj"), size=0.2, palette=NULL, cell.groups=self$cell.groups,
-                            font.size=c(3, 5), build.panel=TRUE, ncol=NULL, adjust=NULL, what=NULL, contours=NULL, contour.color='black',
+                            label.panels="first", font.size=c(3, 5), build.panel=TRUE, ncol=NULL, adjust=NULL, what=NULL, contours=NULL, contour.color='black',
                             contour.conf='10%', plot.na=FALSE, color.range="99.5%", z.range="99.5%", z.floor=stats::qnorm(0.99), max.z=8,
                             mid.color='gray95', scale.z.palette=TRUE, min.z=qnorm(0.9), outline=TRUE, outline.alpha=0.05, outline.level=0.5,
                             outline.color="black", outline.linewidth=0.25, ...) {
@@ -3772,7 +3773,10 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
           if (!is.null(ol)) ggs <- lapply(ggs, `+`, ol) }
       }
       if (!is.null(contours)) ggs <- lapply(ggs, `+`, private$getDensityContours(groups = contours, conf = contour.conf, color = contour.color))
-      if (!is.null(cell.groups)) ggs <- lapply(ggs, transferLabelLayer, self$plotEmbedding(groups = cell.groups), font.size = font.size)
+      if (!is.null(cell.groups)) {   # the cell-type labels on the first panel (label.panels = "all": on every panel)
+        lab <- if (identical(label.panels, "all")) seq_along(ggs) else 1L
+        ggs[lab] <- lapply(ggs[lab], transferLabelLayer, self$plotEmbedding(groups = cell.groups), font.size = font.size)
+      }
       mapPanels(ggs, vapply(panels, function(pn) spec[[pn]]$title, character(1)), self$embedding, build.panel = build.panel, ncol = ncol)
     },
                                        
@@ -4788,12 +4792,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
       if (abs.scores) z.scores@x %<>% abs()
 
-      z.scores %<>% as.matrix() %>% na.omit()
+      z.scores <- dropCellsWithNA(z.scores)   # stays sparse: the correlation comes from one cross-product
 
       clusters <- estimateGeneClustersPam(z.scores, n.programs=n.programs)
       res <- geneProgramInfoByCluster(clusters, z.scores, verbose=verbose)
 
-      res$method <- method
+      res$method <- method; res$source <- source; res$shift.name <- if (source == "shift.map") shift.name else NULL
       self$test.results[[name]] <- res
 
       return(invisible(self$test.results[[name]]))
@@ -4898,7 +4902,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param max.genes integer: number of top genes plotted (default=9)
     #' @param build.panel logical: plot in a grid (default=TRUE)
     #' @param ncol integer: number of columns for build.panel (default=3)
-    #' @param plots character vector: panels per gene, passed to `plotGeneShifts()` (default="z.adj")
+    #' @param plots character vector: panels per gene, passed to `plotGeneShifts()` (default="z.adj"; for programs of the
+    #'   shift map the genes' z-scores of its evidence, `"z"`)
     #' @param ... additional parameters passed to plotGeneShifts()
     #' @return plotGeneShifts
     #' @examples
@@ -4911,6 +4916,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     plotGeneProgramGenes = function(program.id, name="gene.programs", ordering=c("similarity", "loading"), max.genes=9, build.panel=TRUE, ncol=3, plots="z.adj", ...) {
       ordering <- match.arg(ordering)
       gene.progs <- private$getResults(name, "estimateGenePrograms")
+      de.info <- NULL
+      if (identical(gene.progs$source, "shift.map")) {   # programs of the shift map: the genes' z-scores of its evidence (no adjusted z-scores there)
+        ev <- private$getResults(gene.progs$shift.name, "estimateShiftMap")$genes
+        if (is.null(ev)) stop("the shift map holds no gene evidence: run estimateShiftMap(keep.genes = TRUE) first")
+        de.info <- list(z = ev$z, z.adj = ev$z); plots <- intersect(sub("^z\\.adj$", "z", plots), c("z", "expression"))
+      }
 
       scores <- if (ordering == "similarity") gene.progs$sim.scores else gene.progs$loading.scores
       scores %<>% .[[program.id]]
@@ -4920,11 +4931,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       scores %<>% head(max.genes)
 
       if (build.panel && max.genes == 2) ncol <- 2
-      return(self$plotGeneShifts(scores=scores, plots=plots, ncol=ncol, ...))
+      return(self$plotGeneShifts(scores=scores, plots=plots, ncol=ncol, de.info=de.info, ...))
     },
 
     #' @description Plot the cluster-free expression shifts: the shift magnitude next to the signed z-scores
     #' @param cell.groups factor named by cell (one cell type per cell) or NULL: cell type labels drawn on the maps; NULL
+    #' @param label.panels character string: `"first"` (default) labels the first panel only, `"all"` every panel
     #'   draws no labels (default: stored vector)
     #' @param smooth logical: show the smoothed shift magnitudes when they were estimated (default=TRUE)
     #' @param plot.na logical: whether to show cells without a value (default=FALSE)
@@ -4968,7 +4980,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param outline.color character string: color of the outline (default="black")
     #' @param outline.linewidth numeric: line width of the outline (default=0.25)
     #' @return a ggplot (one panel, or the combined panel) or, with `build.panel = FALSE`, the list of ggplots in the order of `panels`
-    plotShiftMap = function(panels=c("effect", "z", "z.adj"), cell.groups=self$cell.groups, smooth=TRUE, plot.na=FALSE, adjusted=NULL,
+    plotShiftMap = function(panels=c("effect", "z", "z.adj"), cell.groups=self$cell.groups, label.panels="first", smooth=TRUE, plot.na=FALSE, adjusted=NULL,
                                                name="cluster.free.expr.shifts", scale.z.palette=TRUE, min.z=qnorm(0.9),
                                                color.range=c("0", "97.5%"), z.range="99.5%", max.z=8, z.floor=stats::qnorm(0.99), alpha=0.2, font.size=c(3, 5), adj.list=NULL,
                                                pal.seq=brewerPalette("YlOrRd",rev=FALSE), pal.div=brewerPalette("RdBu",rev=TRUE),
@@ -5018,7 +5030,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       }
 
       if (!is.null(cell.groups)) {
-        ggs %<>% lapply(transferLabelLayer, self$plotEmbedding(groups=cell.groups), font.size=font.size)
+        lab <- if (identical(label.panels, "all")) seq_along(ggs) else 1L   # the cell-type labels on the first panel by default
+        ggs[lab] <- lapply(ggs[lab], transferLabelLayer, self$plotEmbedding(groups=cell.groups), font.size=font.size)
       }
       if (!is.null(adj.list)) ggs %<>% lapply(`+`, adj.list)
       titles <- c(effect = "Expression shift", z = "z-score (pooled null)", z.adj = "Adjusted z-score")[panels]
@@ -5092,12 +5105,14 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cao$plotGeneShifts()
     #' }
     #' @param name Cacoa results slot name: results of `estimateClusterFreeDE()` (default="cluster.free.de")
+    #' @param de.info list with the per-cell gene z-scores `z` and `z.adj` (cells x genes), or NULL: used in place of the
+    #'   result `name` (default=NULL; `plotGeneProgramGenes()` passes the shift map's gene evidence)
     plotGeneShifts=function(genes=NULL, scores=NULL, max.expr="97.5%", plots=c("z.adj", "z", "expression"),
                                           min.z=qnorm(0.9), max.z=4, max.z.adj=NULL, max.lfc=3, smoothed=FALSE,
                                           gene.palette=dark.red.palette, z.palette=NULL, z.adj.palette=z.palette,
                                           lfc.palette=NULL, scale.z.palette=TRUE, plot.na=-1, adj.list=NULL,
                                           build.panel=TRUE, nrow=1, ncol=1, cell.subset=NULL, groups=NULL, subgroups=NULL,
-                                          keep.limits=NULL, name="cluster.free.de", ...) {
+                                          keep.limits=NULL, name="cluster.free.de", de.info=NULL, ...) {
       unexpected.plots <- setdiff(plots, c("z.adj", "z", "lfc", "expression"))
       if (length(unexpected.plots) > 0) stop("Unexpected values in `plots`: ", unexpected.plots)
 
@@ -5108,7 +5123,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
       if (length(plots) == 0) return(NULL)
 
-      de.info <- private$getResults(name, "estimateClusterFreeDE")
+      if (is.null(de.info)) de.info <- private$getResults(name, "estimateClusterFreeDE")
 
       if (is.null(z.palette)) {
         if (is.null(self$sample.groups.palette)) {

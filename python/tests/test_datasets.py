@@ -55,7 +55,7 @@ def test_plots_and_tables_on_the_simulated_cohort():
     pl.expression_shifts(sh, gsd=gs, show=False); pl.expression_shifts(sh, effect="var", show=False)
     pl.sample_influence(sh, meta, show=False); pl.shift_detail(sh, sh.wide["celltype"].iloc[0], meta, show=False)
     dm = tl.density_map(ad, "~ treatment + age", "treatment", sample_meta=meta, scale=0.1, n_permutations=19, seed=1)
-    ax = pl.density_map(ad, dm, show=False); assert len(ax) == 3; assert len(pl.density_map(ad, dm, panels="z_adj", show=False)) == 1
+    ax = pl.density_map(ad, dm, show=False); assert len(ax) == 3; pl.density_map(ad, dm, label_panels="all", show=False); assert len(pl.density_map(ad, dm, panels="z_adj", show=False)) == 1
     s = pl.map_summary(ad, dm); assert len(s) == 9 and (s["frac_significant"] <= 1).all()
     pl.map_summary_plot(ad, dm, show=False)
     sm = tl.shift_map(ad, "~ treatment + age", "treatment", sample_meta=meta, scale=0.1, n_permutations=19, seed=1)

@@ -320,7 +320,7 @@ def _map_scale_index(m) -> int:
 MAP_PANELS = ("effect", "z", "z_adj")
 
 
-def _map_panels(adata, c, panels, alpha, group_key, basis, outline, show, effect_kw, z_kw, titles):
+def _map_panels(adata, c, panels, alpha, group_key, basis, outline, show, effect_kw, z_kw, titles, label_panels="first"):
     """The panels of a cluster-free map (R: plotDensityMap() / plotShiftMap(), argument `panels`): "effect" (the magnitude),
     "z" (the unadjusted z-score, against the pooled null) and "z_adj" (the adjusted z-score), in the order given, each with the
     cell types labeled and, with `outline`, the outline of the regions where the cells at adjusted p < `alpha` are the
@@ -332,9 +332,12 @@ def _map_panels(adata, c, panels, alpha, group_key, basis, outline, show, effect
     fig, ax = _figure(5.0 * len(panels), 4.6, ncols=len(panels)); ax = np.atleast_1d(ax)
     sig = (c["q"] < alpha).to_numpy() if outline else None
     col = {"effect": c[effect_kw.pop("column")], "z": c["z_pooled"], "z_adj": c["z_adj"]}
-    for a, p in zip(ax, panels):
+    from ._checks import check_choice
+    check_choice("label_panels", label_panels, ("first", "all"))
+    for i, (a, p) in enumerate(zip(ax, panels)):
         kw = effect_kw if p == "effect" else z_kw[p]
-        embedding(adata, col[p], titles[p], basis=basis, groups=group_key, outline=sig, ax=a, show=False, **kw)
+        lab = group_key if (label_panels == "all" or i == 0) else None   # the cell-type labels on the first panel by default
+        embedding(adata, col[p], titles[p], basis=basis, groups=lab, outline=sig, ax=a, show=False, **kw)
     fig.tight_layout()
     if show:
         plt.show()
@@ -342,7 +345,7 @@ def _map_panels(adata, c, panels, alpha, group_key, basis, outline, show, effect
 
 
 def density_map(adata, dm, panels=MAP_PANELS, alpha: float = 0.05, group_key: str | None = "cell_type", basis: str = "X_umap",
-                outline: bool = True, show: bool = True):
+                outline: bool = True, label_panels: str = "first", show: bool = True):
     """The density map (R: `plotDensityMap()`), one panel per entry of `panels`, each with the cell types labeled
     and the outline of the regions where the cells at adjusted p < `alpha` are the majority.
 
@@ -363,6 +366,8 @@ def density_map(adata, dm, panels=MAP_PANELS, alpha: float = 0.05, group_key: st
         Key of ``adata.obsm`` with the coordinates.
     outline : bool, default True
         Outline the regions where the significant cells are the majority (see `significance_contours()`).
+    label_panels : {"first", "all"}, default "first"
+        Label the cell types on the first panel only, or on every panel.
     show : bool, default True
         Call ``plt.show()`` at the end; False leaves the figure open for changes.
 
@@ -375,11 +380,11 @@ def density_map(adata, dm, panels=MAP_PANELS, alpha: float = 0.05, group_key: st
     return _map_panels(adata, c, panels, alpha, group_key, basis, outline, show,
                        effect_kw=dict(column="effect", colorbar_label="log2 FC"),
                        z_kw={"z": dict(colorbar_label="z (pooled)"), "z_adj": dict(colorbar_label="z (adj.)")},
-                       titles={"effect": "density change (log2 FC)", "z": "z-score (pooled null)", "z_adj": "adjusted z-score"})
+                       titles={"effect": "density change (log2 FC)", "z": "z-score (pooled null)", "z_adj": "adjusted z-score"}, label_panels=label_panels)
 
 
 def shift_map(adata, sm, panels=MAP_PANELS, alpha: float = 0.05, group_key: str | None = "cell_type", basis: str = "X_umap",
-              outline: bool = True, show: bool = True):
+              outline: bool = True, label_panels: str = "first", show: bool = True):
     """The expression-shift map (R: `plotShiftMap()`), one panel per entry of `panels`, each with the cell types
     labeled and the outline of the regions where the cells at adjusted p < `alpha` are the majority.
 
@@ -400,6 +405,8 @@ def shift_map(adata, sm, panels=MAP_PANELS, alpha: float = 0.05, group_key: str 
         Key of ``adata.obsm`` with the coordinates.
     outline : bool, default True
         Outline the regions where the significant cells are the majority (see `significance_contours()`).
+    label_panels : {"first", "all"}, default "first"
+        Label the cell types on the first panel only, or on every panel.
     show : bool, default True
         Call ``plt.show()`` at the end; False leaves the figure open for changes.
 
@@ -413,7 +420,7 @@ def shift_map(adata, sm, panels=MAP_PANELS, alpha: float = 0.05, group_key: str 
     return _map_panels(adata, c, panels, alpha, group_key, basis, outline, show,
                        effect_kw=dict(column="shift", symmetric=False, cmap=_cmap(["#ffffcc", "#fed976", "#fd8d3c", "#e31a1c", "#800026"], "ylorrd"), colorbar_label="shift"),
                        z_kw={"z": dict(colorbar_label="z (pooled)", **zk), "z_adj": dict(colorbar_label="z (adj.)", **zk)},
-                       titles={"effect": "expression shift", "z": "z-score (pooled null)", "z_adj": "adjusted z-score"})
+                       titles={"effect": "expression shift", "z": "z-score (pooled null)", "z_adj": "adjusted z-score"}, label_panels=label_panels)
 
 
 def map_summary(adata, m, group_key: str = "cell_type", alpha: float = 0.05) -> pd.DataFrame:
@@ -1163,12 +1170,13 @@ def _term_label(t: str, width: int = 60) -> str:
 
 
 def enrichment(enr, p_adj: float = 0.05, n_terms: int = 30, max_overlap: float = 0.5, cell_types=None, ax=None, show: bool = True):
-    """The enriched gene sets across cell types as a heatmap (R: ``plotOntologyHeatmapCollapsed()``): one row per gene set,
-    one column per cell type; GSEA: the normalized enrichment score (red: up in the target, blue: down), ORA: -log10 adjusted
-    p signed by the direction of the genes (up / down). Gene sets significant (adjusted p below `p_adj`) in some cell type are
-    candidates; a set sharing more than `max_overlap` of its genes (leading edge or overlapping genes, Jaccard) with a more
-    significant one is left out (R groups GO terms into families instead), and the `n_terms` most significant remain. Cells
-    with a set that is not significant there are left white.
+    """The enriched gene sets across cell types (R: ``plotOntologyHeatmapCollapsed()``): one row per group of similar gene sets,
+    one column per cell type. Gene sets significant (adjusted p below `p_adj`) in some cell type are grouped: from the most
+    significant down, a set sharing more than `max_overlap` of its genes (leading edge or overlapping genes, Jaccard) with a group's
+    representative joins that group (R groups GO terms into families instead). Each dot shows a group in a cell type: its color
+    the mean enrichment of the group's sets significant there (GSEA: NES, red up in the target; ORA: -log10 adjusted p signed by the
+    direction of the genes), its size the share of the group's sets significant there (R: "Cluster GOs %"). The rows are the
+    `n_terms` groups with the most significant representatives, named by the representative and the number of sets it stands for.
 
     Parameters
     ----------
@@ -1177,9 +1185,9 @@ def enrichment(enr, p_adj: float = 0.05, n_terms: int = 30, max_overlap: float =
     p_adj : float, default 0.05
         Significance threshold on the adjusted p-values (GSEA: the false-discovery rate).
     n_terms : int, default 30
-        Most gene sets shown.
+        Most groups shown.
     max_overlap : float in [0, 1], default 0.5
-        Jaccard overlap of the genes above which a less significant set is dropped as redundant.
+        Jaccard overlap of the genes above which a set joins a group.
     cell_types : sequence of str, optional
         Columns to show, in order; None: the cell types with a significant set, by name.
     ax : matplotlib.axes.Axes, optional
@@ -1208,30 +1216,38 @@ def enrichment(enr, p_adj: float = 0.05, n_terms: int = 30, max_overlap: float =
     if not len(sig):
         print(f"no gene set at adjusted p < {p_adj}")
         return None
-    kept, genes_kept = [], []
-    for _, r in sig.drop_duplicates("term").iterrows():   # most significant first; skip sets redundant with a kept one
+    reps, rep_genes, group = [], [], {}
+    for _, r in sig.drop_duplicates("term").iterrows():   # most significant first: a new group, or into the group it overlaps most
         g = set(str(r["gen"]).split("/")) if isinstance(r["gen"], str) else set()
-        if any(len(g & h) / max(len(g | h), 1) > max_overlap for h in genes_kept):
-            continue
-        kept.append(r["term"]); genes_kept.append(g)
-        if len(kept) >= n_terms:
-            break
+        ov = [len(g & h) / max(len(g | h), 1) for h in rep_genes]
+        if ov and max(ov) > max_overlap:
+            group[r["term"]] = reps[int(np.argmax(ov))]
+        else:
+            reps.append(r["term"]); rep_genes.append(g); group[r["term"]] = r["term"]
+    shown = reps[:n_terms]
     cts = list(cell_types) if cell_types is not None else sorted(sig["celltype"].unique())
-    tt = t[t["term"].isin(kept)]
-    M = tt.pivot_table(index="term", columns="celltype", values="value", aggfunc=lambda v: v.iloc[np.argmax(np.abs(v.to_numpy()))]).reindex(index=kept, columns=cts)
-    P = tt.pivot_table(index="term", columns="celltype", values="padj", aggfunc="min").reindex(index=kept, columns=cts)
-    M = M.where(P < p_adj)
+    members = pd.Series(group); size_g = members.value_counts()
+    s2 = sig.assign(group=sig["term"].map(group))
+    agg = s2.groupby(["group", "celltype"]).agg(value=("value", "mean"), n=("term", "nunique")).reset_index()
+    agg = agg[agg["group"].isin(shown) & agg["celltype"].isin(cts)]
+    agg["share"] = agg["n"] / agg["group"].map(size_g)
+    yi = {g: len(shown) - 1 - k for k, g in enumerate(shown)}; xi = {c: k for k, c in enumerate(cts)}
     if ax is None:
-        ax = _figure(max(4.5, 0.42 * len(cts) + 4.2), 0.24 * len(kept) + 1.6)[1]
-    lim = np.nanmax(np.abs(M.to_numpy())) if np.isfinite(M.to_numpy()).any() else 1.0
-    im = ax.imshow(M.to_numpy(dtype=float), aspect="auto", cmap="RdBu_r", vmin=-lim, vmax=lim, interpolation="nearest")
-    ax.set_yticks(range(len(kept))); ax.set_yticklabels([_term_label(k) for k in kept], fontsize=7)
+        ax = _figure(max(4.5, 0.42 * len(cts) + 4.6), 0.26 * len(shown) + 1.8)[1]
+    lim = np.nanmax(np.abs(agg["value"])) if len(agg) else 1.0
+    sc = ax.scatter(agg["celltype"].map(xi), agg["group"].map(yi), s=12 + 110 * agg["share"], c=agg["value"], cmap="RdBu_r", vmin=-lim, vmax=lim,
+                    edgecolor="0.3", linewidth=0.3, zorder=3)
+    ax.set_yticks(range(len(shown)))
+    ax.set_yticklabels([f"{_term_label(g)}" + (f"  (+{size_g[g] - 1})" if size_g[g] > 1 else "") for g in shown][::-1], fontsize=7)
     ax.set_xticks(range(len(cts))); ax.set_xticklabels(cts, rotation=45, ha="right", fontsize=8)
-    ax.set_xticks(np.arange(-0.5, len(cts)), minor=True); ax.set_yticks(np.arange(-0.5, len(kept)), minor=True)
-    ax.grid(which="minor", color="0.9", lw=0.5); ax.tick_params(which="minor", length=0)
-    cb = plt.colorbar(im, ax=ax, shrink=0.5, aspect=12, pad=0.02); cb.ax.tick_params(labelsize=7)
-    cb.set_label("NES" if gsea_ else "signed -log10 adj. p", fontsize=8)
-    ax.set_title(f"{'GSEA' if gsea_ else 'Over-representation'}: gene sets at adjusted p < {p_adj:g}", fontsize=9, loc="left")
+    ax.set_xlim(-0.6, len(cts) - 0.4); ax.set_ylim(-0.6, len(shown) - 0.4); ax.grid(color="0.93", lw=0.5); ax.set_axisbelow(True)
+    cb = plt.colorbar(sc, ax=ax, shrink=0.45, aspect=12, pad=0.02); cb.ax.tick_params(labelsize=7)
+    cb.set_label("mean NES" if gsea_ else "mean signed -log10 adj. p", fontsize=8)
+    for sh_ in (0.25, 0.5, 1.0):
+        ax.scatter([], [], s=12 + 110 * sh_, color="0.6", edgecolor="0.3", linewidth=0.3, label=f"{int(sh_ * 100)} %")
+    ax.legend(title="share of the group's\nsets significant", fontsize=7, title_fontsize=7, frameon=False, loc="upper left", bbox_to_anchor=(1.18, 1.0))
+    ax.set_title(f"{'GSEA' if gsea_ else 'Over-representation'}: groups of gene sets at adjusted p < {p_adj:g} (in parentheses: similar sets)",
+                 fontsize=9, loc="left")
     if show:
         plt.show()
     return ax

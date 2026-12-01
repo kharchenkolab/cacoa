@@ -102,6 +102,9 @@ test_that("class level: keep.genes keeps the per-gene evidence of the reported s
   expect_error(cao$estimateGenePrograms(source = "shift.map", name = "none.such", shift.name = "missing"), "estimateShiftMap")
   pr <- cao$estimateGenePrograms(source = "shift.map", n.top.genes = 30, n.programs = 2, min.change.frac = 0, verbose = FALSE)
   expect_equal(pr$n.progs, 2); expect_equal(sum(lengths(pr$genes.per.clust)), 30); expect_equal(ncol(pr$program.scores), length(cells))
+  expect_equal(pr$source, "shift.map")   # the gene plots take the map's evidence, not a cluster-free DE result (none was run)
+  if (is.null(cao$embedding)) cao$embedding <- matrix(stats::rnorm(2 * length(cells)), ncol = 2, dimnames = list(cells, NULL))
+  gg <- cao$plotGeneProgramGenes(program.id = 1, max.genes = 2); expect_s3_class(gg, "ggplot")
   s0 <- cao$estimateShiftMap(scale = 0.3, n.permutations = 19, verbose = FALSE)
   expect_null(s0$genes); expect_error(cao$estimateGenePrograms(source = "shift.map"), "keep.genes = TRUE")
   # the former route (per-cell regression, smoothing, selection by z) still runs

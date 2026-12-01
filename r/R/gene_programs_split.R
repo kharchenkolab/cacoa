@@ -81,7 +81,7 @@ splitTestGenePrograms <- function(cm, sample.per.cell, graph, sample.meta, formu
   if (is.finite(n.top.genes) && n.top.genes < ncol(z)) { frac <- Matrix::colMeans(abs(z) >= min.z); z <- z[, names(sort(frac, decreasing = TRUE))[seq_len(n.top.genes)], drop = FALSE] }
   z@x <- pmin(pmax(z@x, -max.z), max.z); z@x[abs(z@x) < min.z] <- 0; z <- Matrix::drop0(z)
   if (min.change.frac > 0) { zb <- z; zb@x[] <- 1; z <- z[, Matrix::colMeans(zb) >= min.change.frac, drop = FALSE] }
-  z <- stats::na.omit(as.matrix(z))
+  z <- dropCellsWithNA(z)
   if (ncol(z) < n.programs + 1) stop(sprintf("only %d genes pass the filter on the discovery half; fewer programs or a looser filter", ncol(z)))
   pr <- geneProgramInfoByCluster(estimateGeneClustersPam(z, n.programs = n.programs), z, verbose = verbose)
   st0 <- run(ht, rownames(cm), FALSE)   # the test half on all genes: its noise curves serve the per-program maps (a program's genes alone are too few to fit them)

@@ -143,3 +143,13 @@ def test_split_test_finds_the_planted_program_and_calls_it_on_the_held_out_half(
     assert np.mean(q[inside] < 0.1) > 0.4 and np.mean(q[inside] < 0.1) > 3 * max(np.mean(q[outside] < 0.1), 0.02)   # the region is called, the rest is not
     assert st.summary.loc[best, "called"] > st.summary.drop(best)["called"].max() or st.summary.loc[best, "n_genes"] >= len(plant) * 0.8
     assert st.summary.loc[best, "n_genes"] == len(st.programs.programs[best])
+
+
+def test_weighted_corr_matrix_form_equals_the_loop():
+    from cacoa.programs import _weighted_corr, _weighted_corr_loop
+    rng = np.random.default_rng(3); n, G = 400, 25
+    B = rng.normal(size=(n, G)) * (rng.random((n, G)) < 0.6); W = rng.gamma(2, 1, size=(n, G)) * (rng.random((n, G)) < 0.7)
+    W[:, 2] = 0; B[:, 4] = 1.0   # a gene without evidence and a constant gene: correlation 0 off the diagonal
+    a = _weighted_corr_loop(B, W); b = _weighted_corr(B, W)
+    assert np.allclose(a, b, atol=1e-12)
+    assert np.all(np.delete(b[2], 2) == 0) and np.all(np.delete(b[4], 4) == 0)

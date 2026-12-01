@@ -2,6 +2,9 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Python gene programs: the precision-weighted gene correlation comes from five matrix products instead of a loop over the
+  genes (equal to 1e-15; pf, 89k cells x 1,000 genes: the programs took 22 min, now seconds); a constant gene correlates 0.
+
 - Python: `tl.sample_space()` records how its distance enters a sample map (`attrs["dist"]`: "cor" for the expression space,
   "l2" for the composition) and `pl.sample_map()` takes it by default; before, the expression space's correlation distance
   was squared as a Euclidean one, which inflated the subtitle's R2 against R's (alz: condition 0.36 instead of R's 0.21).

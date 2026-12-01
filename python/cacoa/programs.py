@@ -17,7 +17,25 @@ import scipy.sparse as sp
 
 
 def _weighted_corr(B: np.ndarray, W: np.ndarray) -> np.ndarray:
-    """Pairwise precision-weighted correlation of the columns of B (n_cells x n_genes) with weights sqrt(W_g W_h) per cell."""
+    """Pairwise precision-weighted correlation of the columns of B (n_cells x n_genes) with weights sqrt(W_g W_h) per cell.
+
+    For each pair the weighted means, covariance and variances are sums over the cells of products of S = sqrt(W), S*B and
+    S*B^2, so all pairs come from five matrix products (BLAS) instead of a loop over the genes."""
+    S = np.sqrt(W); SB = S * B; SB2 = SB * B
+    ws = S.T @ S; sb = SB.T @ S                  # [g, h]: sum s_g s_h ; sum s_g s_h B_g
+    with np.errstate(all="ignore"):
+        ws = np.where(ws > 0, ws, np.nan)
+        mg = sb / ws; mh = mg.T                  # the pair's weighted means of gene g and of gene h
+        cov = SB.T @ SB - mg * mh * ws
+        m2 = SB2.T @ S; vg = m2 - mg ** 2 * ws; vh = vg.T
+        vg[~(vg > 1e-10 * np.abs(m2))] = np.nan; vh = vg.T   # a variance at rounding level (a constant gene over the pair's cells): undefined, 0 below
+        C = cov / np.sqrt(vg * vh)
+    C = np.nan_to_num((C + C.T) / 2, nan=0.0); np.fill_diagonal(C, 1.0)
+    return C
+
+
+def _weighted_corr_loop(B: np.ndarray, W: np.ndarray) -> np.ndarray:
+    """The gene-by-gene form of `_weighted_corr()` (reference for the tests)."""
     G = B.shape[1]; C = np.eye(G)
     sw = np.sqrt(W)
     for g in range(G):
@@ -28,6 +46,7 @@ def _weighted_corr(B: np.ndarray, W: np.ndarray) -> np.ndarray:
         cov = (w * dg * dh).sum(axis=0); vg = (w * dg * dg).sum(axis=0); vh = (w * dh * dh).sum(axis=0)
         with np.errstate(all="ignore"):
             C[g] = cov / np.sqrt(vg * vh)
+    C[~np.isfinite(C)] = np.nan
     C = np.nan_to_num((C + C.T) / 2, nan=0.0); np.fill_diagonal(C, 1.0)
     return C
 

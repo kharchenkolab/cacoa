@@ -127,3 +127,17 @@ def test_model_reports_range_and_grouping_notes():
     g = set_model(meta, "~ dx + age + (1 | site)", "dx")
     assert any("continuous covariate(s) age with grouping variable(s) site" in msg for _, msg in g.issues)
     assert not any("grouping variable" in msg for _, msg in m.issues)
+
+
+def test_sample_space_one_cell_type(cohort):
+    ad, meta, comp, sh, gs = cohort
+    from cacoa.anndata import sample_distances
+    ct = sorted(ad.obs["cell_type"].unique())[0]
+    D1 = tl.sample_space(ad, "expression", sample_meta=meta, min_cells_per_sample=3, cell_types=ct)
+    Dl = sample_distances(ad, min_cells_per_sample=3)[ct]
+    assert np.allclose(D1.loc[Dl.index, Dl.index].to_numpy(), Dl.to_numpy(), atol=1e-12) and D1.attrs["dist"] == "cor"
+    with pytest.raises(ValueError, match="no sample distances"):
+        tl.sample_space(ad, "expression", sample_meta=meta, cell_types="none.such")
+    with pytest.raises(ValueError, match="expression space only"):
+        tl.sample_space(ad, "composition", sample_meta=meta, cell_types=ct)
+    pl.composition_samples(tl.composition(ad, "~ age", "age", sample_meta=meta, n_randomizations=9, seed=1), n_top=3, show=False)

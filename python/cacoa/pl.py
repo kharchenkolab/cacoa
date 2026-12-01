@@ -1965,11 +1965,11 @@ def _composition_samples_numeric(comp, d, des, cts, ncols, influence_se, resid_t
         a.grid(axis="y", color="0.93"); a.set_axisbelow(True)
     for a in axs.ravel()[len(cts):]:
         a.set_visible(False)
-    fig.supylabel("proportion of the sample's cells", fontsize=9); fig.supxlabel(des.tested, fontsize=9)
     from matplotlib.lines import Line2D
+    fig.tight_layout(rect=(0.02, 0.1, 1, 1))   # room below for the axis title and, under it, the legend
+    fig.supylabel("proportion of the sample's cells", fontsize=9); fig.text(0.5, 0.055, des.tested, ha="center", va="center", fontsize=9)
     fig.legend([Line2D([], [], marker="o", ls="", color="0.2"), Line2D([], [], marker="o", ls="", markerfacecolor="white", markeredgecolor="0.2")],
-               ["observed", "no cells (pseudocount)"], loc="lower center", ncol=2, fontsize=7.5, frameon=False)
-    fig.tight_layout(rect=(0, 0.06, 1, 1))
+               ["observed", "no cells (pseudocount)"], loc="lower center", bbox_to_anchor=(0.5, 0.0), ncol=2, fontsize=7.5, frameon=False)
     if show:
         plt.show()
     return axs

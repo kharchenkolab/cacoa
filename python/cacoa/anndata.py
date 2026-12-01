@@ -609,7 +609,8 @@ def gene_program_split_test(adata, formula, test: str | None = None, sample_key:
 
 
 def sample_space(adata, space: str = "expression", sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,
-                 dist: str = "cor", min_cells_per_sample: int = 10, weighting: str = "cells", distances: dict | None = None, adjust_for=None) -> pd.DataFrame:
+                 dist: str = "cor", min_cells_per_sample: int = 10, weighting: str = "cells", distances: dict | None = None, adjust_for=None,
+                 cell_types=None) -> pd.DataFrame:
     """The samples x samples distance of one sample space (R: the spaces of plotSampleDistances() and screenCovariates()).
 
     Parameters
@@ -640,6 +641,10 @@ def sample_space(adata, space: str = "expression", sample_key: str = "sample", g
         =); the model's variables give the distances left after the model, R's `values = "residual"`); samples with missing
         values are dropped.
 
+    cell_types : str or sequence of str, optional
+        ``space="expression"`` only: the cell types whose distances are combined; one cell type gives that type's own sample
+        distance (R: ``plotSampleDistances(cell.type = ...)``). None: all cell types.
+
     Returns
     -------
     pandas.DataFrame (n_samples x n_samples)
@@ -650,7 +655,8 @@ def sample_space(adata, space: str = "expression", sample_key: str = "sample", g
         from .shifts import as_squared_distance, gower_center, hat_info, uncenter_gower
         from .screen import covariate_columns
         meta = sample_table(adata, sample_key) if sample_meta is None else sample_meta
-        D = sample_space(adata, space, sample_key, group_key, meta, dist=dist, min_cells_per_sample=min_cells_per_sample, weighting=weighting, distances=distances)
+        D = sample_space(adata, space, sample_key, group_key, meta, dist=dist, min_cells_per_sample=min_cells_per_sample, weighting=weighting, distances=distances,
+                         cell_types=cell_types)
         vs = [adjust_for] if isinstance(adjust_for, str) else list(adjust_for); m = meta.loc[D.index]
         Z = pd.concat([covariate_columns(m, v) for v in vs], axis=1); ok = Z.notna().all(axis=1).to_numpy(); dt = "l2" if space == "composition" else dist
         G = gower_center(as_squared_distance(D.to_numpy()[np.ix_(ok, ok)], dt)); X = np.c_[np.ones(ok.sum()), Z[ok].to_numpy(dtype=float)]
@@ -662,6 +668,8 @@ def sample_space(adata, space: str = "expression", sample_key: str = "sample", g
     counts = cell_type_counts(adata, sample_key, group_key)
     if sample_meta is not None:
         counts = counts.loc[counts.index.intersection(sample_meta.index)]
+    if space == "composition" and cell_types is not None:
+        raise ValueError("cell_types applies to the expression space only")
     if space == "composition":
         z = clr_coordinates(counts.loc[:, counts.sum() > 0]).to_numpy()
         D = np.sqrt(np.maximum(((z[:, None, :] - z[None, :, :]) ** 2).sum(axis=2), 0))
@@ -670,6 +678,11 @@ def sample_space(adata, space: str = "expression", sample_key: str = "sample", g
     if space != "expression":
         raise ValueError("space must be 'expression' or 'composition'")
     Dl = distances if distances is not None else sample_distances(adata, sample_key, group_key, dist=dist, min_cells_per_sample=min_cells_per_sample)
+    if cell_types is not None:
+        ct = [cell_types] if isinstance(cell_types, str) else list(cell_types); miss = [c for c in ct if c not in Dl]
+        if miss:
+            raise ValueError(f"no sample distances for cell type(s) {', '.join(map(str, miss))} (absent, or too few samples with {min_cells_per_sample} cells)")
+        Dl = {c: Dl[c] for c in ct}
     if sample_meta is not None:
         Dl = {k: v.loc[v.index.isin(sample_meta.index), v.index.isin(sample_meta.index)] for k, v in Dl.items()}
     out = joint_distance(Dl, {ct: counts[ct] for ct in Dl if ct in counts.columns}, weighting=weighting); out.attrs["dist"] = dist

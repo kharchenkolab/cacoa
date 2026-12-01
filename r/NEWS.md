@@ -2,6 +2,8 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Python: `tl.sample_space(cell_types=)` gives one cell type's (or several types') sample distance, as R's per-type sample maps.
+
 - Python: the model report notes, as R's, a continuous covariate outside the range of a level of the tested factor (pf: the
   controls younger than every IPF lung) and continuous covariates exchanged with the rows under a grouping term (approximate);
   the GSEA false-discovery rate is floored at one null draw (it could be 0).

@@ -490,7 +490,8 @@ def de_per_cell_type(adata, formula, test: str | None = None, method: str = "DES
 
 
 def gene_programs(adata, formula, test: str | None = None, n_programs: int | None = None, sample_key: str = "sample", group_key: str | None = "cell_type", graph_key: str = "connectivities",
-                  sample_meta: pd.DataFrame | None = None, min_cell_frac: float = 0.01, z_min: float = 2.0, seed: int = 1, n_cores: int = 1, **map_options):
+                  sample_meta: pd.DataFrame | None = None, min_cell_frac: float = 0.01, z_min: float = 2.0, seed: int = 1, n_cores: int = 1,
+                  shift_map=None, **map_options):
     """Gene programs on an AnnData object: the shift map with its per-gene evidence kept (see `shift_map`), then groups of genes
     whose change rises and falls together across the cells (see cacoa.programs.gene_programs). Descriptive; see
     `gene_program_split_test()` for a test.
@@ -524,6 +525,9 @@ def gene_programs(adata, formula, test: str | None = None, n_programs: int | Non
         Seed of the shift map's relabelings and of the clustering.
     n_cores : int, default 1
         Number of threads.
+    shift_map : ShiftMap, optional
+        A shift map computed with ``keep_genes=True`` (``tl.shift_map()``): its per-gene evidence is used instead of computing
+        the map again (then `formula`, `test` and `**map_options` are not used).
     **map_options
         Forwarded to `shift_map()`, e.g. ``min_gene_frac``, ``scale``, ``n_permutations``.
 
@@ -533,10 +537,16 @@ def gene_programs(adata, formula, test: str | None = None, n_programs: int | Non
         The programs (``programs``: program to genes; ``scores``: cells x programs; ``loadings``: genes x programs; ``genes``) and
         the shift map with its gene evidence.
     """
-    from .model import resolve_model
-    formula, test, sample_meta = resolve_model(formula, test, sample_meta)
     from .programs import gene_programs as _programs
-    sm = shift_map(adata, formula, test, sample_key=sample_key, group_key=group_key, graph_key=graph_key, sample_meta=sample_meta, seed=seed, n_cores=n_cores, keep_genes=True, **map_options)
+    if shift_map is not None:   # a map computed with its per-gene evidence
+        if shift_map.genes is None:
+            raise ValueError("the shift map carries no per-gene evidence: compute it with keep_genes=True")
+        sm = shift_map
+    else:
+        from .model import resolve_model
+        formula, test, sample_meta = resolve_model(formula, test, sample_meta)
+        sm = globals()["shift_map"](adata, formula, test, sample_key=sample_key, group_key=group_key, graph_key=graph_key, sample_meta=sample_meta, seed=seed,
+                                    n_cores=n_cores, keep_genes=True, **map_options)
     # the gene names travel with the map's evidence
     return _programs(sm.genes, cell_names=sm.cells.index, n_programs=n_programs, min_cell_frac=min_cell_frac, z_min=z_min, seed=seed), sm
 

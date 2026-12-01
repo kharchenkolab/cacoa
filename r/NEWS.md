@@ -2,6 +2,11 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Python: `pl.shift_genes()` (R: `plotExpressionShiftGenes()`, the genes behind the cell-type shifts) and
+  `pl.metadata_separation()` (R: `plotMetadataSeparation()`, from a covariate screen's "all cell types" row);
+  `tl.gene_programs(shift_map=)` reuses a shift map computed with `keep_genes=True`; limma-voom fits designs with aliased
+  columns (e.g. a fixed patient factor in a cell type where a patient has too few cells) as R's `lmFit()` does.
+
 - Python: `tl.enrichment(de, sets="GO:BP", method="gsea" | "ora")` (`cacoa.enrichment`), native: preranked GSEA on the DE
   z-scores (enrichment scores equal to fgsea's; NES against random sets of the same size; GSEA's pooled false-discovery rate,
   where R uses fgsea's multilevel p-values with BH) and over-representation of the top genes per direction (hypergeometric, as

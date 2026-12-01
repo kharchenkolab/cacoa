@@ -1411,6 +1411,119 @@ def covariate_screen(screen, effect: str = "location", mode: str | None = None, 
     return ax
 
 
+def metadata_separation(screen, mode: str = "marginal", alpha: float = 0.05, ax=None, show: bool = True):
+    """How much each sample-table column separates the samples' expression (R: ``plotMetadataSeparation()``): per covariate the
+    chance-corrected R2 on the distances combined over all cell types (the screen's "all cell types" row), with its permutation
+    p-value adjusted over the covariates (BH).
+
+    Parameters
+    ----------
+    screen : CovariateScreen
+        From ``tl.screen_covariates()``; its summary row "all cell types" is used, so screen the columns of interest (e.g. all
+        usable columns of the sample table).
+    mode : {"marginal", "partial"}, default "marginal"
+        Each covariate alone (R's metadata separation), or adjusted for the others.
+    alpha : float, default 0.05
+        Adjusted p-value below which a bar is drawn dark.
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw into; None: a new figure.
+    show : bool, default True
+        Call ``plt.show()`` at the end.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+    """
+    from ._checks import check_choice
+    from .composition import bh_adjust
+    check_choice("mode", mode, ("marginal", "partial"))
+    plt = _plt(); t = screen.table
+    d = t[(t["celltype"] == "all cell types") & (t["mode"] == mode)].copy()
+    if not len(d):
+        raise ValueError(f"the screen has no 'all cell types' row in mode {mode!r}")
+    d["padj_sep"] = bh_adjust(d["p"].fillna(1).to_numpy()); d = d.sort_values("R2_adj", ascending=False, kind="stable")
+    if ax is None:
+        ax = _figure(max(4.0, 0.5 * len(d) + 1.5), 3.6)[1]
+    v = np.maximum(d["R2_adj"].fillna(0).to_numpy(), 0); x = np.arange(len(d))
+    ax.bar(x, v, color=["#2b8cbe" if p < alpha else "#a6bddb" for p in d["padj_sep"]], width=0.7)
+    top = max(v.max() if len(v) else 0, 0.05) * 1.18
+    for xi, vi, p in zip(x, v, d["padj_sep"]):
+        ax.text(xi, vi + top * 0.02, f"{p:.2g}", ha="center", va="bottom", fontsize=7, color="0.3")
+    ax.set_xticks(x); ax.set_xticklabels(d["covariate"], rotation=45, ha="right", fontsize=8); ax.set_ylim(0, top)
+    ax.set_ylabel("adjusted R2 (all cell types)", fontsize=9); ax.spines[["top", "right"]].set_visible(False)
+    ax.set_title(f"Metadata separation ({mode}; labels: BH-adjusted p)", fontsize=9, loc="left")
+    if show:
+        plt.show()
+    return ax
+
+
+def shift_genes(gsd, cell_types=None, n_genes: int = 8, gene_fdr: float = 0.1, alpha: float = 0.05, max_types: int = 6, ax=None, show: bool = True):
+    """The genes behind the cell-type expression shifts (R: ``plotExpressionShiftGenes()``): the top genes of each cell type's gsd
+    test by |z|; genes changed at gene-level FDR `gene_fdr` as dots sized by |z| and colored by the log2 fold change, the others
+    as small grey dots.
+
+    Parameters
+    ----------
+    gsd : GsdShifts
+        From ``tl.expression_shifts()`` with the default gsd statistic (its per-gene tables, ``genes``).
+    cell_types : sequence of str, optional
+        Columns, in order; None: the cell types significant at adjusted p below `alpha`, by the gsd statistic, at most
+        `max_types`.
+    n_genes : int, default 8
+        Top genes taken from each cell type (their union are the rows).
+    gene_fdr : float, default 0.1
+        Gene-level FDR (BH over the type's genes) of the colored dots.
+    alpha : float, default 0.05
+        Significance of the cell types chosen by default.
+    max_types : int, default 6
+        Most cell types chosen by default.
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw into; None: a new figure sized to the rows.
+    show : bool, default True
+        Call ``plt.show()`` at the end.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+    """
+    from scipy.stats import norm
+    from .composition import bh_adjust
+    plt = _plt(); G = gsd.genes or {}
+    if cell_types is None:
+        r = gsd.results[gsd.results["padj"] < alpha].sort_values("statistic", ascending=False, kind="stable")
+        cell_types = [c for c in r["celltype"] if c in G][:max_types]
+    cell_types = [c for c in cell_types if c in G]
+    if not cell_types:
+        raise ValueError("no gene tables for these cell types")
+    top = []
+    for ct in cell_types:
+        for g in G[ct]["gene"].head(n_genes):
+            if g not in top:
+                top.append(g)
+    rows = []
+    for ct in cell_types:
+        g = G[ct]; q = bh_adjust(2 * norm.sf(np.abs(g["z"].to_numpy(dtype=float)))); k = g["gene"].isin(top).to_numpy()
+        rows.append(pd.DataFrame({"celltype": ct, "gene": g["gene"][k].to_numpy(), "lfc": g["beta"][k].to_numpy() * np.log2(10),
+                                  "z": np.abs(g["z"][k].to_numpy()), "changed": q[k] < gene_fdr}))
+    d = pd.concat(rows, ignore_index=True)
+    lim = max(np.nanmax(np.abs(d.loc[d["changed"], "lfc"])) if d["changed"].any() else 0.1, 0.1); d["lfc"] = d["lfc"].clip(-lim, lim)
+    yi = {g: len(top) - 1 - i for i, g in enumerate(top)}; xi = {c: j for j, c in enumerate(cell_types)}
+    if ax is None:
+        ax = _figure(max(3.5, 0.6 * len(cell_types) + 2.6), 0.2 * len(top) + 1.6)[1]
+    o = d[~d["changed"]]; ax.scatter(o["celltype"].map(xi), o["gene"].map(yi), s=4, color="0.7", zorder=2)
+    c = d[d["changed"]]
+    sc = ax.scatter(c["celltype"].map(xi), c["gene"].map(yi), s=8 + 55 * c["z"] / max(d["z"].max(), 1e-9), c=c["lfc"], cmap="RdBu_r",
+                    vmin=-lim, vmax=lim, edgecolor="none", zorder=3)
+    ax.set_xticks(range(len(cell_types))); ax.set_xticklabels(cell_types, rotation=45, ha="right", fontsize=8)
+    ax.set_yticks(range(len(top))); ax.set_yticklabels(top[::-1], fontsize=7); ax.set_xlim(-0.6, len(cell_types) - 0.4)
+    ax.grid(color="0.94", lw=0.6); ax.set_axisbelow(True)
+    cb = plt.colorbar(sc, ax=ax, shrink=0.5, aspect=12, pad=0.02); cb.ax.tick_params(labelsize=7); cb.set_label("log2 FC", fontsize=8)
+    ax.set_title(f"Top genes of the shifts (dots: gene FDR < {gene_fdr:g}, size |z|)", fontsize=9, loc="left")
+    if show:
+        plt.show()
+    return ax
+
+
 def covariate_summary(screen, mode: str | None = None, ax=None, show: bool = True):
     """The covariate screen summarized per covariate as R draws it (`plotCovariateSummary()`): the median
     chance-corrected R2 (location) across cell types, labeled with the number of cell types where the covariate is significant

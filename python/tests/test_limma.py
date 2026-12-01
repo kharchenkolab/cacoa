@@ -46,3 +46,11 @@ def test_helpers():
     Xc = contrast_design(X, c)
     b = np.linalg.lstsq(X, x[0], rcond=None)[0]; bc = np.linalg.lstsq(Xc, x[0], rcond=None)[0]
     assert np.isclose(bc[0], c @ b)   # the first coefficient of the reparameterized design is the contrast
+
+
+def test_aliased_design_columns():
+    """An aliased column (as a patient with one sample gives a fixed patient factor) leaves the contrast's results unchanged."""
+    js, cm, X = load(CASES[0]); c = np.asarray(js["contrast"], dtype=float)
+    Xa = X.copy(); Xa["dup"] = Xa.iloc[:, -1]                   # aliased with the last column
+    r0 = limma_voom(cm, X, c); r1 = limma_voom(cm, Xa, np.append(c, 0.0))
+    assert np.allclose(r0["stat"], r1.loc[r0.index, "stat"], rtol=1e-8) and np.allclose(r0["pvalue"], r1.loc[r0.index, "pvalue"], rtol=1e-7)

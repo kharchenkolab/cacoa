@@ -84,6 +84,20 @@ def _cor_matrix(block, correlation: float, n: int) -> np.ndarray:
     return C
 
 
+def estimable_columns(X: np.ndarray, tol: float = 1e-7) -> np.ndarray:
+    """The columns of `X` kept by R's `lm.fit()` (LINPACK dqrdc2 with limited pivoting): in order, a column is dropped when its
+    residual on the kept columns is below `tol` times its norm (an aliased column)."""
+    X = np.asarray(X, dtype=float); keep = []; Q = np.zeros((X.shape[0], 0))
+    for j in range(X.shape[1]):
+        x = X[:, j]; nx = np.linalg.norm(x)
+        if nx == 0:
+            continue
+        r = x - Q @ (Q.T @ x); nr = np.linalg.norm(r)
+        if nr > tol * nx:
+            keep.append(j); Q = np.column_stack([Q, r / nr])
+    return np.array(keep, dtype=int)
+
+
 def lm_fit(E: np.ndarray, X: np.ndarray, weights: np.ndarray | None = None, block=None, correlation: float = 0.0) -> dict:
     """Per gene the (generalized) least-squares fit of `E` (n_genes x n_samples) on the design `X` (limma's `lmFit()`): with
     precision `weights` (n_genes x n_samples) and, with `block`, an intra-block `correlation`.
@@ -96,22 +110,23 @@ def lm_fit(E: np.ndarray, X: np.ndarray, weights: np.ndarray | None = None, bloc
     E = np.asarray(E, dtype=float); X = np.asarray(X, dtype=float); G, n = E.shape; p = X.shape[1]
     C = _cor_matrix(block, correlation, n)
     coef = np.full((G, p), np.nan); su = np.full((G, p), np.nan); sigma = np.full(G, np.nan); dfr = np.zeros(G)
+    keep = estimable_columns(X); Xk = X[:, keep]; rank = len(keep)   # aliased columns: NA coefficients, as R's lm.fit()
     if weights is None and block is None:   # one fit for all genes
-        Q, R = np.linalg.qr(X); rank = np.linalg.matrix_rank(X)
-        B = np.linalg.solve(R, Q.T @ E.T); res = E.T - X @ B
-        coef[:] = B.T; su[:] = np.sqrt(np.diag(np.linalg.inv(R.T @ R)))
+        Q, R = np.linalg.qr(Xk)
+        B = np.linalg.solve(R, Q.T @ E.T); res = E.T - Xk @ B
+        coef[:, keep] = B.T; su[:, keep] = np.sqrt(np.diag(np.linalg.inv(R.T @ R)))
         dfr[:] = n - rank; sigma[:] = np.sqrt((res ** 2).sum(axis=0) / (n - rank)) if n > rank else np.nan
     else:
         W = np.ones((G, n)) if weights is None else np.asarray(weights, dtype=float)
         for g in range(G):
             wrs = 1 / np.sqrt(W[g]); V = wrs[:, None] * C * wrs[None, :]
             L = np.linalg.cholesky(V)
-            y = np.linalg.solve(L, E[g]); Xw = np.linalg.solve(L, X)
-            Q, R = np.linalg.qr(Xw); rank = np.linalg.matrix_rank(Xw)
+            y = np.linalg.solve(L, E[g]); Xw = np.linalg.solve(L, Xk)
+            Q, R = np.linalg.qr(Xw)
             b = np.linalg.solve(R, Q.T @ y); r = y - Xw @ b
-            coef[g] = b; su[g] = np.sqrt(np.diag(np.linalg.inv(R.T @ R))); dfr[g] = n - rank
+            coef[g, keep] = b; su[g, keep] = np.sqrt(np.diag(np.linalg.inv(R.T @ R))); dfr[g] = n - rank
             sigma[g] = np.sqrt((r @ r) / (n - rank)) if n > rank else np.nan
-    return dict(coefficients=coef, stdev_unscaled=su, sigma=sigma, df_residual=dfr, Amean=E.mean(axis=1))
+    return dict(coefficients=coef, stdev_unscaled=su, sigma=sigma, df_residual=dfr, Amean=E.mean(axis=1), keep=keep)
 
 
 def voom(counts: np.ndarray, X: np.ndarray, lib_size: np.ndarray, block=None, correlation: float = 0.0, span: float | None = None) -> dict:
@@ -145,7 +160,7 @@ def voom(counts: np.ndarray, X: np.ndarray, lib_size: np.ndarray, block=None, co
     ly_fit = np.asarray(_core.lowess(np.ascontiguousarray(lx), np.ascontiguousarray(ly), span, 3, -1.0))   # R's lowess(), fitted values in input order
     xs = lx[o]; ys = ly_fit[o]
     ux, inv = np.unique(xs, return_inverse=True); uy = np.bincount(inv, weights=ys) / np.bincount(inv)   # approxfun(ties = mean), rule = 2
-    fitted = fit["coefficients"] @ np.asarray(X, dtype=float).T
+    k = fit["keep"]; fitted = fit["coefficients"][:, k] @ np.asarray(X, dtype=float)[:, k].T   # R: the estimable columns (fit$pivot[1:rank])
     logcount = np.log2(1e-6 * (2 ** fitted) * (lib + 1)[None, :])
     w = 1 / np.interp(logcount, ux, uy) ** 4
     return dict(E=E, weights=w)
@@ -222,7 +237,7 @@ def duplicate_correlation(E: np.ndarray, X: np.ndarray, block, weights: np.ndarr
     float
         The correlation (0 when no block holds two samples), NaN when no gene gives an estimate.
     """
-    E = np.asarray(E, dtype=float); X = np.asarray(X, dtype=float); b = np.asarray(block)
+    E = np.asarray(E, dtype=float); X = np.asarray(X, dtype=float); X = X[:, estimable_columns(X)]; b = np.asarray(block)
     levels, codes = np.unique(b, return_inverse=True); max_size = np.bincount(codes).max()
     if max_size < 2:
         return 0.0

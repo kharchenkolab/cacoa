@@ -71,3 +71,22 @@ def test_pseudobulk_warns_on_missing_genes():
     with pytest.warns(UserWarning, match="not in the data"):
         pb = pseudobulk(counts, genes, ct, spc, min_cells_per_sample=3, genes=["g0", "g1", "zz"])
     assert "zz" in pb.genes
+
+
+def test_shift_genes_and_metadata_separation(cohort):
+    ad, meta, comp, sh, gs = cohort
+    ax = pl.shift_genes(gs, cell_types=list(gs.genes)[:3], show=False); assert len(ax.get_xticklabels()) == 3
+    screen = tl.screen_covariates(ad, covariates=["treatment", "age"], sample_meta=meta, n_permutations=19, seed=1, min_cells_per_sample=3)
+    ax = pl.metadata_separation(screen, show=False); assert len(ax.patches) == 2
+    with pytest.raises(ValueError, match="mode must be one of"):
+        pl.metadata_separation(screen, mode="both", show=False)
+
+
+def test_gene_programs_reuse_a_shift_map(cohort):
+    ad, meta, comp, sh, gs = cohort
+    sm = tl.shift_map(ad, "~ treatment", "treatment", sample_meta=meta, scale=0.1, n_permutations=19, seed=1, keep_genes=True)
+    p1, sm1 = tl.gene_programs(ad, "~ treatment", "treatment", sample_meta=meta, shift_map=sm, n_programs=2, z_min=1.0, min_cell_frac=0.01)
+    p2, _ = tl.gene_programs(ad, "~ treatment", "treatment", sample_meta=meta, scale=0.1, n_permutations=19, seed=1, n_programs=2, z_min=1.0, min_cell_frac=0.01)
+    assert sm1 is sm and p1.programs == p2.programs
+    with pytest.raises(ValueError, match="keep_genes"):
+        tl.gene_programs(ad, "~ treatment", "treatment", sample_meta=meta, shift_map=tl.shift_map(ad, "~ treatment", "treatment", sample_meta=meta, scale=0.1, n_permutations=9))

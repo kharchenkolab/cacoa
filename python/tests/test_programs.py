@@ -186,3 +186,29 @@ def test_gene_programs_equal_r_on_the_same_evidence():
         assert np.array_equal(lab, np.array(f[m]["clusters"])), m
         assert np.allclose(list(pr.settings["localization"].values()), f[m]["localization"], atol=1e-4), m
         assert np.allclose(pr.scores.to_numpy(), np.array(f[m]["scores"], dtype=float), atol=1e-8, equal_nan=True), m
+
+
+def test_top_genes_and_the_score_panels_cover_every_program():
+    """`GenePrograms.top_genes()` lists each program's genes by their correlation with its score (R's sim.scores order), and
+    `pl.program_scores()` draws every program by default, in rows of `ncols`."""
+    import json, os
+    import matplotlib
+    matplotlib.use("Agg")
+    import anndata
+    from cacoa import pl
+    from cacoa.shiftmap import GeneEvidence
+    f = json.load(open(os.path.join(os.path.dirname(__file__), "data", "programs", "programs_r.json")))
+    ev = GeneEvidence(beta=sp.csr_matrix(np.array(f["beta"], dtype=float)), prec=sp.csr_matrix(np.array(f["prec"], dtype=float)), units=pd.DataFrame(), genes=f["genes"])
+    pr = gene_programs(ev, n_programs=3, min_cell_frac=0.0, z_min=2.0)
+    tg = pr.top_genes(n=2)
+    assert list(tg.index) == list(pr.programs) and list(tg.n_genes) == [len(g) for g in pr.programs.values()]
+    for p, genes in pr.programs.items():
+        best = pr.loadings.loc[genes, p].sort_values(ascending=False).index[:2]
+        assert tg.loc[p, "top_genes"] == ", ".join(best)
+        assert tg.loc[p, "localization"] == pr.settings["localization"][p]
+    n = pr.scores.shape[0]
+    ad = anndata.AnnData(np.zeros((n, 1)), obs=pd.DataFrame(index=[str(i) for i in range(n)]))
+    ad.obsm["X_umap"] = np.random.default_rng(1).normal(size=(n, 2)); pr.scores.index = ad.obs_names
+    axs = pl.program_scores(ad, pr, ncols=2, show=False)
+    assert axs.shape == (2, 2) and sum(a.axison for a in axs.ravel()) == 3
+    assert pl.program_scores(ad, pr, n=1, show=False).shape == (1, 1)

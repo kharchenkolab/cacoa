@@ -4947,6 +4947,27 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
 
 
+    #' @description The gene programs as a table: per program its number of genes, its localization (shift-map programs) and
+    #'   its genes most correlated with the program's score (the order of `plotGeneProgramGenes()`)
+    #' @param name Cacoa results slot name: results of `estimateGenePrograms()` (default "gene.programs")
+    #' @param n.genes integer: number of top genes listed per program (default=6)
+    #' @return data.frame with one row per program: `n.genes`, `localization` (NA for programs of cluster-free DE) and `top.genes`
+    #'   (comma-separated)
+    #' @examples
+    #' \dontrun{
+    #' cao$estimateShiftMap(keep.genes = TRUE)
+    #' cao$estimateGenePrograms(source = "shift.map")
+    #' cao$getGenePrograms()
+    #' }
+    getGenePrograms = function(name="gene.programs", n.genes=6) {
+      gp <- private$getResults(name, "estimateGenePrograms")
+      ids <- seq_along(gp$sim.scores)
+      loc <- if (is.null(gp$localization)) rep(NA_real_, length(ids)) else as.numeric(gp$localization)[ids]
+      data.frame(n.genes = lengths(gp$genes.per.clust)[ids], localization = round(loc, 3),
+                 top.genes = vapply(gp$sim.scores, function(s) paste(head(names(s), n.genes), collapse = ", "), character(1)),
+                 row.names = paste("Program", ids))
+    },
+
     #' @description Plot gene program genes
     #' @param program.id integer or character string: the program, by its index or its name
     #' @param ordering character string, `"similarity"` (default) or `"loading"`: ranking of the program's genes
@@ -4982,6 +5003,10 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       scores %<>% head(max.genes)
 
       if (build.panel && max.genes == 2) ncol <- 2
+      if (!is.null(de.info)) {   # the evidence's columns of these genes only (the full matrix can take many GB)
+        z <- de.info$z[, intersect(names(scores), colnames(de.info$z)), drop=FALSE]
+        de.info <- list(z = z, z.adj = z)
+      }
       return(self$plotGeneShifts(scores=scores, plots=plots, ncol=ncol, de.info=de.info, ...))
     },
 

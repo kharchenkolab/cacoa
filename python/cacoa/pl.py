@@ -2103,9 +2103,9 @@ def embeddings(adata, keys, titles=None, basis: str = "X_umap", ncols: int = 3, 
     return axs
 
 
-def program_scores(adata, programs, n: int = 4, basis: str = "X_umap", show: bool = True):
-    """The first `n` gene programs' scores per cell on the embedding (the precision-weighted mean change of
-    the program's genes), one panel each.
+def program_scores(adata, programs, n: int | None = None, basis: str = "X_umap", ncols: int = 4, show: bool = True):
+    """The gene programs' scores per cell on the embedding (the precision-weighted mean change of the program's genes),
+    one panel each, as R's ``plotGeneProgramScores()``.
 
     Parameters
     ----------
@@ -2113,20 +2113,25 @@ def program_scores(adata, programs, n: int = 4, basis: str = "X_umap", show: boo
         The cells, with the embedding in ``obsm[basis]``.
     programs : GenePrograms
         The programs, the first element of ``tl.gene_programs()``; its scores are aligned to ``adata.obs_names``.
-    n : int, default 4
-        Number of programs drawn, in the result's order.
+    n : int, optional
+        Number of programs drawn, in the result's order (program 1 the most localized); None draws all.
     basis : str, default "X_umap"
         Key of ``adata.obsm`` with the coordinates.
+    ncols : int, default 4
+        Panels per row.
     show : bool, default True
         Call ``plt.show()`` at the end; False leaves the figure open for changes.
 
     Returns
     -------
-    numpy.ndarray of matplotlib.axes.Axes (1, n)
+    numpy.ndarray of matplotlib.axes.Axes (rows, columns)
         The panels.
     """
     plt = _plt(); names = list(programs.programs)[:n]
-    fig, axs = plt.subplots(1, len(names), figsize=(4.8 * len(names), 4.3), dpi=EMBED_DPI, squeeze=False)
+    nc = max(1, min(ncols, len(names))); nr = -(-len(names) // nc)
+    fig, axs = plt.subplots(nr, nc, figsize=(3.6 * nc, 3.2 * nr), dpi=EMBED_DPI, squeeze=False)
+    for a in axs.ravel()[len(names):]:
+        a.axis("off")
     for a, p in zip(axs.ravel(), names):
         embedding(adata, programs.scores[p].reindex(adata.obs_names), f"{p} ({len(programs.programs[p])} genes)", basis=basis, colorbar_label="score", ax=a, show=False)
     fig.tight_layout()

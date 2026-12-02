@@ -105,6 +105,15 @@ test_that("class level: keep.genes keeps the per-gene evidence of the reported s
   expect_equal(pr$source, "shift.map")   # the gene plots take the map's evidence, not a cluster-free DE result (none was run)
   if (is.null(cao$embedding)) cao$embedding <- matrix(stats::rnorm(2 * length(cells)), ncol = 2, dimnames = list(cells, NULL))
   gg <- cao$plotGeneProgramGenes(program.id = 1, max.genes = 2); expect_s3_class(gg, "ggplot")
+  tab <- cao$getGenePrograms(n.genes = 2)   # one row per program, top genes in the order of the gene plots
+  expect_equal(nrow(tab), 2); expect_equal(tab$n.genes, as.integer(lengths(pr$genes.per.clust)))
+  expect_equal(tab$top.genes[1], paste(head(names(pr$sim.scores[[1]]), 2), collapse = ", "))
+  expect_equal(tab$localization, round(as.numeric(pr$localization), 3))
+  ev <- s$genes; g2 <- head(colnames(ev$z), 2)   # the plot data keep only the plotted genes (the full evidence can take many GB)
+  pp <- cacoa:::prepareGeneExpressionComparisonPlotInfo(list(z = ev$z, z.adj = ev$z), genes = g2, plots = c("z.adj", "z"), smoothed = FALSE,
+                                                       max.z = 4, max.z.adj = NULL, max.lfc = 3, z.palette = NULL, z.adj.palette = NULL, lfc.palette = NULL)
+  expect_equal(colnames(pp$z$scores), g2); expect_equal(colnames(pp$z.adj$scores), g2)
+  expect_equal(pp$z.adj$max, min(max(abs(range(ev$z@x)), 1e-5), 5))   # the adjusted range still comes from all genes
   s0 <- cao$estimateShiftMap(scale = 0.3, n.permutations = 19, verbose = FALSE)
   expect_null(s0$genes); expect_error(cao$estimateGenePrograms(source = "shift.map"), "keep.genes = TRUE")
   # the former route (per-cell regression, smoothing, selection by z) still runs

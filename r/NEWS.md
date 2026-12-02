@@ -2,6 +2,9 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Gene programs: `getGenePrograms()` (Python `GenePrograms.top_genes()`) lists per program its size, localization and the genes
+  most correlated with its score. `plotGeneProgramGenes()` on shift-map programs no longer copies the map's whole gene evidence
+  (it ran out of memory on large maps); Python `pl.program_scores()` draws every program by default, in rows of four.
 - Gene programs of the shift map (`estimateGenePrograms(source = "shift.map")`, Python `tl.gene_programs()`): the genes'
   effects (log fold changes, clipped at their 99.5 % quantile) are clustered on their precision-weighted correlation over the
   cells, instead of the z-scores; the z-scores carry the statistical power, which every gene shares in well-sampled regions,

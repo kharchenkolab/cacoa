@@ -448,6 +448,16 @@ cao$plotGeneProgramScores()
 }
 
 ## ------------------------------------------------
+## Method `Cacoa$getGenePrograms()`
+## ------------------------------------------------
+
+\dontrun{
+cao$estimateShiftMap(keep.genes = TRUE)
+cao$estimateGenePrograms(source = "shift.map")
+cao$getGenePrograms()
+}
+
+## ------------------------------------------------
 ## Method `Cacoa$plotGeneProgramGenes()`
 ## ------------------------------------------------
 
@@ -645,6 +655,7 @@ cao$getGOEnvironment(org.db = org.Hs.eg.db::org.Hs.eg.db)
     \item \href{#method-Cacoa-estimateGenePrograms}{\code{Cacoa$estimateGenePrograms()}}
     \item \href{#method-Cacoa-testGeneProgramsSplit}{\code{Cacoa$testGeneProgramsSplit()}}
     \item \href{#method-Cacoa-plotGeneProgramScores}{\code{Cacoa$plotGeneProgramScores()}}
+    \item \href{#method-Cacoa-getGenePrograms}{\code{Cacoa$getGenePrograms()}}
     \item \href{#method-Cacoa-plotGeneProgramGenes}{\code{Cacoa$plotGeneProgramGenes()}}
     \item \href{#method-Cacoa-plotShiftMap}{\code{Cacoa$plotShiftMap()}}
     \item \href{#method-Cacoa-plotTopGenes}{\code{Cacoa$plotTopGenes()}}
@@ -4738,6 +4749,39 @@ of the tested variable, \code{split.seed})}
     \preformatted{cao$estimateClusterFreeDE()
 cao$estimateGenePrograms()
 cao$plotGeneProgramScores()
+}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Cacoa-getGenePrograms"></a>}}
+\if{latex}{\out{\hypertarget{method-Cacoa-getGenePrograms}{}}}
+\subsection{\code{Cacoa$getGenePrograms()}}{
+  The gene programs as a table: per program its number of genes, its localization (shift-map programs) and
+its genes most correlated with the program's score (the order of \code{plotGeneProgramGenes()})
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Cacoa$getGenePrograms(name = "gene.programs", n.genes = 6)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{Cacoa results slot name: results of \code{estimateGenePrograms()} (default "gene.programs")}
+      \item{\code{n.genes}}{integer: number of top genes listed per program (default=6)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    data.frame with one row per program: \code{n.genes}, \code{localization} (NA for programs of cluster-free DE) and \code{top.genes}
+(comma-separated)
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{cao$estimateShiftMap(keep.genes = TRUE)
+cao$estimateGenePrograms(source = "shift.map")
+cao$getGenePrograms()
 }
     \if{html}{\out{</div>}}
   }

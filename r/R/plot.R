@@ -621,10 +621,14 @@ prepareGeneExpressionComparisonPlotInfo <- function(de.info, genes, plots, smoot
       plots <- "expression"
     }
 
-    if (is.null(max.z.adj)) {
-      max.z.adj <- z.adj@x %>% c(1e-5) %>% range(z.adj@x, na.rm=TRUE) %>% abs() %>% max() %>% min(5)
+    if (is.null(max.z.adj)) {   # over all genes, without copying the matrix
+      max.z.adj <- if (length(z.adj@x) == 0) 1e-5 else min(max(abs(range(z.adj@x, na.rm=TRUE)), 1e-5), 5)
     }
 
+    # only the plotted genes: the matrices hold every gene and can be dense (shift-map evidence), so clipping them whole
+    # would copy many GB
+    z.scores <- z.scores[, intersect(genes, colnames(z.scores)), drop=FALSE]
+    z.adj <- z.adj[, intersect(genes, colnames(z.adj)), drop=FALSE]
     z.scores@x %<>% pmin(max.z) %>% pmax(-max.z)
     z.adj@x %<>% pmin(max.z.adj) %>% pmax(-max.z.adj)
   }

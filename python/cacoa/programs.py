@@ -184,6 +184,15 @@ class GenePrograms:
     similarity: pd.DataFrame        # genes x genes weighted correlation (the clustered genes)
     settings: dict
 
+    def top_genes(self, n: int = 6) -> pd.DataFrame:
+        """One row per program: its number of genes, its localization and its `n` genes most correlated with the program's
+        score (as R's ``sim.scores``, the order of ``plotGeneProgramGenes()``)."""
+        loc = self.settings.get("localization", {}); rows = []
+        for p, genes in self.programs.items():
+            top = self.loadings.loc[genes, p].sort_values(ascending=False).index[:n]
+            rows.append(dict(program=p, n_genes=len(genes), localization=loc.get(p, np.nan), top_genes=", ".join(top)))
+        return pd.DataFrame(rows).set_index("program")
+
     def __repr__(self):
         return f"GenePrograms({len(self.programs)} programs over {sum(len(g) for g in self.programs.values())} genes; silhouette {self.settings.get('silhouette', float('nan')):.3f})"
 

@@ -128,9 +128,18 @@ and with each covariate the screen found in several cell types.""")
 
 md("""## Where to go next
 
-The full example analyses run every method on the complete data sets (pf, ms, scc, sle and others), in R and in Python: the
-[cacoaAnalysis repository](https://github.com/kharchenkolab/cacoaAnalysis/tree/lm2) (branch `lm2`). The API reference describes
-each function's arguments.""")
+The complete example analyses run every method on seven published data sets, in R and in Python on the same input:
+the [cacoaAnalysis repository](https://github.com/kharchenkolab/cacoaAnalysis/tree/lm2/examples) (branch `lm2`). Good places to start:
+
+- [pf](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/pf/python/pf_cacoa.ipynb): pulmonary fibrosis lungs. A covariate (age) that cannot be adjusted for, a strong but balanced one
+  (processing site), and cluster-free maps that depend on the cell graph.
+- [scc](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/scc/python/scc_cacoa.ipynb): tumor and normal skin of the same patients. A paired design: relabeling within patients, a random
+  intercept, and the patient as a fixed factor.
+- [sle](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/sle/python/sle_cacoa.ipynb): 261 lupus patients and healthy donors. Covariates and a processing cohort as a grouping term, and a
+  second contrast that cannot be separated from the processing cohort.
+- [onek1k](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/onek1k/python/onek1k_cacoa.ipynb): 200 blood donors. Age as a continuous tested variable, compared with a median split.
+
+The API reference describes each function's arguments.""")
 code('''import importlib.metadata as im
 {m: im.version(m) for m in ["cacoa", "numpy", "pandas", "scipy", "anndata"]}''')
 nb = new_notebook(cells=cells, metadata={"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"}, "language_info": {"name": "python"}})

@@ -4547,7 +4547,7 @@ cao$smoothClusterFreeZScores()
     \if{html}{\out{<div class="r">}}
     \preformatted{Cacoa$estimateGenePrograms(
   method = "pam",
-  n.top.genes = Inf,
+  n.top.genes = 1000,
   genes = NULL,
   n.programs = 15,
   z.adj = FALSE,
@@ -4573,8 +4573,10 @@ cao$smoothClusterFreeZScores()
     \describe{
       \item{\code{method}}{character string: \code{"pam"} (the only method: k-medoids of the genes on the correlation distance of their
 z-scores; the former "leiden" and "fabia" methods were removed)}
-      \item{\code{n.top.genes}}{integer: number of genes clustered (default Inf: all genes of the input); with \code{source = "shift.map"}
-the genes changed (|z| >= \code{min.z}) in the most cells, otherwise by \code{gene.selection} on the cluster-free DE result}
+      \item{\code{n.top.genes}}{integer: number of genes clustered (default 1000; Inf: all genes of the input); with \code{source = "shift.map"}
+the genes changed (|z| >= \code{min.z}) in the most cells, otherwise by \code{gene.selection} on the cluster-free DE result. Beyond
+the top genes the clustering is mostly noise: on pf, with the diagnosis relabeled, the median gene still reaches |z| >= 2
+in a fifth of the cells, and about 1,000 genes exceed the relabeled maps' 99th percentile}
       \item{\code{genes}}{character vector of gene names, or NULL: genes to cluster (default=NULL: chosen by \code{n.top.genes})}
       \item{\code{n.programs}}{integer: number of gene programs (default=15)}
       \item{\code{z.adj}}{logical: use the adjusted z-scores (default=FALSE)}

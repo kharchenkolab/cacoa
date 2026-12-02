@@ -88,8 +88,9 @@ and `test`; `embedding` (cells x 2) serves the plots.
 ## Tutorials and documentation
 
 - The short tutorial runs on a thinned real data set downloaded on demand (`loadExampleData("pf")`: the lungs of
-  Habermann et al. 2020, IPF against control); the long tutorials are the executed example notebooks of the full data
-  sets. Both are on the project's documentation site (being assembled), not in the package.
+  Habermann et al. 2020, IPF against control); the long tutorials are the executed example notebooks of seven full data
+  sets, in [cacoaAnalysis/examples](https://github.com/kharchenkolab/cacoaAnalysis/tree/lm2/examples) (branch `lm2`), with
+  the Python version of each.
 - `data(sim_cohort)` is a small simulated cohort for the examples and the tests.
 - `NEWS.md` lists the changes of this branch, including the renamed methods (the former names remain as aliases).
 

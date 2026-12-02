@@ -51,6 +51,11 @@ de = tl.de_per_cell_type(adata, "~ condition + age", "condition")  # pydeseq2 on
 de.table()
 ```
 
+The quick-start notebook (`docs/tutorials/quickstart.ipynb`) runs these steps on a real data set downloaded on demand. The
+complete example analyses of seven published data sets, each also in R on the same input, are in
+[cacoaAnalysis/examples](https://github.com/kharchenkolab/cacoaAnalysis/tree/lm2/examples) (branch `lm2`; the Python
+notebooks are in `<data set>/python/`).
+
 ## The analyses (`cacoa.tl`, on an AnnData object)
 
 | function | what it does | R |
@@ -60,7 +65,11 @@ de.table()
 | `tl.expression_shifts(adata, formula, test, statistic="distance")` | the distance model on pseudobulk profiles: shift / var / total, jackknife errors, relabeling p-values, family-wise p-values | `estimateExpressionShifts(statistic = "distance")` |
 | `tl.shift_map(adata, formula, test)` | the cluster-free expression-shift map on diffusion neighborhoods of the cell graph, with the scale scan | `estimateShiftMap()` |
 | `tl.density_map(adata, formula, test)` | the cell-density map (heat-kernel densities, the moderated per-cell test, the scale scan) | `estimateDensityMap()` |
-| `tl.de_per_cell_type(adata, formula, test)` | differential expression per cell type: the R package's pseudobulk inputs and model matrix, the Wald test by pydeseq2 | `estimateDEPerCellType(test = "DESeq2.Wald")` |
+| `tl.set_model(adata, formula, test)` | the model: design, relabeling plan and the report of its issues; every analysis accepts it in place of the formula | `setModel()` |
+| `tl.screen_covariates()`, `tl.variance_partition()`, `tl.sample_space()` | what the covariates explain: the covariate screen, the variance partition, the sample distances behind the sample maps | `screenCovariates()`, `plotSampleDistances()` |
+| `tl.de_per_cell_type(adata, formula, test)` | differential expression per cell type: the R package's pseudobulk inputs and model matrix, the Wald test by pydeseq2, or native limma-voom (`method="limma-voom"`, with a random intercept for a grouping term) | `estimateDEPerCellType()` |
+| `tl.enrichment(de, "GO:BP")` | gene-set enrichment of the DE results: preranked GSEA or over-representation, on MSigDB GO collections (downloaded once) or a GMT file | `estimateEnrichment()` |
+| `tl.check_sensitivity()`, `tl.check_composition_sensitivity()` | the shifts and the composition refitted under alternative covariate sets, with verdicts | `checkSensitivity()` |
 | `tl.gene_programs(adata, formula, test)` | gene programs on the shift map's per-gene evidence (the map with `keep_genes`, then precision-weighted clustering of the genes' change profiles) | `estimateShiftMap(keep.genes = TRUE)` + `estimateGenePrograms(source = "shift.map")` |
 | `tl.gene_program_split_test(adata, formula, test)` | the split-sample test of the programs: found on a random half of the samples, each tested on the other half by the shift map on its genes (exact p-values) | `splitTestGenePrograms()`, `cao$testGeneProgramsSplit()` |
 | `tl.pseudobulk()`, `tl.sample_distances()`, `tl.sample_table()`, `tl.cell_type_counts()` | the inputs of the analyses | `getPseudobulk()`, ... |

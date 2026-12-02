@@ -43,14 +43,17 @@ Releases will add the R source tarball on CRAN and wheels on PyPI (no compiler n
 | cluster-free expression-shift map, with the scale scan | `estimateShiftMap()` | `tl.shift_map()` |
 | differential expression per cell type | `estimateDEPerCellType()` | `tl.de_per_cell_type()` |
 | gene programs on the shift map, with a split-sample test | `estimateGenePrograms()`, `testGeneProgramsSplit()` | `tl.gene_programs()`, `tl.gene_program_split_test()` |
-| sensitivity to covariates and samples | `checkSensitivity()`, `screenCovariates()` | (R only) |
-| enrichment of the DE genes | `estimateEnrichment()` | (R only) |
+| sensitivity to covariates and samples | `checkSensitivity()`, `screenCovariates()` | `tl.check_sensitivity()`, `tl.screen_covariates()` |
+| enrichment of the DE genes (GO, GSEA) | `estimateEnrichment()` | `tl.enrichment()` |
 
 ## Documentation
 
-The R and Python documentation, the short tutorials (a simulated data set shipped with the packages) and the long
-tutorials (real data sets) are being assembled on the project's GitHub Pages site; until then, `r/README.md`,
-`python/README.md` and the example notebooks under `r/vignettes/` describe the use.
+The R and Python documentation and the quick starts (a thinned real data set downloaded on demand) are being assembled on
+the project's GitHub Pages site; until then, `r/README.md`, `python/README.md` and the quick starts
+(`r/vignettes/articles/quickstart.Rmd`, `python/docs/tutorials/quickstart.ipynb`) describe the use. The complete example
+analyses of seven published data sets, in R and in Python, are in
+[cacoaAnalysis/examples](https://github.com/kharchenkolab/cacoaAnalysis/tree/lm2/examples) (branch `lm2`): a paired design,
+nested batches, covariates that cannot be adjusted for, a continuous tested variable, and maps on two cell graphs.
 
 The methods are described in the preprint [Petukhov et al., 2022](https://doi.org/10.1101/2022.03.15.484475); the
 analyses of the paper are reproduced in [cacoaAnalysis](https://github.com/kharchenkolab/cacoaAnalysis).

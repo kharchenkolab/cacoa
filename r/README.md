@@ -100,8 +100,8 @@ and `test`; `embedding` (cells x 2) serves the plots.
 
 ## More
 
-- `loadExampleData("pf")` downloads the quick start's data set (the lungs of Habermann et al. 2020, IPF against control,
-  thinned); `data(sim_cohort)` is a small simulated cohort for the examples and the tests.
+- `loadExampleData("ms")` downloads the quick start's data set (the cortex of Schirmer et al. 2019, multiple sclerosis
+  lesions against control tissue, thinned); `data(sim_cohort)` is a small simulated cohort for the examples and the tests.
 - `NEWS.md` lists the changes of this branch, including the renamed methods (the former names remain as aliases).
 
 ## Citation

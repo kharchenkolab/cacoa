@@ -21,8 +21,10 @@ navbar:
     articles:
       text: Tutorials
       menu:
-        - text: Quick start (pf, a thinned real cohort)
+        - text: Quick start (ms, a thinned real cohort)
           href: articles/quickstart.html
+        - text: Example notebooks (seven full data sets)
+          href: https://github.com/kharchenkolab/cacoaAnalysis/tree/lm2/examples
 
 articles:
   - title: Tutorials

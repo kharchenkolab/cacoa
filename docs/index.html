@@ -46,6 +46,9 @@
 <h2>One core, two interfaces</h2>
 <p>Both packages call one C++ core and share its random generator: the same seed gives the same relabelings, neighborhoods and maps in R and Python. The tutorials run the same real cohort in both languages and reach the same results.</p>
 
+<h2>Example notebooks</h2>
+<p>Complete analyses of seven published data sets, each in R and in Python on the same input, are in <a href="https://github.com/kharchenkolab/cacoaAnalysis/tree/lm2/examples">cacoaAnalysis/examples</a>. Good places to start: <a href="https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/pf/pf_cacoa.md">pf</a> (a covariate that cannot be adjusted for; maps on two cell graphs), <a href="https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/scc/scc_cacoa.md">scc</a> (a paired design), <a href="https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/sle/sle_cacoa.md">sle</a> (covariates and a processing cohort) and <a href="https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/onek1k/onek1k_cacoa.md">onek1k</a> (a continuous tested variable).</p>
+
 <h2>The analyses</h2>
 <table>
 <tr><th>analysis</th><th>R</th><th>Python</th></tr>
@@ -55,7 +58,8 @@
 <tr><td>cluster-free expression-shift map, with the scale scan</td><td><code>estimateShiftMap()</code></td><td><code>tl.shift_map()</code></td></tr>
 <tr><td>differential expression per cell type</td><td><code>estimateDEPerCellType()</code></td><td><code>tl.de_per_cell_type()</code></td></tr>
 <tr><td>gene programs on the shift map, with a split-sample test</td><td><code>estimateGenePrograms()</code>, <code>testGeneProgramsSplit()</code></td><td><code>tl.gene_programs()</code>, <code>tl.gene_program_split_test()</code></td></tr>
-<tr><td>sensitivity to covariates and samples; enrichment</td><td><code>checkSensitivity()</code>, <code>estimateEnrichment()</code></td><td>R only</td></tr>
+<tr><td>sensitivity to covariates and samples</td><td><code>checkSensitivity()</code></td><td><code>tl.check_sensitivity()</code></td></tr>
+<tr><td>enrichment of the DE genes (GO, GSEA)</td><td><code>estimateEnrichment()</code></td><td><code>tl.enrichment()</code></td></tr>
 </table>
 
 <h2>Data and citation</h2>

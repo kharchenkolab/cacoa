@@ -9,6 +9,19 @@ in [cacoaAnalysis](https://github.com/kharchenkolab/cacoaAnalysis).
 The package is the R interface of a C++ core shared with the [Python package](../python/); both draw the same
 relabelings and neighborhoods from the same seed.
 
+**Documentation: [kharchenkolab.github.io/cacoa/r](https://kharchenkolab.github.io/cacoa/r/)**: the
+[quick start](https://kharchenkolab.github.io/cacoa/r/articles/quickstart.html) (a real data set downloaded on demand,
+every analysis in order) and the [reference](https://kharchenkolab.github.io/cacoa/r/reference/index.html).
+
+**Example notebooks** on complete data sets, in
+[cacoaAnalysis/examples](https://github.com/kharchenkolab/cacoaAnalysis/tree/lm2/examples):
+[pf](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/pf/pf_cacoa.md) (a covariate that cannot be
+adjusted for; maps on two cell graphs),
+[scc](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/scc/scc_cacoa.md) (a paired design),
+[sle](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/sle/sle_cacoa.md) (covariates and a processing
+cohort), [onek1k](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/onek1k/onek1k_cacoa.md) (a continuous
+tested variable), and three more.
+
 ## Installation
 
 From GitHub (the repository holds the core next to the package, so the build finds it):
@@ -85,13 +98,10 @@ covariate (`"age"`); `formula` adds the covariates and grouping terms. Every `es
 All take `sample.metadata` (one row per sample), `sample.per.cell` and `cell.groups` (vectors named by cell), `formula`
 and `test`; `embedding` (cells x 2) serves the plots.
 
-## Tutorials and documentation
+## More
 
-- The short tutorial runs on a thinned real data set downloaded on demand (`loadExampleData("pf")`: the lungs of
-  Habermann et al. 2020, IPF against control); the long tutorials are the executed example notebooks of seven full data
-  sets, in [cacoaAnalysis/examples](https://github.com/kharchenkolab/cacoaAnalysis/tree/lm2/examples) (branch `lm2`), with
-  the Python version of each.
-- `data(sim_cohort)` is a small simulated cohort for the examples and the tests.
+- `loadExampleData("pf")` downloads the quick start's data set (the lungs of Habermann et al. 2020, IPF against control,
+  thinned); `data(sim_cohort)` is a small simulated cohort for the examples and the tests.
 - `NEWS.md` lists the changes of this branch, including the renamed methods (the former names remain as aliases).
 
 ## Citation

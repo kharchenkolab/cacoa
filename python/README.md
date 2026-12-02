@@ -1,9 +1,23 @@
 # cacoa (Python)
 
-The Python interface of the cacoa core: a nanobind extension built from `core/` with scikit-build-core, and a thin layer of
-numpy, pandas, scipy and formulaic on top of it. The core receives numbers only (design matrices, contrasts, integer codes,
-relabelings); the model layer, the relabeling plan, the tables and the AnnData adapter live here. R and Python share the core's
-random generator, so the same seed gives the same relabelings, neighborhoods and kernel probes in both.
+Case-control analysis of single-cell data across the samples of two or more conditions, on AnnData objects: cell-type
+composition, expression shifts per cell type, the cluster-free density and expression-shift maps, gene programs,
+differential expression (limma-voom, DESeq2) and gene-set enrichment, with checks of the design and of the sensitivity of
+each result to the covariates. It is the Python interface of the C++ core shared with the [R package](../r/); the same
+seed gives the same relabelings, neighborhoods and maps in both.
+
+**Documentation: [kharchenkolab.github.io/cacoa/python](https://kharchenkolab.github.io/cacoa/python/)**: the
+[quick start](https://kharchenkolab.github.io/cacoa/python/tutorials/quickstart.html) (a real data set downloaded on
+demand, every analysis in order) and the [API reference](https://kharchenkolab.github.io/cacoa/python/api.html).
+
+**Example notebooks** on complete data sets, each also in R on the same input, in
+[cacoaAnalysis/examples](https://github.com/kharchenkolab/cacoaAnalysis/tree/lm2/examples):
+[pf](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/pf/python/pf_cacoa.ipynb) (a covariate that cannot be
+adjusted for; maps on two cell graphs),
+[scc](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/scc/python/scc_cacoa.ipynb) (a paired design),
+[sle](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/sle/python/sle_cacoa.ipynb) (covariates and a
+processing cohort), [onek1k](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/onek1k/python/onek1k_cacoa.ipynb)
+(a continuous tested variable), and three more.
 
 ## Installation
 
@@ -51,11 +65,6 @@ de = tl.de_per_cell_type(adata, "~ condition + age", "condition")  # pydeseq2 on
 de.table()
 ```
 
-The quick-start notebook (`docs/tutorials/quickstart.ipynb`) runs these steps on a real data set downloaded on demand. The
-complete example analyses of seven published data sets, each also in R on the same input, are in
-[cacoaAnalysis/examples](https://github.com/kharchenkolab/cacoaAnalysis/tree/lm2/examples) (branch `lm2`; the Python
-notebooks are in `<data set>/python/`).
-
 ## The analyses (`cacoa.tl`, on an AnnData object)
 
 | function | what it does | R |
@@ -84,6 +93,11 @@ model), `noise` (the sampling-noise model), `gsd`, `graph` (kNN units, heat kern
 `density`, `anndata`; `cacoa._core` is the extension itself.
 
 ## Build and test
+
+The package is a nanobind extension built from `core/` with scikit-build-core, and a thin layer of numpy, pandas, scipy and
+formulaic on top of it. The core receives numbers only (design matrices, contrasts, integer codes, relabelings); the model
+layer, the relabeling plan, the tables and the AnnData adapter live here.
+
 
 On cbe.next with the host's BLAS (`BLA_VENDOR=FlexiBLAS`), or against the OpenBLAS of the scipy-openblas32 wheel
 (`-C cmake.define.CACOA_BLAS_VENDOR=scipy`, the wheel route):

@@ -2,10 +2,25 @@
 
 **Case-control analysis of single-cell data.** Given cells from many samples of two or more conditions, cacoa asks
 which cell types change in abundance, which change their expression, where in the cell manifold cells shift or appear,
-which genes drive it, and how robust each answer is to the samples and the covariates. One model (a formula over the
-sample table and the variable under test) is set once and every analysis uses it, so composition, expression shifts, the
-cluster-free maps and differential expression answer the same question about the same samples. The tests treat samples,
-not cells, as the unit of replication.
+which genes drive it, and how robust each answer is to the samples and the covariates.
+
+The analyses are driven by one **model formula** over the sample table, set once and used by every analysis, so that
+composition, expression shifts, the cluster-free maps and differential expression answer the same question about the
+same samples. For example, for lungs of fibrosis patients and controls processed at two centers:
+
+```r
+cao$setModel(~ condition + sex + (1 | cohort), test = "condition")        # R
+```
+
+```python
+model = tl.set_model(adata, "~ condition + sex + (1 | cohort)", "condition")   # Python
+```
+
+tests the condition, adjusted for sex, with the center as a grouping term: samples are relabeled only within each center,
+and differential expression (limma-voom) fits a random intercept per center (the composition can too, with
+`random.baseline = TRUE`). Covariates can be continuous (age, the
+sequencing depth), the tested variable too (`test = "age"`), and the model report says what each test rests on (aliased
+covariates, the number of distinct relabelings). The tests treat samples, not cells, as the unit of replication.
 
 cacoa is one numerical core in C++ with an R and a Python interface. The two share the core's random generator: the
 same seed gives the same relabelings, neighborhoods and maps in both.

@@ -24,11 +24,12 @@ tested variable), and three more.
 
 ## Installation
 
-From GitHub (the repository holds the core next to the package, so the build finds it):
+From GitHub (the repository holds the core next to the package; `build = FALSE` installs from the checkout, where the
+build finds it):
 
 ```r
 install.packages("remotes")
-remotes::install_github("kharchenkolab/cacoa", subdir = "r")
+remotes::install_github("kharchenkolab/cacoa", subdir = "r", build = FALSE)
 ```
 
 The build needs a C++17 compiler and the headers of RcppArmadillo and RcppEigen (installed as dependencies). Optional

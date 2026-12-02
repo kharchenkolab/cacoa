@@ -28,6 +28,7 @@ CORE_SOURCES = \
 CORE_OBJECTS = $(patsubst $(CORE_DIR)/%.cpp,%.o,$(CORE_SOURCES))
 OBJECTS = RcppExports.o bindings.o $(CORE_OBJECTS)
 
+CXX_STD = CXX17
 PKG_CXXFLAGS = -I$(CORE_DIR) -I$(CORE_ROOT)/include
 PKG_LIBS = $(LAPACK_LIBS) $(BLAS_LIBS) $(FLIBS)
 

@@ -279,17 +279,17 @@ Rcpp::List fit_and_randomize(const arma::mat& X, const arma::mat& Y, const arma:
   const arma::uword n = X.n_rows;
   // nuisance design
   arma::mat Zm; bool has_Z = false;
-  if (Z.isNotNull()) { Rcpp::NumericMatrix zz(Z); if (zz.ncol() > 0) { Zm = Rcpp::as<arma::mat>(zz); has_Z = true; } }
+  if (Z.isNotNull()) { Rcpp::NumericMatrix zz(Z.get()); if (zz.ncol() > 0) { Zm = Rcpp::as<arma::mat>(zz); has_Z = true; } }
   // permutation cells (1-based row index vectors from R)
   std::vector<arma::uvec> blocks; bool has_blocks = false;
   if (perm_groups.isNotNull()) {
-    has_blocks = true; Rcpp::List pg(perm_groups);
+    has_blocks = true; Rcpp::List pg(perm_groups.get());
     for (int i = 0; i < pg.size(); ++i) { IntegerVector g = pg[i]; arma::uvec ug = as<arma::uvec>(g); if (ug.n_elem && ug.max() > 0) ug -= 1; blocks.push_back(std::move(ug)); }
   }
   // permutations: n x B, 1-based
   arma::umat Pm; bool has_P = false;
   if (perm_matrix.isNotNull()) {
-    has_P = true; Rcpp::IntegerMatrix pm(perm_matrix);
+    has_P = true; Rcpp::IntegerMatrix pm(perm_matrix.get());
     if ((arma::uword)pm.nrow() != n) stop("perm_matrix must have %d rows (one per unit), got %d", (int)n, pm.nrow());
     Pm.set_size(pm.nrow(), pm.ncol());
     for (int b = 0; b < pm.ncol(); ++b) for (int i = 0; i < pm.nrow(); ++i) {
@@ -299,7 +299,7 @@ Rcpp::List fit_and_randomize(const arma::mat& X, const arma::mat& Y, const arma:
     }
   }
   std::vector<std::vector<int>> nn; bool has_nn = false;
-  if (nn_graph.isNotNull()) { has_nn = true; nn = cacoa_cf::neighbour_lists(Rcpp::List(nn_graph), false, (int)Y.n_cols, true); }
+  if (nn_graph.isNotNull()) { has_nn = true; nn = cacoa_cf::neighbour_lists(Rcpp::List(nn_graph.get()), false, (int)Y.n_cols, true); }
   const cacoa::FitResult r = cacoa::fitAndRandomize(X, Y, contrast, has_Z ? &Zm : nullptr, has_blocks ? &blocks : nullptr, has_P ? &Pm : nullptr,
                                                     has_nn ? &nn : nullptr, o);
   Rcpp::List out = Rcpp::List::create(_["coef"] = r.coef, _["effect"] = r.effect, _["se"] = r.se, _["df"] = r.df, _["stat"] = r.stat, _["p_value"] = r.p_value,
@@ -367,7 +367,7 @@ Rcpp::List cluster_free_shift_batch(const arma::mat& Y, const arma::imat& pairs,
                                     const arma::imat& P, bool freedman_lane, bool bias_correct, int n_cores, int robust = 0, double robust_k = 1.345,
                                     Rcpp::NumericVector z_grid = Rcpp::NumericVector::create(), Rcpp::IntegerVector group = Rcpp::IntegerVector::create(), bool keep_perm = false,
                                     bool average = false, Rcpp::Nullable<Rcpp::List> avg_nn = R_NilValue, bool vectorize = true, bool standardize = true) {
-  std::vector<std::vector<int>> nn_avg; if (average) { if (avg_nn.isNull()) stop("average needs avg_nn"); nn_avg = cacoa_cf::neighbour_lists(Rcpp::List(avg_nn), false, (int)Y.n_cols, true); }
+  std::vector<std::vector<int>> nn_avg; if (average) { if (avg_nn.isNull()) stop("average needs avg_nn"); nn_avg = cacoa_cf::neighbour_lists(Rcpp::List(avg_nn.get()), false, (int)Y.n_cols, true); }
   const cacoa::ShiftOptions o = shiftOptions(freedman_lane, bias_correct, n_cores, robust, robust_k, z_grid, group, keep_perm, average, average ? &nn_avg : nullptr, vectorize, standardize);
   return shiftResult(cacoa::clusterFreeShiftBatch(Y, pairs, n_samples, X, cvec, level_code, min_samp_per_level, stratum, inset, P, o));
 }
@@ -422,10 +422,10 @@ Rcpp::List cluster_free_shift_stream(SEXP cm, Rcpp::IntegerVector sample_per_cel
     for (int t = 0; t < ids.size(); ++t) { if (IntegerVector::is_na(ids[t])) continue; const int w = nn_one_based ? ids[t] - 1 : ids[t];
       if (w < 0 || w >= v.ncol) stop("nn_ids[[%d]] has an index outside the cells", k + 1); nn[k].push_back(w); }
   }
-  std::vector<std::vector<int>> nn_avg; if (average) { if (avg_nn.isNull()) stop("average needs avg_nn"); nn_avg = cacoa_cf::neighbour_lists(Rcpp::List(avg_nn), false, m_cells, true); }
+  std::vector<std::vector<int>> nn_avg; if (average) { if (avg_nn.isNull()) stop("average needs avg_nn"); nn_avg = cacoa_cf::neighbour_lists(Rcpp::List(avg_nn.get()), false, m_cells, true); }
   const cacoa::ShiftOptions o = shiftOptions(freedman_lane, bias_correct, n_cores, robust, robust_k, z_grid, group, keep_perm, average, average ? &nn_avg : nullptr, vectorize, standardize);
-  cacoa_prof::ProfOpts po; const bool normalized = prof_opts.isNotNull(); if (normalized) po = parseProfOpts(Rcpp::List(prof_opts));
-  cacoa_gsd::GsdOpts go; const bool gsd = gsd_opts.isNotNull(); if (gsd) go = parseGsdOpts(Rcpp::List(gsd_opts));
+  cacoa_prof::ProfOpts po; const bool normalized = prof_opts.isNotNull(); if (normalized) po = parseProfOpts(Rcpp::List(prof_opts.get()));
+  cacoa_gsd::GsdOpts go; const bool gsd = gsd_opts.isNotNull(); if (gsd) go = parseGsdOpts(Rcpp::List(gsd_opts.get()));
   const std::vector<double> lb(lib.begin(), lib.end());
   return shiftResult(cacoa::clusterFreeShiftStream(v, soc, nn, min_n_obs_per_samp, dist, log_vecs, pairs, n_samples, X, cvec, level_code, min_samp_per_level,
                                                    stratum, inset, P, o, normalized ? &po : nullptr, lb, gsd ? &go : nullptr, avg_count));

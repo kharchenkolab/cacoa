@@ -43,6 +43,8 @@ jobs:
             bioc::limma
             bioc::edgeR
             bioc::DESeq2
+      - name: Install from the repository folder (as install_github(subdir = "r", build = FALSE) does)
+        run: R CMD INSTALL r
       - name: Self-contained source package
         run: bash tools/sync_core.sh && R CMD build --no-build-vignettes r
       - name: R CMD check

@@ -76,7 +76,7 @@ R (from GitHub; the clone carries the core):
 
 ```r
 install.packages("remotes")
-remotes::install_github("kharchenkolab/cacoa", subdir = "r")
+remotes::install_github("kharchenkolab/cacoa", subdir = "r", build = FALSE)
 ```
 
 Python (from GitHub; a C++17 compiler, CMake and the Armadillo and Eigen headers are needed to build the extension):

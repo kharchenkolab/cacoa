@@ -18,8 +18,9 @@ splitTestGenePrograms(
   n.permutations = 199,
   seed = 1,
   n.programs = 10,
+  method = c("pam", "ward"),
   n.top.genes = 1000,
-  min.z = 0.5,
+  min.z = 2,
   max.z = 5,
   min.change.frac = 0.01,
   alpha = 0.1,
@@ -55,12 +56,17 @@ splitTestGenePrograms(
 
 \item{seed}{integer: seed of the relabelings of each shift map}
 
-\item{n.programs}{integer: number of programs (PAM)}
+\item{n.programs}{integer: number of programs}
+
+\item{method}{character string: \code{"pam"} (default) or \code{"ward"}: the clustering of the genes' effects (see \code{effectGenePrograms()})}
 
 \item{n.top.genes}{integer: genes clustered: those changed (|z| >= \code{min.z}) in the most cells of the discovery map (default
 1000)}
 
-\item{min.z, max.z}{numeric: the z-score clipping of \code{estimateGenePrograms()} (|z| below \code{min.z} set to 0, clipped at \code{max.z})}
+\item{min.z}{numeric: a gene counts as changed in a cell at |z| >= min.z (the gene selection and \code{min.change.frac}; default 2,
+as \code{estimateGenePrograms(changed.z = 2)} and Python \code{z_min})}
+
+\item{max.z}{numeric: unused (the programs cluster the genes' effects; kept for compatibility)}
 
 \item{min.change.frac}{numeric in [0, 1): the gene filter of \code{estimateGenePrograms()} (share of the cells with a nonzero z)}
 

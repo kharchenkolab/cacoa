@@ -51,6 +51,49 @@ def _weighted_corr_loop(B: np.ndarray, W: np.ndarray) -> np.ndarray:
     return C
 
 
+def pam(D: np.ndarray, k: int) -> np.ndarray:
+    """Partitioning around medoids on a distance matrix, as R's cluster::pam(): the BUILD phase (the medoid minimizing the total
+    distance first, then each next one with the largest decrease of it), then SWAP (the medoid / non-medoid exchange with the
+    largest decrease, until none decreases it). Deterministic. Labels 0..k-1, numbered by medoid order.
+
+    Parameters
+    ----------
+    D : numpy.ndarray of float (items x items)
+        Symmetric distance matrix.
+    k : int
+        Number of clusters.
+
+    Returns
+    -------
+    numpy.ndarray of int (items,)
+        Cluster label per item.
+    """
+    D = np.asarray(D, dtype=float); n = D.shape[0]
+    if not 1 <= k <= n:
+        raise ValueError("k must be between 1 and the number of items")
+    med = [int(np.argmin(D.sum(axis=0)))]; d1 = D[:, med[0]].copy()
+    while len(med) < k:   # BUILD
+        gain = np.maximum(d1[:, None] - D, 0).sum(axis=0); gain[med] = -np.inf
+        j = int(np.argmax(gain)); med.append(j); d1 = np.minimum(d1, D[:, j])
+    med = np.array(med)
+    while True:   # SWAP: the best exchange of a medoid m with a non-medoid h
+        Dm = D[:, med]; order = np.argsort(Dm, axis=1, kind="stable"); near = order[:, 0]
+        d1 = Dm[np.arange(n), near]; d2 = Dm[np.arange(n), order[:, 1]] if k > 1 else np.full(n, np.inf)
+        best, bm, bh = -1e-12, -1, -1
+        nonmed = np.setdiff1d(np.arange(n), med)
+        for mi in range(k):
+            own = near == mi   # the items whose nearest medoid is m: without m they go to h or their second nearest
+            Dh = D[:, nonmed]
+            new = np.where(own[:, None], np.minimum(Dh, d2[:, None]), np.minimum(Dh, d1[:, None]))
+            delta = (new - d1[:, None]).sum(axis=0); j = int(np.argmin(delta))
+            if delta[j] < best:
+                best, bm, bh = delta[j], mi, int(nonmed[j])
+        if bm < 0:
+            break
+        med[bm] = bh
+    return np.argmin(D[:, med], axis=1)
+
+
 def k_medoids(D: np.ndarray, k: int, seed: int = 1, max_iter: int = 50, n_init: int = 5) -> np.ndarray:
     """k-medoids on a distance matrix (the alternating assignment / medoid update, several seeded starts): labels 0..k-1.
 
@@ -145,8 +188,8 @@ class GenePrograms:
         return f"GenePrograms({len(self.programs)} programs over {sum(len(g) for g in self.programs.values())} genes; silhouette {self.settings.get('silhouette', float('nan')):.3f})"
 
 
-def gene_programs(evidence, gene_names=None, cell_names=None, n_programs: int | None = None, candidates=range(2, 11), min_cell_frac: float = 0.01, z_min: float = 2.0,
-                  z_clip: float = 5.0, max_genes: int = 1000, seed: int = 1) -> GenePrograms:
+def gene_programs(evidence, gene_names=None, cell_names=None, n_programs: int | None = 10, candidates=range(2, 11), min_cell_frac: float = 0.01, z_min: float = 2.0,
+                  z_clip: float = 5.0, max_genes: int = 1000, seed: int = 1, method: str = "pam") -> GenePrograms:
     """Programs from a `GeneEvidence` (see the module docstring): genes changed in enough tested cells, clustered by the
     precision-weighted correlation of their change profiles (k-medoids; the number given or chosen by the silhouette).
 
@@ -158,8 +201,8 @@ def gene_programs(evidence, gene_names=None, cell_names=None, n_programs: int | 
         Names of the columns of the evidence; None takes them from ``evidence.genes`` (set by ``shift_map``).
     cell_names : array-like (n_cells,), optional
         Index of ``scores``; None uses 0..cells-1.
-    n_programs : int, optional
-        Number of programs; None chooses among `candidates` by the largest mean silhouette.
+    n_programs : int or None, default 10
+        Number of programs (R: ``n.programs = 10``); None chooses among `candidates` by the largest mean silhouette.
     candidates : iterable of int, default range(2, 11)
         Numbers of programs tried when `n_programs` is None (those below the number of kept genes).
     min_cell_frac : float, default 0.01
@@ -173,6 +216,10 @@ def gene_programs(evidence, gene_names=None, cell_names=None, n_programs: int | 
         At most this many genes are clustered (those changed in the largest share of cells).
     seed : int, default 1
         Seed of the k-medoids starts.
+    method : {"pam", "ward"}, default "pam"
+        Clustering of the genes' effects on their precision-weighted correlation: partitioning around medoids (as R's
+        cluster::pam) or Ward's hierarchical clustering (R: ``method``). The programs are numbered from the most to the least
+        localized (``settings["localization"]``).
 
     Returns
     -------
@@ -196,34 +243,54 @@ def gene_programs(evidence, gene_names=None, cell_names=None, n_programs: int | 
         keep = keep[np.argsort(-changed[keep], kind="stable")[:max_genes]]
     if len(keep) < 4:
         raise ValueError("fewer than 4 genes changed in the required share of the cells")
-    B = beta[tested][:, keep].toarray(); W = prec[tested][:, keep].toarray()
+    from ._checks import check_choice
+    check_choice("method", method, ("pam", "ward"))
+    W = prec[tested][:, keep].toarray(); B = np.where(W > 0, beta[tested][:, keep].toarray(), 0.0)
+    cap = float(np.quantile(np.abs(B[W > 0]), 0.995)) if (W > 0).any() else 0.0   # (R: as estimateGenePrograms(source = "shift.map"))
+    if cap > 0:
+        B = np.clip(B, -cap, cap)
     C = _weighted_corr(B, W); D = 1 - C
+
+    def cluster(k):
+        if method == "pam":
+            return pam(D, k)
+        from scipy.cluster.hierarchy import fcluster, linkage
+        from scipy.spatial.distance import squareform
+        Dd = D.copy(); np.fill_diagonal(Dd, 0); Dd = (Dd + Dd.T) / 2
+        return fcluster(linkage(squareform(np.maximum(Dd, 0), checks=False), method="ward"), k, criterion="maxclust") - 1
+
     labs = {}; sil = {}
     ks = [n_programs] if n_programs is not None else [k for k in candidates if k < len(keep)]
     for k in ks:
-        labs[k] = k_medoids(D, k, seed=seed); sil[k] = silhouette(D, labs[k])
-    k = max(ks, key=lambda kk: sil[kk]); lab = labs[k]
+        labs[k] = cluster(k); sil[k] = silhouette(D, labs[k])
+    k = max(ks, key=lambda kk: sil[kk]); lab = labs[k]; uniq = np.unique(lab)
+    # scores: the precision-weighted mean effect of the program's genes per cell (NaN without an estimate)
+    Bc = np.where(prec[:, keep].toarray() > 0, np.clip(beta[:, keep].toarray(), -cap, cap) if cap > 0 else beta[:, keep].toarray(), 0.0); Wc = prec[:, keep].toarray()
+    raw = np.full((n_cells, len(uniq)), np.nan)
+    with np.errstate(all="ignore"):
+        for j, c in enumerate(uniq):
+            cols = lab == c; raw[:, j] = (Bc[:, cols] * Wc[:, cols]).sum(axis=1) / Wc[:, cols].sum(axis=1)
+    raw[~np.isfinite(raw)] = np.nan
+    # localization: the share of a score's mean square over the cells that is variation rather than a uniform level; program 1 the most localized
+    loc = np.array([1 - np.nanmean(raw[:, j]) ** 2 / np.nanmean(raw[:, j] ** 2) if np.nanmean(raw[:, j] ** 2) > 0 else 0.0 for j in range(len(uniq))])
+    order = np.argsort(-loc, kind="stable"); newlab = {int(uniq[j]): r for r, j in enumerate(order)}
+    lab = np.array([newlab[int(c)] for c in lab]); raw = raw[:, order]; loc = loc[order]
     names = np.asarray(list(gene_names))[keep]
     programs = {f"P{c + 1}": [str(g) for g in names[lab == c]] for c in range(k)}
-    scores = np.zeros((n_cells, k)); Zt = np.clip(z[:, keep].toarray(), -z_clip, z_clip)   # (R: max.z) a few extreme cells do not carry a loading
-    for c in range(k):
-        cols = np.flatnonzero(lab == c)
-        w = prec[:, keep[cols]]; bw = beta[:, keep[cols]].multiply(w)
-        with np.errstate(all="ignore"):
-            scores[:, c] = np.asarray(bw.sum(axis=1)).ravel() / np.asarray(w.sum(axis=1)).ravel()
-    scores[~np.isfinite(scores)] = np.nan
     idx = cell_names if cell_names is not None else np.arange(n_cells)
-    scores_df = pd.DataFrame(scores, index=idx, columns=list(programs))
-    load = np.zeros((len(keep), k)); Zq = Zt[tested]   # the loadings over the tested cells (the scores are NaN elsewhere)
+    scores_df = pd.DataFrame(raw, index=idx, columns=list(programs))
+    B0 = np.where(Wc > 0, Bc, np.nan); load = np.zeros((len(keep), k))   # the gene's correlation with each program's score, over the cells with an estimate
     for c in range(k):
-        sc = scores[tested, c]; fin = np.isfinite(sc)
+        sc = raw[:, c]
         for i in range(len(keep)):
-            zi = Zq[fin, i]
-            load[i, c] = np.corrcoef(zi, sc[fin])[0, 1] if zi.std() > 0 and sc[fin].std() > 0 else 0.0
+            ok = np.isfinite(B0[:, i]) & np.isfinite(sc)
+            load[i, c] = np.corrcoef(B0[ok, i], sc[ok])[0, 1] if ok.sum() > 2 and B0[ok, i].std() > 0 and sc[ok].std() > 0 else 0.0
     loadings = pd.DataFrame(load, index=names, columns=list(programs))
+    Zq = np.clip(z[tested][:, keep].toarray(), -z_clip, z_clip)
     genes_df = pd.DataFrame(dict(gene=names, program=[f"P{c + 1}" for c in lab], cell_frac=changed[keep], mean_abs_z=np.abs(Zq).mean(axis=0)))
     return GenePrograms(programs=programs, scores=scores_df, loadings=loadings, genes=genes_df, similarity=pd.DataFrame(C, index=names, columns=names),
-                        settings=dict(n_programs=k, silhouette=sil[k], silhouettes=sil, min_cell_frac=min_cell_frac, z_min=z_min, n_genes=len(keep), n_cells=len(tested), seed=seed))
+                        settings=dict(n_programs=k, method=method, localization=dict(zip(programs, np.round(loc, 4))), silhouette=sil[k], silhouettes=sil,
+                                      min_cell_frac=min_cell_frac, z_min=z_min, n_genes=len(keep), n_cells=len(tested), seed=seed))
 
 
 @dataclass
@@ -293,8 +360,8 @@ def split_samples(meta: pd.DataFrame, test: str, seed: int = 1, samples=None):
 
 
 def split_test(counts, gene_names, sample_of_cell, meta: pd.DataFrame, formula: str, test: str, A, cell_names=None, groups=None, discovery=None, split_seed: int = 1,
-               scale=0.05, n_permutations: int = 199, seed: int = 1, n_programs: int | None = None, alpha: float = 0.1, min_cell_frac: float = 0.01, z_min: float = 2.0,
-               max_genes: int = 1000, n_cores: int = 1, **map_options) -> SplitTest:
+               scale=0.05, n_permutations: int = 199, seed: int = 1, n_programs: int | None = 10, alpha: float = 0.1, min_cell_frac: float = 0.01, z_min: float = 2.0,
+               max_genes: int = 1000, n_cores: int = 1, method: str = "pam", **map_options) -> SplitTest:
     """The split-sample test of gene programs (GENE_PROGRAMS_PLAN.md, D): programs are found on a random half of the samples
     (the shift map with its gene evidence, then `gene_programs()`), and each program is tested on the other half by the shift
     map on the program's genes alone, at the discovery's scale, under relabelings of the test half only. The test half never
@@ -368,7 +435,8 @@ def split_test(counts, gene_names, sample_of_cell, meta: pd.DataFrame, formula: 
         return idx, d, dict(sample_of_cell=spc[idx], meta=meta.loc[samples], A=A[idx][:, idx], cell_names=names[idx], groups=None if groups is None else groups[idx], lib=lib[idx])
     id_d, des_d, kw_d = half(disc); id_t, des_t, kw_t = half(held)
     sm_d = shift_map(cm[:, id_d], gene_names, design=des_d, scale=scale, n_permutations=n_permutations, seed=seed, n_cores=n_cores, keep_genes=True, **kw_d, **map_options)
-    pr = gene_programs(sm_d.genes, gene_names, cell_names=kw_d["cell_names"], n_programs=n_programs, min_cell_frac=min_cell_frac, z_min=z_min, max_genes=max_genes, seed=seed)
+    pr = gene_programs(sm_d.genes, gene_names, cell_names=kw_d["cell_names"], n_programs=n_programs, min_cell_frac=min_cell_frac, z_min=z_min, max_genes=max_genes,
+                       seed=seed, method=method)
     used = sm_d.scale if sm_d.scale is not None else scale
     sm_all = shift_map(cm[:, id_t], gene_names, design=des_t, scale=used, n_permutations=n_permutations, seed=seed, n_cores=n_cores, **kw_t, **map_options)
     nc = sm_all.scan.noise_curves[0]   # the test half on all genes: its noise curves serve the per-program maps (a program's genes alone are too few to fit them)

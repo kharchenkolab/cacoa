@@ -2,6 +2,16 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Gene programs of the shift map (`estimateGenePrograms(source = "shift.map")`, Python `tl.gene_programs()`): the genes'
+  effects (log fold changes, clipped at their 99.5 % quantile) are clustered on their precision-weighted correlation over the
+  cells, instead of the z-scores; the z-scores carry the statistical power, which every gene shares in well-sampled regions,
+  and made genes changed in the same direction look alike (several near-identical "up everywhere" programs). Programs are
+  scored by the precision-weighted mean effect of their genes and numbered from the most localized to the broadest
+  (`$localization`). `method = "pam"` (default) or `"ward"`; 10 programs by default (was 15 in R, chosen by the silhouette in
+  Python); genes count as changed at |z| >= 2 (`changed.z`, Python `z_min`). Python's PAM is now R's algorithm (BUILD and SWAP,
+  deterministic), and both languages give the same programs on the same evidence. The split-sample test uses the same programs.
+  The program score plot no longer draws cells without an estimate (black) and centers signed scores at 0.
+
 - Map panels (`plotDensityMap()`, `plotShiftMap()`): the color keys sit inside each panel, in the emptiest corner of the
   embedding, instead of a strip below, so the panels use the figure's space.
 

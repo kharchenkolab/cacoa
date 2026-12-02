@@ -153,3 +153,36 @@ def test_weighted_corr_matrix_form_equals_the_loop():
     a = _weighted_corr_loop(B, W); b = _weighted_corr(B, W)
     assert np.allclose(a, b, atol=1e-12)
     assert np.all(np.delete(b[2], 2) == 0) and np.all(np.delete(b[4], 4) == 0)
+
+
+def test_pam_equals_r_cluster_pam():
+    """The Python PAM against R's cluster::pam(pamonce = 3) on four matrices (data/pam/pam_r.json, written in R): the same
+    partition and the same objective."""
+    import json, os
+    from cacoa.programs import pam
+    cases = json.load(open(os.path.join(os.path.dirname(__file__), "data", "pam", "pam_r.json")))
+    for c in cases:
+        D = np.array(c["D"], dtype=float); k = int(c["k"][0] if isinstance(c["k"], list) else c["k"])
+        lab = pam(D, k); rl = np.array(c["clustering"]) - 1
+        pairs = set(zip(lab.tolist(), rl.tolist())); assert len(pairs) == k, f"n={len(D)}: partitions differ"   # equal up to label names
+        med = [int(np.flatnonzero(lab == g)[np.argmin(D[np.ix_(lab == g, lab == g)].sum(axis=1))]) for g in range(k)]
+        obj = np.mean(np.min(D[:, med], axis=1)); r_obj = c["objective"][0] if isinstance(c["objective"], list) else c["objective"]
+        assert abs(obj - r_obj) < 1e-9
+
+
+def test_gene_programs_equal_r_on_the_same_evidence():
+    """R's estimateGenePrograms(source = "shift.map") core (effectGenePrograms) and Python's gene_programs on the same per-cell
+    effects and precisions (data/programs/programs_r.json, written in R): the same programs in the same order (by localization),
+    the same localization and scores, for PAM and Ward."""
+    import json, os
+    import scipy.sparse as sp
+    from cacoa.programs import gene_programs
+    from cacoa.shiftmap import GeneEvidence
+    f = json.load(open(os.path.join(os.path.dirname(__file__), "data", "programs", "programs_r.json")))
+    ev = GeneEvidence(beta=sp.csr_matrix(np.array(f["beta"], dtype=float)), prec=sp.csr_matrix(np.array(f["prec"], dtype=float)), units=pd.DataFrame(), genes=f["genes"])
+    for m in ("pam", "ward"):
+        pr = gene_programs(ev, n_programs=3, method=m, min_cell_frac=0.0, z_min=2.0)
+        lab = pr.genes.set_index("gene").loc[f["genes"], "program"].str[1:].astype(int).to_numpy()
+        assert np.array_equal(lab, np.array(f[m]["clusters"])), m
+        assert np.allclose(list(pr.settings["localization"].values()), f[m]["localization"], atol=1e-4), m
+        assert np.allclose(pr.scores.to_numpy(), np.array(f[m]["scores"], dtype=float), atol=1e-8, equal_nan=True), m

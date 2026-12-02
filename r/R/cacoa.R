@@ -4744,14 +4744,15 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     },
 
     #' @description Estimate Gene Programs based on cluster-free Z-scores
-    #' @param method character string: `"pam"` (the only method: k-medoids of the genes on the correlation distance of their
-    #'   z-scores; the former "leiden" and "fabia" methods were removed)
+    #' @param method character string: `"pam"` (default: k-medoids) or `"ward"` (Ward's hierarchical clustering), on the
+    #'   correlation distance of the genes (the former "leiden" and "fabia" methods were removed). With `source = "shift.map"`
+    #'   the genes' effects are clustered on their precision-weighted correlation over the cells (see Details of the return value)
     #' @param n.top.genes integer: number of genes clustered (default 1000; Inf: all genes of the input); with `source = "shift.map"`
     #'   the genes changed (|z| >= `min.z`) in the most cells, otherwise by `gene.selection` on the cluster-free DE result. Beyond
     #'   the top genes the clustering is mostly noise: on pf, with the diagnosis relabeled, the median gene still reaches |z| >= 2
     #'   in a fifth of the cells, and about 1,000 genes exceed the relabeled maps' 99th percentile
     #' @param genes character vector of gene names, or NULL: genes to cluster (default=NULL: chosen by `n.top.genes`)
-    #' @param n.programs integer: number of gene programs (default=15)
+    #' @param n.programs integer: number of gene programs (default=10)
     #' @param z.adj logical: use the adjusted z-scores (default=FALSE)
     #' @param smooth logical: use the smoothed z-scores of `smoothClusterFreeZScores()` (default=TRUE)
     #' @param abs.scores logical: cluster the absolute z-scores (default=FALSE)
@@ -4763,7 +4764,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param min.change.frac numeric in (0, 1): genes changed in fewer than this fraction of cells are dropped (default=0.01)
     #' @param de.name Cacoa results slot name: results of `estimateClusterFreeDE()` (default="cluster.free.de")
     #' @param ... ignored (accepted for compatibility)
-    #' @return a list (see `geneProgramInfoByCluster()`): the programs' genes, scores per cell, loadings and gene scores
+    #' @return a list: the programs' genes, scores per cell, loadings and gene scores. With `source = "shift.map"` the programs are
+    #'   clusters of the genes' effects (beta = z / sqrt(precision), weighted by the precision), each scored by the precision-weighted
+    #'   mean effect of its genes and numbered from the most to the least localized (`$localization`: the share of the score's mean
+    #'   square that is variation over the cells rather than a uniform level). The effects, not the z-scores, are clustered: the
+    #'   z-scores carry the statistical power, which all genes of a well-sampled region share, so genes changed in the same
+    #'   direction would look alike there.
     #' @examples
     #' \dontrun{
     #' cao$estimateClusterFreeDE()
@@ -4776,22 +4782,31 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   smoothing
     #' @param shift.name Cacoa results slot name: the shift-map result (with `source = "shift.map"`; default
     #'   "cluster.free.expr.shifts")
-    estimateGenePrograms = function(method="pam", n.top.genes=1000, genes=NULL, n.programs=15,
+    #' @param changed.z numeric: with `source = "shift.map"`, a gene counts as changed in a cell at |z| >= changed.z, for the
+    #'   selection of the `n.top.genes` genes changed in the most cells and for `min.change.frac` (default 2; Python `z_min`)
+    estimateGenePrograms = function(method=c("pam", "ward"), n.top.genes=1000, genes=NULL, n.programs=10,
                                     z.adj=FALSE, gene.selection=ifelse(z.adj, "z.adj", "z"), smooth=TRUE,
                                     abs.scores=FALSE, name="gene.programs", cell.subset=NULL, n.cores=self$n.cores,
                                     verbose=self$verbose, max.z=5, min.z=0.5, min.change.frac=0.01,
-                                    de.name="cluster.free.de", source=c("cluster.free.de", "shift.map"), shift.name="cluster.free.expr.shifts", ...) {
-      if (!identical(method, "pam")) stop("method must be 'pam' (the 'leiden' and 'fabia' methods were removed)")
-      source <- match.arg(source)
-      if (source == "shift.map") {   # the per-cell gene z-scores of the shift map (keep.genes = TRUE): already scattered over the neighbourhoods, no smoothing
+                                    de.name="cluster.free.de", source=c("cluster.free.de", "shift.map"), shift.name="cluster.free.expr.shifts", changed.z=2, ...) {
+      if (length(method) == 1 && method %in% c("leiden", "fabia")) stop("the 'leiden' and 'fabia' methods were removed: method is 'pam' or 'ward'")
+      method <- match.arg(method); source <- match.arg(source)
+      if (source == "shift.map") {   # the shift map's per-gene evidence (keep.genes = TRUE): the effects, weighted by their precision
         ev <- private$getResults(shift.name, "estimateShiftMap")$genes
         if (is.null(ev)) stop("the shift map holds no gene evidence: run estimateShiftMap(keep.genes = TRUE) first")
-        z.scores <- Matrix::drop0(ev$z); smooth <- FALSE
-        if (is.null(genes) && !is.infinite(n.top.genes)) {   # the genes changed in the most cells (|z| >= min.z), as the selection by the map's evidence
-          frac <- Matrix::colMeans(abs(z.scores) >= min.z); genes <- names(sort(frac, decreasing = TRUE))[seq_len(min(n.top.genes, ncol(z.scores)))]
+        z.ev <- Matrix::drop0(ev$z)
+        if (is.null(genes)) {   # the genes changed (|z| >= changed.z) in the most cells
+          frac <- Matrix::colMeans(abs(z.ev) >= changed.z); genes <- names(sort(frac, decreasing = TRUE))[seq_len(min(n.top.genes, ncol(z.ev)))]
         }
-      } else z.scores <- private$getResults(de.name, "estimateClusterFreeDE")
-      if (source == "shift.map") NULL else if (smooth) {
+        cells <- if (is.null(cell.subset)) rownames(z.ev) else intersect(cell.subset, rownames(z.ev))
+        res <- effectGenePrograms(z.ev[cells, genes, drop = FALSE], ev$prec[cells, genes, drop = FALSE], n.programs = n.programs, method = method,
+                                  min.z = changed.z, min.change.frac = min.change.frac, verbose = verbose)
+        res$method <- method; res$source <- source; res$shift.name <- shift.name
+        self$test.results[[name]] <- res
+        return(invisible(res))
+      }
+      z.scores <- private$getResults(de.name, "estimateClusterFreeDE")
+      if (smooth) {
         z.scores <- if (z.adj) z.scores$z.adj.smoothed else z.scores$z.smoothed
         if (is.null(z.scores)) stop("Smoothed z.scores were not estimated. Please, run smoothClusterFreeZScores first.")
       } else {
@@ -4824,7 +4839,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
       z.scores <- dropCellsWithNA(z.scores)   # stays sparse: the correlation comes from one cross-product
 
-      clusters <- estimateGeneClustersPam(z.scores, n.programs=n.programs)
+      clusters <- if (method == "pam") estimateGeneClustersPam(z.scores, n.programs=n.programs) else {
+        D <- 1 - columnCorrelation(z.scores); D[is.na(D)] <- 1
+        stats::setNames(stats::cutree(stats::hclust(stats::as.dist(D), method = "ward.D2"), k = n.programs), colnames(z.scores)) }
       res <- geneProgramInfoByCluster(clusters, z.scores, verbose=verbose)
 
       res$method <- method; res$source <- source; res$shift.name <- if (source == "shift.map") shift.name else NULL
@@ -4902,14 +4919,18 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         prog.ids <- (sapply(gene.progs$genes.per.clust, length) > min.genes.per.prog) %>% which()
       }
 
-      if (is.null(palette) && all(gene.progs$program.scores >= 0)) palette <- dark.red.palette
+      if (is.null(palette) && all(gene.progs$program.scores >= 0, na.rm = TRUE)) palette <- dark.red.palette
 
       ggs <- lapply(prog.ids, function(i) {
         title <- paste0("Program ", i, ". ", length(gene.progs$genes.per.clust[[i]]), " genes.")
-        cur.scores <- gene.progs$program.scores[i,]
+        cur.scores <- gene.progs$program.scores[i,]; cur.scores <- cur.scores[is.finite(cur.scores)]   # cells without an estimate are not drawn
         cur.range <- parseLimitRange(color.range, cur.scores)
+        signed <- any(cur.scores < 0) && any(cur.scores > 0)
+        if (signed) cur.range <- c(-1, 1) * max(abs(cur.range))   # signed scores (effects): white at no change
         cur.scores %<>% pmax(cur.range[1]) %>% pmin(cur.range[2])
-        gg <- self$plotEmbedding(colors=cur.scores, title=title, legend.title=legend.title, palette=palette, ...) +
+        args <- list(colors=cur.scores, title=title, legend.title=legend.title, palette=palette, plot.na=FALSE)
+        if (signed) args <- c(args, list(color.range=cur.range, midpoint=0))
+        gg <- do.call(self$plotEmbedding, c(args, list(...))) +
           theme(legend.background = element_blank())
         if (!is.null(adj.list)) gg <- gg + adj.list
         gg

@@ -310,3 +310,61 @@ estimateClusterFreeDE_LM <- function(genes, de.inp, sample.per.cell, design, per
 
   out
 }
+
+#' Precision-weighted correlation between the columns of an effect matrix: for each pair of genes, the correlation of their
+#' effects over the cells, each cell weighted by sqrt(w_g w_h) (the precisions of the two estimates). From five cross-products.
+#' @param B cells x genes matrix of effects
+#' @param W cells x genes matrix of precisions (0: no estimate)
+#' @keywords internal
+weightedColumnCorrelation <- function(B, W) {
+  S <- sqrt(W); SB <- S * B; SB2 <- SB * B
+  ws <- crossprod(S); ws[ws <= 0] <- NA
+  mg <- crossprod(SB, S) / ws                                    # [g, h]: the pair's weighted mean of gene g
+  cv <- crossprod(SB) - mg * t(mg) * ws
+  v <- crossprod(SB2, S) - mg^2 * ws; v[!(v > 1e-10 * abs(crossprod(SB2, S)))] <- NA   # a variance at rounding level: undefined
+  r <- cv / sqrt(v * t(v)); r[!is.finite(r)] <- 0; r <- (r + t(r)) / 2; diag(r) <- 1
+  dimnames(r) <- list(colnames(B), colnames(B)); r
+}
+
+#' Gene programs of the shift map's per-gene evidence: the genes' effects (beta = z / sqrt(prec), clipped at their 99.5 %
+#' quantile) clustered on their precision-weighted correlation over the cells (PAM or Ward), each program scored per cell by the
+#' precision-weighted mean effect of its genes, the programs numbered from the most to the least localized (localization: the
+#' share of a score's mean square over the cells that is variation rather than a uniform level; 1 - mean^2 / mean square).
+#' Clustering the effects rather than the z-scores keeps the statistical power, which is shared by all genes of a region, out of
+#' the similarity: on z-scores, genes changed in the same direction look alike wherever the power is high.
+#' @param z cells x genes sparse matrix of z-scores; @param prec cells x genes precisions (the same dimnames)
+#' @param n.programs integer: number of programs; @param method "pam" or "ward"
+#' @param min.z,min.change.frac genes changed (|z| >= min.z) in fewer than min.change.frac of the cells are dropped
+#' @param verbose logical
+#' @return list: program.scores (programs x cells), genes.per.clust, clusters, sim.scores, loading.scores, n.progs, localization,
+#'   input ("effect")
+#' @keywords internal
+effectGenePrograms <- function(z, prec, n.programs = 10, method = c("pam", "ward"), min.z = 0.5, min.change.frac = 0.01, verbose = FALSE) {
+  method <- match.arg(method); checkPackageInstalled("cluster", cran = TRUE)
+  z <- methods::as(z, "CsparseMatrix"); prec <- methods::as(prec, "CsparseMatrix")[rownames(z), colnames(z), drop = FALSE]
+  if (min.change.frac > 0) { ch <- Matrix::colMeans(abs(z) >= min.z, na.rm = TRUE); keep <- ch >= min.change.frac; z <- z[, keep, drop = FALSE]; prec <- prec[, keep, drop = FALSE] }
+  if (ncol(z) < n.programs + 1) stop(sprintf("only %d genes pass the filter; fewer programs or a looser filter", ncol(z)))
+  W <- as.matrix(prec); W[!is.finite(W) | W < 0] <- 0
+  Z <- as.matrix(z); Z[!is.finite(Z)] <- 0
+  B <- ifelse(W > 0, Z / sqrt(pmax(W, 1e-300)), 0)
+  cap <- stats::quantile(abs(B[W > 0]), 0.995, names = FALSE); if (is.finite(cap) && cap > 0) B <- pmin(pmax(B, -cap), cap)
+  R <- weightedColumnCorrelation(B, W); D <- 1 - R
+  cl <- if (method == "pam") cluster::pam(D, k = n.programs, diss = TRUE, pamonce = 3)$clustering
+        else stats::cutree(stats::hclust(stats::as.dist(D), method = "ward.D2"), k = n.programs)
+  names(cl) <- colnames(B)
+  scoreOf <- function(i) { s <- rowSums(B[, i, drop = FALSE] * W[, i, drop = FALSE]) / rowSums(W[, i, drop = FALSE]); s[!is.finite(s)] <- NA; s }
+  sc <- vapply(split(seq_along(cl), cl), scoreOf, numeric(nrow(B)))
+  loc <- apply(sc, 2, function(s) { s <- s[is.finite(s)]; ms <- mean(s^2); if (ms > 0) 1 - mean(s)^2 / ms else 0 })
+  ord <- order(-loc); relab <- stats::setNames(seq_along(ord), as.character(sort(unique(cl)))[ord])   # program 1: the most localized
+  cl <- stats::setNames(as.integer(relab[as.character(cl)]), names(cl)); sc <- sc[, ord, drop = FALSE]; loc <- loc[ord]
+  genes.per.clust <- split(names(cl), cl)
+  program.scores <- t(sc); dimnames(program.scores) <- list(names(genes.per.clust), rownames(B))
+  B0 <- B; B0[W <= 0] <- NA
+  sim.scores <- lapply(seq_along(genes.per.clust), function(p) {   # the gene's correlation with its program's score (over the cells with an estimate)
+    s <- program.scores[p, ]; g <- genes.per.clust[[p]]
+    r <- vapply(g, function(gn) { ok <- is.finite(B0[, gn]) & is.finite(s); if (sum(ok) > 2) stats::cor(B0[ok, gn], s[ok]) else NA_real_ }, numeric(1))
+    sort(r, decreasing = TRUE) })
+  loading.scores <- lapply(seq_along(genes.per.clust), function(p) geneProgramLoadingScores(program.scores[p, ], B[, genes.per.clust[[p]], drop = FALSE]))
+  list(program.scores = program.scores, genes.per.clust = genes.per.clust, clusters = cl, sim.scores = sim.scores, loading.scores = loading.scores,
+       n.progs = length(genes.per.clust), localization = stats::setNames(loc, names(genes.per.clust)), input = "effect", clustering = method)
+}

@@ -505,9 +505,9 @@ def de_per_cell_type(adata, formula, test: str | None = None, method: str = "DES
     return _de(counts, list(adata.var_names), spc, _obs_column(adata, group_key).to_numpy(), design, meta, test=method, **options)
 
 
-def gene_programs(adata, formula, test: str | None = None, n_programs: int | None = None, sample_key: str = "sample", group_key: str | None = "cell_type", graph_key: str = "connectivities",
+def gene_programs(adata, formula, test: str | None = None, n_programs: int | None = 10, sample_key: str = "sample", group_key: str | None = "cell_type", graph_key: str = "connectivities",
                   sample_meta: pd.DataFrame | None = None, min_cell_frac: float = 0.01, z_min: float = 2.0, max_genes: int = 1000, seed: int = 1,
-                  n_cores: int = 1, shift_map=None, **map_options):
+                  n_cores: int = 1, shift_map=None, method: str = "pam", **map_options):
     """Gene programs on an AnnData object: the shift map with its per-gene evidence kept (see `shift_map`), then groups of genes
     whose change rises and falls together across the cells (see cacoa.programs.gene_programs). Descriptive; see
     `gene_program_split_test()` for a test.
@@ -522,8 +522,10 @@ def gene_programs(adata, formula, test: str | None = None, n_programs: int | Non
     test : str, optional
         The tested variable: a column of the sample table, or ``"var: target vs reference"``; required when `formula` is a
         string.
-    n_programs : int, optional
-        Number of programs; None chooses it by the silhouette among 2 to 10.
+    n_programs : int or None, default 10
+        Number of programs (R: ``n.programs = 10``); None chooses it by the silhouette among 2 to 10.
+    method : {"pam", "ward"}, default "pam"
+        Clustering of the genes' effects (R: ``method``); the programs are numbered from the most to the least localized.
     sample_key : str, default "sample"
         Column of ``obs`` with the sample of each cell.
     group_key : str or None, default "cell_type"
@@ -566,7 +568,8 @@ def gene_programs(adata, formula, test: str | None = None, n_programs: int | Non
         sm = globals()["shift_map"](adata, formula, test, sample_key=sample_key, group_key=group_key, graph_key=graph_key, sample_meta=sample_meta, seed=seed,
                                     n_cores=n_cores, keep_genes=True, **map_options)
     # the gene names travel with the map's evidence
-    return _programs(sm.genes, cell_names=sm.cells.index, n_programs=n_programs, min_cell_frac=min_cell_frac, z_min=z_min, max_genes=max_genes, seed=seed), sm
+    return _programs(sm.genes, cell_names=sm.cells.index, n_programs=n_programs, min_cell_frac=min_cell_frac, z_min=z_min, max_genes=max_genes, seed=seed,
+                     method=method), sm
 
 
 def gene_program_split_test(adata, formula, test: str | None = None, sample_key: str = "sample", group_key: str | None = "cell_type", graph_key: str = "connectivities",

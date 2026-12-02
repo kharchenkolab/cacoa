@@ -4557,10 +4557,10 @@ cao$smoothClusterFreeZScores()
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Cacoa$estimateGenePrograms(
-  method = "pam",
+  method = c("pam", "ward"),
   n.top.genes = 1000,
   genes = NULL,
-  n.programs = 15,
+  n.programs = 10,
   z.adj = FALSE,
   gene.selection = ifelse(z.adj, "z.adj", "z"),
   smooth = TRUE,
@@ -4575,6 +4575,7 @@ cao$smoothClusterFreeZScores()
   de.name = "cluster.free.de",
   source = c("cluster.free.de", "shift.map"),
   shift.name = "cluster.free.expr.shifts",
+  changed.z = 2,
   ...
 )}
     \if{html}{\out{</div>}}
@@ -4582,14 +4583,15 @@ cao$smoothClusterFreeZScores()
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{method}}{character string: \code{"pam"} (the only method: k-medoids of the genes on the correlation distance of their
-z-scores; the former "leiden" and "fabia" methods were removed)}
+      \item{\code{method}}{character string: \code{"pam"} (default: k-medoids) or \code{"ward"} (Ward's hierarchical clustering), on the
+correlation distance of the genes (the former "leiden" and "fabia" methods were removed). With \code{source = "shift.map"}
+the genes' effects are clustered on their precision-weighted correlation over the cells (see Details of the return value)}
       \item{\code{n.top.genes}}{integer: number of genes clustered (default 1000; Inf: all genes of the input); with \code{source = "shift.map"}
 the genes changed (|z| >= \code{min.z}) in the most cells, otherwise by \code{gene.selection} on the cluster-free DE result. Beyond
 the top genes the clustering is mostly noise: on pf, with the diagnosis relabeled, the median gene still reaches |z| >= 2
 in a fifth of the cells, and about 1,000 genes exceed the relabeled maps' 99th percentile}
       \item{\code{genes}}{character vector of gene names, or NULL: genes to cluster (default=NULL: chosen by \code{n.top.genes})}
-      \item{\code{n.programs}}{integer: number of gene programs (default=15)}
+      \item{\code{n.programs}}{integer: number of gene programs (default=10)}
       \item{\code{z.adj}}{logical: use the adjusted z-scores (default=FALSE)}
       \item{\code{gene.selection}}{character string: gene selection method, 'z' or 'z.adj' (default: 'z.adj' when \code{z.adj}, else 'z')}
       \item{\code{smooth}}{logical: use the smoothed z-scores of \code{smoothClusterFreeZScores()} (default=TRUE)}
@@ -4607,12 +4609,19 @@ in a fifth of the cells, and about 1,000 genes exceed the relabeled maps' 99th p
 smoothing}
       \item{\code{shift.name}}{Cacoa results slot name: the shift-map result (with \code{source = "shift.map"}; default
 "cluster.free.expr.shifts")}
+      \item{\code{changed.z}}{numeric: with \code{source = "shift.map"}, a gene counts as changed in a cell at |z| >= changed.z, for the
+selection of the \code{n.top.genes} genes changed in the most cells and for \code{min.change.frac} (default 2; Python \code{z_min})}
       \item{\code{...}}{ignored (accepted for compatibility)}
     }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    a list (see \code{geneProgramInfoByCluster()}): the programs' genes, scores per cell, loadings and gene scores
+    a list: the programs' genes, scores per cell, loadings and gene scores. With \code{source = "shift.map"} the programs are
+clusters of the genes' effects (beta = z / sqrt(precision), weighted by the precision), each scored by the precision-weighted
+mean effect of its genes and numbered from the most to the least localized (\verb{$localization}: the share of the score's mean
+square that is variation over the cells rather than a uniform level). The effects, not the z-scores, are clustered: the
+z-scores carry the statistical power, which all genes of a well-sampled region share, so genes changed in the same
+direction would look alike there.
   }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}

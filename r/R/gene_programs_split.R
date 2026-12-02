@@ -41,10 +41,13 @@ splitSamples <- function(meta, test, seed = 1, samples = rownames(meta)) {
 #' @param scale numeric in (0, 1): the neighbourhood scale (share of the cells; one value)
 #' @param n.permutations integer: relabelings of each shift map
 #' @param seed integer: seed of the relabelings of each shift map
-#' @param n.programs integer: number of programs (PAM)
+#' @param n.programs integer: number of programs
+#' @param method character string: `"pam"` (default) or `"ward"`: the clustering of the genes' effects (see `effectGenePrograms()`)
 #' @param n.top.genes integer: genes clustered: those changed (|z| >= `min.z`) in the most cells of the discovery map (default
 #'   1000)
-#' @param min.z,max.z numeric: the z-score clipping of `estimateGenePrograms()` (|z| below `min.z` set to 0, clipped at `max.z`)
+#' @param min.z numeric: a gene counts as changed in a cell at |z| >= min.z (the gene selection and `min.change.frac`; default 2,
+#'   as `estimateGenePrograms(changed.z = 2)` and Python `z_min`)
+#' @param max.z numeric: unused (the programs cluster the genes' effects; kept for compatibility)
 #' @param min.change.frac numeric in [0, 1): the gene filter of `estimateGenePrograms()` (share of the cells with a nonzero z)
 #' @param alpha numeric in (0, 1): the FDR level of the calls counted in `summary`
 #' @param groups factor named by cell or NULL: optional cell groups (the group-level test per program)
@@ -59,9 +62,9 @@ splitSamples <- function(meta, test, seed = 1, samples = rownames(meta)) {
 #'   group p-value) and `settings`
 #' @export
 splitTestGenePrograms <- function(cm, sample.per.cell, graph, sample.meta, formula, test, block.vars = NULL, discovery = NULL, split.seed = 1, scale = 0.05,
-                                  n.permutations = 199, seed = 1, n.programs = 10, n.top.genes = 1000, min.z = 0.5, max.z = 5, min.change.frac = 0.01, alpha = 0.1,
+                                  n.permutations = 199, seed = 1, n.programs = 10, method = c("pam", "ward"), n.top.genes = 1000, min.z = 2, max.z = 5, min.change.frac = 0.01, alpha = 0.1,
                                   groups = NULL, lib = NULL, n.cores = 1, verbose = FALSE, ...) {
-  cells <- colnames(cm); spc <- stats::setNames(as.character(sample.per.cell[cells]), cells)
+  method <- match.arg(method); cells <- colnames(cm); spc <- stats::setNames(as.character(sample.per.cell[cells]), cells)
   if (anyNA(spc)) stop("every column of cm needs a sample"); if (length(scale) != 1) stop("scale: one value")
   if (is.null(lib)) lib <- Matrix::colSums(cm); lib <- stats::setNames(as.numeric(lib[cells]), cells)
   present <- intersect(rownames(sample.meta), unique(spc))
@@ -77,13 +80,11 @@ splitTestGenePrograms <- function(cm, sample.per.cell, graph, sample.meta, formu
                                                   n.cores = n.cores, verbose = verbose, keep.genes = keep, lib = h$lib, groups = h$groups, noise.curves = nc, ...)
   if (verbose) message(sprintf("discovery: %d samples, %d cells; test: %d samples, %d cells", length(sp$discovery), length(hd$cells), length(sp$test), length(ht$cells)))
   sd <- run(hd, rownames(cm), TRUE)
-  z <- Matrix::drop0(sd$genes[[1]]$z)
+  z <- Matrix::drop0(sd$genes[[1]]$z); pz <- sd$genes[[1]]$prec   # the programs of the discovery half, as estimateGenePrograms(source = "shift.map")
   if (is.finite(n.top.genes) && n.top.genes < ncol(z)) { frac <- Matrix::colMeans(abs(z) >= min.z); z <- z[, names(sort(frac, decreasing = TRUE))[seq_len(n.top.genes)], drop = FALSE] }
-  z@x <- pmin(pmax(z@x, -max.z), max.z); z@x[abs(z@x) < min.z] <- 0; z <- Matrix::drop0(z)
-  if (min.change.frac > 0) { zb <- z; zb@x[] <- 1; z <- z[, Matrix::colMeans(zb) >= min.change.frac, drop = FALSE] }
-  z <- dropCellsWithNA(z)
-  if (ncol(z) < n.programs + 1) stop(sprintf("only %d genes pass the filter on the discovery half; fewer programs or a looser filter", ncol(z)))
-  pr <- geneProgramInfoByCluster(estimateGeneClustersPam(z, n.programs = n.programs), z, verbose = verbose)
+  pr <- tryCatch(effectGenePrograms(z, pz[rownames(z), colnames(z), drop = FALSE], n.programs = n.programs, method = method, min.z = min.z,
+                                    min.change.frac = min.change.frac, verbose = verbose),
+                 error = function(e) stop(sub("genes pass the filter", "genes pass the filter on the discovery half", conditionMessage(e)), call. = FALSE))
   st0 <- run(ht, rownames(cm), FALSE)   # the test half on all genes: its noise curves serve the per-program maps (a program's genes alone are too few to fit them)
   tests <- lapply(pr$genes.per.clust, function(gs) run(ht, gs, FALSE, st0$noise.curves[[1]]))
   summary <- do.call(rbind, lapply(names(tests), function(p) {

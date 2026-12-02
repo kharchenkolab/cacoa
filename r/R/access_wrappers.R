@@ -186,7 +186,7 @@ extractJointCountMatrix.Seurat <- function(object, raw=TRUE, transposed=TRUE, sp
   }
 
   if (is.null(dat) || any(dim(dat) == 0)) {
-    stop("Can't access data layer ", layer)
+    stop("the Seurat object has no '", layer, "' layer with normalized expression: run Seurat::NormalizeData() first, or set data.layer in Cacoa$new()")
   }
 
   if (transposed){

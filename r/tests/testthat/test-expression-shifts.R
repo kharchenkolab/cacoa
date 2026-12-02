@@ -129,3 +129,17 @@ test_that("gsd shifts when no cell type has enough cells for the distance model:
   expect_s3_class(cao$plotExpressionShifts(show.genes = FALSE), "ggplot")
   expect_silent(print(cao$plotExpressionShifts()))
 })
+
+test_that("composition and shift plots rotate: flip = TRUE, and + coord_flip() for single panels", {
+  data(sim_cohort); s <- sim_cohort
+  cao <- Cacoa$new(s$counts, sample.metadata = s$sample.meta, sample.per.cell = s$sample.per.cell, cell.groups = s$cell.groups,
+                   embedding = s$embedding, verbose = FALSE)
+  cao$setOptions(n.permutations = 19, seed = 1); cao$setModel(~ treatment, test = "treatment", verbose = FALSE)
+  cao$estimateComposition(); cao$estimateExpressionShifts(min.cells.per.sample = 3, min.cells.magnitude = 3, verbose = FALSE)
+  g <- cao$plotComposition(flip = TRUE); expect_true(inherits(g$coordinates, "CoordFlip")); expect_silent(print(g))
+  g <- cao$plotExpressionShifts(show.genes = FALSE, flip = TRUE); expect_true(inherits(g$coordinates, "CoordFlip")); expect_silent(print(g))
+  expect_silent(print(cao$plotExpressionShifts(flip = TRUE)))   # with the gene margin, above
+  expect_silent(print(suppressMessages(cao$plotComposition() + ggplot2::coord_flip())))
+  expect_silent(print(suppressMessages(cao$plotExpressionShifts(show.genes = FALSE) + ggplot2::coord_flip())))
+  expect_true(inherits(cao$plotComposition()$coordinates, "CoordCartesian") && !inherits(cao$plotComposition()$coordinates, "CoordFlip"))
+})

@@ -443,12 +443,13 @@ predictedCompositionCI <- function(design, coef, Y, psi, endpoints, level = 0.95
 #' @param min.effect numeric > 1 or NULL: fold change (e.g. 1.5) marked by dotted lines at +- log2(`min.effect`): a cell type
 #'   whose interval lies beyond a line changes by at least that factor relative to the zero of the axis (see
 #'   [codaLoadingsTable()]); NULL: no lines
+#' @param flip logical: cell types along the horizontal axis, the loadings vertical (default FALSE; `+ ggplot2::coord_flip()` works too)
 #' @return ggplot object
 #' @export
 plotCodaLoadings <- function(res, ref.level = "reference", target.level = "target", alpha = 0.05, palette = NULL,
                              ordering = c("loading", "magnitude", "pvalue"), show.pvals = TRUE, show.null = TRUE, plot.theme = ggplot2::theme_bw(),
                              legend.position = "bottom", significance = c("clr", "reference"), center = c("reference", "none"), title = NULL,
-                             interval = c("jackknife", "model", "none"), interval.level = 0.95, min.effect = NULL) {
+                             interval = c("jackknife", "model", "none"), interval.level = 0.95, min.effect = NULL, flip = FALSE) {
   ordering <- match.arg(ordering); significance <- match.arg(significance); center <- match.arg(center)
   if (isTRUE(interval)) interval <- "jackknife" else if (isFALSE(interval)) interval <- "none"
   interval <- match.arg(interval, c("jackknife", "model", "none"))
@@ -514,14 +515,14 @@ plotCodaLoadings <- function(res, ref.level = "reference", target.level = "targe
   if (show.pvals) {
     xt <- xr[2] + 0.07 * diff(xr)   # clear of the largest point
     gg <- gg + ggplot2::geom_text(ggplot2::aes(x = xt, label = ifelse(is.finite(.data$padj), format(signifBelow(.data$padj, alpha), drop0trailing = TRUE), "")),
-                                  hjust = 0, size = 2.6, colour = "grey35") +
-      ggplot2::annotate("text", x = xt, y = nrow(d) + 0.7, label = "padj", hjust = 0, size = 2.6, colour = "grey35", fontface = "italic")
+                                  hjust = if (flip) 0.5 else 0, size = 2.6, colour = "grey35") +
+      ggplot2::annotate("text", x = xt, y = nrow(d) + 0.7, label = "padj", hjust = if (flip) 0.5 else 0, size = 2.6, colour = "grey35", fontface = "italic")
     xr[2] <- xr[2] + 0.18 * diff(xr)
   }
   xlab <- sprintf("loading (log2)   (<- %s   |   %s ->)", ref.level, target.level)   # the frame is named by the dashed marker and, with center = "both", the panel title
-  gg + ggplot2::coord_cartesian(xlim = xr, ylim = c(0.3, nrow(d) + if (show.pvals) 0.7 else 0), clip = "off") +
-    plot.theme + ggplot2::labs(x = xlab, y = NULL, title = title) +
-    ggplot2::theme(legend.position = legend.position, panel.grid.minor = ggplot2::element_blank(), panel.grid.major.y = ggplot2::element_blank(),
+  gg + flippableCoord(flip, xlim = xr, ylim = c(0.3, nrow(d) + if (show.pvals) 0.7 else 0)) +
+    plot.theme + ggplot2::labs(x = xlab, y = NULL, title = title) + categoryAxisTheme(flip) +
+    ggplot2::theme(legend.position = legend.position, panel.grid.minor = ggplot2::element_blank(),
                    legend.box = "vertical", legend.spacing.y = ggplot2::unit(0, "pt"), legend.margin = ggplot2::margin(0, 0, 0, 0), legend.box.margin = ggplot2::margin(0, 0, 0, 0))
 }
 

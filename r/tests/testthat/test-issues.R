@@ -53,3 +53,11 @@ test_that("samples sharing no cell type are left out of the joint distance, not 
   expect_true(is.na(additiveCompletion(D)[1, 3]))   # no quadruple: missing, not -1
   expect_error(dropIncompleteSamples(additiveCompletion(D)), "too few samples")
 })
+
+test_that("a Seurat object without normalized data gives a clear error (#29)", {
+  x <- simSeurat(split.graph = FALSE); so <- x$so
+  so[["RNA"]]$data <- NULL
+  cao <- Cacoa$new(so, sample.metadata = x$s$sample.meta, sample.per.cell = x$s$sample.per.cell, cell.groups = x$s$cell.groups,
+                   embedding = x$s$embedding, graph.name = "RNA_nn", verbose = FALSE)
+  expect_error(extractJointCountMatrix(cao$data.object, raw = FALSE), "NormalizeData")
+})

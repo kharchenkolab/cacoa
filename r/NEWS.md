@@ -2,6 +2,13 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Rotated plots: `plotComposition(flip = TRUE)` and `plotExpressionShifts(flip = TRUE)` put the cell types along the
+  horizontal axis (tilted labels, p-values centered over them; the gene margin of the shifts above the panel). The single-panel
+  plots also work with `+ ggplot2::coord_flip()`; the gene margin is a second panel that `coord_flip()` cannot reach.
+- A Seurat object without normalized expression gives a clear error ("run Seurat::NormalizeData() first"); sccore >= 1.0.6
+  (its `embeddingPlot(object = )`, #56); the documentation of the expression shifts explains negative values (an unbiased
+  estimate of a shift near zero; #55).
+
 - The joint sample distance over all cell types: pairs of samples that cannot be completed (they share no cell type with
   enough cells) were left at -1, which gave impossible R2 (above 1) in the covariate screen and metadata separation of small
   cohorts; such samples are now left out with a message naming them, and too few remaining samples is an error (R and

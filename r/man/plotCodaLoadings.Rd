@@ -20,7 +20,8 @@ plotCodaLoadings(
   title = NULL,
   interval = c("jackknife", "model", "none"),
   interval.level = 0.95,
-  min.effect = NULL
+  min.effect = NULL,
+  flip = FALSE
 )
 }
 \arguments{
@@ -68,6 +69,8 @@ points and the p-values come from the permutations}
 \item{min.effect}{numeric > 1 or NULL: fold change (e.g. 1.5) marked by dotted lines at +- log2(\code{min.effect}): a cell type
 whose interval lies beyond a line changes by at least that factor relative to the zero of the axis (see
 \code{\link[=codaLoadingsTable]{codaLoadingsTable()}}); NULL: no lines}
+
+\item{flip}{logical: cell types along the horizontal axis, the loadings vertical (default FALSE; \code{+ ggplot2::coord_flip()} works too)}
 }
 \value{
 ggplot object

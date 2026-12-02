@@ -1529,7 +1529,10 @@ accepted with a message and otherwise ignored}
 \code{p.fwer} (max-statistic, familywise), \code{n}, \code{scheme}, \code{n.perm.distinct}, \code{p.floor}, \code{flags}), \code{global}
 (per test x effect: p-value across all cell types), \code{wide} (per test, one row per cell type),
 \code{fits}, \code{skipped} (cell types not tested, with the reason), \code{distances},
-\code{adjusted.distances}, \code{influence}, \code{model}, \code{settings}, \code{n.cells}
+\code{adjusted.distances}, \code{influence}, \code{model}, \code{settings}, \code{n.cells}.
+The effect sizes are bias-corrected: the distance expected from sampling and donor noise alone is subtracted, so an
+estimate is unbiased and can be negative when the true shift is near zero. A negative value, like any value inside the
+grey noise band of \code{plotExpressionShifts()}, means no shift beyond the noise.
   }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
@@ -1609,6 +1612,7 @@ interval (how firmly the samples determine the size, not a test).
   show.provenance = NULL,
   legend.position = "bottom",
   cell.types = NULL,
+  flip = FALSE,
   ...
 )}
     \if{html}{\out{</div>}}
@@ -1632,6 +1636,8 @@ for gsd runs, as Python). The count depends on power (samples, cells): a cross-c
       \item{\code{show.provenance}}{logical: add the provenance subtitle (default from option \code{plot.provenance})}
       \item{\code{legend.position}}{character string: legend position (default "bottom"; "none" hides it)}
       \item{\code{cell.types}}{character vector of cell types, or NULL (all): optional subset of cell types}
+      \item{\code{flip}}{logical: cell types along the horizontal axis and the effect vertical, the gene margin above (default FALSE);
+without the gene margin, \code{+ ggplot2::coord_flip()} works as well}
       \item{\code{...}}{ignored (accepted for backward compatibility: \code{effects}, \code{normalized}, \code{type}, \code{order.by}, ...)}
     }
     \if{html}{\out{</div>}}

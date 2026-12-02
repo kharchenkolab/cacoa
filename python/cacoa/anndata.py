@@ -258,6 +258,10 @@ def expression_shifts(adata, formula, test: str | None = None, sample_key: str =
     """Cell-type expression shifts on an AnnData object (R: cao$estimateExpressionShifts()): the pseudobulk profiles per cell
     type and sample and the test of `formula` / `test` on the sample table.
 
+    The effect sizes are bias-corrected: the distance expected from sampling and donor noise alone is subtracted, so an estimate
+    is unbiased and can be negative when the true shift is near zero. A negative value, like any value inside the grey noise
+    band of ``pl.expression_shifts()``, means no shift beyond the noise.
+
     Parameters
     ----------
     adata : anndata.AnnData

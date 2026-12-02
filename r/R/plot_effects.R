@@ -306,12 +306,14 @@ plotGsdShiftGenes <- function(genes, cell.types, n.genes = 10, gene.fdr = 0.1, p
 #' @param cell.types character vector or NULL: subset of cell types (NULL: all)
 #' @param order character string: `"magnitude"` (default) or `"significance"`
 #' @param legend.position character string: legend position (default "bottom"; "none" hides it)
+#' @param flip logical: cell types along the horizontal axis and the effect vertical, the gene margin above (default FALSE).
+#'   Without the gene margin, `+ ggplot2::coord_flip()` works as well; the margin is a second panel that `coord_flip()` cannot reach.
 #' @return ggplot2 object
 #' @export
 plotShiftMagnitudes <- function(w, effect = c("shift", "var"), show.null = TRUE, show.ci = FALSE, show.pvalues = c("adjusted", "raw", "none"),
                                 show.genes = FALSE, gene.counts = NULL, gene.fdr = 0.1, significance = c("padj", "p.fwer", "p"), alpha = 0.05,
                                 sig.label = NULL, palette = NULL, plot.theme = ggplot2::theme_bw(), subtitle = NULL, cell.types = NULL,
-                                order = c("magnitude", "significance"), legend.position = "bottom") {
+                                order = c("magnitude", "significance"), legend.position = "bottom", flip = FALSE) {
   effect <- match.arg(effect); show.pvalues <- match.arg(show.pvalues); significance <- match.arg(significance); order <- match.arg(order)
   w <- as.data.frame(w); if (!is.null(cell.types)) w <- w[w$celltype %in% cell.types, , drop = FALSE]
   w <- fillColumns(w, c("s.ref", "s.alt", "shift.norm", "se.shift", "null.shift.lo", "null.shift.hi", "var.norm", "se.var", "null.var.lo", "null.var.hi"))
@@ -354,20 +356,22 @@ plotShiftMagnitudes <- function(w, effect = c("shift", "var"), show.null = TRUE,
                                 guide = ggplot2::guide_legend(override.aes = list(colour = "grey25", fill = c("grey25", "white")), order = 1)) +
     ggplot2::scale_colour_manual(values = pal, guide = "none") + ggplot2::scale_fill_manual(values = pal, guide = "none")
   if (any(d$nomag))
-    gg <- gg + ggplot2::geom_text(data = d[d$nomag, , drop = FALSE], ggplot2::aes(x = 0, label = "size n/a"), hjust = -0.1, size = 2.5, colour = "grey45", fontface = "italic")
+    gg <- gg + ggplot2::geom_text(data = d[d$nomag, , drop = FALSE], ggplot2::aes(x = 0, label = "size n/a"), hjust = if (flip) 0.5 else -0.1,
+                                  vjust = if (flip) -0.6 else 0.5, size = 2.5, colour = "grey45", fontface = "italic")
   xr <- range(c(0, d$value, if (show.ci) c(d$lo, d$hi), if (show.null) c(d$nlo, d$nhi)), na.rm = TRUE)
   if (diff(xr) == 0) xr <- c(0, 1)   # no magnitudes at all: room for the labels and p-values
   if (show.pvalues != "none") {
     xt <- xr[2] + 0.07 * diff(xr)   # clear of the largest point
     gg <- gg + ggplot2::geom_text(ggplot2::aes(x = xt, label = paste0(ifelse(is.finite(.data$p.show), format(signifBelow(.data$p.show, alpha), drop0trailing = TRUE), ""), ifelse(.data$tied, " \u2020", ""))),
-                                  hjust = 0, size = 2.6, colour = "grey35") +
-      ggplot2::annotate("text", x = xt, y = nlevels(d$celltype) + 0.7, label = if (show.pvalues == "raw") "p" else "padj", hjust = 0, size = 2.6, colour = "grey35", fontface = "italic")
+                                  hjust = if (flip) 0.5 else 0, size = 2.6, colour = "grey35") +
+      ggplot2::annotate("text", x = xt, y = nlevels(d$celltype) + 0.7, label = if (show.pvalues == "raw") "p" else "padj", hjust = if (flip) 0.5 else 0, size = 2.6, colour = "grey35", fontface = "italic")
     xr[2] <- xr[2] + 0.18 * diff(xr)
   }
-  gg <- gg + ggplot2::coord_cartesian(xlim = xr, ylim = c(1, nlevels(d$celltype) + if (show.pvalues != "none") 0.7 else 0), clip = "off") +
+  yl <- c(1, nlevels(d$celltype) + if (show.pvalues != "none") 0.7 else 0)
+  gg <- gg + flippableCoord(flip, xlim = xr, ylim = yl) +
     plot.theme + ggplot2::labs(x = xlab, y = NULL, subtitle = subtitle) +
-    ggplot2::theme(legend.position = legend.position, plot.subtitle = ggplot2::element_text(size = 8, colour = "grey30"),
-                   panel.grid.minor = ggplot2::element_blank(), panel.grid.major.y = ggplot2::element_blank())
+    ggplot2::theme(legend.position = legend.position, plot.subtitle = ggplot2::element_text(size = 8, colour = "grey30"), panel.grid.minor = ggplot2::element_blank()) +
+    categoryAxisTheme(flip)
   if (!show.genes) return(gg)
   if (is.null(gene.counts)) { warning("no gene tables (gene counts need a gsd run): show.genes ignored"); return(gg) }
   g <- data.frame(celltype = factor(levels(d$celltype), levels = levels(d$celltype)), n = as.numeric(gene.counts[levels(d$celltype)]))
@@ -378,11 +382,15 @@ plotShiftMagnitudes <- function(w, effect = c("shift", "var"), show.null = TRUE,
     ggplot2::scale_fill_manual(values = c(`FALSE` = "white", `TRUE` = "grey75"), guide = "none") +
     ggplot2::scale_x_continuous(trans = "sqrt", expand = ggplot2::expansion(mult = c(0, 0.05)), guide = ggplot2::guide_axis(check.overlap = TRUE),
                                 breaks = function(lim) { b <- pretty(c(0, lim[2]), n = 2); b[b <= lim[2]] }) +
-    ggplot2::coord_cartesian(ylim = c(1, nlevels(d$celltype) + if (show.pvalues != "none") 0.7 else 0)) +
-    plot.theme + ggplot2::labs(x = sprintf("genes, FDR %g %%\n(grey: significant)", 100 * gene.fdr), y = NULL) +
-    ggplot2::theme(axis.text.y = ggplot2::element_blank(), axis.ticks.y = ggplot2::element_blank(), panel.grid.minor = ggplot2::element_blank(),
-                   panel.grid.major.y = ggplot2::element_blank(), axis.text.x = ggplot2::element_text(size = 6), axis.title.x = ggplot2::element_text(size = 7))
-  top <- cowplot::plot_grid(gg + ggplot2::theme(legend.position = "none"), gm, nrow = 1, rel_widths = c(1, 0.16), align = "h", axis = "tb")
+    flippableCoord(flip, ylim = yl) +
+    plot.theme + ggplot2::labs(x = if (flip) sprintf("genes\n(FDR %g %%)", 100 * gene.fdr) else sprintf("genes, FDR %g %%\n(grey: significant)", 100 * gene.fdr), y = NULL) +
+    ggplot2::theme(panel.grid.minor = ggplot2::element_blank())
+  gm <- gm + if (flip) ggplot2::theme(axis.text.x = ggplot2::element_blank(), axis.ticks.x = ggplot2::element_blank(), panel.grid.major.x = ggplot2::element_blank(),
+                                      axis.text.y = ggplot2::element_text(size = 6), axis.title.y = ggplot2::element_text(size = 7))
+             else ggplot2::theme(axis.text.y = ggplot2::element_blank(), axis.ticks.y = ggplot2::element_blank(), panel.grid.major.y = ggplot2::element_blank(),
+                                 axis.text.x = ggplot2::element_text(size = 6), axis.title.x = ggplot2::element_text(size = 7))
+  top <- if (flip) cowplot::plot_grid(gm, gg + ggplot2::theme(legend.position = "none"), ncol = 1, rel_heights = c(0.22, 1), align = "v", axis = "lr")   # the margin above
+         else cowplot::plot_grid(gg + ggplot2::theme(legend.position = "none"), gm, nrow = 1, rel_widths = c(1, 0.16), align = "h", axis = "tb")
   if (identical(legend.position, "none")) return(top)
   cowplot::plot_grid(top, cowplot::get_legend(gg), ncol = 1, rel_heights = c(1, 0.07))
 }
@@ -438,4 +446,19 @@ plotSampleDots <- function(m, groups = NULL, group.title = NULL, mark = NULL, ti
 fillColumns <- function(d, cols) {
   for (cl in setdiff(cols, names(d))) d[[cl]] <- rep(NA_real_, nrow(d))
   d
+}
+
+
+#' The coordinate system of a plot with cell types along one axis: `coord_cartesian()`, or `coord_flip()` for a rotated plot,
+#' with the same limits (given for the unflipped x and y) and labels outside the panel kept (`clip = "off"`)
+#' @keywords internal
+flippableCoord <- function(flip, xlim = NULL, ylim = NULL) {
+  if (isTRUE(flip)) ggplot2::coord_flip(xlim = xlim, ylim = ylim, clip = "off") else ggplot2::coord_cartesian(xlim = xlim, ylim = ylim, clip = "off")
+}
+
+#' Theme of the cell-type axis: no grid lines along the categories; tilted labels when they run horizontally (a flipped plot)
+#' @keywords internal
+categoryAxisTheme <- function(flip) {
+  if (isTRUE(flip)) ggplot2::theme(panel.grid.major.x = ggplot2::element_blank(), axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
+  else ggplot2::theme(panel.grid.major.y = ggplot2::element_blank())
 }

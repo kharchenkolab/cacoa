@@ -926,7 +926,10 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   `p.fwer` (max-statistic, familywise), `n`, `scheme`, `n.perm.distinct`, `p.floor`, `flags`), \code{global}
     #'   (per test x effect: p-value across all cell types), \code{wide} (per test, one row per cell type),
     #'   \code{fits}, \code{skipped} (cell types not tested, with the reason), \code{distances},
-    #'   \code{adjusted.distances}, \code{influence}, \code{model}, \code{settings}, \code{n.cells}
+    #'   \code{adjusted.distances}, \code{influence}, \code{model}, \code{settings}, \code{n.cells}.
+    #'   The effect sizes are bias-corrected: the distance expected from sampling and donor noise alone is subtracted, so an
+    #'   estimate is unbiased and can be negative when the true shift is near zero. A negative value, like any value inside the
+    #'   grey noise band of `plotExpressionShifts()`, means no shift beyond the noise.
     #' @examples
     #' \dontrun{
     #' cao$setModel(~ condition + batch, test = "condition")
@@ -1107,6 +1110,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param alpha numeric in (0, 1): significance level (default from options)
     #' @param order character string, `"magnitude"` (default) or `"significance"`
     #' @param show.provenance logical: add the provenance subtitle (default from option `plot.provenance`)
+    #' @param flip logical: cell types along the horizontal axis and the effect vertical, the gene margin above (default FALSE);
+    #'   without the gene margin, `+ ggplot2::coord_flip()` works as well
     #' @param legend.position character string: legend position (default "bottom"; "none" hides it)
     #' @param cell.types character vector of cell types, or NULL (all): optional subset of cell types
     #' @param ... ignored (accepted for backward compatibility: `effects`, `normalized`, `type`, `order.by`, ...)
@@ -1114,7 +1119,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     plotExpressionShifts = function(name = "expression.shifts", test = NULL, effect = c("shift", "var"), show.null = TRUE, show.ci = TRUE,
                                              show.pvalues = c("adjusted", "raw", "none"), show.genes = NULL, gene.fdr = 0.1,
                                              significance = c("padj", "p.fwer", "p"), alpha = NULL, order = c("magnitude", "significance"),
-                                             show.provenance = NULL, legend.position = "bottom", cell.types = NULL, ...) {
+                                             show.provenance = NULL, legend.position = "bottom", cell.types = NULL, flip = FALSE, ...) {
       effect <- match.arg(effect); significance <- match.arg(significance); show.pvalues <- match.arg(show.pvalues); order <- match.arg(order)
       alpha <- private$opt("alpha", alpha); show.provenance <- private$opt("plot.provenance", show.provenance)
       res <- private$getResults(name, "estimateExpressionShifts()")
@@ -1138,7 +1143,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       plotShiftMagnitudes(w, effect = effect, show.null = show.null, show.ci = show.ci, show.pvalues = show.pvalues, show.genes = show.genes,
                           gene.counts = counts, gene.fdr = gene.fdr, significance = significance, alpha = alpha, sig.label = sig.label,
                           palette = self$cell.groups.palette, plot.theme = self$plot.theme, subtitle = subtitle, cell.types = cell.types,
-                          order = order, legend.position = legend.position)
+                          order = order, legend.position = legend.position, flip = flip)
     },
 
     #' @description Leave-one-sample-out influence on the expression-shift effects (replaces `plotExpressionShiftResiduals`)

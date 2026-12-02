@@ -21,7 +21,8 @@ plotShiftMagnitudes(
   subtitle = NULL,
   cell.types = NULL,
   order = c("magnitude", "significance"),
-  legend.position = "bottom"
+  legend.position = "bottom",
+  flip = FALSE
 )
 }
 \arguments{
@@ -54,6 +55,9 @@ plotShiftMagnitudes(
 \item{order}{character string: \code{"magnitude"} (default) or \code{"significance"}}
 
 \item{legend.position}{character string: legend position (default "bottom"; "none" hides it)}
+
+\item{flip}{logical: cell types along the horizontal axis and the effect vertical, the gene margin above (default FALSE).
+Without the gene margin, \code{+ ggplot2::coord_flip()} works as well; the margin is a second panel that \code{coord_flip()} cannot reach.}
 }
 \value{
 ggplot2 object

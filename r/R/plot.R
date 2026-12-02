@@ -1674,15 +1674,18 @@ legendInside <- function(position = c(0.99, 0.01)) {
 }
 
 # the panels of a cluster-free map (plotDensityMap(), plotShiftMap()): one panel returned as is (titled), several titled and
-# combined in one row (or `ncol` columns), each keeping the embedding's aspect ratio, with the legends below; `build.panel = FALSE`
+# combined in one row (or `ncol` columns), each keeping the embedding's aspect ratio, with the color keys inside (emptiest corner); `build.panel = FALSE`
 # returns the titled list
 mapPanels <- function(ggs, titles, embedding, build.panel = TRUE, ncol = NULL) {
   ggs <- mapply(function(g, t) g + ggplot2::ggtitle(t), ggs, titles, SIMPLIFY = FALSE)
   if (!build.panel) return(ggs)
   if (length(ggs) == 1) return(ggs[[1]])
   ar <- if (!is.null(embedding) && ncol(embedding) >= 2) diff(range(embedding[, 2], na.rm = TRUE)) / diff(range(embedding[, 1], na.rm = TRUE)) else NULL
-  ggs <- lapply(ggs, function(g) g + ggplot2::theme(legend.position = "bottom", legend.key.height = grid::unit(0.3, "cm"), legend.title = ggplot2::element_text(vjust = 0.8),
-                                                    legend.background = ggplot2::element_blank(), aspect.ratio = if (is.finite(ar %||% NA)) ar else NULL))
+  pos <- if (!is.null(embedding) && ncol(embedding) >= 2) emptiestCorner(embedding) else c(0.99, 0.99)   # the color keys inside: no strip below the panels
+  ggs <- lapply(ggs, function(g) g + legendInside(pos) +
+                  ggplot2::theme(legend.direction = "vertical", legend.key.height = grid::unit(0.45, "cm"), legend.key.width = grid::unit(0.3, "cm"),
+                                 legend.title = ggplot2::element_text(size = 8), legend.text = ggplot2::element_text(size = 7),
+                                 aspect.ratio = if (is.finite(ar %||% NA)) ar else NULL))
   cowplot::plot_grid(plotlist = ggs, ncol = ncol %||% length(ggs), align = "hv")
 }
 

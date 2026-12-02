@@ -2,6 +2,9 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Map panels (`plotDensityMap()`, `plotShiftMap()`): the color keys sit inside each panel, in the emptiest corner of the
+  embedding, instead of a strip below, so the panels use the figure's space.
+
 - Python figure sizes: charts at 100 dpi (embeddings stay at 150), and the plots that grow with the number of cell types or
   samples (fit diagnostics, sample influence, sensitivity, contrast tree, variance partition, map summaries, covariate screen,
   enrichment) capped near R's sizes, so notebooks on GitHub no longer show them oversized; the contrast tree's color bar

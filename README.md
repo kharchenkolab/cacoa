@@ -18,11 +18,11 @@ cao$setModel(~ condition + sex + (1 | center), test = "condition")        # R
 model = tl.set_model(adata, "~ condition + sex + (1 | center)", "condition")   # Python
 ```
 
-The center enters as a grouping term: samples are relabeled only within each center,
-and differential expression (limma-voom) fits a random intercept per center (the composition can too, with
-`random.baseline = TRUE`). Covariates can be continuous (age, the
-sequencing depth), the tested variable too (`test = "age"`), and the model report says what each test rests on (aliased
-covariates, the number of distinct relabelings). The tests treat samples, not cells, as the unit of replication.
+The center enters as a grouping term: samples are relabeled only within each center, and differential expression
+(limma-voom) fits a random intercept per center (the composition can too, with `random.baseline = TRUE`). Covariates can
+be continuous (age, the sequencing depth), the tested variable too (`test = "age"`), and the model report says what each
+test rests on (aliased covariates, the number of distinct relabelings). The tests treat samples, not cells, as the unit
+of replication.
 
 cacoa is one numerical core in C++ with an R and a Python interface. The two share the core's random generator: the
 same seed gives the same relabelings, neighborhoods and maps in both.

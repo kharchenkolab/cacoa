@@ -2,6 +2,9 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- A Seurat cell graph with several connected components is kept (the constructor dropped `graph.name` and fell back to the
+  object's first graph), and the max-t density adjustment and the z-score smoothing work on it (#21).
+
 - Expression shifts when no cell type has enough cells for the distance model (`min.cells.magnitude`, e.g. small cohorts):
   `estimateExpressionShifts()` failed ("replacement has 1 row, data has 0"); it now reports the gsd p-values, and the plots
   show each cell type as "size n/a" (R and Python).

@@ -641,6 +641,7 @@ adjustZScoresByPermutations <- function(score, scores.shuffled, wins=0.01, smoot
     if (is.null(graph)) stop("graph has to be provided if smooth is TRUE")
 
     g.filt <- function(...) sccore::heatFilter(..., beta=beta)
+    if (is.null(l.max)) l.max <- cachedLaplacian(graph)$l.max   # sccore's own estimate needs a connected graph
     score %<>% smoothSignalOnGraph(filter=g.filt, graph=graph, l.max=l.max, progress=FALSE)
     scores.shuffled %<>%
       smoothSignalOnGraph(filter=g.filt, graph=graph, n.cores=n.cores, l.max=l.max, progress=verbose) %>%

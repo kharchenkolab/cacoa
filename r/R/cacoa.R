@@ -291,11 +291,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
           message("The Seurat object has no cell graph: the cluster-free maps need one; composition, expression shifts and DE work without it.")
         } else {
           if (is.null(graph.name)) warning("No graph.name provided. The algorithm will use the first available graph.")
-          is.connected <- extractCellGraph(data.object) %>% igraph::is_connected()
-          if (!is.connected) {
-            warning("The provided graph is not connected. Cluster-free methods will not work. Using NN graph instead of SNN may help.")
-            data.object@misc$graph.name <- NULL
-          }
+          n.comp <- igraph::components(extractCellGraph(data.object))$no   # the maps work within each component of the graph
+          if (n.comp > 1) message(sprintf("The cell graph has %d connected components; the cluster-free maps work within each.", n.comp))
         }
 
         data.object@misc$assay.name <- assay.name
@@ -4709,8 +4706,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
       z.smoothed <- z.scores
       z.smoothed@x[is.na(z.smoothed@x)] <- 0
-      z.smoothed %<>% smoothSignalOnGraph(filter=filter, graph=private$fullGraph(),
-                                          n.cores=n.cores, progress=verbose, ...)
+      g <- private$fullGraph(); extra <- list(...)
+      if (is.null(extra$l.max)) extra$l.max <- cachedLaplacian(g)$l.max   # sccore's own estimate needs a connected graph
+      z.smoothed <- do.call(smoothSignalOnGraph, c(list(z.smoothed, filter=filter, graph=g, n.cores=n.cores, progress=verbose), extra))
 
       z.smoothed[is.na(z.scores)] <- NA
       if (z.adj) {

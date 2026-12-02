@@ -447,7 +447,7 @@ print.cacoaExpressionShifts <- function(x, digits = 2, ...) {
   s <- x$settings; alpha <- s$alpha %||% 0.05
   if (is.null(x$results) || !nrow(x$results)) { cat("Expression shifts: no cell type could be tested\n"); return(invisible(x)) }
   for (t in unique(x$results$test.id)) {
-    d <- x$results[x$results$test.id == t, ]
+    d <- fillColumns(x$results[x$results$test.id == t, ], c("estimate.norm", "n"))
     effs <- intersect(effectOrder, unique(d$effect))
     prov <- permutationPhrase(modelProvenance(x$model, t, extra = if (identical(s$statistic, "gsd") && !any(d$effect %in% c("location", "dispersion"))) "statistic gsd" else sprintf("distance %s", s$dist)), d)
     cat(sprintf("Expression shifts: %s\n", prov))
@@ -469,7 +469,8 @@ print.cacoaExpressionShifts <- function(x, digits = 2, ...) {
     cat(sprintf("  %d of %d cell types with a significant %s (BH %.0f%%); global p: %s\n", sum(!is.na(pa) & pa < alpha), nrow(tab), effs[1],
                 100 * alpha, paste(sprintf("%s %.3g", g$effect, g$p), collapse = ", ")))
   }
-  nm <- unique(x$results$celltype[x$results$effect %in% c("shift", "location") & !is.finite(x$results$estimate.norm) & is.finite(x$results$p)])
+  xr <- fillColumns(x$results, "estimate.norm")
+  nm <- unique(xr$celltype[xr$effect %in% c("shift", "location") & !is.finite(xr$estimate.norm) & is.finite(xr$p)])
   if (length(nm)) cat(sprintf("  tested without a magnitude (fewer than %s samples per level with >= %s cells): %s\n", s$gsd$min.samp.per.level %||% 2,
                               s$min.cells.magnitude %||% 10, paste(nm, collapse = ", ")))
   nt <- if (!is.null(x$skipped) && nrow(x$skipped)) setdiff(unique(x$skipped$celltype), x$results$celltype) else character(0)

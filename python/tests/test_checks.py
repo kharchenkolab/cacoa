@@ -153,3 +153,15 @@ def test_composition_samples_shape_by(cohort):
     assert len(markers) == 2   # a circle and a triangle
     with pytest.raises(ValueError, match="sample_meta"):
         pl.composition_samples(comp, shape_by="sex", show=False)
+
+
+def test_shift_plot_without_distance_fits():
+    """No cell type with enough cells for the distance model: the combined plot shows the gsd p-values, sizes "n/a" (as R)."""
+    from cacoa.datasets import sim_cohort
+    ad = sim_cohort(); meta = ad.uns["sample_meta"]
+    gs = tl.expression_shifts(ad, "~ treatment", "treatment", sample_meta=meta, n_permutations=19, seed=1)
+    sh = tl.expression_shifts(ad, "~ treatment", "treatment", sample_meta=meta, statistic="distance", n_permutations=19, seed=1)
+    assert sh.wide is None or not len(sh.wide)
+    pl.expression_shifts(sh, gsd=gs, show=False)
+    with pytest.raises(ValueError, match="no cell type was tested"):
+        pl.expression_shifts(sh, show=False)

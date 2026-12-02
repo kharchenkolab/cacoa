@@ -714,8 +714,14 @@ def expression_shifts(res, gsd=None, effect: str = "shift", alpha: float = 0.05,
     if effect not in ("shift", "var"):
         raise ValueError("effect must be 'shift' or 'var'")
     if res.wide is None or not len(res.wide):
-        raise ValueError("no cell type was tested by the distance model (see res.skipped)")
-    w = res.wide.set_index("celltype"); S = w["s.ref"] + w["s.alt"]
+        if gsd is None or effect != "shift":
+            raise ValueError("no cell type was tested by the distance model (see res.skipped)")
+        # no cell type with enough cells for the distance model: the gsd p-values, each cell type "size n/a" (as R)
+        cols = ["s.ref", "s.alt", "shift.norm", "se.shift", "null.shift.lo", "null.shift.hi", "padj.shift"]
+        w = pd.DataFrame(np.nan, index=pd.Index(gsd.results["celltype"], name="celltype"), columns=cols)
+    else:
+        w = res.wide.set_index("celltype")
+    S = w["s.ref"] + w["s.alt"]
     if effect == "shift":
         val = w["shift.norm"]; se = w["se.shift"] / S; nlo, nhi = w.get("null.shift.lo"), w.get("null.shift.hi")
         xlab = "normalized shift (distance between condition means / within-group spread)"

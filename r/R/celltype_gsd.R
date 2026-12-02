@@ -273,10 +273,10 @@ mergeShiftResults <- function(res.gsd, res.dist, model, statistic) {
   g <- res.gsd$results; key <- function(d) paste(d$test, d$celltype, sep = "\r")
   res <- res.dist
   # long table: shift rows take the gsd p-values
-  L <- res$results; L$p.distance <- NA_real_; L$padj.distance <- NA_real_
+  L <- res$results; L$p.distance <- rep(NA_real_, nrow(L)); L$padj.distance <- rep(NA_real_, nrow(L))   # (rep: the table can be empty)
   i <- which(L$effect == "shift" & key(L) %in% key(g)); j <- match(key(L)[i], key(g))
   L$p.distance[i] <- L$p[i]; L$padj.distance[i] <- L$padj[i]
-  L$n.gsd <- NA_real_; L$n.gsd[i] <- g$n[j]   # samples of the gsd test (n: samples of the distance model, min.cells.magnitude)
+  L$n.gsd <- rep(NA_real_, nrow(L)); L$n.gsd[i] <- g$n[j]   # samples of the gsd test (n: samples of the distance model, min.cells.magnitude)
   for (cl in c("p", "padj", "p.fwer", "statistic", "n.perm", "n.perm.distinct", "p.floor", "flags")) if (cl %in% names(L)) L[[cl]][i] <- g[[cl]][j]
   L$scheme[i] <- g$scheme[j]
   # gsd-tested types without a distance fit (e.g. a degenerate distance matrix): significance only

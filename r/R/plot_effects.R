@@ -314,6 +314,7 @@ plotShiftMagnitudes <- function(w, effect = c("shift", "var"), show.null = TRUE,
                                 order = c("magnitude", "significance"), legend.position = "bottom") {
   effect <- match.arg(effect); show.pvalues <- match.arg(show.pvalues); significance <- match.arg(significance); order <- match.arg(order)
   w <- as.data.frame(w); if (!is.null(cell.types)) w <- w[w$celltype %in% cell.types, , drop = FALSE]
+  w <- fillColumns(w, c("s.ref", "s.alt", "shift.norm", "se.shift", "null.shift.lo", "null.shift.hi", "var.norm", "se.var", "null.var.lo", "null.var.hi"))
   S <- w$s.ref + w$s.alt
   if (effect == "shift") {
     val <- w$shift.norm; se <- w$se.shift / S; nlo <- w$null.shift.lo; nhi <- w$null.shift.hi
@@ -328,9 +329,9 @@ plotShiftMagnitudes <- function(w, effect = c("shift", "var"), show.null = TRUE,
                   p.show = if (show.pvalues == "raw") w[[paste0("p.", effect)]] %||% NA_real_ else w[[paste0("padj.", effect)]] %||% NA_real_,
                   sig = is.finite(pv) & pv < alpha, stringsAsFactors = FALSE)
   d$tied <- if (effect == "var" && "cell.assoc" %in% names(w)) is.finite(w$cell.assoc) & w$cell.assoc > 0.5 else FALSE
-  if (!any(is.finite(d$value))) stop("no cell type with an estimate of the ", effect)
   # cell types tested (gsd) without a magnitude (too few samples with enough cells for the distance model): bottom rows, p-value only
   d$nomag <- !is.finite(d$value) & is.finite(d$p.show)
+  if (!any(is.finite(d$value) | d$nomag)) stop("no cell type with an estimate or a test of the ", effect)
   d <- d[is.finite(d$value) | d$nomag, , drop = FALSE]
   if (any(d$tied)) subtitle <- paste(c(subtitle, "\u2020 cell numbers tied to the contrast: the dispersion test may be anticonservative"), collapse = "\n")
   key <- if (effect == "var") abs(d$value) else d$value
@@ -355,6 +356,7 @@ plotShiftMagnitudes <- function(w, effect = c("shift", "var"), show.null = TRUE,
   if (any(d$nomag))
     gg <- gg + ggplot2::geom_text(data = d[d$nomag, , drop = FALSE], ggplot2::aes(x = 0, label = "size n/a"), hjust = -0.1, size = 2.5, colour = "grey45", fontface = "italic")
   xr <- range(c(0, d$value, if (show.ci) c(d$lo, d$hi), if (show.null) c(d$nlo, d$nhi)), na.rm = TRUE)
+  if (diff(xr) == 0) xr <- c(0, 1)   # no magnitudes at all: room for the labels and p-values
   if (show.pvalues != "none") {
     xt <- xr[2] + 0.07 * diff(xr)   # clear of the largest point
     gg <- gg + ggplot2::geom_text(ggplot2::aes(x = xt, label = paste0(ifelse(is.finite(.data$p.show), format(signifBelow(.data$p.show, alpha), drop0trailing = TRUE), ""), ifelse(.data$tied, " \u2020", ""))),
@@ -427,4 +429,13 @@ plotSampleDots <- function(m, groups = NULL, group.title = NULL, mark = NULL, ti
       gg <- gg + ggrepel::geom_text_repel(data = ex, ggplot2::aes(label = .data$sample), size = 2.2, colour = "grey20", min.segment.length = 0, segment.size = 0.2, max.overlaps = Inf, seed = 1) }
   }
   gg
+}
+
+
+#' Columns absent from a results table added as NA (a gsd run where no cell type had enough cells for the distance model
+#' has significance but no magnitudes)
+#' @keywords internal
+fillColumns <- function(d, cols) {
+  for (cl in setdiff(cols, names(d))) d[[cl]] <- rep(NA_real_, nrow(d))
+  d
 }

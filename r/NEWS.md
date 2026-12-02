@@ -2,6 +2,12 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Expression shifts when no cell type has enough cells for the distance model (`min.cells.magnitude`, e.g. small cohorts):
+  `estimateExpressionShifts()` failed ("replacement has 1 row, data has 0"); it now reports the gsd p-values, and the plots
+  show each cell type as "size n/a" (R and Python).
+- Build: `CXX_STD = CXX17` in the Makevars (R 4.1 and 4.2 default to C++14), `Makevars.win` as `Makevars` (it lacked three
+  core sources), the bindings compile as C++14 too; install from GitHub with `build = FALSE` (#77, #41).
+
 - `plotExpressionShifts()` no longer prints the provenance line (model, permutations) above the plot by default; the
   option `plot.provenance = TRUE` (`cao$setOptions()`) or `show.provenance = TRUE` brings it back. The model report
   (`print(cao$model)`) holds the same information.

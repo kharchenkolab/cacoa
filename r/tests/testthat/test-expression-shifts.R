@@ -116,3 +116,16 @@ test_that("residual sample distances remove the whole fixed part of the model", 
   expect_gt(r2(du), 0.2); expect_lt(r2(dr), 1e-6)                  # the group explains nothing of the residual distances
   expect_s3_class(cao$plotSampleDistances(space = "expression.shifts", values = "residual", color.by = "batch"), "ggplot")
 })
+
+test_that("gsd shifts when no cell type has enough cells for the distance model: p-values without sizes, print and plot work", {
+  data(sim_cohort); s <- sim_cohort   # about 6 cells per sample and type: below min.cells.magnitude (10) everywhere
+  cao <- Cacoa$new(s$counts, sample.metadata = s$sample.meta, sample.per.cell = s$sample.per.cell, cell.groups = s$cell.groups,
+                   embedding = s$embedding, verbose = FALSE)
+  cao$setOptions(n.permutations = 19, seed = 1); cao$setModel(~ treatment, test = "treatment", verbose = FALSE)
+  r <- cao$estimateExpressionShifts(verbose = FALSE)
+  sh <- r$results[r$results$effect == "shift", ]
+  expect_true(all(is.finite(sh$p))); expect_false(any(is.finite(sh$estimate.norm %||% NA_real_)))
+  expect_output(print(r), "tested without a magnitude")
+  expect_s3_class(cao$plotExpressionShifts(show.genes = FALSE), "ggplot")
+  expect_silent(print(cao$plotExpressionShifts()))
+})

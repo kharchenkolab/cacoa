@@ -21,3 +21,22 @@ test_that("a Seurat graph with several components is kept, and the maps run on i
   expect_no_error(cao$estimateDensityMap(adjust.method = "max-t", verbose = FALSE))
   expect_no_error(cao$estimateShiftMap(verbose = FALSE))
 })
+
+test_that("a sample table that does not match the cells: samples without a row are left out, rows without cells dropped (#28)", {
+  data(sim_cohort); s <- sim_cohort
+  meta.sub <- s$sample.meta[-(1:3), , drop = FALSE]   # three samples with cells but no row
+  expect_warning(cao <- Cacoa$new(s$counts, sample.metadata = meta.sub, sample.per.cell = s$sample.per.cell, cell.groups = s$cell.groups,
+                                  embedding = s$embedding, verbose = FALSE), "have no row in sample.metadata; their cells are left out: S01, S02, S03")
+  expect_equal(sum(is.na(cao$sample.per.cell)), sum(s$sample.per.cell %in% c("S01", "S02", "S03")))
+  cao$setOptions(n.permutations = 9, seed = 1); cao$setModel(~ treatment, test = "treatment", verbose = FALSE)
+  expect_no_error(cao$estimateComposition())
+  meta.extra <- rbind(s$sample.meta, data.frame(treatment = c("control", "treated"), age = c(50, 60), row.names = c("X1", "X2")))
+  expect_message(cao2 <- Cacoa$new(s$counts, sample.metadata = meta.extra, sample.per.cell = s$sample.per.cell, cell.groups = s$cell.groups,
+                                   embedding = s$embedding, graph = s$graph, formula = ~ treatment, test = "treatment", verbose = FALSE),
+                 "no cells and are dropped: X1, X2")
+  expect_false(any(c("X1", "X2") %in% rownames(cao2$sample.meta)))
+  cao2$setOptions(n.permutations = 9, seed = 1)
+  expect_no_error(cao2$estimateComposition()); expect_no_error(cao2$estimateDensityMap(verbose = FALSE))
+  expect_error(Cacoa$new(s$counts, sample.metadata = data.frame(treatment = "a", row.names = "Z"), sample.per.cell = s$sample.per.cell,
+                         cell.groups = s$cell.groups, verbose = FALSE), "none of the samples")
+})

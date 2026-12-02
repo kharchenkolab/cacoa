@@ -165,3 +165,17 @@ def test_shift_plot_without_distance_fits():
     pl.expression_shifts(sh, gsd=gs, show=False)
     with pytest.raises(ValueError, match="no cell type was tested"):
         pl.expression_shifts(sh, show=False)
+
+
+def test_set_model_reports_sample_table_mismatches():
+    from cacoa.datasets import sim_cohort
+    ad = sim_cohort(); meta = ad.uns["sample_meta"]
+    with pytest.warns(UserWarning, match="have no row in sample_meta; their cells are left out: S01, S02, S03"):
+        m = tl.set_model(ad, "~ treatment", "treatment", sample_meta=meta.iloc[3:])
+    assert len(m.meta) == len(meta) - 3
+    extra = pd.concat([meta, pd.DataFrame({"treatment": ["control", "treated"], "age": [50, 60]}, index=["X1", "X2"])])
+    m2 = tl.set_model(ad, "~ treatment", "treatment", sample_meta=extra)
+    assert any("no cells and are left out: X1, X2" in msg for _, msg in m2.issues) and "X1" not in m2.meta.index
+    tl.composition(ad, m2, n_randomizations=9, seed=1)
+    with pytest.raises(ValueError, match="none of the samples"):
+        tl.set_model(ad, "~ treatment", "treatment", sample_meta=pd.DataFrame({"treatment": ["a"]}, index=["Z"]))

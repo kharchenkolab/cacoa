@@ -2,6 +2,10 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- A sample table that does not match the cells: cells of samples without a row are left out, with a warning naming them
+  (the constructor stopped with "sample identifiers ... do not match"); rows without cells are dropped, with a message (the
+  composition and the density map failed on them). Python's `tl.set_model()` reports the same (#28).
+
 - A Seurat cell graph with several connected components is kept (the constructor dropped `graph.name` and fell back to the
   object's first graph), and the max-t density adjustment and the z-score smoothing work on it (#21).
 

@@ -4,6 +4,8 @@ the raw counts as a scipy CSC matrix (n_genes x n_cells) without copying when po
 """
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp
@@ -126,7 +128,17 @@ def set_model(adata, formula: str, test: str, sample_key: str = "sample", sample
     """
     from .model import set_model as _set_model
     meta = sample_table(adata, sample_key) if sample_meta is None else sample_meta
-    return _set_model(meta, formula, test, samples=set(_obs_column(adata, sample_key)), n_permutations=n_permutations, block_vars=block_vars)
+    have = set(_obs_column(adata, sample_key).astype(str)); rows = set(map(str, meta.index))
+    show = lambda x: ", ".join(sorted(x)[:10]) + (f" and {len(x) - 10} more" if len(x) > 10 else "")
+    no_meta, no_cells = have - rows, rows - have
+    if no_meta == have:
+        raise ValueError(f"none of the samples of adata (e.g. {show(no_meta)}) is a row of sample_meta")
+    if no_meta:   # as R's constructor: their cells are left out of the analyses
+        warnings.warn(f"{len(no_meta)} sample(s) of adata have no row in sample_meta; their cells are left out: {show(no_meta)}", stacklevel=2)
+    model = _set_model(meta, formula, test, samples=have, n_permutations=n_permutations, block_vars=block_vars)
+    if no_cells:
+        model.issues.append(("note", f"{len(no_cells)} sample(s) of the sample table have no cells and are left out: {show(no_cells)}"))
+    return model
 
 
 def composition(adata, formula, test: str | None = None, sample_key: str = "sample", group_key: str = "cell_type", sample_meta: pd.DataFrame | None = None,

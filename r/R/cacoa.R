@@ -341,8 +341,23 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       } else {
         self$sample.per.cell <- as.factor(sample.per.cell)
       }
-      if(length(setdiff(unique(as.character(self$sample.per.cell)), samp.names)) > 0) {
-          stop("sample identifiers found in sample.metadata do not match sample.per.cell")
+      showIds <- function(x) paste0(paste(utils::head(x, 10), collapse = ", "), if (length(x) > 10) sprintf(" and %d more", length(x) - 10) else "")
+      no.meta <- sort(setdiff(unique(stats::na.omit(as.character(self$sample.per.cell))), samp.names))
+      if (length(no.meta)) {   # cells of samples without a row in the sample table: left out, as excludeSamples() does
+        if (length(no.meta) == length(unique(stats::na.omit(as.character(self$sample.per.cell)))))
+          stop("none of the samples of sample.per.cell (e.g. ", showIds(no.meta), ") is a row name of sample.metadata")
+        warning(sprintf("%d sample(s) of sample.per.cell have no row in sample.metadata; their cells are left out: %s", length(no.meta), showIds(no.meta)), call. = FALSE)
+        spc <- self$sample.per.cell; nm <- names(spc); spc <- as.character(spc); spc[spc %in% no.meta] <- NA
+        self$sample.per.cell <- setNames(factor(spc, levels = setdiff(levels(self$sample.per.cell), no.meta)), nm)
+      }
+      no.cells <- sort(setdiff(rownames(self$sample.meta), unique(stats::na.omit(as.character(self$sample.per.cell)))))
+      if (length(no.cells)) {   # rows of the sample table without cells: dropped
+        message(sprintf("%d sample(s) of sample.metadata have no cells and are dropped: %s", length(no.cells), showIds(no.cells)))
+        self$sample.meta <- self$sample.meta[!rownames(self$sample.meta) %in% no.cells, , drop = FALSE]; self$sample.ids <- rownames(self$sample.meta)
+        if (is.factor(self$sample.per.cell)) self$sample.per.cell <- droplevels(self$sample.per.cell)
+        if (!is.null(self$model))   # the model was set on the full table above: refit it on the samples with cells
+          self$setModel(formula = formula, test = test, contrast = contrast, dispersion.formula = dispersion.formula,
+                        block.vars = block.vars, numeric.ref = numeric.ref, verbose = FALSE)
       }
 
       if (is.null(self$sample.groups.palette)) {

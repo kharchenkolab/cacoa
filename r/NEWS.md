@@ -2,6 +2,10 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Embedding plots: the cell-type labels have no border (plain text on a semi-transparent backing; with ggplot2 4 the
+  `label.size = NA` of sccore no longer removed it), and `plotEmbedding(color.by = )` draws a numeric sample-table column with
+  more than six values on a continuous scale (Spectral, as Python) instead of one color per value.
+
 - `plotCompositionSamples(shape.by = )` (Python `pl.composition_samples(shape_by=, sample_meta=)`) draws one symbol per level of
   a sample-table column (e.g. sex); the points are semi-transparent (`alpha`, default 0.6), so overlapping samples stay visible.
 

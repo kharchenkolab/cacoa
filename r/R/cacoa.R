@@ -1815,6 +1815,14 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
           params$palette <- self$cell.groups.palette
         } else if (color.by == 'sample') {
           params$groups <- self$sample.per.cell
+        } else if (color.by %in% colnames(self$sample.meta) && is.numeric(self$sample.meta[[color.by]]) &&
+                   length(unique(stats::na.omit(self$sample.meta[[color.by]]))) > 6) {   # a continuous column (e.g. age): a color scale, not categories
+          params$colors <- setNames(self$sample.meta[as.character(self$sample.per.cell), color.by], names(self$sample.per.cell))
+          if (is.null(params$show.legend)) params$show.legend <- TRUE
+          if (is.null(params$legend.title)) params$legend.title <- color.by
+          if (is.null(params$mark.groups)) params$mark.groups <- FALSE
+          if (is.null(params$palette)) params$palette <- grDevices::colorRampPalette(rev(RColorBrewer::brewer.pal(11, "Spectral")))   # as Python
+          shuffle.cells <- TRUE
         } else if(color.by %in% colnames(self$sample.meta)) {
           # map from sample values to cells
           params$groups <- setNames(self$sample.meta[as.character(self$sample.per.cell), color.by], names(self$sample.per.cell))
@@ -1842,7 +1850,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         params$show.legend <- !is.null(params$colors)
       }
 
-      gg <- rlang::exec(sccore::embeddingPlot, !!!params)
+      gg <- plainLabels(rlang::exec(sccore::embeddingPlot, !!!params))
       if (exists("legend.keys", inherits = FALSE) && isTRUE(params$show.legend)) {   # a sample-table column: readable keys, the legend inside the box
         gg <- gg + guides(colour = guide_legend(override.aes = list(size = 3, alpha = 1))) + legendInside(emptiestCorner(embedding))
       }

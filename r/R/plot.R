@@ -1685,3 +1685,19 @@ mapPanels <- function(ggs, titles, embedding, build.panel = TRUE, ncol = NULL) {
                                                     legend.background = ggplot2::element_blank(), aspect.ratio = if (is.finite(ar %||% NA)) ar else NULL))
   cowplot::plot_grid(plotlist = ggs, ncol = ncol %||% length(ggs), align = "hv")
 }
+
+
+#' Cell-type labels without a border: text on a semi-transparent backing (ggplot2 >= 4 draws the border of
+#' `geom_label_repel()` from `linewidth`; sccore's `label.size = NA` no longer removes it)
+#' @param gg ggplot object
+#' @param fill.alpha numeric in [0, 1]: opacity of the white backing of the labels (default 0.6)
+#' @return the plot with its label layers restyled
+#' @keywords internal
+plainLabels <- function(gg, fill.alpha = 0.6) {
+  if (!inherits(gg, "ggplot")) return(gg)
+  for (i in seq_along(gg$layers)) if (inherits(gg$layers[[i]]$geom, c("GeomLabelRepel", "GeomLabel"))) {
+    gg$layers[[i]]$aes_params$linewidth <- 0
+    gg$layers[[i]]$aes_params$fill <- grDevices::adjustcolor("white", alpha.f = fill.alpha)
+  }
+  gg
+}

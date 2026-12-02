@@ -20,7 +20,8 @@
 #' \dontrun{
 #' ms <- loadExampleData("ms")
 #' cao <- Cacoa$new(ms$counts, sample.metadata = ms$sample.meta, sample.per.cell = ms$sample.per.cell,
-#'                  cell.groups = ms$cell.groups, embedding = ms$embedding, graph = ms$graph, formula = ~ diagnosis, test = "diagnosis")
+#'                  cell.groups = ms$cell.groups, embedding = ms$embedding, graph = ms$graph,
+#'                  formula = ~ diagnosis, test = "diagnosis")
 #' }
 #' @export
 loadExampleData <- function(name = c("ms", "pf"), dir = NULL, url = getOption("cacoa.example.data.url", "https://zenodo.org/records/24677086/files"), force = FALSE) {

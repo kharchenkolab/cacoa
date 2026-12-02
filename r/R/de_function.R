@@ -11,7 +11,7 @@ validateDEPerCellTypeParams <- function(raw.mats, cell.groups, model) {
   checkPackageInstalled("DESeq2", bioc=TRUE)
 
   if (is.null(cell.groups)) stop('"cell.groups" must be specified')
-  if (class(cell.groups) != "factor") stop('"cell.groups" must be a factor')
+  if (!is.factor(cell.groups)) stop('"cell.groups" must be a factor')
 
   ## raw.mats checks 
   if (is.null(raw.mats)) stop('"raw.mats" must be provided')

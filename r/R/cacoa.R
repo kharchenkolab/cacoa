@@ -167,19 +167,16 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param plot.params list of arguments, replacing defaults from \link[sccore:embeddingPlot]{embeddingPlot} (default=NULL)
     #' @return a new 'Cacoa' object
     #' @examples
-    #' # Is it highly recommended that sample.metadata and cell.groups are assigned in the initialization call.
-    #' # Here, "con" is a Conos object.
+    #' data(sim_cohort)
+    #' cao <- Cacoa$new(sim_cohort$counts, sample.metadata = sim_cohort$sample.meta,
+    #'                  sample.per.cell = sim_cohort$sample.per.cell, cell.groups = sim_cohort$cell.groups,
+    #'                  embedding = sim_cohort$embedding, formula = ~ treatment + age, test = "treatment")
+    #' cao$model
     #' \dontrun{
-    #' sample.metadata <- data.frame(condition=c("control","control","disease","disease"), batch=c("batch1","batch1","batch2","batch2"), sample=names(con$samples))
-    #' sample.id <- "sample"
-    #' formula <- "~ condition + batch"
-    #' contrast <- c("condition","disease", "control")
-    #' }
-    #' # cell.groups should be a named factor where names are cell names corresponding to cell names in the data object.
-    #' # For Conos objects, they should overlap with rownames(con$embedding)
-    #' \dontrun{
-    #' cell.groups <- my.named.annotation.factor
-    #' cao <- Cacoa$new(data.object = con, sample.metadata = sample.metadata, sample.id=sample.id, formula = formula, contrast = contrast, cell.groups = cell.groups)
+    #' # a Seurat object: the sample and cell type of each cell; one row per sample in sample.meta
+    #' cao <- Cacoa$new(seu, sample.metadata = sample.meta, sample.per.cell = seu$sample,
+    #'                  cell.groups = seu$celltype, graph.name = "RNA_nn",
+    #'                  formula = ~ condition + sex + (1 | center), test = "condition")
     #' }
     #' @param data.layer character string: Seurat data layer to use for normalized expression (default `'data'`; `'scale.data'`
     #'   usually holds the variable genes only)
@@ -1955,7 +1952,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cao$estimateDEPerCellType()
     #' cao$estimateEnrichment(name = "GSEA")
     #' cao$estimateEnrichmentFamilies(name = "GSEA")
-    #' cao$getEnrichmentFamilies(name = "GSEA", go.term = "antigen presentation") # Either go.term og go.id has to be specified
+    #' # either go.term or go.id is given
+    #' cao$getEnrichmentFamilies(name = "GSEA", go.term = "antigen presentation")
     #' }
     getEnrichmentFamilies=function(name="GO", go.term=NULL, go.id=NULL, common=FALSE) {
 
@@ -2170,7 +2168,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' \dontrun{
     #' cao$estimateDEPerCellType()
     #' cao$estimateEnrichment(name = "GSEA")
-    #' cao$plotEnrichment(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
+    #' cao$plotEnrichment(name = "GSEA", cell.type = "Neurons")   # a cell type of cao$cell.groups
     #' }
     plotEnrichment = function(cell.type, name="GO", plot="dot", genes=c("up", "down", "all"),
                             subtype=c("BP", "CC", "MF"), n=20, p.adj=0.05, min.genes=1, ...) {
@@ -2556,7 +2554,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cao$estimateDEPerCellType()
     #' cao$estimateEnrichment(name = "GSEA")
     #' cao$estimateEnrichmentFamilies(name = "GSEA")
-    #' cao$plotEnrichmentFamily(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
+    #' cao$plotEnrichmentFamily(name = "GSEA", cell.type = "Neurons")   # a cell type of cao$cell.groups
     #' }
     plotEnrichmentFamily=function(name="GO", cell.type, family=NULL, genes="up", subtype="BP",
                                 plot.type=c("complete","dense","minimal"), show.ids=FALSE, string.length=14, legend.label.size=1,
@@ -4921,7 +4919,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' \dontrun{
     #' cao$estimateClusterFreeDE()
     #' cao$estimateGenePrograms()
-    #' cao$plotGeneProgramGenes(program.id = 1) # program.id is any gene program ID in 1:cao$test.results$gene.programs$n.progs
+    #' cao$plotGeneProgramGenes(program.id = 1)   # a program of 1:cao$test.results$gene.programs$n.progs
     #' }
     #' @param name Cacoa results slot name: results of `estimateGenePrograms()` (default "gene.programs")
     plotGeneProgramGenes = function(program.id, name="gene.programs", ordering=c("similarity", "loading"), max.genes=9, build.panel=TRUE, ncol=3, plots="z.adj", ...) {

@@ -152,7 +152,7 @@ extractJointCountMatrix <- function(object, raw=TRUE, ...) UseMethod("extractJoi
 
 #' @rdname extractJointCountMatrix
 #' @exportS3Method
-extractJointCountMatrix.Conos <- function(object, raw=TRUE) {
+extractJointCountMatrix.Conos <- function(object, raw=TRUE, ...) {
   return(object$getJointCountMatrix(raw=raw))
 }
 
@@ -160,7 +160,7 @@ extractJointCountMatrix.Conos <- function(object, raw=TRUE) {
 #' @param sparse logical: if TRUE, return a sparse dgCMatrix when the data are dense (default=TRUE)
 #' @rdname extractJointCountMatrix
 #' @exportS3Method
-extractJointCountMatrix.Seurat <- function(object, raw=TRUE, transposed=TRUE, sparse=TRUE) {
+extractJointCountMatrix.Seurat <- function(object, raw=TRUE, transposed=TRUE, sparse=TRUE, ...) {
   if (raw) {
     dat <- seuratAssayData(object, 'counts') %>%
       as("CsparseMatrix")
@@ -200,7 +200,7 @@ extractJointCountMatrix.Seurat <- function(object, raw=TRUE, transposed=TRUE, sp
 
 #' @rdname extractJointCountMatrix
 #' @exportS3Method
-extractJointCountMatrix.dgCMatrix <- function(object, raw=TRUE) {
+extractJointCountMatrix.dgCMatrix <- function(object, raw=TRUE, ...) {
   if (attr(object, 'raw') == raw){
     return(object)
   }

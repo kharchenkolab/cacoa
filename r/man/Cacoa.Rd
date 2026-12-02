@@ -12,19 +12,16 @@ The class encompasses etc etc
 ## Method `Cacoa$new()`
 ## ------------------------------------------------
 
-# Is it highly recommended that sample.metadata and cell.groups are assigned in the initialization call.
-# Here, "con" is a Conos object.
+data(sim_cohort)
+cao <- Cacoa$new(sim_cohort$counts, sample.metadata = sim_cohort$sample.meta,
+                 sample.per.cell = sim_cohort$sample.per.cell, cell.groups = sim_cohort$cell.groups,
+                 embedding = sim_cohort$embedding, formula = ~ treatment + age, test = "treatment")
+cao$model
 \dontrun{
-sample.metadata <- data.frame(condition=c("control","control","disease","disease"), batch=c("batch1","batch1","batch2","batch2"), sample=names(con$samples))
-sample.id <- "sample"
-formula <- "~ condition + batch"
-contrast <- c("condition","disease", "control")
-}
-# cell.groups should be a named factor where names are cell names corresponding to cell names in the data object.
-# For Conos objects, they should overlap with rownames(con$embedding)
-\dontrun{
-cell.groups <- my.named.annotation.factor
-cao <- Cacoa$new(data.object = con, sample.metadata = sample.metadata, sample.id=sample.id, formula = formula, contrast = contrast, cell.groups = cell.groups)
+# a Seurat object: the sample and cell type of each cell; one row per sample in sample.meta
+cao <- Cacoa$new(seu, sample.metadata = sample.meta, sample.per.cell = seu$sample,
+                 cell.groups = seu$celltype, graph.name = "RNA_nn",
+                 formula = ~ condition + sex + (1 | center), test = "condition")
 }
 
 ## ------------------------------------------------
@@ -198,7 +195,8 @@ cao$estimateEnrichmentFamilies(name = "GSEA")
 cao$estimateDEPerCellType()
 cao$estimateEnrichment(name = "GSEA")
 cao$estimateEnrichmentFamilies(name = "GSEA")
-cao$getEnrichmentFamilies(name = "GSEA", go.term = "antigen presentation") # Either go.term og go.id has to be specified
+# either go.term or go.id is given
+cao$getEnrichmentFamilies(name = "GSEA", go.term = "antigen presentation")
 }
 
 ## ------------------------------------------------
@@ -218,7 +216,7 @@ cao$plotEnrichmentCounts()
 \dontrun{
 cao$estimateDEPerCellType()
 cao$estimateEnrichment(name = "GSEA")
-cao$plotEnrichment(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
+cao$plotEnrichment(name = "GSEA", cell.type = "Neurons")   # a cell type of cao$cell.groups
 }
 
 ## ------------------------------------------------
@@ -265,7 +263,7 @@ cao$plotEnrichmentSimilarity()
 cao$estimateDEPerCellType()
 cao$estimateEnrichment(name = "GSEA")
 cao$estimateEnrichmentFamilies(name = "GSEA")
-cao$plotEnrichmentFamily(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
+cao$plotEnrichmentFamily(name = "GSEA", cell.type = "Neurons")   # a cell type of cao$cell.groups
 }
 
 ## ------------------------------------------------
@@ -456,7 +454,7 @@ cao$plotGeneProgramScores()
 \dontrun{
 cao$estimateClusterFreeDE()
 cao$estimateGenePrograms()
-cao$plotGeneProgramGenes(program.id = 1) # program.id is any gene program ID in 1:cao$test.results$gene.programs$n.progs
+cao$plotGeneProgramGenes(program.id = 1)   # a program of 1:cao$test.results$gene.programs$n.progs
 }
 
 ## ------------------------------------------------
@@ -784,16 +782,15 @@ usually holds the variable genes only)}
   }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
-    \preformatted{# Is it highly recommended that sample.metadata and cell.groups are assigned in the initialization call.
-# Here, "con" is a Conos object.
-sample.metadata <- data.frame(condition=c("control","control","disease","disease"), batch=c("batch1","batch1","batch2","batch2"), sample=names(con$samples))
-sample.id <- "sample"
-formula <- "~ condition + batch"
-contrast <- c("condition","disease", "control")
-# cell.groups should be a named factor where names are cell names corresponding to cell names in the data object.
-# For Conos objects, they should overlap with rownames(con$embedding)
-cell.groups <- my.named.annotation.factor
-cao <- Cacoa$new(data.object = con, sample.metadata = sample.metadata, sample.id=sample.id, formula = formula, contrast = contrast, cell.groups = cell.groups)
+    \preformatted{data(sim_cohort)
+cao <- Cacoa$new(sim_cohort$counts, sample.metadata = sim_cohort$sample.meta,
+                 sample.per.cell = sim_cohort$sample.per.cell, cell.groups = sim_cohort$cell.groups,
+                 embedding = sim_cohort$embedding, formula = ~ treatment + age, test = "treatment")
+cao$model
+# a Seurat object: the sample and cell type of each cell; one row per sample in sample.meta
+cao <- Cacoa$new(seu, sample.metadata = sample.meta, sample.per.cell = seu$sample,
+                 cell.groups = seu$celltype, graph.name = "RNA_nn",
+                 formula = ~ condition + sex + (1 | center), test = "condition")
 }
     \if{html}{\out{</div>}}
   }
@@ -2338,7 +2335,8 @@ cao$estimateEnrichmentFamilies(name = "GSEA")
     \preformatted{cao$estimateDEPerCellType()
 cao$estimateEnrichment(name = "GSEA")
 cao$estimateEnrichmentFamilies(name = "GSEA")
-cao$getEnrichmentFamilies(name = "GSEA", go.term = "antigen presentation") # Either go.term og go.id has to be specified
+# either go.term or go.id is given
+cao$getEnrichmentFamilies(name = "GSEA", go.term = "antigen presentation")
 }
     \if{html}{\out{</div>}}
   }
@@ -2428,7 +2426,7 @@ cao$plotEnrichmentCounts()
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateDEPerCellType()
 cao$estimateEnrichment(name = "GSEA")
-cao$plotEnrichment(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
+cao$plotEnrichment(name = "GSEA", cell.type = "Neurons")   # a cell type of cao$cell.groups
 }
     \if{html}{\out{</div>}}
   }
@@ -2721,7 +2719,7 @@ term), or "minimal" (only show significant terms): extent of family network (def
     \preformatted{cao$estimateDEPerCellType()
 cao$estimateEnrichment(name = "GSEA")
 cao$estimateEnrichmentFamilies(name = "GSEA")
-cao$plotEnrichmentFamily(name = "GSEA", cell.type = "Neurons") # "cell.type" is a cell type in self$cell.groups used for calculating ontologies
+cao$plotEnrichmentFamily(name = "GSEA", cell.type = "Neurons")   # a cell type of cao$cell.groups
 }
     \if{html}{\out{</div>}}
   }
@@ -4766,7 +4764,7 @@ shift map the genes' z-scores of its evidence, \code{"z"})}
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{cao$estimateClusterFreeDE()
 cao$estimateGenePrograms()
-cao$plotGeneProgramGenes(program.id = 1) # program.id is any gene program ID in 1:cao$test.results$gene.programs$n.progs
+cao$plotGeneProgramGenes(program.id = 1)   # a program of 1:cao$test.results$gene.programs$n.progs
 }
     \if{html}{\out{</div>}}
   }

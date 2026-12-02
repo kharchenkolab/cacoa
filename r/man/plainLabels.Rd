@@ -10,7 +10,7 @@ plainLabels(gg, fill.alpha = 0.6)
 \arguments{
 \item{gg}{ggplot object}
 
-\item{fill.alpha}{numeric in \link{0, 1}: opacity of the white backing of the labels (default 0.6)}
+\item{fill.alpha}{numeric between 0 and 1: opacity of the white backing of the labels (default 0.6)}
 }
 \value{
 the plot with its label layers restyled

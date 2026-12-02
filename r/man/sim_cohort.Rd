@@ -20,9 +20,10 @@ abundance between the treatments, seven carry expression changes). The same data
 }
 \examples{
 data(sim_cohort)
-cao <- Cacoa$new(sim_cohort$counts, sample.metadata = sim_cohort$sample.meta, sample.per.cell = sim_cohort$sample.per.cell,
-                 cell.groups = sim_cohort$cell.groups, embedding = sim_cohort$embedding,
-                 formula = ~ treatment + age, test = "treatment", n.cores = 1)
+cao <- Cacoa$new(sim_cohort$counts, sample.metadata = sim_cohort$sample.meta,
+                 sample.per.cell = sim_cohort$sample.per.cell, cell.groups = sim_cohort$cell.groups,
+                 embedding = sim_cohort$embedding, formula = ~ treatment + age,
+                 test = "treatment", n.cores = 1)
 cao$estimateComposition()
 }
 \keyword{datasets}

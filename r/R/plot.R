@@ -1690,7 +1690,7 @@ mapPanels <- function(ggs, titles, embedding, build.panel = TRUE, ncol = NULL) {
 #' Cell-type labels without a border: text on a semi-transparent backing (ggplot2 >= 4 draws the border of
 #' `geom_label_repel()` from `linewidth`; sccore's `label.size = NA` no longer removes it)
 #' @param gg ggplot object
-#' @param fill.alpha numeric in [0, 1]: opacity of the white backing of the labels (default 0.6)
+#' @param fill.alpha numeric between 0 and 1: opacity of the white backing of the labels (default 0.6)
 #' @return the plot with its label layers restyled
 #' @keywords internal
 plainLabels <- function(gg, fill.alpha = 0.6) {

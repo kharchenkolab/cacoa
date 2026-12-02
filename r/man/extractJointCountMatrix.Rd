@@ -9,11 +9,17 @@
 \usage{
 extractJointCountMatrix(object, raw = TRUE, ...)
 
-\method{extractJointCountMatrix}{Conos}(object, raw = TRUE)
+\method{extractJointCountMatrix}{Conos}(object, raw = TRUE, ...)
 
-\method{extractJointCountMatrix}{Seurat}(object, raw = TRUE, transposed = TRUE, sparse = TRUE)
+\method{extractJointCountMatrix}{Seurat}(
+  object,
+  raw = TRUE,
+  transposed = TRUE,
+  sparse = TRUE,
+  ...
+)
 
-\method{extractJointCountMatrix}{dgCMatrix}(object, raw = TRUE)
+\method{extractJointCountMatrix}{dgCMatrix}(object, raw = TRUE, ...)
 }
 \arguments{
 \item{object}{Conos or Seurat object, or a cells x genes dgCMatrix built by \code{Cacoa$new()}: the object from which to extract

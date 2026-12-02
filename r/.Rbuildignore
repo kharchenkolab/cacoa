@@ -11,3 +11,6 @@ CONTRIBUTING.md
 ^misc$
 ^Rplots\.pdf$
 ^vignettes$
+^_pkgdown\.yml$
+^data-raw$
+^cran-comments\.md$

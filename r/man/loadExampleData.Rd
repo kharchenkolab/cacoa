@@ -38,6 +38,7 @@ and \code{source}, the input of a \code{Cacoa} object. The same cells and genes 
 \dontrun{
 ms <- loadExampleData("ms")
 cao <- Cacoa$new(ms$counts, sample.metadata = ms$sample.meta, sample.per.cell = ms$sample.per.cell,
-                 cell.groups = ms$cell.groups, embedding = ms$embedding, graph = ms$graph, formula = ~ diagnosis, test = "diagnosis")
+                 cell.groups = ms$cell.groups, embedding = ms$embedding, graph = ms$graph,
+                 formula = ~ diagnosis, test = "diagnosis")
 }
 }

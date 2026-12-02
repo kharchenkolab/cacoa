@@ -25,50 +25,28 @@ The figures are from the [pulmonary fibrosis example](https://github.com/kharche
 
 ### Cluster-based: per cell type
 
-**Composition.** Which cell types gain or lose abundance relative to the others: log-ratio loadings of each cell type,
+**Compositional changes** (left): which cell types gain or lose abundance relative to the others, as log-ratio loadings
 tested against relabelings of the samples (grey: the null range), with jackknife intervals. Basal, secretory and aberrant
 basaloid (`KRT5-/KRT17+`) cells expand in IPF; AT1 and transitional AT2 cells are lost.
+**Expression shifts** (right): how far each cell type's expression moves between the conditions, relative to the spread
+among samples of the same condition, with the significance of a coordinated change over many genes; the margin counts
+the genes changed at a gene-level FDR of 10 %, which follows statistical power rather than the size of the shift.
 
-<img src="assets/readme/composition.png" width="560" alt="Composition loadings per cell type, IPF against control">
-
-**Expression shifts.** How far each cell type's expression moves between the conditions, relative to the spread among
-samples of the same condition, with the significance of a coordinated change over many genes; the margin counts the
-genes changed at a gene-level FDR of 10 %, which follows statistical power rather than the size of the shift.
-
-<img src="assets/readme/expression_shifts.png" width="620" alt="Normalized expression shift per cell type">
+<img src="assets/readme/cluster_based.png" alt="Compositional changes and expression shifts per cell type, IPF against control">
 
 ### Cluster-free: on the cell graph, without the annotation
 
-**Density map.** Where cells of one condition are denser: the change in cell density over diffusion neighborhoods of the
-cell graph, its z-score against relabeled samples, and the z-score adjusted over the map (outlined: significant regions).
-Here on a Harmony graph of the cells; the example shows how the map depends on the graph.
+The same two questions asked in diffusion neighborhoods of the cell graph (here a Harmony graph of the cells), each cell
+colored by the adjusted z-score of its neighborhood (outlined: significant regions). **Compositional changes**: where
+cells of one condition are denser; **expression shifts**: where expression moves. Gene programs then group the genes that
+change together across the map.
 
-<img src="assets/readme/density_map.png" alt="Cluster-free density map: log2 fold change, z-score and adjusted z-score">
-
-**Expression-shift map.** Where expression moves, cell by cell: the same distance-based shift as above, computed in each
-neighborhood, with its z-score and the adjusted z-score. Gene programs then group the genes that change together across
-the map.
-
-<img src="assets/readme/shift_map.png" alt="Cluster-free expression-shift map: shift, z-score and adjusted z-score">
+<img src="assets/readme/cluster_free.png" alt="Cell types, cluster-free compositional changes and expression shifts on the UMAP">
 
 Around these: a check of the design and of what the covariates explain before any test (covariate screen, variance
 partition, sample maps), differential expression per cell type (limma-voom, DESeq2) with gene-set enrichment for its
 functional reading, and the robustness of each result (sample influence, fit diagnostics, sensitivity to the covariate
 set).
-
-## Example notebooks
-
-Complete analyses in R and in Python on the same input, in
-[cacoaAnalysis/examples](https://github.com/kharchenkolab/cacoaAnalysis/tree/lm2/examples):
-
-- [pf](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/pf/pf_cacoa.md): a covariate (age) that cannot be
-  adjusted for, and cluster-free maps that depend on the cell graph.
-- [scc](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/scc/scc_cacoa.md): tumor and normal skin of the
-  same patients, a paired design.
-- [sle](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/sle/sle_cacoa.md): 261 donors, covariates and a
-  processing cohort that a second contrast cannot be separated from.
-- [onek1k](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/onek1k/onek1k_cacoa.md): age as a continuous
-  tested variable.
 
 ## Installation
 

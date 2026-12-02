@@ -43,6 +43,11 @@ change together across the map.
 
 <img src="assets/readme/cluster_free.png" alt="Cell types, cluster-free compositional changes and expression shifts on the UMAP">
 
+The maps find changes the annotation does not resolve. The macrophages as a whole do not change in abundance (the
+cluster-based composition above), but one corner of them, about 7 % of the cells, is enriched in IPF: these are the SPP1-high profibrotic
+macrophages Habermann et al. describe (SPP1, CHI3L1, CHIT1 and MMP9 up; the alveolar markers FABP4 and INHBA down), 88 %
+of them from IPF lungs.
+
 Around these: a check of the design and of what the covariates explain before any test (covariate screen, variance
 partition, sample maps), differential expression per cell type (limma-voom, DESeq2) with gene-set enrichment for its
 functional reading, and the robustness of each result (sample influence, fit diagnostics, sensitivity to the covariate

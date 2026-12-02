@@ -2,6 +2,11 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Python figure sizes: charts at 100 dpi (embeddings stay at 150), and the plots that grow with the number of cell types or
+  samples (fit diagnostics, sample influence, sensitivity, contrast tree, variance partition, map summaries, covariate screen,
+  enrichment) capped near R's sizes, so notebooks on GitHub no longer show them oversized; the contrast tree's color bar
+  sits beside the tree, clear of the labels.
+
 - Python: the DE-count and shift plots color the cell types over all the types a result considered (shown and skipped), so a
   cell type keeps its color across plots of runs that skip different types.
 

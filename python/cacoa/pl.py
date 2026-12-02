@@ -12,7 +12,8 @@ import pandas as pd
 
 from ._checks import check_choice
 
-DPI = 150
+DPI = 100          # charts and tables: as R's notebook figures (110), so exported notebooks show them at a readable size
+EMBED_DPI = 150    # cell embeddings (many small points): the higher resolution pays off there
 DIVERGING = ["#1f1fff", "#ececec", "#ff1f1f"]     # R's density and z palettes: blue, light grey, red
 SEQUENTIAL = ["#f5f5f5", "#f4a582", "#d6604d", "#b2182b", "#67001f"]   # adjusted z of the shift map: light grey to dark red
 
@@ -27,9 +28,9 @@ def _cmap(colors, name):
     return LinearSegmentedColormap.from_list(name, colors)
 
 
-def _figure(w: float, h: float, ncols: int = 1, **kw):
+def _figure(w: float, h: float, ncols: int = 1, dpi: float | None = None, **kw):
     plt = _plt()
-    fig, ax = plt.subplots(1, ncols, figsize=(w, h), dpi=DPI, **kw)
+    fig, ax = plt.subplots(1, ncols, figsize=(w, h), dpi=dpi or DPI, **kw)
     return fig, ax
 
 
@@ -199,7 +200,7 @@ def embedding(adata, values=None, title: str = "", basis: str = "X_umap", catego
     """
     plt = _plt()
     if ax is None:
-        ax = _figure(5.2, 4.6)[1]
+        ax = _figure(5.2, 4.6, dpi=EMBED_DPI)[1]
     xy = np.asarray(adata.obsm[basis])[:, :2]; n = len(xy); s, a = _point_style(n, size, alpha)
     rng = np.random.default_rng(seed); v = _cell_values(adata, values)
     if v is None:
@@ -332,7 +333,7 @@ def _map_panels(adata, c, panels, alpha, group_key, basis, outline, show, effect
         raise ValueError(f"panels must be one or more of {MAP_PANELS}")
     own = ax is None
     if own:
-        fig, ax = _figure(5.0 * len(panels), 4.6, ncols=len(panels))
+        fig, ax = _figure(5.0 * len(panels), 4.6, ncols=len(panels), dpi=EMBED_DPI)
     ax = np.atleast_1d(ax)
     if len(ax) != len(panels):
         raise ValueError(f"ax: one axes per panel ({len(panels)}), got {len(ax)}")
@@ -523,7 +524,7 @@ def map_summary_plot(adata, m, group_key: str = "cell_type", alpha: float = 0.05
         signed = "effect" in m.cells.columns
     val = -np.log10(s["p"]) * (np.sign(s["median_effect"]).replace(0, 1) if signed else 1); s = s.assign(val=val).sort_values("val")
     if ax is None:
-        ax = _figure(5.2, 0.42 * len(s) + 1.3)[1]
+        ax = _figure(5.2, min(0.3 * len(s) + 1.3, 9.0))[1]
     col = np.where(s["padj"] < alpha, "#2a7ad5", "#b3b3b3")
     ax.barh(s.index, s["val"], color=col, height=0.7)
     for i, (v, f) in enumerate(zip(s["val"], s["frac_significant"])):
@@ -859,7 +860,7 @@ def sample_influence(res, sample_meta: pd.DataFrame, effect: str = "shift", norm
         order = sorted(order, key=key)
     m = m.loc[order]
     if ax is None:
-        ax = _figure(min(0.45 * m.shape[1] + 3.6, 16.0), min(0.3 * m.shape[0] + 1.8, 14.0))[1]
+        ax = _figure(min(0.4 * m.shape[1] + 3.6, 12.0), min(0.25 * m.shape[0] + 1.8, 9.0))[1]
     lim = float(np.nanmax(np.abs(m.to_numpy()))) or 1.0
     cm = _cmap(["#2166ac", "white", "#b2182b"], "infl").with_extremes(bad="0.8")
     im = ax.imshow(np.ma.masked_invalid(m.to_numpy()), aspect="auto", cmap=cm, norm=TwoSlopeNorm(0, -lim, lim), extent=(0.5, m.shape[1] + 0.5, -0.5, m.shape[0] - 0.5), origin="lower")
@@ -1050,7 +1051,7 @@ def contrast_tree(comp, min_share: float = 0.05, alpha: float = 0.05, ax=None, s
         r = t.set_index("node").loc[node]; kids = t.loc[t["parent"] == node, "node"].tolist()
         return 1 + max([height(k) for k in kids], default=0)
     if ax is None:
-        ax = _figure(max(6.0, 0.7 * len(leaves) + 2), 4.6)[1]
+        ax = _figure(min(max(6.0, 0.5 * len(leaves) + 2), 13.0), 4.6)[1]
     for r in t.sort_values("depth", ascending=False).itertuples():
         node = int(r.node); h = height(node)
         sides = []
@@ -1074,7 +1075,7 @@ def contrast_tree(comp, min_share: float = 0.05, alpha: float = 0.05, ax=None, s
     ax.set_yticks([]); ax.set_ylim(-0.7, max(h for _, h in pos.values()) + 0.5)
     for s_ in ("left", "right", "top"):
         ax.spines[s_].set_visible(False)
-    cb = plt.colorbar(sc, ax=ax, orientation="horizontal", shrink=0.4, pad=0.32, aspect=25); cb.set_label("reference-centered loading (log2)", fontsize=8); cb.ax.tick_params(labelsize=7)
+    cb = plt.colorbar(sc, ax=ax, orientation="vertical", shrink=0.6, pad=0.01, aspect=15); cb.set_label("reference-centered\nloading (log2)", fontsize=8); cb.ax.tick_params(labelsize=7)   # beside: clear of the long labels
     if show:
         plt.tight_layout(); plt.show()
     return ax
@@ -1270,7 +1271,7 @@ def enrichment(enr, p_adj: float = 0.05, n_terms: int = 30, max_overlap: float =
     agg["share"] = agg["n"] / agg["group"].map(size_g)
     yi = {g: len(shown) - 1 - k for k, g in enumerate(shown)}; xi = {c: k for k, c in enumerate(cts)}
     if ax is None:
-        ax = _figure(max(4.5, 0.42 * len(cts) + 4.6), 0.26 * len(shown) + 1.8)[1]
+        ax = _figure(min(max(4.5, 0.38 * len(cts) + 4.6), 13.0), min(0.24 * len(shown) + 1.8, 10.0))[1]
     lim = np.nanmax(np.abs(agg["value"])) if len(agg) else 1.0
     sc = ax.scatter(agg["celltype"].map(xi), agg["group"].map(yi), s=12 + 110 * agg["share"], c=agg["value"], cmap="RdBu_r", vmin=-lim, vmax=lim,
                     edgecolor="0.3", linewidth=0.3, zorder=3)
@@ -1434,7 +1435,7 @@ def covariate_screen(screen, effect: str = "location", mode: str | None = None, 
         cts = [cts[i] for i in leaves_list(linkage(M.to_numpy().T, "complete"))] if len(cts) > 2 else cts
     xs = summ + cts; F = tb.pivot_table(index="covariate", columns="celltype", values="fill", aggfunc="mean").reindex(index=covs, columns=xs)
     if ax is None:
-        ax = _figure(0.62 * (len(xs) + 1) + 3.0, 0.42 * len(covs) + 2.0)[1]
+        ax = _figure(min(0.5 * (len(xs) + 1) + 3.0, 13.0), min(0.38 * len(covs) + 2.0, 9.0))[1]
     cm = _cmap(["#ffffff", "#2c7fb8"], "screen").with_extremes(bad="#f2f2f2")
     im = ax.imshow(np.ma.masked_invalid(F.to_numpy(dtype=float)), aspect="auto", cmap=cm, vmin=0, origin="lower", extent=(-0.5, len(xs) - 0.5, -0.5, len(covs) - 0.5))
     key = {(r.celltype, r.covariate): r for r in tb.itertuples()}
@@ -1657,7 +1658,7 @@ def variance_partition(parts: pd.DataFrame, ax=None, show: bool = True):
     P = P.loc[(1 - parts["residual"]).sort_values(kind="stable").index]
     pal = dict(zip(comps[:-2], ["#e16a86", "#50a315", "#009ade", "#aa8000"][:len(comps) - 2])); pal.update(shared="0.6", residual="0.9")
     if ax is None:
-        ax = _figure(7.5, 0.5 * len(P) + 1.5)[1]
+        ax = _figure(7.5, min(0.32 * len(P) + 1.5, 9.0))[1]
     left = np.zeros(len(P))
     for c in comps:
         ax.barh(range(len(P)), P[c].to_numpy(), left=left, color=pal[c], edgecolor="0.3", lw=0.3, height=0.75, label=c); left += P[c].to_numpy()
@@ -1806,7 +1807,7 @@ def sensitivity(sens, cell_types=None, ncols: int = 3, interval: bool = True, sh
     s = s.assign(_r=s["verdict"] != "robust", _e=-s["estimate_current"].abs()).sort_values(["_r", "_e"], kind="stable")
     cts = [c for c in s["celltype"] if cell_types is None or c in cell_types]; models = list(dict.fromkeys(t["model"]))[::-1]
     nr = int(np.ceil(len(cts) / ncols)); nc = min(ncols, len(cts))
-    fig, axs = plt.subplots(nr, nc, figsize=(3.4 * nc + 1.6, (0.22 * len(models) + 1.25) * nr + 0.9), dpi=DPI, squeeze=False)
+    fig, axs = plt.subplots(nr, nc, figsize=(min(3.4 * nc + 1.6, 14.0), min((0.22 * len(models) + 1.25) * nr + 0.9, 14.0)), dpi=DPI, squeeze=False)
     sr = s.set_index("celltype")
     for a, ct in zip(axs.ravel(), cts):
         d = t[t["celltype"] == ct].set_index("model").reindex(models); y = np.arange(len(models)); r = sr.loc[ct]
@@ -1907,7 +1908,7 @@ def fit_diagnostics(res, sample_meta: pd.DataFrame, resid_thresh: float | None =
     if g.notna().any():
         order = sorted(order, key=(lambda x: float(g[x])) if pd.api.types.is_numeric_dtype(g) else (lambda x: str(g[x])))
     rm, im = rm.loc[order], im.loc[order]; pal = palette(list(g.cat.categories)) if hasattr(g, "cat") else None
-    fig, ax = plt.subplots(1, 2, figsize=(min(2 * (0.42 * len(cc) + 2.2), 18.0), min(0.27 * len(ss) + 2.6, 14.0)), dpi=DPI)
+    fig, ax = plt.subplots(1, 2, figsize=(min(2 * (0.42 * len(cc) + 2.2), 13.0), min(0.22 * len(ss) + 2.6, 9.0)), dpi=DPI)
     _sample_heatmap(ax[0], rm, g, rt[0], rt[1], rt[2], pal); _sample_heatmap(ax[1], im, g, it, "change without the sample (standard errors)", influence_se, pal, show_samples=False)
     if pal:
         from matplotlib.lines import Line2D
@@ -2090,7 +2091,7 @@ def embeddings(adata, keys, titles=None, basis: str = "X_umap", ncols: int = 3, 
         The panels; unused ones are hidden.
     """
     plt = _plt(); keys = list(keys); titles = titles or keys; nc = min(ncols, len(keys)); nr = int(np.ceil(len(keys) / nc))
-    fig, axs = plt.subplots(nr, nc, figsize=(5.3 * nc, 4.6 * nr), dpi=DPI, squeeze=False)
+    fig, axs = plt.subplots(nr, nc, figsize=(5.3 * nc, 4.6 * nr), dpi=EMBED_DPI, squeeze=False)
     for a, k, t in zip(axs.ravel(), keys, titles):
         v = adata.obs[k]; num = pd.api.types.is_numeric_dtype(v) and not pd.api.types.is_bool_dtype(v)
         embedding(adata, k, t, basis=basis, ax=a, show=False, **({"symmetric": False, "cmap": "Spectral_r"} if num else {}), **kw)
@@ -2125,7 +2126,7 @@ def program_scores(adata, programs, n: int = 4, basis: str = "X_umap", show: boo
         The panels.
     """
     plt = _plt(); names = list(programs.programs)[:n]
-    fig, axs = plt.subplots(1, len(names), figsize=(4.8 * len(names), 4.3), dpi=DPI, squeeze=False)
+    fig, axs = plt.subplots(1, len(names), figsize=(4.8 * len(names), 4.3), dpi=EMBED_DPI, squeeze=False)
     for a, p in zip(axs.ravel(), names):
         embedding(adata, programs.scores[p].reindex(adata.obs_names), f"{p} ({len(programs.programs[p])} genes)", basis=basis, colorbar_label="score", ax=a, show=False)
     fig.tight_layout()

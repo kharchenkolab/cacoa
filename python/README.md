@@ -3,7 +3,7 @@
 Case-control analysis of single-cell data across the samples of two or more conditions, on AnnData objects: cell-type
 composition, expression shifts per cell type, the cluster-free density and expression-shift maps, gene programs,
 differential expression (limma-voom, DESeq2) and gene-set enrichment, with checks of the design and of the sensitivity of
-each result to the covariates. It is the Python interface of the C++ core shared with the [R package](../r/); the same
+each result to the covariates. It is the Python interface of the C++ core shared with the [R package](https://github.com/kharchenkolab/cacoa/tree/lm2/r); the same
 seed gives the same relabelings, neighborhoods and maps in both.
 
 **Documentation: [kharchenkolab.github.io/cacoa/python](https://kharchenkolab.github.io/cacoa/python/)**: the

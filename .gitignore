@@ -36,3 +36,4 @@ python/tests/data/sim_density/scan_inter.json
 
 # tutorial figures exported for review by tools/render_tutorials.sh (the notebooks embed them)
 python/docs/tutorials/*_files/
+python/core/

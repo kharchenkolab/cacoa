@@ -49,7 +49,12 @@ endif()
 execute_process(COMMAND "${Python_EXECUTABLE}" -m nanobind --cmake_dir OUTPUT_STRIP_TRAILING_WHITESPACE OUTPUT_VARIABLE nanobind_ROOT)
 find_package(nanobind CONFIG REQUIRED)
 
-set(CORE ${CMAKE_CURRENT_SOURCE_DIR}/../core)
+# the core: python/core in an sdist (copied there by the sdist build, never committed), ../core in the repository
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/core/src)
+  set(CORE ${CMAKE_CURRENT_SOURCE_DIR}/core)
+else()
+  set(CORE ${CMAKE_CURRENT_SOURCE_DIR}/../core)
+endif()
 nanobind_add_module(_core NB_STATIC
   src/bindings.cpp
   ${CORE}/src/cluster_free.cpp ${CORE}/src/cluster_free_shift_kernel.cpp ${CORE}/src/expression_shifts.cpp ${CORE}/src/heat_smooth.cpp

@@ -5,10 +5,33 @@ build-backend = "scikit_build_core.build"
 [project]
 name = "cacoa"
 version = "0.0.1"
-description = "Single-cell case-control analysis: Python interface to the cacoa core (phase 3 of lm2, in progress)"
+description = "Case-control analysis of single-cell data: composition, expression shifts and cluster-free maps across samples"
+readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.24", "scipy>=1.10", "pandas>=2.0", "formulaic>=1.0"]
+dependencies = ["numpy>=1.24", "scipy>=1.10", "pandas>=2.0", "formulaic>=1.0", "matplotlib>=3.7"]
 license = {text = "MIT"}
+authors = [{name = "Peter Kharchenko"}, {name = "Viktor Petukhov"}]
+keywords = ["single-cell", "scRNA-seq", "case-control", "differential abundance", "differential expression", "anndata"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Programming Language :: C++",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+
+[project.urls]
+Documentation = "https://kharchenkolab.github.io/cacoa/python/"
+Source = "https://github.com/kharchenkolab/cacoa"
+Issues = "https://github.com/kharchenkolab/cacoa/issues"
+Examples = "https://github.com/kharchenkolab/cacoaAnalysis/tree/lm2/examples"
 
 [project.optional-dependencies]
 de = ["pydeseq2>=0.5"]
@@ -20,4 +43,4 @@ cmake.version = ">=3.18"
 build-dir = "build/{wheel_tag}"
 
 [tool.scikit-build.sdist]
-include = ["tests/data/**"]
+include = ["tests/data/**", "core/**"]   # core/: copied in by the sdist build (see .github/workflows/wheels.yml)

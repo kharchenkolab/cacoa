@@ -6,17 +6,19 @@ which genes drive it, and how robust each answer is to the samples and the covar
 
 The analyses are driven by one **model formula** over the sample table, set once and used by every analysis, so that
 composition, expression shifts, the cluster-free maps and differential expression answer the same question about the
-same samples. For example, for lungs of fibrosis patients and controls processed at two centers:
+same samples. For example, with lungs of fibrosis patients and controls processed at two centers, we want to test for
+differences between the conditions, accounting for differences between the sexes and controlling for the centers' batch
+effects:
 
 ```r
-cao$setModel(~ condition + sex + (1 | cohort), test = "condition")        # R
+cao$setModel(~ condition + sex + (1 | center), test = "condition")        # R
 ```
 
 ```python
-model = tl.set_model(adata, "~ condition + sex + (1 | cohort)", "condition")   # Python
+model = tl.set_model(adata, "~ condition + sex + (1 | center)", "condition")   # Python
 ```
 
-tests the condition, adjusted for sex, with the center as a grouping term: samples are relabeled only within each center,
+The center enters as a grouping term: samples are relabeled only within each center,
 and differential expression (limma-voom) fits a random intercept per center (the composition can too, with
 `random.baseline = TRUE`). Covariates can be continuous (age, the
 sequencing depth), the tested variable too (`test = "age"`), and the model report says what each test rests on (aliased

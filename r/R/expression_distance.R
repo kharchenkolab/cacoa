@@ -137,5 +137,22 @@ additiveCompletion <- function(D) {
     }
     if (!changed) break
   }
+  d[d == -1] <- NA   # pairs without a usable quadruple stay missing (see dropIncompleteSamples())
   dimnames(d) <- dn; d
+}
+
+#' Samples whose distances to others cannot be completed (they share no cell type with enough cells with them) left out of a
+#' joint distance matrix, the one with the most missing pairs first, with a message naming them
+#' @param D square distance matrix with NA for missing pairs
+#' @param min.samples integer: fewest samples left; fewer is an error
+#' @keywords internal
+dropIncompleteSamples <- function(D, min.samples = 3) {
+  dropped <- character(0)
+  while (anyNA(D) && nrow(D) > min.samples) { k <- which.max(rowSums(is.na(D))); dropped <- c(dropped, rownames(D)[k]); D <- D[-k, -k, drop = FALSE] }
+  if (anyNA(D) || nrow(D) < min.samples)
+    stop("too few samples share cell types to compare them over all cell types (fewer than ", min.samples, "); a lower min.cells.per.sample may help")
+  if (length(dropped))
+    message(sprintf("%d sample(s) share no cell type with enough cells with the others and are left out of the joint expression distance: %s",
+                    length(dropped), paste(sort(dropped), collapse = ", ")))
+  D
 }

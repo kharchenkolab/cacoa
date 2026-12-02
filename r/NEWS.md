@@ -2,6 +2,11 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- The joint sample distance over all cell types: pairs of samples that cannot be completed (they share no cell type with
+  enough cells) were left at -1, which gave impossible R2 (above 1) in the covariate screen and metadata separation of small
+  cohorts; such samples are now left out with a message naming them, and too few remaining samples is an error (R and
+  Python, which now also leaves out samples seen only in cell types it does not use, as R).
+
 - A sample table that does not match the cells: cells of samples without a row are left out, with a warning naming them
   (the constructor stopped with "sample identifiers ... do not match"); rows without cells are dropped, with a message (the
   composition and the density map failed on them). Python's `tl.set_model()` reports the same (#28).

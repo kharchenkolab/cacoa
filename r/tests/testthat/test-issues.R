@@ -40,3 +40,16 @@ test_that("a sample table that does not match the cells: samples without a row a
   expect_error(Cacoa$new(s$counts, sample.metadata = data.frame(treatment = "a", row.names = "Z"), sample.per.cell = s$sample.per.cell,
                          cell.groups = s$cell.groups, verbose = FALSE), "none of the samples")
 })
+
+test_that("samples sharing no cell type are left out of the joint distance, not given impossible R2 (found with #51)", {
+  data(sim_cohort); s <- sim_cohort   # few cells per sample and type: many pairs share no cell type
+  cao <- Cacoa$new(s$counts, sample.metadata = s$sample.meta, sample.per.cell = s$sample.per.cell, cell.groups = s$cell.groups,
+                   embedding = s$embedding, verbose = FALSE)
+  cao$setOptions(n.permutations = 19, seed = 1)
+  expect_message(sc <- cao$screenCovariates(covariates = c("treatment", "age")), "left out of the joint expression distance")
+  r <- sc$table; r <- r[r$celltype == "all cell types", ]
+  expect_true(all(r$R2 <= 1 & r$R2 >= 0, na.rm = TRUE)); expect_true(all(r$R2.adj <= 1, na.rm = TRUE))
+  D <- matrix(c(0, 1, NA, 1, 0, NA, NA, NA, 0), 3, dimnames = list(letters[1:3], letters[1:3]))
+  expect_true(is.na(additiveCompletion(D)[1, 3]))   # no quadruple: missing, not -1
+  expect_error(dropIncompleteSamples(additiveCompletion(D)), "too few samples")
+})

@@ -179,3 +179,18 @@ def test_set_model_reports_sample_table_mismatches():
     tl.composition(ad, m2, n_randomizations=9, seed=1)
     with pytest.raises(ValueError, match="none of the samples"):
         tl.set_model(ad, "~ treatment", "treatment", sample_meta=pd.DataFrame({"treatment": ["a"]}, index=["Z"]))
+
+
+def test_joint_distance_leaves_out_samples_without_shared_types():
+    import warnings
+    from cacoa.datasets import sim_cohort
+    from cacoa.screen import additive_completion, drop_incomplete_samples
+    ad = sim_cohort(); meta = ad.uns["sample_meta"]
+    with pytest.warns(UserWarning, match="left out of the joint expression distance"):
+        sc = tl.screen_covariates(ad, covariates=["treatment", "age"], sample_meta=meta, n_permutations=19, seed=1)
+    r = sc.table[sc.table["celltype"] == "all cell types"]
+    assert ((r["R2"] <= 1) & (r["R2"] >= 0)).all() and (r["R2_adj"] <= 1).all()
+    D = np.array([[0, 1, np.nan], [1, 0, np.nan], [np.nan, np.nan, 0]])
+    assert np.isnan(additive_completion(D)[0, 2])
+    with pytest.raises(ValueError, match="too few samples"):
+        drop_incomplete_samples(pd.DataFrame(additive_completion(D), index=list("abc"), columns=list("abc")))

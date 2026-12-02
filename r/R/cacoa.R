@@ -5652,7 +5652,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       for (ct in names(mats)) if (is.null(attr(mats[[ct]], "n.cells")))
         attr(mats[[ct]], "n.cells") <- setNames(as.numeric(res$n.cells[ct, rownames(mats[[ct]])]), rownames(mats[[ct]]))
       D <- prepareJointExpressionDistance(mats, weighting = joint.weighting)
-      if (any(is.na(D))) D <- additiveCompletion(D)   # pairs of samples that share no cell type
+      if (any(is.na(D))) D <- dropIncompleteSamples(additiveCompletion(D))   # pairs of samples that share no cell type
       nc <- table(self$sample.per.cell); attr(D, "n.cells") <- setNames(as.numeric(nc[rownames(D)]), rownames(D))
       D
     },

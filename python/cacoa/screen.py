@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+import warnings
+
 import numpy as np
 import pandas as pd
 
@@ -465,7 +467,8 @@ def joint_distance(D: dict, n_cells: dict, weighting: str = "cells") -> pd.DataF
     pandas.DataFrame (n_samples x n_samples)
         The joint distance over the union of the samples (sorted), zero diagonal.
     """
-    samples = sorted(set().union(*[set(d.index) for d in D.values()])); idx = {s: i for i, s in enumerate(samples)}; n = len(samples)
+    used = [d for d in D.values() if len(d) >= 3]   # (the cell types used below; a sample seen only in the others is left out, as R)
+    samples = sorted(set().union(*[set(d.index) for d in used])) if used else []; idx = {s: i for i, s in enumerate(samples)}; n = len(samples)
     num = np.zeros((n, n)); den = np.zeros((n, n))
     for ct, d in D.items():
         if len(d) < 3:   # as R's sample distances: cell types seen in fewer than three samples are left out
@@ -478,7 +481,22 @@ def joint_distance(D: dict, n_cells: dict, weighting: str = "cells") -> pd.DataF
     np.fill_diagonal(J, 0)
     if np.isnan(J).any():   # pairs that share no cell type: completed by the four-point condition, as R does (ape::additive())
         J = additive_completion(J)
-    return pd.DataFrame(J, index=samples, columns=samples)
+    return drop_incomplete_samples(pd.DataFrame(J, index=samples, columns=samples))
+
+
+def drop_incomplete_samples(D: pd.DataFrame, min_samples: int = 3) -> pd.DataFrame:
+    """Samples whose distances cannot be completed (they share no cell type with enough cells with the others) left out of a
+    joint distance, the one with the most missing pairs first, with a warning naming them (R: dropIncompleteSamples())."""
+    dropped = []
+    while D.isna().to_numpy().any() and len(D) > min_samples:
+        k = D.isna().sum(axis=1).idxmax(); dropped.append(k); D = D.drop(index=k, columns=k)
+    if D.isna().to_numpy().any() or len(D) < min_samples:
+        raise ValueError(f"too few samples share cell types to compare them over all cell types (fewer than {min_samples}); "
+                         "a lower min_cells_per_sample may help")
+    if dropped:
+        warnings.warn(f"{len(dropped)} sample(s) share no cell type with enough cells with the others and are left out of the joint "
+                      f"expression distance: {', '.join(sorted(map(str, dropped)))}", stacklevel=2)
+    return D
 
 
 def additive_completion(D) -> np.ndarray:
@@ -495,7 +513,7 @@ def additive_completion(D) -> np.ndarray:
     Returns
     -------
     numpy.ndarray (n x n)
-        The completed matrix (estimates capped at the largest known distance); entries with no usable quadruple stay -1.
+        The completed matrix (estimates capped at the largest known distance); entries with no usable quadruple are NaN.
     """
     d = np.array(D, dtype=float); n = d.shape[0]
     d[~np.isfinite(d) | (d < 0)] = -1; np.fill_diagonal(d, 0)
@@ -517,6 +535,7 @@ def additive_completion(D) -> np.ndarray:
                 est = (np.maximum(a, b) - sub)[ok]
                 d[i, j] = d[j, i] = min(mx0, float(est.min()))
                 changed = True
+    d[d == -1] = np.nan   # pairs without a usable quadruple stay missing (see drop_incomplete_samples())
     return d
 
 

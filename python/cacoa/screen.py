@@ -210,7 +210,7 @@ def _screen_one(G, meta, covariates, mode, adjust_cols, n_perm, P, dispersion=Tr
             p_perm = (np.sum(Fp >= tt["F"] - 1e-12) + 1) / (B + 1)
             if need:
                 fin = np.isfinite(Fdp); p_disp_perm = (np.sum(Fdp[fin] >= dd["F_disp"] - 1e-12) + 1) / (fin.sum() + 1)
-                F0 = np.nanmedian(Fdp); dfd, nud = dd["df_disp"], dd["nu_disp"]
+                F0 = np.median(Fdp[fin]) if fin.any() else np.nan; dfd, nud = dd["df_disp"], dd["nu_disp"]   # (no relabeling with a finite statistic: no correction)
                 if np.isfinite(F0) and dfd > 0 and nud > 0:
                     r2d = (dd["F_disp"] - F0) * dfd / (dd["F_disp"] * dfd + nud)
         rows.append(dict(covariate=v, mode=mode, n_used=n_used, R2=tt["R2"], R2_adj=tt["R2_adj"], R2_partial=tt["R2_partial"], F=tt["F"], df=tt["df"], r_eff=tt["r_eff"],

@@ -210,3 +210,12 @@ def test_map_panels_z_floor_axes_and_titles():
     assert [a.get_title(loc="left") or a.get_title() for a in out] == ["a", "b"]
     with pytest.raises(ValueError, match="one axes per panel"):
         pl.density_map(ad, dm, panels=["effect", "z_adj"], ax=axs[:1], show=False)
+
+
+def test_cell_type_colors_do_not_depend_on_skipped_types():
+    from types import SimpleNamespace
+    from cacoa.pl import _all_types, palette
+    a = SimpleNamespace(skipped=pd.DataFrame({"celltype": ["C"], "reason": ["few cells"]}))
+    b = SimpleNamespace(skipped=pd.DataFrame({"celltype": [], "reason": []}))
+    pa, pb = palette(_all_types(a, ["A", "B"])), palette(_all_types(b, ["A", "B", "C"]))
+    assert pa["B"] == pb["B"] and pa["A"] == pb["A"]

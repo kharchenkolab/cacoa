@@ -2,6 +2,9 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Python: the DE-count and shift plots color the cell types over all the types a result considered (shown and skipped), so a
+  cell type keeps its color across plots of runs that skip different types.
+
 - Titles for comparisons side by side: `plotExpressionShifts(title = )` (above the gene margin too) and
   `plotDensityMap(titles = )` / `plotShiftMap(titles = )` (per panel). Python: `pl.density_map()` and `pl.shift_map()` take
   `ax` (one axes per panel) and `titles`, and floor the z color scale at `z_floor` (2.33, as R's `z.floor`), so a map without

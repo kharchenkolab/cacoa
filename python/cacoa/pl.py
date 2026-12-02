@@ -738,7 +738,7 @@ def expression_shifts(res, gsd=None, effect: str = "shift", alpha: float = 0.05,
         d = pd.DataFrame({"value": g["statistic"], "p_show": g["padj"], "lo": np.nan, "hi": np.nan, "nlo": np.nan, "nhi": np.nan}); d["sig"] = d["p_show"] < alpha
         d = d.loc[(d["value"] if order == "magnitude" else -d["p_show"]).sort_values(kind="stable").index]
         ax = ax or _figure(7.5, 0.28 * len(d) + 1.8)[1]
-        _effect_dots(ax, d, palette_ or palette(sorted(d.index)), "gsd statistic", f"gsd padj < {alpha:g}", show_pvals=show_pvals)
+        _effect_dots(ax, d, palette_ or palette(_all_types(res, d.index)), "gsd statistic", f"gsd padj < {alpha:g}", show_pvals=show_pvals)
         if show:
             plt.tight_layout(); plt.show()
         return ax
@@ -771,7 +771,7 @@ def expression_shifts(res, gsd=None, effect: str = "shift", alpha: float = 0.05,
         d = d.assign(_k=key.fillna(-np.inf), _m=np.isfinite(d["value"])).sort_values(["_m", "_k"], kind="stable").drop(columns=["_k", "_m"])
     else:
         d = d.assign(_s=d["sig"], _p=-d["p_show"].fillna(1), _k=key.fillna(-np.inf)).sort_values(["_s", "_p", "_k"], kind="stable").drop(columns=["_s", "_p", "_k"])
-    pal = palette_ or palette(sorted(w.index.union(d.index)))
+    pal = palette_ or palette(_all_types(res, w.index.union(d.index)))
     counts = None
     if show_genes is None:
         show_genes = use_gsd and ax is None
@@ -1290,6 +1290,14 @@ def enrichment(enr, p_adj: float = 0.05, n_terms: int = 30, max_overlap: float =
     return ax
 
 
+
+def _all_types(res, shown) -> list:
+    """The cell types a result was asked about (those shown and those it skipped), sorted: the palette over them gives a cell type
+    the same color in every plot, even when one analysis skips a type that another keeps."""
+    sk = getattr(res, "skipped", None)
+    extra = set(sk["celltype"].astype(str)) if isinstance(sk, pd.DataFrame) and "celltype" in sk.columns else set()
+    return sorted(set(map(str, shown)) | extra)
+
 def de_counts(de, alpha: float = 0.05, palette_: dict | None = None, ax=None, show: bool = True):
     """The number of genes at adjusted p < `alpha` per cell type, as R draws it (`plotNumberOfDEGenes()`), in the
     cell-type colors.
@@ -1313,7 +1321,7 @@ def de_counts(de, alpha: float = 0.05, palette_: dict | None = None, ax=None, sh
         The axes drawn into.
     """
     plt = _plt(); n = pd.Series({k: int((v["padj"] < alpha).sum()) for k, v in de.results.items()}).sort_values(kind="stable")
-    pal = palette_ or palette(sorted(n.index))
+    pal = palette_ or palette(_all_types(de, n.index))
     if ax is None:
         ax = _figure(max(5.0, 0.42 * len(n) + 1.5), 4.0)[1]
     ax.bar(range(len(n)), n.to_numpy(), color=[pal.get(c, "0.4") for c in n.index], width=0.85)

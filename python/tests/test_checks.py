@@ -141,3 +141,15 @@ def test_sample_space_one_cell_type(cohort):
     with pytest.raises(ValueError, match="expression space only"):
         tl.sample_space(ad, "composition", sample_meta=meta, cell_types=ct)
     pl.composition_samples(tl.composition(ad, "~ age", "age", sample_meta=meta, n_randomizations=9, seed=1), n_top=3, show=False)
+
+
+def test_composition_samples_shape_by(cohort):
+    ad, meta, comp, sh, gs = cohort
+    m = meta.copy(); m["sex"] = ["female", "male"] * (len(m) // 2) + ["female"] * (len(m) % 2)
+    axs = pl.composition_samples(comp, n_top=3, shape_by="sex", sample_meta=m, show=False)
+    from matplotlib.collections import PathCollection
+    markers = {c.get_paths()[0].vertices.shape[0] for a in axs.ravel() if a.get_visible() for c in a.collections
+               if isinstance(c, PathCollection) and len(c.get_offsets())}
+    assert len(markers) == 2   # a circle and a triangle
+    with pytest.raises(ValueError, match="sample_meta"):
+        pl.composition_samples(comp, shape_by="sex", show=False)

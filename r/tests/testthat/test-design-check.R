@@ -97,3 +97,16 @@ test_that("balance plots of a numeric tested variable: by the covariate's levels
   expect_s3_class(g, "ggplot")
   expect_silent(print(g))   # draws without warnings: a box plot per sex, a scatter against bmi
 })
+
+test_that("plotCompositionSamples: one symbol per level of shape.by, for a two-level and a numeric test", {
+  data(sim_cohort); s <- sim_cohort; m <- s$sample.meta; m$sex <- rep(c("female", "male"), length.out = nrow(m))
+  cao <- Cacoa$new(s$counts, sample.metadata = m, sample.per.cell = s$sample.per.cell, cell.groups = s$cell.groups, embedding = s$embedding, verbose = FALSE)
+  cao$setOptions(n.permutations = 19, seed = 1)
+  cao$estimateComposition(formula = ~ treatment, test = "treatment")
+  g <- cao$plotCompositionSamples(n.top = 3, shape.by = "sex"); expect_s3_class(g, "ggplot"); expect_silent(print(g))
+  b <- ggplot2::ggplot_build(g); pts <- b$data[[which(vapply(b$plot$layers, function(l) inherits(l$geom, "GeomPoint"), logical(1)))[1]]]
+  expect_setequal(unique(pts$shape), c(21, 24)); expect_true(all(pts$fill %in% c("white", unname(cao$sample.groups.palette))))
+  cao$estimateComposition(formula = ~ age, test = "age", name = "coda.age")
+  expect_silent(print(cao$plotCompositionSamples(name = "coda.age", n.top = 3, shape.by = "sex")))
+  expect_error(cao$plotCompositionSamples(shape.by = "none.such"), "shape.by")
+})

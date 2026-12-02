@@ -14,6 +14,8 @@ plotCodaSamples(
   palette = NULL,
   label.samples = TRUE,
   ncol = NULL,
+  shape.by = NULL,
+  alpha = 0.6,
   plot.theme = ggplot2::theme_bw()
 )
 }
@@ -36,6 +38,10 @@ residual 3)}
 \item{label.samples}{logical: name the flagged samples (default TRUE)}
 
 \item{ncol}{integer or NULL: number of panel columns (NULL: chosen from the number of cell types)}
+
+\item{shape.by}{character string, a sample-table column with at most 5 levels, or NULL: one symbol per level (default NULL)}
+
+\item{alpha}{numeric in (0, 1]: opacity of the points (default 0.6)}
 
 \item{plot.theme}{ggplot2 theme}
 }

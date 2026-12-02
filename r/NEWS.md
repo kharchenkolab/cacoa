@@ -2,6 +2,9 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- `plotCompositionSamples(shape.by = )` (Python `pl.composition_samples(shape_by=, sample_meta=)`) draws one symbol per level of
+  a sample-table column (e.g. sex); the points are semi-transparent (`alpha`, default 0.6), so overlapping samples stay visible.
+
 - `plotDesign("balance")` with a numeric tested variable draws it by the levels of a discrete covariate (box plot) and
   against a continuous one (scatter), instead of one box per value.
 

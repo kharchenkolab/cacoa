@@ -3076,15 +3076,16 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param n.top integer: number of cell types shown by default
     #' @param pair.by character string, a sample-table column, or NULL: optional column of the sample metadata joining samples
     #'   of the same unit (e.g. patient)
+    #' @param shape.by character string, a sample-table column with at most 5 levels, or NULL: one symbol per level (e.g. sex)
     #' @param palette vector of colors named by the levels of the tested variable, or NULL (Set1 colors): colors of the levels
     #'   of the tested variable
-    #' @param ... passed to [plotCodaSamples()] (`influence.se`, `resid.thresh`, `label.samples`, `ncol`)
+    #' @param ... passed to [plotCodaSamples()] (`influence.se`, `resid.thresh`, `label.samples`, `ncol`, `alpha`)
     #' @return A ggplot2 object
-    plotCompositionSamples = function(name = "coda", cell.types = NULL, n.top = 12, pair.by = NULL, palette = self$sample.groups.palette, ...) {
+    plotCompositionSamples = function(name = "coda", cell.types = NULL, n.top = 12, pair.by = NULL, shape.by = NULL, palette = self$sample.groups.palette, ...) {
       res <- private$getResults(name, "estimateComposition()")
       if (identical(res$kind, "term")) stop("the whole-factor composition test has no per-cell-type fit to show")
-      if (!is.null(pair.by) && !pair.by %in% names(res$model$meta) && pair.by %in% names(self$sample.meta)) res$model$meta[[pair.by]] <- self$sample.meta[rownames(res$model$meta), pair.by]
-      plotCodaSamples(res, cell.types = cell.types, n.top = n.top, pair.by = pair.by, palette = palette, plot.theme = self$plot.theme, ...)
+      for (v in c(pair.by, shape.by)) if (!v %in% names(res$model$meta) && v %in% names(self$sample.meta)) res$model$meta[[v]] <- self$sample.meta[rownames(res$model$meta), v]
+      plotCodaSamples(res, cell.types = cell.types, n.top = n.top, pair.by = pair.by, shape.by = shape.by, palette = palette, plot.theme = self$plot.theme, ...)
     },
 
     ### Cluster-free cell density

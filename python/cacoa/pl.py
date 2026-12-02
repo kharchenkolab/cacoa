@@ -1873,7 +1873,8 @@ def fit_diagnostics(res, sample_meta: pd.DataFrame, resid_thresh: float | None =
     return ax
 
 
-def composition_samples(comp, cell_types=None, n_top: int = 12, ncols: int = 5, influence_se: float = 1.0, resid_thresh: float = 3.0, show: bool = True):
+def composition_samples(comp, cell_types=None, n_top: int = 12, ncols: int = 5, influence_se: float = 1.0, resid_thresh: float = 3.0,
+                        shape_by: str | None = None, sample_meta: pd.DataFrame | None = None, alpha: float = 0.6, show: bool = True):
     """The samples behind the composition result as R draws them (`plotCodaSamples()`): one panel per
     cell type, the samples' proportions by condition on a logarithmic axis, the fitted proportion at the two endpoints with its
     95 % interval behind them, samples without cells of the type as open points, and the samples that carry the result named.
@@ -1893,6 +1894,12 @@ def composition_samples(comp, cell_types=None, n_top: int = 12, ncols: int = 5, 
         Name a sample whose omission changes the loading by more than this many standard errors.
     resid_thresh : float, default 3.0
         Name a sample whose studentized residual is beyond this absolute value.
+    shape_by : str, optional
+        Column of `sample_meta` (at most 5 levels, e.g. sex): one symbol per level (R: ``shape.by``).
+    sample_meta : pandas.DataFrame, optional
+        The sample table holding `shape_by`.
+    alpha : float, default 0.6
+        Opacity of the points.
     show : bool, default True
         Call ``plt.show()`` at the end; False leaves the figure open for changes.
 
@@ -1902,12 +1909,13 @@ def composition_samples(comp, cell_types=None, n_top: int = 12, ncols: int = 5, 
         The panels; unused ones are hidden.
     """
     plt = _plt(); d = comp.sample_diagnostics(); des = comp.design
+    shp = _shapes(shape_by, sample_meta)
     num = des.target is None and des.tested in des.F.columns   # a numeric tested variable: proportions against its values
     if des.target is None and not num:
         raise ValueError("the sample panels need a two-level contrast or a numeric tested variable")
     cts = list(cell_types) if cell_types is not None else list(comp.p_adjusted.sort_values(kind="stable").index[:n_top])
     if num:
-        return _composition_samples_numeric(comp, d, des, cts, ncols, influence_se, resid_thresh, show)
+        return _composition_samples_numeric(comp, d, des, cts, ncols, influence_se, resid_thresh, show, shp, alpha, shape_by)
     meta_g = des.F[[f"{des.tested}{des.reference}", f"{des.tested}{des.target}"]].idxmax(axis=1).str[len(des.tested):]
     levels = [des.reference, des.target]; pal = palette(levels); nr = int(np.ceil(len(cts) / ncols)); nc = min(ncols, len(cts))
     fig, axs = plt.subplots(nr, nc, figsize=(2.7 * nc, 2.5 * nr + 0.6), dpi=DPI, squeeze=False); rng = np.random.default_rng(1); pr = comp.predicted
@@ -1919,8 +1927,7 @@ def composition_samples(comp, cell_types=None, n_top: int = 12, ncols: int = 5, 
                 k = ("baseline", "target")[j]; a.add_patch(plt.Rectangle((j - 0.28, pr.loc[ct, f"{k}_lo"]), 0.56, pr.loc[ct, f"{k}_hi"] - pr.loc[ct, f"{k}_lo"], color="0.94", ec="0.4", lw=0.5, zorder=1))
                 a.hlines(pr.loc[ct, k], j - 0.28, j + 0.28, color="0.5", lw=1.6, zorder=2)
             sel = dd[(g == l).to_numpy()]; x = j + rng.uniform(-0.15, 0.15, len(sel)); y = np.where(sel["count"] > 0, sel["proportion"], floor)
-            a.scatter(x[sel["count"].to_numpy() > 0], y[sel["count"].to_numpy() > 0], s=14, color=pal[l], zorder=3)
-            a.scatter(x[sel["count"].to_numpy() == 0], y[sel["count"].to_numpy() == 0], s=18, facecolor="white", edgecolor=pal[l], zorder=3)
+            _sample_points(a, x, y, sel, pal[l], shp, alpha)
             flag = (np.abs(sel["influence"]) > influence_se) | (np.abs(sel["residual"]) > resid_thresh)
             for xi, yi, nm in zip(x[flag.to_numpy()], y[flag.to_numpy()], sel.index[flag.to_numpy()]):
                 a.annotate(nm, (xi, yi), xytext=(-3, 2), textcoords="offset points", fontsize=5.5, ha="right")
@@ -1935,15 +1942,49 @@ def composition_samples(comp, cell_types=None, n_top: int = 12, ncols: int = 5, 
         a.set_visible(False)
     fig.supylabel("proportion of the sample's cells", fontsize=9)
     from matplotlib.lines import Line2D
-    fig.legend([Line2D([], [], marker="o", ls="", color="0.25"), Line2D([], [], marker="o", ls="", markerfacecolor="white", markeredgecolor="0.25"), plt.Rectangle((0, 0), 1, 1, fc="0.94", ec="0.4")],
-               ["observed", "no cells (pseudocount)", "fitted proportion and its 95 % interval"], loc="lower center", ncol=3, fontsize=7.5, frameon=False)
+    h, lb = _sample_legend(shp, shape_by); h.append(plt.Rectangle((0, 0), 1, 1, fc="0.94", ec="0.4")); lb.append("fitted proportion and its 95 % interval")
+    fig.legend(h, lb, loc="lower center", ncol=len(h), fontsize=7.5, frameon=False)
     fig.tight_layout(rect=(0, 0.05, 1, 1))
     if show:
         plt.show()
     return axs
 
 
-def _composition_samples_numeric(comp, d, des, cts, ncols, influence_se, resid_thresh, show):
+_SHAPE_MARKERS = ["o", "^", "s", "D", "v"]
+
+
+def _shapes(shape_by, sample_meta):
+    """Sample -> marker for `shape_by` (None: circles for all)."""
+    if shape_by is None:
+        return None
+    if sample_meta is None or shape_by not in sample_meta.columns:
+        raise ValueError("shape_by needs sample_meta holding that column")
+    v = sample_meta[shape_by].astype(str); lv = sorted(v.dropna().unique())
+    if len(lv) > len(_SHAPE_MARKERS):
+        raise ValueError(f"shape_by: at most {len(_SHAPE_MARKERS)} levels")
+    return dict(markers={l: _SHAPE_MARKERS[i] for i, l in enumerate(lv)}, value=v)
+
+
+def _sample_points(a, x, y, sel, color, shp, alpha):
+    """The samples of one panel: filled when observed, open when the type has no cells (pseudocount); one marker per shape level."""
+    obs = sel["count"].to_numpy() > 0
+    groups = [(None, "o", np.ones(len(sel), bool))] if shp is None else \
+        [(l, m, (shp["value"].reindex(sel.index).to_numpy() == l)) for l, m in shp["markers"].items()]
+    for _, m, k in groups:
+        a.scatter(x[k & obs], y[k & obs], s=16, marker=m, color=color, alpha=alpha, edgecolors="none", zorder=3)
+        a.scatter(x[k & ~obs], y[k & ~obs], s=18, marker=m, facecolor="white", edgecolor=color, alpha=alpha, zorder=3)
+
+
+def _sample_legend(shp, shape_by):
+    from matplotlib.lines import Line2D
+    if shp is None:
+        return ([Line2D([], [], marker="o", ls="", color="0.25"), Line2D([], [], marker="o", ls="", markerfacecolor="white", markeredgecolor="0.25")],
+                ["observed", "no cells (pseudocount)"])
+    return ([Line2D([], [], marker=m, ls="", color="0.25") for m in shp["markers"].values()] + [Line2D([], [], marker="o", ls="", markerfacecolor="white", markeredgecolor="0.25")],
+            [f"{shape_by}: {l}" for l in shp["markers"]] + ["open: no cells (pseudocount)"])
+
+
+def _composition_samples_numeric(comp, d, des, cts, ncols, influence_se, resid_thresh, show, shp=None, alpha=0.6, shape_by=None):
     """`composition_samples()` for a numeric tested variable (R: plotCodaSamples() with a numeric variable)."""
     plt = _plt(); xv = des.F[des.tested]; pr = comp.predicted
     nr = int(np.ceil(len(cts) / ncols)); nc = min(ncols, len(cts))
@@ -1952,7 +1993,7 @@ def _composition_samples_numeric(comp, d, des, cts, ncols, influence_se, resid_t
     for a, ct in zip(axs.ravel(), cts):
         dd = d[d["celltype"] == ct].set_index("sample"); x = xv.reindex(dd.index).to_numpy(dtype=float); obs = dd["count"].to_numpy() > 0
         floor = dd.loc[obs, "proportion"].min() / 2 if obs.any() else 1e-4; y = np.where(obs, dd["proportion"], floor)
-        a.scatter(x[obs], y[obs], s=14, color="0.2", zorder=3); a.scatter(x[~obs], y[~obs], s=18, facecolor="white", edgecolor="0.2", zorder=3)
+        _sample_points(a, x, y, dd, "0.2", shp, alpha)
         flag = ((np.abs(dd["influence"]) > influence_se) | (np.abs(dd["residual"]) > resid_thresh)).to_numpy()
         for xi, yi, nm in zip(x[flag], y[flag], dd.index[flag]):
             a.annotate(nm, (xi, yi), xytext=(-3, 2), textcoords="offset points", fontsize=5.5, ha="right")
@@ -1966,10 +2007,12 @@ def _composition_samples_numeric(comp, d, des, cts, ncols, influence_se, resid_t
     for a in axs.ravel()[len(cts):]:
         a.set_visible(False)
     from matplotlib.lines import Line2D
-    fig.tight_layout(rect=(0.02, 0.1, 1, 1))   # room below for the axis title and, under it, the legend
-    fig.supylabel("proportion of the sample's cells", fontsize=9); fig.text(0.5, 0.055, des.tested, ha="center", va="center", fontsize=9)
-    fig.legend([Line2D([], [], marker="o", ls="", color="0.2"), Line2D([], [], marker="o", ls="", markerfacecolor="white", markeredgecolor="0.2")],
-               ["observed", "no cells (pseudocount)"], loc="lower center", bbox_to_anchor=(0.5, 0.0), ncol=2, fontsize=7.5, frameon=False)
+    for a in axs.ravel()[:len(cts)]:
+        a.set_xlabel(des.tested, fontsize=7.5)
+    fig.tight_layout(rect=(0.02, 0.06, 1, 1))   # room below for the legend
+    fig.supylabel("proportion of the sample's cells", fontsize=9)
+    h, lb = _sample_legend(shp, shape_by)
+    fig.legend(h, lb, loc="lower center", bbox_to_anchor=(0.5, 0.0), ncol=len(h), fontsize=7.5, frameon=False)
     if show:
         plt.show()
     return axs

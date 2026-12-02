@@ -603,12 +603,14 @@ codaSampleDiagnostics <- function(res) {
 #' @param palette color palette (character vector named by level of the tested variable) or NULL: colors of the levels
 #'   (NULL: Brewer "Set1")
 #' @param label.samples logical: name the flagged samples (default TRUE)
+#' @param shape.by character string, a sample-table column with at most 5 levels, or NULL: one symbol per level (default NULL)
+#' @param alpha numeric in (0, 1]: opacity of the points (default 0.6)
 #' @param ncol integer or NULL: number of panel columns (NULL: chosen from the number of cell types)
 #' @param plot.theme ggplot2 theme
 #' @return ggplot object
 #' @export
 plotCodaSamples <- function(res, cell.types = NULL, n.top = 12, pair.by = NULL, influence.se = 1, resid.thresh = 3, palette = NULL, label.samples = TRUE,
-                            ncol = NULL, plot.theme = ggplot2::theme_bw()) {
+                            ncol = NULL, shape.by = NULL, alpha = 0.6, plot.theme = ggplot2::theme_bw()) {
   d <- codaSampleDiagnostics(res); meta <- res$model$meta; tv <- res$model$tested.variable %||% res$model$tests[[res$model$primary %||% 1L]]$variable   # (a numeric tested variable is recorded with its test only)
   if (is.null(tv) || !tv %in% names(meta)) stop("the tested variable is not a column of the model's sample metadata")
   pc <- res$contrast$per_cell; pval <- pc$pval; padj <- pc$padj
@@ -639,9 +641,21 @@ plotCodaSamples <- function(res, cell.types = NULL, n.top = 12, pair.by = NULL, 
     d$pair <- as.character(meta[d$sample, pair.by]); gg <- gg + ggplot2::geom_line(data = d, ggplot2::aes(group = .data$pair), colour = "grey70", linewidth = 0.3)
   }
   pos <- if (is.null(pair.by) && !num) ggplot2::position_jitter(width = 0.12, height = 0, seed = 1) else ggplot2::position_identity()
-  gg <- gg + ggplot2::geom_point(data = d, ggplot2::aes(colour = if (num) NULL else .data$x, shape = .data$observed), size = 1.8, stroke = 0.7, position = pos) +
-    ggplot2::scale_shape_manual(values = c(observed = 16, `no cells (pseudocount)` = 1), drop = FALSE, name = NULL)
-  if (!num) gg <- gg + (if (is.null(palette)) ggplot2::scale_colour_brewer(palette = "Set1", guide = "none") else ggplot2::scale_colour_manual(values = palette, guide = "none"))
+  lv.x <- if (num) "all" else levels(d$x)
+  cols <- if (num) c(all = "grey20") else if (is.null(palette)) setNames(RColorBrewer::brewer.pal(max(3, length(lv.x)), "Set1")[seq_along(lv.x)], lv.x) else palette
+  if (!num && is.null(names(cols))) cols <- setNames(rep_len(cols, length(lv.x)), lv.x)   # an unnamed palette: in the order of the levels
+  d$ckey <- if (num) "all" else as.character(d$x)
+  if (is.null(shape.by)) {
+    gg <- gg + ggplot2::geom_point(data = d, ggplot2::aes(colour = .data$ckey, shape = .data$observed), size = 1.8, stroke = 0.7, alpha = alpha, position = pos) +
+      ggplot2::scale_shape_manual(values = c(observed = 16, `no cells (pseudocount)` = 1), drop = FALSE, name = NULL)
+  } else {   # one symbol per level of shape.by (fillable shapes); samples without cells of the type are drawn unfilled
+    if (!shape.by %in% names(meta)) stop("shape.by is not a column of the sample metadata")
+    d$shp <- factor(as.character(meta[d$sample, shape.by])); if (nlevels(d$shp) > 5) stop("shape.by: at most 5 levels")
+    fills <- ifelse(d$count > 0, unname(cols[d$ckey]), "white")   # set per point, not by a scale: the fill scale belongs to the fitted intervals
+    gg <- gg + ggplot2::geom_point(data = d, ggplot2::aes(colour = .data$ckey, shape = .data$shp), fill = fills, size = 2, stroke = 0.6, alpha = alpha, position = pos) +
+      ggplot2::scale_shape_manual(values = c(21, 24, 22, 23, 25)[seq_len(nlevels(d$shp))], name = shape.by)
+  }
+  gg <- gg + ggplot2::scale_colour_manual(values = cols, guide = "none")
   if (label.samples && any(d$flag)) {
     checkPackageInstalled("ggrepel", cran = TRUE)
     gg <- gg + ggrepel::geom_text_repel(data = d[d$flag, , drop = FALSE], ggplot2::aes(label = .data$sample), size = 2.3, colour = "grey20", min.segment.length = 0, segment.size = 0.2, max.overlaps = Inf, position = pos, seed = 1)
@@ -649,7 +663,8 @@ plotCodaSamples <- function(res, cell.types = NULL, n.top = 12, pair.by = NULL, 
   pct <- function(v) paste0(format(100 * v, drop0trailing = TRUE, scientific = FALSE, trim = TRUE), " %")
   gg + ggplot2::facet_wrap(~ panel, scales = "free_y", ncol = ncol %||% min(6, ceiling(sqrt(1.6 * length(cell.types))))) + ggplot2::scale_y_log10(labels = pct) + plot.theme +
     ggplot2::labs(x = if (num) tv else NULL, y = "proportion of the sample's cells",
-                  caption = sprintf("named samples: omission changes the loading by more than %g standard error%s, or studentized residual beyond %g", influence.se, if (influence.se == 1) "" else "s", resid.thresh)) +
+                  caption = sprintf("%snamed samples: omission changes the loading by more than %g standard error%s, or studentized residual beyond %g",
+                                    if (is.null(shape.by)) "" else "open symbols: no cells of the type (pseudocount); ", influence.se, if (influence.se == 1) "" else "s", resid.thresh)) +
     ggplot2::theme(legend.position = "bottom", panel.grid.minor = ggplot2::element_blank(), panel.grid.major.x = ggplot2::element_blank(),
                    strip.text = ggplot2::element_text(size = 8, hjust = 0, lineheight = 0.95), strip.background = ggplot2::element_blank(),
                    axis.text.y = ggplot2::element_text(size = 7), plot.caption = ggplot2::element_text(size = 7, colour = "grey35"))

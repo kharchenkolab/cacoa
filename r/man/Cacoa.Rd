@@ -3251,6 +3251,7 @@ the fitted proportions with their intervals, and the samples that carry the resu
   cell.types = NULL,
   n.top = 12,
   pair.by = NULL,
+  shape.by = NULL,
   palette = self$sample.groups.palette,
   ...
 )}
@@ -3265,9 +3266,10 @@ p-values)}
       \item{\code{n.top}}{integer: number of cell types shown by default}
       \item{\code{pair.by}}{character string, a sample-table column, or NULL: optional column of the sample metadata joining samples
 of the same unit (e.g. patient)}
+      \item{\code{shape.by}}{character string, a sample-table column with at most 5 levels, or NULL: one symbol per level (e.g. sex)}
       \item{\code{palette}}{vector of colors named by the levels of the tested variable, or NULL (Set1 colors): colors of the levels
 of the tested variable}
-      \item{\code{...}}{passed to \code{\link[=plotCodaSamples]{plotCodaSamples()}} (\code{influence.se}, \code{resid.thresh}, \code{label.samples}, \code{ncol})}
+      \item{\code{...}}{passed to \code{\link[=plotCodaSamples]{plotCodaSamples()}} (\code{influence.se}, \code{resid.thresh}, \code{label.samples}, \code{ncol}, \code{alpha})}
     }
     \if{html}{\out{</div>}}
   }

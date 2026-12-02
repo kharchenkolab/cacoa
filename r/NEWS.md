@@ -2,6 +2,9 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- The split-sample test of gene programs draws its halves from the core's generator (`splitSamples()`, Python `split_samples()`):
+  the same `split.seed` now gives the same halves in R and Python (R used its own generator, Python numpy's, so the two tested
+  different halves). The halves of a given seed differ from earlier versions.
 - Gene programs: `getGenePrograms()` (Python `GenePrograms.top_genes()`) lists per program its size, localization and the genes
   most correlated with its score. `plotGeneProgramGenes()` on shift-map programs no longer copies the map's whole gene evidence
   (it ran out of memory on large maps); Python `pl.program_scores()` draws every program by default, in rows of four.

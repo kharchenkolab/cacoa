@@ -349,7 +349,7 @@ def split_samples(meta: pd.DataFrame, test: str, seed: int = 1, samples=None):
     test : str
         The test as in `build_design()` (``"var"`` or ``"var: target vs reference"``); only the variable name is used.
     seed : int, default 1
-        Seed of the split.
+        Seed of the split, drawn from the core's generator: the same seed gives the same split as R's ``splitSamples()``.
     samples : sequence of str, optional
         Samples to split (those absent from `meta` are dropped); None uses every row of `meta`.
 
@@ -360,11 +360,14 @@ def split_samples(meta: pd.DataFrame, test: str, seed: int = 1, samples=None):
     test : list of str
         The other samples, in the order of `samples`.
     """
-    var = test.split(":")[0].strip(); rng = np.random.default_rng(seed)
+    from .graph import random_order
+    var = test.split(":")[0].strip()
     samples = list(meta.index) if samples is None else [s for s in samples if s in meta.index]
-    disc = []
-    for lev, grp in pd.Series(meta.loc[samples, var].astype(str).to_numpy(), index=samples).groupby(lambda s: meta.loc[s, var]):
-        ids = list(grp.index); rng.shuffle(ids); disc += ids[: len(ids) // 2 + (len(ids) % 2 if rng.random() < 0.5 else 0)]
+    lev = meta.loc[samples, var].astype(str).to_numpy(); disc = []
+    for k, level in enumerate(sorted(set(lev))):   # per level a random half from the core's generator (as R's splitSamples())
+        ids = [s for s, l in zip(samples, lev) if l == level]; ids = [ids[i] for i in random_order(len(ids), seed + k)]
+        extra = len(ids) % 2 == 1 and int(random_order(2, seed + 7919 * (k + 1))[0]) == 1
+        disc += ids[: len(ids) // 2 + int(extra)]
     disc = sorted(disc); return disc, [s for s in samples if s not in set(disc)]
 
 

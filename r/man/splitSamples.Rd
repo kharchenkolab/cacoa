@@ -11,7 +11,8 @@ splitSamples(meta, test, seed = 1, samples = rownames(meta))
 
 \item{test}{character string: the tested variable, as given to the analyses (\code{"var"} or \code{"var: B vs A"})}
 
-\item{seed}{integer: seed of the split (the global generator's state is restored afterwards)}
+\item{seed}{integer: seed of the split, drawn from the core's generator: the same seed gives the same split in R and Python
+(the R generator is not used)}
 
 \item{samples}{character vector of sample ids: the samples to split (default: all rows of \code{meta})}
 }

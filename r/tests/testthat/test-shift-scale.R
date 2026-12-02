@@ -126,6 +126,11 @@ test_that("split-sample test of gene programs: discovery on one half, exact test
   cg <- cao$cell.groups; cells <- names(cg); g <- toyGraphS(cells, cg, per.cell = 6); cm <- cao$data.object
   sp <- splitSamples(cao$sample.meta, "group", seed = 2); expect_length(sp$discovery, 10); expect_length(sp$test, 10); expect_setequal(c(sp$discovery, sp$test), rownames(cao$sample.meta))
   expect_equal(sum(cao$sample.meta[sp$discovery, "group"] == "A"), 5); expect_equal(splitSamples(cao$sample.meta, "group: B vs A", seed = 2), sp)
+  # the split comes from the core's generator, so Python's split_samples() gives the same halves (python/tests/data/split/split_r.json)
+  m3 <- data.frame(group = rep(c("x", "Y", "z"), c(3, 4, 5)), row.names = sprintf("s%02d", 1:12))
+  expect_equal(splitSamples(m3, "group", seed = 17)$discovery, c("s01", "s02", "s05", "s06", "s11", "s12"))
+  m2 <- data.frame(group = rep(c("ctl", "dis"), c(5, 7)), row.names = sprintf("s%02d", 1:12))
+  expect_equal(splitSamples(m2, "group", seed = 2)$discovery, c("s01", "s04", "s06", "s07", "s10", "s11"))
   r <- splitTestGenePrograms(Matrix::t(cm), cao$sample.per.cell, g, cao$sample.meta, formula = ~ group, test = "group", scale = 0.3, n.permutations = 49, seed = 1, n.programs = 2,
                              n.top.genes = 30, min.change.frac = 0, groups = cg, split.seed = 2)
   expect_setequal(r$discovery.samples, sp$discovery); expect_equal(r$programs$n.progs, 2); expect_equal(sum(lengths(r$programs$genes.per.clust)), 30)

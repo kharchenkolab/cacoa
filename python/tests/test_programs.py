@@ -129,6 +129,17 @@ def test_split_samples_balances_the_levels():
     assert split_samples(meta, "treatment: b vs a", seed=3)[0] == d
 
 
+def test_split_samples_equal_r():
+    """The split of the samples comes from the core's generator: the same seed gives R's splitSamples() halves (data/split/split_r.json,
+    written in R), also with an odd count per level and levels whose byte order differs from a locale's (Y before x)."""
+    import json
+    from cacoa.programs import split_samples
+    for c in json.load(open(os.path.join(os.path.dirname(__file__), "data", "split", "split_r.json"))):
+        meta = pd.DataFrame({"group": c["group"]}, index=c["samples"])
+        d, t = split_samples(meta, "group", seed=c["seed"])
+        assert d == c["discovery"] and t == c["test"], c["seed"]
+
+
 def test_split_test_finds_the_planted_program_and_calls_it_on_the_held_out_half():
     from cacoa.programs import split_test
     counts, genes, spc, meta, A, region, planted = _planted_data(seed=5, n_cells=1600, n_s=20)   # 5 vs 5 samples per half: 126 distinct relabelings

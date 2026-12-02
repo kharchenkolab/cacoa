@@ -6,21 +6,21 @@
 #' A random half of the samples per level of the tested variable (the discovery half) and the rest (the test half).
 #' @param meta data.frame, one row per sample (row names = sample ids): sample table
 #' @param test character string: the tested variable, as given to the analyses (`"var"` or `"var: B vs A"`)
-#' @param seed integer: seed of the split (the global generator's state is restored afterwards)
+#' @param seed integer: seed of the split, drawn from the core's generator: the same seed gives the same split in R and Python
+#'   (the R generator is not used)
 #' @param samples character vector of sample ids: the samples to split (default: all rows of `meta`)
 #' @return list: `discovery` and `test`, two vectors of sample names
 #' @export
 splitSamples <- function(meta, test, seed = 1, samples = rownames(meta)) {
   var <- trimws(strsplit(test, ":", fixed = TRUE)[[1]][1]); if (!var %in% colnames(meta)) stop(sprintf("'%s' is not a column of the sample table", var))
-  samples <- intersect(samples, rownames(meta))
-  old <- if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) get(".Random.seed", envir = globalenv()) else NULL
-  on.exit(if (!is.null(old)) assign(".Random.seed", old, envir = globalenv()), add = TRUE)
-  set.seed(seed); disc <- character(0)
-  for (ids in split(samples, as.character(meta[samples, var]))) {
-    ids <- ids[sample.int(length(ids))]; n <- length(ids) %/% 2 + if (length(ids) %% 2 == 1 && stats::runif(1) < 0.5) 1L else 0L
+  samples <- intersect(samples, rownames(meta)); lev <- as.character(meta[samples, var])
+  disc <- character(0); levels <- sort(unique(lev), method = "radix")   # byte order, as Python's sorted()
+  for (k in seq_along(levels)) {   # per level a random half (the core's generator); an odd count's extra sample by a coin of the same generator
+    ids <- samples[lev == levels[k]]; ids <- ids[random_order_core(length(ids), as.numeric(seed) + k - 1)]
+    n <- length(ids) %/% 2 + if (length(ids) %% 2 == 1 && random_order_core(2L, as.numeric(seed) + 7919 * k)[1] == 2L) 1L else 0L
     disc <- c(disc, ids[seq_len(n)])
   }
-  disc <- sort(disc); list(discovery = disc, test = setdiff(samples, disc))
+  disc <- sort(disc, method = "radix"); list(discovery = disc, test = setdiff(samples, disc))
 }
 
 #' Split-sample test of gene programs

@@ -2,6 +2,10 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- `plotExpressionShifts()` no longer prints the provenance line (model, permutations) above the plot by default; the
+  option `plot.provenance = TRUE` (`cao$setOptions()`) or `show.provenance = TRUE` brings it back. The model report
+  (`print(cao$model)`) holds the same information.
+
 - Embedding plots: the cell-type labels have no border (plain text on a semi-transparent backing; with ggplot2 4 the
   `label.size = NA` of sccore no longer removed it), and `plotEmbedding(color.by = )` draws a numeric sample-table column with
   more than six values on a continuous scale (Spectral, as Python) instead of one color per value.

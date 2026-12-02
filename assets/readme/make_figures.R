@@ -5,7 +5,7 @@ suppressMessages({ library(cacoa); library(ggplot2) })
 args <- commandArgs(TRUE); d <- readRDS(args[1]); out <- args[2]; h <- d$alternatives$harmony
 cao <- Cacoa$new(d$counts, sample.metadata = d$sample.meta, sample.per.cell = d$sample.per.cell, cell.groups = d$cell.groups,
                  embedding = h$embedding, graph = h$graph, n.cores = 8, verbose = FALSE)
-cao$setModel(~ Diagnosis, test = "Diagnosis", verbose = FALSE)
+cao$setModel(~ Diagnosis, test = "Diagnosis", verbose = FALSE); cao$setOptions(plot.provenance = FALSE)
 rf <- file.path(out, "pf_readme_results.rds"); keep <- c("coda", "expression.shifts", "cell.density", "cluster.free.expr.shifts")
 if (file.exists(rf)) { r <- readRDS(rf); for (n in names(r)) cao$test.results[[n]] <- r[[n]] }
 if (!all(keep %in% names(cao$test.results))) {   # the analyses (about 5 min on 8 cores), saved for redrawing

@@ -64,7 +64,8 @@ test_that("a null design gives no systematic signal and plots render", {
   res <- cao$estimateExpressionShiftMagnitudes(n.permutations = 99, verbose = FALSE)
   expect_true(all(res$results$p[res$results$effect == "shift"] > 0.01))
   expect_s3_class(cao$plotExpressionShiftMagnitudes(), "ggplot")   # gsd results: the gene-count margin by default (a combined plot)
-  gg <- cao$plotExpressionShiftMagnitudes(show.genes = FALSE)
+  expect_null(cao$plotExpressionShiftMagnitudes(show.genes = FALSE)$labels$subtitle)   # no provenance line by default
+  gg <- cao$plotExpressionShiftMagnitudes(show.genes = FALSE, show.provenance = TRUE)
   expect_s3_class(gg, "ggplot")
   expect_match(gg$labels$subtitle, "B vs A")
   expect_match(gg$labels$subtitle, "permutations")

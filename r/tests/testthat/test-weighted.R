@@ -123,7 +123,7 @@ test_that("robust and na.mode options run end to end: contrast and whole-factor 
   cao$setOptions(robust = "winsor", na.mode = "impute_weak")
   r6 <- cao$estimateExpressionShiftMagnitudes(n.permutations = 29, verbose = FALSE, name = "rob")
   expect_equal(r6$settings$robust, "winsor"); expect_equal(r6$settings$na.mode, "impute_weak")
-  gg <- cao$plotExpressionShiftMagnitudes(name = "rob"); expect_true(grepl("robust: winsor", gg$labels$subtitle))
+  gg <- cao$plotExpressionShiftMagnitudes(name = "rob", show.provenance = TRUE); expect_true(grepl("robust: winsor", gg$labels$subtitle))
   expect_error(cao$setOptions(robust = "median"), "robust must be")
   cao$setOptions(robust = "none", na.mode = "drop")
   # whole-factor test with robust weights and weak imputation

@@ -382,7 +382,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
 
     #' @description Set analysis options shared by all methods (explicit call arguments still win)
     #' @param ... options to change: `n.permutations` (999), `seed` (1; `NULL` to draw from R's RNG), `alpha` (0.05),
-    #'   `p.adjust.method` ("BH"), `n.cores`, `verbose`, `plot.provenance` (TRUE), `min.samp.per.level` (3),
+    #'   `p.adjust.method` ("BH"), `n.cores`, `verbose`, `plot.provenance` (FALSE), `min.samp.per.level` (3),
     #'   `dist` ("cor"), `permutation` ("auto"), `numeric.step` (1)
     #' @return the full option list, invisibly
     #' @examples

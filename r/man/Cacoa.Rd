@@ -813,7 +813,7 @@ cao <- Cacoa$new(data.object = con, sample.metadata = sample.metadata, sample.id
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{...}}{options to change: \code{n.permutations} (999), \code{seed} (1; \code{NULL} to draw from R's RNG), \code{alpha} (0.05),
-\code{p.adjust.method} ("BH"), \code{n.cores}, \code{verbose}, \code{plot.provenance} (TRUE), \code{min.samp.per.level} (3),
+\code{p.adjust.method} ("BH"), \code{n.cores}, \code{verbose}, \code{plot.provenance} (FALSE), \code{min.samp.per.level} (3),
 \code{dist} ("cor"), \code{permutation} ("auto"), \code{numeric.step} (1)}
     }
     \if{html}{\out{</div>}}

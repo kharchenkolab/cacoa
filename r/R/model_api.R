@@ -23,7 +23,7 @@ cacoaDefaultOptions <- function() {
     p.adjust.method = "BH",        # adjustment across cell types within a test
     n.cores = 1,
     verbose = TRUE,
-    plot.provenance = TRUE,        # provenance subtitle on result plots
+    plot.provenance = FALSE,       # provenance subtitle on result plots (the model and permutations; off: the plots stay clean)
     min.samp.per.level = 3,        # minimum samples at each contrasted level per cell type
     dist = "cor",                  # expression distance: gene-centred cosine
     permutation = "auto",          # permutation scheme: auto / block / freedman-lane

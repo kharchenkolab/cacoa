@@ -26,5 +26,12 @@
     "seed": 1,
     "discovery": ["s01", "s05", "s06", "s08", "s09", "s12"],
     "test": ["s02", "s03", "s04", "s07", "s10", "s11", "s13", "s14"]
+  },
+  {
+    "samples": ["1_A4", "2_B4", "25G_P3C1", "10_C1", "3_C4", "4_A5", "371G_A3D3"],
+    "group": ["MS", "MS", "MS", "MS", "Control", "Control", "Control"],
+    "seed": 1,
+    "discovery": ["10_C1", "1_A4", "3_C4"],
+    "test": ["25G_P3C1", "2_B4", "371G_A3D3", "4_A5"]
   }
 ]

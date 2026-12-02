@@ -358,12 +358,12 @@ def split_samples(meta: pd.DataFrame, test: str, seed: int = 1, samples=None):
     discovery : list of str
         Per level half of its samples (an odd count gives the extra sample to either half at random), sorted.
     test : list of str
-        The other samples, in the order of `samples`.
+        The other samples, sorted.
     """
     from .graph import random_order
     var = test.split(":")[0].strip()
-    samples = list(meta.index) if samples is None else [s for s in samples if s in meta.index]
-    lev = meta.loc[samples, var].astype(str).to_numpy(); disc = []
+    samples = sorted(map(str, meta.index)) if samples is None else sorted(str(s) for s in samples if s in meta.index)   # byte order, as R, whatever the table's order
+    meta = meta.set_axis(meta.index.astype(str)); lev = meta.loc[samples, var].astype(str).to_numpy(); disc = []
     for k, level in enumerate(sorted(set(lev))):   # per level a random half from the core's generator (as R's splitSamples())
         ids = [s for s, l in zip(samples, lev) if l == level]; ids = [ids[i] for i in random_order(len(ids), seed + k)]
         extra = len(ids) % 2 == 1 and int(random_order(2, seed + 7919 * (k + 1))[0]) == 1

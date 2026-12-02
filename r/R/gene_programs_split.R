@@ -13,7 +13,7 @@
 #' @export
 splitSamples <- function(meta, test, seed = 1, samples = rownames(meta)) {
   var <- trimws(strsplit(test, ":", fixed = TRUE)[[1]][1]); if (!var %in% colnames(meta)) stop(sprintf("'%s' is not a column of the sample table", var))
-  samples <- intersect(samples, rownames(meta)); lev <- as.character(meta[samples, var])
+  samples <- sort(intersect(samples, rownames(meta)), method = "radix"); lev <- as.character(meta[samples, var])   # byte order, as Python, whatever the table's order
   disc <- character(0); levels <- sort(unique(lev), method = "radix")   # byte order, as Python's sorted()
   for (k in seq_along(levels)) {   # per level a random half (the core's generator); an odd count's extra sample by a coin of the same generator
     ids <- samples[lev == levels[k]]; ids <- ids[random_order_core(length(ids), as.numeric(seed) + k - 1)]

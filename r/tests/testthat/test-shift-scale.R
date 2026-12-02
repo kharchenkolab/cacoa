@@ -131,6 +131,9 @@ test_that("split-sample test of gene programs: discovery on one half, exact test
   expect_equal(splitSamples(m3, "group", seed = 17)$discovery, c("s01", "s02", "s05", "s06", "s11", "s12"))
   m2 <- data.frame(group = rep(c("ctl", "dis"), c(5, 7)), row.names = sprintf("s%02d", 1:12))
   expect_equal(splitSamples(m2, "group", seed = 2)$discovery, c("s01", "s04", "s06", "s07", "s10", "s11"))
+  m4 <- data.frame(group = rep(c("MS", "Control"), c(4, 3)), row.names = c("1_A4", "2_B4", "25G_P3C1", "10_C1", "3_C4", "4_A5", "371G_A3D3"))
+  expect_equal(splitSamples(m4, "group", seed = 1)$discovery, c("10_C1", "1_A4", "3_C4"))   # byte order of the ids, not the table's
+  expect_equal(splitSamples(m4[rev(rownames(m4)), , drop = FALSE], "group", seed = 1), splitSamples(m4, "group", seed = 1))
   r <- splitTestGenePrograms(Matrix::t(cm), cao$sample.per.cell, g, cao$sample.meta, formula = ~ group, test = "group", scale = 0.3, n.permutations = 49, seed = 1, n.programs = 2,
                              n.top.genes = 30, min.change.frac = 0, groups = cg, split.seed = 2)
   expect_setequal(r$discovery.samples, sp$discovery); expect_equal(r$programs$n.progs, 2); expect_equal(sum(lengths(r$programs$genes.per.clust)), 30)

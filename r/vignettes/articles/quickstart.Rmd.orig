@@ -197,7 +197,3 @@ the [cacoaAnalysis repository](https://github.com/kharchenkolab/cacoaAnalysis/tr
 - [onek1k](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/onek1k/onek1k_cacoa.md): 200 blood donors. Age as a continuous tested variable, compared with a median split.
 
 The reference pages describe each method's arguments.
-
-```{r session}
-sessionInfo()
-```

@@ -140,7 +140,5 @@ the [cacoaAnalysis repository](https://github.com/kharchenkolab/cacoaAnalysis/tr
 - [onek1k](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/onek1k/python/onek1k_cacoa.ipynb): 200 blood donors. Age as a continuous tested variable, compared with a median split.
 
 The API reference describes each function's arguments.""")
-code('''import importlib.metadata as im
-{m: im.version(m) for m in ["cacoa", "numpy", "pandas", "scipy", "anndata"]}''')
 nb = new_notebook(cells=cells, metadata={"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"}, "language_info": {"name": "python"}})
 out = Path(__file__).resolve().parent / "quickstart.ipynb"; nbformat.write(nb, out); print("wrote", out)

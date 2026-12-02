@@ -194,3 +194,19 @@ def test_joint_distance_leaves_out_samples_without_shared_types():
     assert np.isnan(additive_completion(D)[0, 2])
     with pytest.raises(ValueError, match="too few samples"):
         drop_incomplete_samples(pd.DataFrame(additive_completion(D), index=list("abc"), columns=list("abc")))
+
+
+def test_map_panels_z_floor_axes_and_titles():
+    import matplotlib.pyplot as plt
+    from cacoa.datasets import sim_cohort
+    ad = sim_cohort(); meta = ad.uns["sample_meta"]
+    dm = tl.density_map(ad, "~ treatment", "treatment", sample_meta=meta, n_permutations=9, seed=1)
+    dm.cells["z_adj"] = 1e-16   # no signal: the colors stay pale (the scale spans at least +-z_floor)
+    ax = pl.density_map(ad, dm, panels="z_adj", show=False)
+    sc = [c for c in ax[0].collections if c.get_array() is not None][0]
+    lo, hi = sc.get_clim(); assert hi >= 2.3 and lo <= -2.3
+    fig, axs = plt.subplots(1, 2)
+    out = pl.density_map(ad, dm, panels=["effect", "z_adj"], ax=axs, titles=["a", "b"], show=False)
+    assert [a.get_title(loc="left") or a.get_title() for a in out] == ["a", "b"]
+    with pytest.raises(ValueError, match="one axes per panel"):
+        pl.density_map(ad, dm, panels=["effect", "z_adj"], ax=axs[:1], show=False)

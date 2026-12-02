@@ -1701,3 +1701,14 @@ plainLabels <- function(gg, fill.alpha = 0.6) {
   }
   gg
 }
+
+
+#' Panel titles of a map: the defaults, replaced by `titles` (named by panel, or in the order of `panels`)
+#' @keywords internal
+panelTitles <- function(defaults, titles, panels) {
+  defaults <- stats::setNames(as.character(defaults), panels)
+  if (is.null(titles)) return(defaults)
+  if (is.null(names(titles))) { if (length(titles) != length(panels)) stop("titles: one per panel (", length(panels), "), or named by panel"); names(titles) <- panels }
+  bad <- setdiff(names(titles), panels); if (length(bad)) stop("titles: not among the panels drawn: ", paste(bad, collapse = ", "))
+  defaults[names(titles)] <- titles; defaults
+}

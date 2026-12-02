@@ -2,6 +2,11 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Titles for comparisons side by side: `plotExpressionShifts(title = )` (above the gene margin too) and
+  `plotDensityMap(titles = )` / `plotShiftMap(titles = )` (per panel). Python: `pl.density_map()` and `pl.shift_map()` take
+  `ax` (one axes per panel) and `titles`, and floor the z color scale at `z_floor` (2.33, as R's `z.floor`), so a map without
+  signal no longer shows its noise in saturated colors.
+
 - Rotated plots: `plotComposition(flip = TRUE)` and `plotExpressionShifts(flip = TRUE)` put the cell types along the
   horizontal axis (tilted labels, p-values centered over them; the gene margin of the shifts above the panel). The single-panel
   plots also work with `+ ggplot2::coord_flip()`; the gene margin is a second panel that `coord_flip()` cannot reach.

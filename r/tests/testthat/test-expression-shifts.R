@@ -143,3 +143,18 @@ test_that("composition and shift plots rotate: flip = TRUE, and + coord_flip() f
   expect_silent(print(suppressMessages(cao$plotExpressionShifts(show.genes = FALSE) + ggplot2::coord_flip())))
   expect_true(inherits(cao$plotComposition()$coordinates, "CoordCartesian") && !inherits(cao$plotComposition()$coordinates, "CoordFlip"))
 })
+
+test_that("titles: the shift plot (with its gene margin) and the map panels", {
+  data(sim_cohort); s <- sim_cohort
+  cao <- Cacoa$new(s$counts, sample.metadata = s$sample.meta, sample.per.cell = s$sample.per.cell, cell.groups = s$cell.groups,
+                   embedding = s$embedding, graph = s$graph, verbose = FALSE)
+  cao$setOptions(n.permutations = 9, seed = 1); cao$setModel(~ treatment, test = "treatment", verbose = FALSE)
+  cao$estimateExpressionShifts(min.cells.per.sample = 3, min.cells.magnitude = 3, verbose = FALSE)
+  expect_equal(cao$plotExpressionShifts(show.genes = FALSE, title = "Plain")$labels$title, "Plain")
+  expect_silent(print(cao$plotExpressionShifts(title = "With genes")))
+  cao$estimateDensityMap(verbose = FALSE)
+  expect_equal(cao$plotDensityMap(panels = "z.adj", titles = "Compositional changes")$labels$title, "Compositional changes")
+  g <- cao$plotDensityMap(panels = c("effect", "z.adj"), build.panel = FALSE, titles = c(z.adj = "adj"))
+  expect_equal(c(g[[1]]$labels$title, g[[2]]$labels$title), c("Density change (log2 FC)", "adj"))
+  expect_error(cao$plotDensityMap(panels = "z.adj", titles = c(z = "x")), "not among the panels")
+})

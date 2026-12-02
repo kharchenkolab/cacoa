@@ -320,7 +320,8 @@ def _map_scale_index(m) -> int:
 MAP_PANELS = ("effect", "z", "z_adj")
 
 
-def _map_panels(adata, c, panels, alpha, group_key, basis, outline, show, effect_kw, z_kw, titles, label_panels="first"):
+def _map_panels(adata, c, panels, alpha, group_key, basis, outline, show, effect_kw, z_kw, titles, label_panels="first", z_floor=2.326,
+                ax=None, panel_titles=None):
     """The panels of a cluster-free map (R: plotDensityMap() / plotShiftMap(), argument `panels`): "effect" (the magnitude),
     "z" (the unadjusted z-score, against the pooled null) and "z_adj" (the adjusted z-score), in the order given, each with the
     cell types labeled and, with `outline`, the outline of the regions where the cells at adjusted p < `alpha` are the
@@ -329,23 +330,37 @@ def _map_panels(adata, c, panels, alpha, group_key, basis, outline, show, effect
     bad = [p for p in panels if p not in MAP_PANELS]
     if bad or not panels:
         raise ValueError(f"panels must be one or more of {MAP_PANELS}")
-    fig, ax = _figure(5.0 * len(panels), 4.6, ncols=len(panels)); ax = np.atleast_1d(ax)
+    own = ax is None
+    if own:
+        fig, ax = _figure(5.0 * len(panels), 4.6, ncols=len(panels))
+    ax = np.atleast_1d(ax)
+    if len(ax) != len(panels):
+        raise ValueError(f"ax: one axes per panel ({len(panels)}), got {len(ax)}")
+    if panel_titles is not None:   # replace the panel titles (a dict by panel, or a list in the order of `panels`)
+        titles = {**titles, **(panel_titles if isinstance(panel_titles, dict) else dict(zip(panels, panel_titles)))}
     sig = (c["q"] < alpha).to_numpy() if outline else None
     col = {"effect": c[effect_kw.pop("column")], "z": c["z_pooled"], "z_adj": c["z_adj"]}
     from ._checks import check_choice
     check_choice("label_panels", label_panels, ("first", "all"))
     for i, (a, p) in enumerate(zip(ax, panels)):
-        kw = effect_kw if p == "effect" else z_kw[p]
+        kw = dict(effect_kw if p == "effect" else z_kw[p])
+        if p != "effect" and kw.get("vmax") is None:   # as R's z.floor: the colors saturate only beyond it, so a map without signal stays pale
+            v = col[p].to_numpy(dtype=float); fin = np.isfinite(v)
+            lim = max(float(np.nanpercentile(np.abs(v[fin]), 99.5)) if fin.any() else 0.0, z_floor)
+            kw["vmax"] = lim
+            if kw.get("symmetric", True):
+                kw["vmin"] = -lim
         lab = group_key if (label_panels == "all" or i == 0) else None   # the cell-type labels on the first panel by default
         embedding(adata, col[p], titles[p], basis=basis, groups=lab, outline=sig, ax=a, show=False, **kw)
-    fig.tight_layout()
+    if own:
+        fig.tight_layout()
     if show:
         plt.show()
     return ax
 
 
 def density_map(adata, dm, panels=MAP_PANELS, alpha: float = 0.05, group_key: str | None = "cell_type", basis: str = "X_umap",
-                outline: bool = True, label_panels: str = "first", show: bool = True):
+                outline: bool = True, label_panels: str = "first", z_floor: float = 2.326, ax=None, titles=None, show: bool = True):
     """The density map (R: `plotDensityMap()`), one panel per entry of `panels`, each with the cell types labeled
     and the outline of the regions where the cells at adjusted p < `alpha` are the majority.
 
@@ -368,6 +383,13 @@ def density_map(adata, dm, panels=MAP_PANELS, alpha: float = 0.05, group_key: st
         Outline the regions where the significant cells are the majority (see `significance_contours()`).
     label_panels : {"first", "all"}, default "first"
         Label the cell types on the first panel only, or on every panel.
+    z_floor : float, default 2.326
+        Smallest half-range of the z panels' color scale (R: ``z.floor = qnorm(0.99)``): the colors saturate only beyond it, so
+        a map without signal stays pale.
+    ax : matplotlib.axes.Axes or sequence of them, optional
+        Axes to draw into, one per panel (e.g. to put two maps side by side); None: a new figure.
+    titles : dict or sequence of str, optional
+        Panel titles replacing the defaults, by panel name or in the order of `panels`.
     show : bool, default True
         Call ``plt.show()`` at the end; False leaves the figure open for changes.
 
@@ -380,11 +402,12 @@ def density_map(adata, dm, panels=MAP_PANELS, alpha: float = 0.05, group_key: st
     return _map_panels(adata, c, panels, alpha, group_key, basis, outline, show,
                        effect_kw=dict(column="effect", colorbar_label="log2 FC"),
                        z_kw={"z": dict(colorbar_label="z (pooled)"), "z_adj": dict(colorbar_label="z (adj.)")},
-                       titles={"effect": "density change (log2 FC)", "z": "z-score (pooled null)", "z_adj": "adjusted z-score"}, label_panels=label_panels)
+                       titles={"effect": "density change (log2 FC)", "z": "z-score (pooled null)", "z_adj": "adjusted z-score"}, label_panels=label_panels,
+                       z_floor=z_floor, ax=ax, panel_titles=titles)
 
 
 def shift_map(adata, sm, panels=MAP_PANELS, alpha: float = 0.05, group_key: str | None = "cell_type", basis: str = "X_umap",
-              outline: bool = True, label_panels: str = "first", show: bool = True):
+              outline: bool = True, label_panels: str = "first", z_floor: float = 2.326, ax=None, titles=None, show: bool = True):
     """The expression-shift map (R: `plotShiftMap()`), one panel per entry of `panels`, each with the cell types
     labeled and the outline of the regions where the cells at adjusted p < `alpha` are the majority.
 
@@ -407,6 +430,13 @@ def shift_map(adata, sm, panels=MAP_PANELS, alpha: float = 0.05, group_key: str 
         Outline the regions where the significant cells are the majority (see `significance_contours()`).
     label_panels : {"first", "all"}, default "first"
         Label the cell types on the first panel only, or on every panel.
+    z_floor : float, default 2.326
+        Smallest half-range of the z panels' color scale (R: ``z.floor = qnorm(0.99)``): the colors saturate only beyond it, so
+        a map without signal stays pale.
+    ax : matplotlib.axes.Axes or sequence of them, optional
+        Axes to draw into, one per panel (e.g. to put two maps side by side); None: a new figure.
+    titles : dict or sequence of str, optional
+        Panel titles replacing the defaults, by panel name or in the order of `panels`.
     show : bool, default True
         Call ``plt.show()`` at the end; False leaves the figure open for changes.
 
@@ -420,7 +450,8 @@ def shift_map(adata, sm, panels=MAP_PANELS, alpha: float = 0.05, group_key: str 
     return _map_panels(adata, c, panels, alpha, group_key, basis, outline, show,
                        effect_kw=dict(column="shift", symmetric=False, cmap=_cmap(["#ffffcc", "#fed976", "#fd8d3c", "#e31a1c", "#800026"], "ylorrd"), colorbar_label="shift"),
                        z_kw={"z": dict(colorbar_label="z (pooled)", **zk), "z_adj": dict(colorbar_label="z (adj.)", **zk)},
-                       titles={"effect": "expression shift", "z": "z-score (pooled null)", "z_adj": "adjusted z-score"}, label_panels=label_panels)
+                       titles={"effect": "expression shift", "z": "z-score (pooled null)", "z_adj": "adjusted z-score"}, label_panels=label_panels,
+                       z_floor=z_floor, ax=ax, panel_titles=titles)
 
 
 def map_summary(adata, m, group_key: str = "cell_type", alpha: float = 0.05) -> pd.DataFrame:

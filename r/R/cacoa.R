@@ -1110,6 +1110,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param alpha numeric in (0, 1): significance level (default from options)
     #' @param order character string, `"magnitude"` (default) or `"significance"`
     #' @param show.provenance logical: add the provenance subtitle (default from option `plot.provenance`)
+    #' @param title character string or NULL: title above the plot, the gene margin included (default NULL)
     #' @param flip logical: cell types along the horizontal axis and the effect vertical, the gene margin above (default FALSE);
     #'   without the gene margin, `+ ggplot2::coord_flip()` works as well
     #' @param legend.position character string: legend position (default "bottom"; "none" hides it)
@@ -1119,7 +1120,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     plotExpressionShifts = function(name = "expression.shifts", test = NULL, effect = c("shift", "var"), show.null = TRUE, show.ci = TRUE,
                                              show.pvalues = c("adjusted", "raw", "none"), show.genes = NULL, gene.fdr = 0.1,
                                              significance = c("padj", "p.fwer", "p"), alpha = NULL, order = c("magnitude", "significance"),
-                                             show.provenance = NULL, legend.position = "bottom", cell.types = NULL, flip = FALSE, ...) {
+                                             show.provenance = NULL, legend.position = "bottom", cell.types = NULL, flip = FALSE, title = NULL, ...) {
       effect <- match.arg(effect); significance <- match.arg(significance); show.pvalues <- match.arg(show.pvalues); order <- match.arg(order)
       alpha <- private$opt("alpha", alpha); show.provenance <- private$opt("plot.provenance", show.provenance)
       res <- private$getResults(name, "estimateExpressionShifts()")
@@ -1143,7 +1144,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       plotShiftMagnitudes(w, effect = effect, show.null = show.null, show.ci = show.ci, show.pvalues = show.pvalues, show.genes = show.genes,
                           gene.counts = counts, gene.fdr = gene.fdr, significance = significance, alpha = alpha, sig.label = sig.label,
                           palette = self$cell.groups.palette, plot.theme = self$plot.theme, subtitle = subtitle, cell.types = cell.types,
-                          order = order, legend.position = legend.position, flip = flip)
+                          order = order, legend.position = legend.position, flip = flip, title = title)
     },
 
     #' @description Leave-one-sample-out influence on the expression-shift effects (replaces `plotExpressionShiftResiduals`)
@@ -3705,6 +3706,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   NULL: blue - `mid.color` - red)
     #' @param cell.groups factor named by cell (one cell type per cell), or NULL: cell-type labels drawn on every panel
     #' @param label.panels character string: `"first"` (default) labels the first panel only, `"all"` every panel
+    #' @param titles character vector or NULL: panel titles replacing the defaults, named by panel (`effect`, `z`, `z.adj`) or in the
+    #'   order of `panels` (default NULL)
     #'   (default: the object's; NULL for none)
     #' @param font.size numeric vector of two values (min, max): size range of the cell-type labels (default c(3, 5))
     #' @param build.panel logical: combine the panels into one plot (default TRUE); FALSE returns the list of ggplots
@@ -3751,7 +3754,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
                             label.panels="first", font.size=c(3, 5), build.panel=TRUE, ncol=NULL, adjust=NULL, what=NULL, contours=NULL, contour.color='black',
                             contour.conf='10%', plot.na=FALSE, color.range="99.5%", z.range="99.5%", z.floor=stats::qnorm(0.99), max.z=8,
                             mid.color='gray95', scale.z.palette=TRUE, min.z=qnorm(0.9), outline=TRUE, outline.alpha=0.05, outline.level=0.5,
-                            outline.color="black", outline.linewidth=0.25, ...) {
+                            outline.color="black", outline.linewidth=0.25, titles=NULL, ...) {
       if (!is.null(what) || !is.null(adjust)) {   # the former single-panel selectors
         panels <- if (identical(what, "effect")) "effect" else if (isFALSE(adjust)) "z" else "z.adj"
       }
@@ -3801,7 +3804,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         lab <- if (identical(label.panels, "all")) seq_along(ggs) else 1L
         ggs[lab] <- lapply(ggs[lab], transferLabelLayer, self$plotEmbedding(groups = cell.groups), font.size = font.size)
       }
-      mapPanels(ggs, vapply(panels, function(pn) spec[[pn]]$title, character(1)), self$embedding, build.panel = build.panel, ncol = ncol)
+      mapPanels(ggs, panelTitles(vapply(panels, function(pn) spec[[pn]]$title, character(1)), titles, panels), self$embedding, build.panel = build.panel, ncol = ncol)
     },
                                        
     #' @description Plot residual diagnostics for differential cell density
@@ -4964,6 +4967,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @description Plot the cluster-free expression shifts: the shift magnitude next to the signed z-scores
     #' @param cell.groups factor named by cell (one cell type per cell) or NULL: cell type labels drawn on the maps; NULL
     #' @param label.panels character string: `"first"` (default) labels the first panel only, `"all"` every panel
+    #' @param titles character vector or NULL: panel titles replacing the defaults, named by panel (`effect`, `z`, `z.adj`) or in the
+    #'   order of `panels` (default NULL)
     #'   draws no labels (default: stored vector)
     #' @param smooth logical: show the smoothed shift magnitudes when they were estimated (default=TRUE)
     #' @param plot.na logical: whether to show cells without a value (default=FALSE)
@@ -5011,7 +5016,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
                                                name="cluster.free.expr.shifts", scale.z.palette=TRUE, min.z=qnorm(0.9),
                                                color.range=c("0", "97.5%"), z.range="99.5%", max.z=8, z.floor=stats::qnorm(0.99), alpha=0.2, font.size=c(3, 5), adj.list=NULL,
                                                pal.seq=brewerPalette("YlOrRd",rev=FALSE), pal.div=brewerPalette("RdBu",rev=TRUE),
-                                               build.panel=TRUE, ncol=NULL, outline=TRUE, outline.alpha=0.05, outline.level=0.5, outline.color="black", outline.linewidth=0.25, ...) {
+                                               build.panel=TRUE, ncol=NULL, outline=TRUE, outline.alpha=0.05, outline.level=0.5, outline.color="black", outline.linewidth=0.25,
+                                               titles=NULL, ...) {
       if (!is.null(adjusted)) panels <- c("effect", if (identical(adjusted, "both")) c("z", "z.adj") else if (isTRUE(adjusted)) "z.adj" else "z")   # the former selector
       panels <- match.arg(panels, c("effect", "z", "z.adj"), several.ok = TRUE)
       res <- private$getResults(name, "estimateShiftMap")
@@ -5061,8 +5067,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         ggs[lab] <- lapply(ggs[lab], transferLabelLayer, self$plotEmbedding(groups=cell.groups), font.size=font.size)
       }
       if (!is.null(adj.list)) ggs %<>% lapply(`+`, adj.list)
-      titles <- c(effect = "Expression shift", z = "z-score (pooled null)", z.adj = "Adjusted z-score")[panels]
-      mapPanels(unname(ggs), unname(titles), self$embedding, build.panel = build.panel, ncol = ncol)
+      tl <- panelTitles(c(effect = "Expression shift", z = "z-score (pooled null)", z.adj = "Adjusted z-score")[panels], titles, panels)
+      mapPanels(unname(ggs), unname(tl), self$embedding, build.panel = build.panel, ncol = ncol)
     },
                                             
     #' @description Plot most changed genes

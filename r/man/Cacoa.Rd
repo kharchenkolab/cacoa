@@ -1613,6 +1613,7 @@ interval (how firmly the samples determine the size, not a test).
   legend.position = "bottom",
   cell.types = NULL,
   flip = FALSE,
+  title = NULL,
   ...
 )}
     \if{html}{\out{</div>}}
@@ -1638,6 +1639,7 @@ for gsd runs, as Python). The count depends on power (samples, cells): a cross-c
       \item{\code{cell.types}}{character vector of cell types, or NULL (all): optional subset of cell types}
       \item{\code{flip}}{logical: cell types along the horizontal axis and the effect vertical, the gene margin above (default FALSE);
 without the gene margin, \code{+ ggplot2::coord_flip()} works as well}
+      \item{\code{title}}{character string or NULL: title above the plot, the gene margin included (default NULL)}
       \item{\code{...}}{ignored (accepted for backward compatibility: \code{effects}, \code{normalized}, \code{type}, \code{order.by}, ...)}
     }
     \if{html}{\out{</div>}}
@@ -3711,6 +3713,7 @@ log2 fold change with \code{transform = "log"}, the density difference otherwise
   outline.level = 0.5,
   outline.color = "black",
   outline.linewidth = 0.25,
+  titles = NULL,
   ...
 )}
     \if{html}{\out{</div>}}
@@ -3725,8 +3728,7 @@ all three); one panel gives one ggplot}
       \item{\code{palette}}{color palette function (e.g. from \code{grDevices::colorRampPalette()}), or NULL: diverging palette (default
 NULL: blue - \code{mid.color} - red)}
       \item{\code{cell.groups}}{factor named by cell (one cell type per cell), or NULL: cell-type labels drawn on every panel}
-      \item{\code{label.panels}}{character string: \code{"first"} (default) labels the first panel only, \code{"all"} every panel
-(default: the object's; NULL for none)}
+      \item{\code{label.panels}}{character string: \code{"first"} (default) labels the first panel only, \code{"all"} every panel}
       \item{\code{font.size}}{numeric vector of two values (min, max): size range of the cell-type labels (default c(3, 5))}
       \item{\code{build.panel}}{logical: combine the panels into one plot (default TRUE); FALSE returns the list of ggplots}
       \item{\code{ncol}}{integer or NULL: columns of the panel (default NULL: all in one row)}
@@ -3759,6 +3761,9 @@ saturate only beyond it, so that a map whose z-scores barely reach significance 
 (default 0.5)}
       \item{\code{outline.color}}{character string, a color: color of the outline (default "black")}
       \item{\code{outline.linewidth}}{numeric: line width of the outline (default 0.25)}
+      \item{\code{titles}}{character vector or NULL: panel titles replacing the defaults, named by panel (\code{effect}, \code{z}, \code{z.adj}) or in the
+order of \code{panels} (default NULL)
+(default: the object's; NULL for none)}
       \item{\code{...}}{additional parameters of \code{plotEmbedding()}}
     }
     \if{html}{\out{</div>}}
@@ -4809,6 +4814,7 @@ cao$plotGeneProgramGenes(program.id = 1)   # a program of 1:cao$test.results$gen
   outline.level = 0.5,
   outline.color = "black",
   outline.linewidth = 0.25,
+  titles = NULL,
   ...
 )}
     \if{html}{\out{</div>}}
@@ -4820,8 +4826,7 @@ cao$plotGeneProgramGenes(program.id = 1)   # a program of 1:cao$test.results$gen
 null) and \code{"z.adj"} (the adjusted z-score), in the order drawn (default: all three, as \code{plotDensityMap()}); one panel
 gives one ggplot}
       \item{\code{cell.groups}}{factor named by cell (one cell type per cell) or NULL: cell type labels drawn on the maps; NULL}
-      \item{\code{label.panels}}{character string: \code{"first"} (default) labels the first panel only, \code{"all"} every panel
-draws no labels (default: stored vector)}
+      \item{\code{label.panels}}{character string: \code{"first"} (default) labels the first panel only, \code{"all"} every panel}
       \item{\code{smooth}}{logical: show the smoothed shift magnitudes when they were estimated (default=TRUE)}
       \item{\code{plot.na}}{logical: whether to show cells without a value (default=FALSE)}
       \item{\code{adjusted}}{character string \code{"both"}, logical, or NULL: former selector: \code{"both"} (the shift, the unadjusted and the
@@ -4853,6 +4858,9 @@ embedding}
       \item{\code{outline.level}}{numeric in (0, 1): contour level of the smoothed significance indicator (default=0.5)}
       \item{\code{outline.color}}{character string: color of the outline (default="black")}
       \item{\code{outline.linewidth}}{numeric: line width of the outline (default=0.25)}
+      \item{\code{titles}}{character vector or NULL: panel titles replacing the defaults, named by panel (\code{effect}, \code{z}, \code{z.adj}) or in the
+order of \code{panels} (default NULL)
+draws no labels (default: stored vector)}
       \item{\code{...}}{parameters forwarded to \link[sccore:embeddingPlot]{embeddingPlot}}
     }
     \if{html}{\out{</div>}}

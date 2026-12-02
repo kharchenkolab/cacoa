@@ -306,6 +306,7 @@ plotGsdShiftGenes <- function(genes, cell.types, n.genes = 10, gene.fdr = 0.1, p
 #' @param cell.types character vector or NULL: subset of cell types (NULL: all)
 #' @param order character string: `"magnitude"` (default) or `"significance"`
 #' @param legend.position character string: legend position (default "bottom"; "none" hides it)
+#' @param title character string or NULL: plot title, above the gene margin too (default NULL)
 #' @param flip logical: cell types along the horizontal axis and the effect vertical, the gene margin above (default FALSE).
 #'   Without the gene margin, `+ ggplot2::coord_flip()` works as well; the margin is a second panel that `coord_flip()` cannot reach.
 #' @return ggplot2 object
@@ -313,7 +314,7 @@ plotGsdShiftGenes <- function(genes, cell.types, n.genes = 10, gene.fdr = 0.1, p
 plotShiftMagnitudes <- function(w, effect = c("shift", "var"), show.null = TRUE, show.ci = FALSE, show.pvalues = c("adjusted", "raw", "none"),
                                 show.genes = FALSE, gene.counts = NULL, gene.fdr = 0.1, significance = c("padj", "p.fwer", "p"), alpha = 0.05,
                                 sig.label = NULL, palette = NULL, plot.theme = ggplot2::theme_bw(), subtitle = NULL, cell.types = NULL,
-                                order = c("magnitude", "significance"), legend.position = "bottom", flip = FALSE) {
+                                order = c("magnitude", "significance"), legend.position = "bottom", flip = FALSE, title = NULL) {
   effect <- match.arg(effect); show.pvalues <- match.arg(show.pvalues); significance <- match.arg(significance); order <- match.arg(order)
   w <- as.data.frame(w); if (!is.null(cell.types)) w <- w[w$celltype %in% cell.types, , drop = FALSE]
   w <- fillColumns(w, c("s.ref", "s.alt", "shift.norm", "se.shift", "null.shift.lo", "null.shift.hi", "var.norm", "se.var", "null.var.lo", "null.var.hi"))
@@ -369,7 +370,7 @@ plotShiftMagnitudes <- function(w, effect = c("shift", "var"), show.null = TRUE,
   }
   yl <- c(1, nlevels(d$celltype) + if (show.pvalues != "none") 0.7 else 0)
   gg <- gg + flippableCoord(flip, xlim = xr, ylim = yl) +
-    plot.theme + ggplot2::labs(x = xlab, y = NULL, subtitle = subtitle) +
+    plot.theme + ggplot2::labs(x = xlab, y = NULL, subtitle = subtitle, title = if (show.genes) NULL else title) +
     ggplot2::theme(legend.position = legend.position, plot.subtitle = ggplot2::element_text(size = 8, colour = "grey30"), panel.grid.minor = ggplot2::element_blank()) +
     categoryAxisTheme(flip)
   if (!show.genes) return(gg)
@@ -391,8 +392,10 @@ plotShiftMagnitudes <- function(w, effect = c("shift", "var"), show.null = TRUE,
                                  axis.text.x = ggplot2::element_text(size = 6), axis.title.x = ggplot2::element_text(size = 7))
   top <- if (flip) cowplot::plot_grid(gm, gg + ggplot2::theme(legend.position = "none"), ncol = 1, rel_heights = c(0.22, 1), align = "v", axis = "lr")   # the margin above
          else cowplot::plot_grid(gg + ggplot2::theme(legend.position = "none"), gm, nrow = 1, rel_widths = c(1, 0.16), align = "h", axis = "tb")
-  if (identical(legend.position, "none")) return(top)
-  cowplot::plot_grid(top, cowplot::get_legend(gg), ncol = 1, rel_heights = c(1, 0.07))
+  out <- if (identical(legend.position, "none")) top else cowplot::plot_grid(top, cowplot::get_legend(gg), ncol = 1, rel_heights = c(1, 0.07))
+  if (is.null(title)) return(out)
+  cowplot::plot_grid(cowplot::ggdraw() + cowplot::draw_label(title, fontface = "bold", size = 13, x = 0.01, hjust = 0), out,   # the title above the margin too
+                     ncol = 1, rel_heights = c(0.06, 1))
 }
 
 #' Per-sample values by cell type as dots (the layout of the sample heatmaps for many samples)

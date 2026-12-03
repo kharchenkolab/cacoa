@@ -730,7 +730,7 @@ cao$getGOEnvironment(org.db = org.Hs.eg.db::org.Hs.eg.db)
   graph.name = NULL,
   assay.name = "RNA",
   data.layer = "data",
-  plot.theme = ggplot2::theme_bw(),
+  plot.theme = ggplot2::theme_bw(base_size = 9),
   plot.params = NULL,
   sample.groups = NULL,
   ref.level = NULL,
@@ -779,7 +779,8 @@ otherwise (default=NULL: the first graph)}
       \item{\code{assay.name}}{character string: assay name for Seurat object, ignored otherwise (default="RNA")}
       \item{\code{data.layer}}{character string: Seurat data layer to use for normalized expression (default \code{'data'}; \code{'scale.data'}
 usually holds the variable genes only)}
-      \item{\code{plot.theme}}{ggplot2 theme: theme of all plots (default=ggplot2::theme_bw())}
+      \item{\code{plot.theme}}{ggplot2 theme: theme of all plots (default=ggplot2::theme_bw(base_size = 9): sized for figures of a notebook
+page, several panels side by side)}
       \item{\code{plot.params}}{list of arguments, replacing defaults from \link[sccore:embeddingPlot]{embeddingPlot} (default=NULL)}
       \item{\code{sample.groups}}{named vector (names = samples), deprecated: group per sample (old two-group API); becomes a
 \code{condition} metadata column and \code{test = "condition"}}
@@ -3705,7 +3706,7 @@ log2 fold change with \code{transform = "log"}, the density difference otherwise
   palette = NULL,
   cell.groups = self$cell.groups,
   label.panels = "first",
-  font.size = c(3, 5),
+  font.size = c(2.5, 4),
   build.panel = TRUE,
   ncol = NULL,
   adjust = NULL,
@@ -4717,7 +4718,7 @@ of the tested variable, \code{split.seed})}
   build.panel = TRUE,
   nrow = NULL,
   adj.list = NULL,
-  legend.title = "Score",
+  legend.title = "mean change\\n(log10)",
   palette = NULL,
   min.genes.per.prog = 10,
   color.range = c("0.5\%", "99.5\%"),
@@ -4734,7 +4735,8 @@ of the tested variable, \code{split.seed})}
       \item{\code{build.panel}}{logical: combine the plots in one grid (default=TRUE)}
       \item{\code{nrow}}{integer or NULL: number of rows of the panel (default=NULL: automatic)}
       \item{\code{adj.list}}{ggplot2 component or list of components, or NULL: added to every plot (default=NULL)}
-      \item{\code{legend.title}}{character string: legend title (default="Score")}
+      \item{\code{legend.title}}{character string: legend title (default "mean change (log10)": the scores are the precision-weighted mean change of
+the program's genes; one color scale for all programs, with one key in the grid)}
       \item{\code{palette}}{color palette (function or vector of colors), or NULL (default=NULL: dark red for non-negative scores)}
       \item{\code{min.genes.per.prog}}{integer: with \code{prog.ids = NULL}, programs with at most this many genes are skipped (default=10)}
       \item{\code{color.range}}{character or numeric vector of two: limits of the color scale, as values or quantiles written
@@ -4858,7 +4860,7 @@ cao$plotGeneProgramGenes(program.id = 1)   # a program of 1:cao$test.results$gen
   max.z = 8,
   z.floor = stats::qnorm(0.99),
   alpha = 0.2,
-  font.size = c(3, 5),
+  font.size = c(2.5, 4),
   adj.list = NULL,
   pal.seq = brewerPalette("YlOrRd", rev = FALSE),
   pal.div = brewerPalette("RdBu", rev = TRUE),

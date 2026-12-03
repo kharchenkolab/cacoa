@@ -163,7 +163,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param assay.name character string: assay name for Seurat object, ignored otherwise (default="RNA")
     #' @param n.cores integer: number of cores for parallelization (default=1)
     #' @param verbose logical: whether to provide verbose output with diagnostic messages (default=TRUE)
-    #' @param plot.theme ggplot2 theme: theme of all plots (default=ggplot2::theme_bw())
+    #' @param plot.theme ggplot2 theme: theme of all plots (default=ggplot2::theme_bw(base_size = 9): sized for figures of a notebook
+    #'   page, several panels side by side)
     #' @param plot.params list of arguments, replacing defaults from \link[sccore:embeddingPlot]{embeddingPlot} (default=NULL)
     #' @return a new 'Cacoa' object
     #' @examples
@@ -185,7 +186,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       numeric.ref = "auto", block.vars=NULL, cell.groups=NULL, sample.per.cell=NULL, sample.groups.palette=NULL,
       cell.groups.palette=NULL, embedding=NULL, graph=NULL, n.cores=1, verbose=TRUE,
       graph.name=NULL, assay.name="RNA", data.layer='data',
-      plot.theme=ggplot2::theme_bw(), plot.params=NULL,
+      plot.theme=ggplot2::theme_bw(base_size = 9), plot.params=NULL,
       sample.groups=NULL, ref.level=NULL, target.level=NULL
     ) {
 
@@ -3769,7 +3770,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' cao$plotDensityMap(panels = "z.adj")
     #' }
     plotDensityMap=function(name='cell.density', panels=c("effect", "z", "z.adj"), size=0.2, palette=NULL, cell.groups=self$cell.groups,
-                            label.panels="first", font.size=c(3, 5), build.panel=TRUE, ncol=NULL, adjust=NULL, what=NULL, contours=NULL, contour.color='black',
+                            label.panels="first", font.size=c(2.5, 4), build.panel=TRUE, ncol=NULL, adjust=NULL, what=NULL, contours=NULL, contour.color='black',
                             contour.conf='10%', plot.na=FALSE, color.range="99.5%", z.range="99.5%", z.floor=stats::qnorm(0.99), max.z=8,
                             mid.color='gray95', scale.z.palette=TRUE, min.z=qnorm(0.9), outline=TRUE, outline.alpha=0.05, outline.level=0.5,
                             outline.color="black", outline.linewidth=0.25, titles=NULL, ...) {
@@ -4914,7 +4915,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param build.panel logical: combine the plots in one grid (default=TRUE)
     #' @param nrow integer or NULL: number of rows of the panel (default=NULL: automatic)
     #' @param adj.list ggplot2 component or list of components, or NULL: added to every plot (default=NULL)
-    #' @param legend.title character string: legend title (default="Score")
+    #' @param legend.title character string: legend title (default "mean change (log10)": the scores are the precision-weighted mean change of
+    #'   the program's genes; one color scale for all programs, with one key in the grid)
     #' @param palette color palette (function or vector of colors), or NULL (default=NULL: dark red for non-negative scores)
     #' @param min.genes.per.prog integer: with `prog.ids = NULL`, programs with at most this many genes are skipped (default=10)
     #' @param color.range character or numeric vector of two: limits of the color scale, as values or quantiles written
@@ -4929,7 +4931,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' }
     #' @param name Cacoa results slot name: results of `estimateGenePrograms()` (default "gene.programs")
     plotGeneProgramScores=function(name="gene.programs", prog.ids=NULL, build.panel=TRUE, nrow=NULL,
-                                    adj.list=NULL, legend.title="Score", palette=NULL, min.genes.per.prog=10,
+                                    adj.list=NULL, legend.title="mean change\n(log10)", palette=NULL, min.genes.per.prog=10,
                                     color.range=c("0.5%", "99.5%"), ...) {
       gene.progs <- private$getResults(name, "estimateGenePrograms")
 
@@ -4938,26 +4940,32 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       }
 
       if (is.null(palette) && all(gene.progs$program.scores >= 0, na.rm = TRUE)) palette <- dark.red.palette
+      # one color scale for all programs (the scores are on the same scale: the precision-weighted mean change of the program's
+      # genes, log10), so one key serves the grid
+      pooled <- gene.progs$program.scores[prog.ids, , drop = FALSE]; pooled <- pooled[is.finite(pooled)]
+      all.range <- parseLimitRange(color.range, pooled); signed <- any(pooled < 0) && any(pooled > 0)
+      if (signed) all.range <- c(-1, 1) * max(abs(all.range))   # signed scores (effects): white at no change
 
       ggs <- lapply(prog.ids, function(i) {
-        title <- paste0("Program ", i, ". ", length(gene.progs$genes.per.clust[[i]]), " genes.")
+        title <- paste0("Program ", i, ": ", length(gene.progs$genes.per.clust[[i]]), " genes")
         cur.scores <- gene.progs$program.scores[i,]; cur.scores <- cur.scores[is.finite(cur.scores)]   # cells without an estimate are not drawn
-        cur.range <- parseLimitRange(color.range, cur.scores)
-        signed <- any(cur.scores < 0) && any(cur.scores > 0)
-        if (signed) cur.range <- c(-1, 1) * max(abs(cur.range))   # signed scores (effects): white at no change
-        cur.scores %<>% pmax(cur.range[1]) %>% pmin(cur.range[2])
-        args <- list(colors=cur.scores, title=title, legend.title=legend.title, palette=palette, plot.na=FALSE)
-        if (signed) args <- c(args, list(color.range=cur.range, midpoint=0))
-        gg <- insideKey(do.call(self$plotEmbedding, c(args, list(...))), self$embedding)   # the key inside: the maps get the panel
+        cur.scores %<>% pmax(all.range[1]) %>% pmin(all.range[2])
+        args <- list(colors=cur.scores, title=title, legend.title=legend.title, palette=palette, plot.na=FALSE, color.range=all.range)
+        if (signed) args <- c(args, list(midpoint=0))
+        gg <- do.call(self$plotEmbedding, c(args, list(...)))
         if (!is.null(adj.list)) gg <- gg + adj.list
         gg
       })
 
       if (length(ggs) == 1)
-        return(ggs[[1]])
+        return(insideKey(ggs[[1]], self$embedding))
 
-      if (build.panel)
-        return(cowplot::plot_grid(plotlist=ggs, nrow=nrow))
+      if (build.panel) {   # the panels without keys; the one shared key in the next cell of the grid
+        key <- tryCatch(cowplot::get_legend(ggs[[1]] + ggplot2::theme(legend.position = "right")), error = function(e) NULL)
+        ar <- diff(range(self$embedding[, 2], na.rm = TRUE)) / diff(range(self$embedding[, 1], na.rm = TRUE))
+        ggs <- lapply(ggs, function(g) g + ggplot2::theme(legend.position = "none", aspect.ratio = if (is.finite(ar)) ar else NULL))
+        return(cowplot::plot_grid(plotlist = c(ggs, if (!is.null(key)) list(key)), nrow = nrow))   # same-shaped panels: no alignment needed
+      }
 
       return(ggs)
     },
@@ -5077,7 +5085,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @return a ggplot (one panel, or the combined panel) or, with `build.panel = FALSE`, the list of ggplots in the order of `panels`
     plotShiftMap = function(panels=c("effect", "z", "z.adj"), cell.groups=self$cell.groups, label.panels="first", smooth=TRUE, plot.na=FALSE, adjusted=NULL,
                                                name="cluster.free.expr.shifts", scale.z.palette=TRUE, min.z=qnorm(0.9),
-                                               color.range=c("0", "97.5%"), z.range="99.5%", max.z=8, z.floor=stats::qnorm(0.99), alpha=0.2, font.size=c(3, 5), adj.list=NULL,
+                                               color.range=c("0", "97.5%"), z.range="99.5%", max.z=8, z.floor=stats::qnorm(0.99), alpha=0.2, font.size=c(2.5, 4), adj.list=NULL,
                                                pal.seq=brewerPalette("YlOrRd",rev=FALSE), pal.div=brewerPalette("RdBu",rev=TRUE),
                                                build.panel=TRUE, ncol=NULL, outline=TRUE, outline.alpha=0.05, outline.level=0.5, outline.color="black", outline.linewidth=0.25,
                                                titles=NULL, ...) {

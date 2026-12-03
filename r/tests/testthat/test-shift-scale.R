@@ -105,6 +105,9 @@ test_that("class level: keep.genes keeps the per-gene evidence of the reported s
   expect_equal(pr$source, "shift.map")   # the gene plots take the map's evidence, not a cluster-free DE result (none was run)
   if (is.null(cao$embedding)) cao$embedding <- matrix(stats::rnorm(2 * length(cells)), ncol = 2, dimnames = list(cells, NULL))
   gg <- cao$plotGeneProgramGenes(program.id = 1, max.genes = 2); expect_s3_class(gg, "ggplot")
+  ps <- cao$plotGeneProgramScores(build.panel = FALSE, min.genes.per.prog = 0)   # one color scale for all programs
+  lims <- lapply(ps, function(g) ggplot2::ggplot_build(g)$plot$scales$get_scales("colour")$limits)
+  expect_equal(length(unique(lims)), 1); expect_silent(print(cao$plotGeneProgramScores(min.genes.per.prog = 0)))
   tab <- cao$getGenePrograms(n.genes = 2)   # one row per program, top genes in the order of the gene plots
   expect_equal(nrow(tab), 2); expect_equal(tab$n.genes, as.integer(lengths(pr$genes.per.clust)))
   expect_equal(tab$top.genes[1], paste(head(names(pr$sim.scores[[1]]), 2), collapse = ", "))

@@ -2,6 +2,9 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- R plots: the default theme is `theme_bw(base_size = 9)` (sized for notebook figures with several panels); map labels
+  2.5-4 (was 3-5); `plotGeneProgramScores()` (Python `pl.program_scores()`) draws all programs on one color scale with one
+  key in the grid (the mean change of the program's genes, log10).
 - The contrast tree can be rotated: `plotContrastTree(flip = TRUE)` / `plotCompositionTree(flip = TRUE)` (Python
   `pl.contrast_tree(flip=True)`) puts the cell types down the left side with horizontal labels and the root on the right.
 - R: several results side by side in one call, as a list in Python: `plotExpressionShifts()` and `plotComposition()` take

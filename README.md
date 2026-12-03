@@ -2,7 +2,8 @@
 
 **Case-control analysis of single-cell data.** Given cells from many samples of two or more conditions, cacoa asks
 which cell types change in abundance, which change their expression, where in the cell manifold cells shift or appear,
-which genes drive it, and how robust each answer is to the samples and the covariates.
+which genes drive it, and how robust each answer is to the samples and the covariates
+([Petukhov et al., 2022](https://doi.org/10.1101/2022.03.15.484475)).
 
 The analyses are driven by one **model formula** over the sample table, set once and used by every analysis, so that
 composition, expression shifts, the cluster-free maps and differential expression answer the same question about the

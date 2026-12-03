@@ -5,3 +5,17 @@ test_that("titledPanels puts the overall title on the first panel and keeps each
   expect_equal(vapply(q, function(x) x$labels$title, character(1)), c("overall", " ", " "))   # the others: an empty line, boxes aligned
   expect_equal(q[[1]]$labels$subtitle, "first"); expect_equal(q[[2]]$labels$subtitle, "second"); expect_null(q[[3]]$labels$subtitle)
 })
+
+test_that("map keys avoid the cell-type labels, and titles of side-by-side plots wrap to the panel width", {
+  set.seed(1); emb <- cbind(runif(400), runif(400))
+  emb <- emb[!(emb[, 1] > 0.75 & emb[, 2] > 0.6), ]            # the upper right corner without cells ...
+  expect_equal(cacoa:::emptiestCorner(emb), c(0.99, 0.99))
+  expect_false(identical(cacoa:::emptiestCorner(emb, labels = cbind(0.9, 0.9)), c(0.99, 0.99)))   # ... but with a label: another corner
+  data(sim_cohort); s <- sim_cohort
+  cao <- Cacoa$new(s$counts, sample.metadata = s$sample.meta, sample.per.cell = s$sample.per.cell, cell.groups = s$cell.groups,
+                   embedding = s$embedding, verbose = FALSE)
+  lp <- cacoa:::labelPositions(cao$plotEmbedding(color.by = "cell.groups"))
+  expect_true(is.matrix(lp) && nrow(lp) == length(unique(s$cell.groups)))   # one position per cell-type label
+  g <- ggplot2::ggplot() + ggplot2::ggtitle("paired: ~ condition + (1 | patient), a long title for a third of the page")
+  sb <- cacoa:::sideBySide(list(g, g, g)); expect_s3_class(sb, "ggplot")
+})

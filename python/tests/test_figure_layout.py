@@ -152,3 +152,18 @@ def test_figure_titles_start_at_the_first_panel(cohort):
         x0 = min(a.get_position().x0 for a in np.ravel(axs) if a.get_visible())
         assert fig._suptitle is not None and abs(fig._suptitle.get_position()[0] - x0) < 1e-9 and x0 > 0.03
     plt.close("all")
+
+
+def test_map_key_avoids_labels():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from cacoa import pl
+    rng = np.random.default_rng(1); xy = rng.uniform(size=(400, 2)); xy = xy[~((xy[:, 0] > 0.75) & (xy[:, 1] > 0.6))]   # upper right: no cells
+    fig, ax = plt.subplots(); sc = ax.scatter(xy[:, 0], xy[:, 1], c=xy[:, 0])
+    pl._inset_colorbar(ax, sc, xy, "v", 7); assert ax.child_axes[-1].get_position().x0 > 0.5   # the empty corner, upper right
+    fig, ax = plt.subplots(); sc = ax.scatter(xy[:, 0], xy[:, 1], c=xy[:, 0])
+    pl._inset_colorbar(ax, sc, xy, "v", 7, labels=[(0.9, 0.9)])                                     # a label there: another corner
+    b = ax.child_axes[-1].get_position(); p = ax.get_position()
+    assert not ((b.x0 - p.x0) / p.width > 0.5 and (b.y0 - p.y0) / p.height > 0.5)
+    plt.close("all")

@@ -1661,12 +1661,24 @@ significanceContourLayer <- function(embedding, significant, level = 0.5, color 
 }
 
 # the corner of an embedding (x, y in npc: 0.01 or 0.99) whose box of `frac` of the width and height holds the fewest cells
-emptiestCorner <- function(emb, frac = c(0.3, 0.42)) {   # the box a compact key covers (about 40 % of the panel's height)
+emptiestCorner <- function(emb, frac = c(0.3, 0.42), labels = NULL) {   # the box a compact key covers (about 40 % of the panel's height)
   x <- emb[, 1]; y <- emb[, 2]; ok <- is.finite(x) & is.finite(y); x <- x[ok]; y <- y[ok]
   rx <- range(x); ry <- range(y); ux <- (x - rx[1]) / diff(rx); uy <- (y - ry[1]) / diff(ry)
+  inBox <- function(cn, a, b) (if (cn[1] > 0.5) a > 1 - frac[1] else a < frac[1]) & (if (cn[2] > 0.5) b > 1 - frac[2] else b < frac[2])
   corners <- list(c(0.99, 0.01), c(0.99, 0.99), c(0.01, 0.99), c(0.01, 0.01))   # ties: lower right first
-  n <- vapply(corners, function(cn) sum((if (cn[1] > 0.5) ux > 1 - frac[1] else ux < frac[1]) & (if (cn[2] > 0.5) uy > 1 - frac[2] else uy < frac[2])), numeric(1))
+  lx <- if (is.null(labels) || !nrow(labels)) numeric(0) else (labels[, 1] - rx[1]) / diff(rx)
+  ly <- if (is.null(labels) || !nrow(labels)) numeric(0) else (labels[, 2] - ry[1]) / diff(ry)
+  n <- vapply(corners, function(cn) sum(inBox(cn, ux, uy)) + length(x) * sum(inBox(cn, lx, ly)), numeric(1))   # a label weighs as all the cells
   corners[[which.min(n)]]
+}
+
+# the positions of a plot's text labels (the cell-type labels of an embedding): x, y of its label and text layers
+labelPositions <- function(g) {
+  if (!inherits(g, "ggplot")) return(NULL)
+  ls <- Filter(function(l) inherits(l$geom, c("GeomLabelRepel", "GeomTextRepel", "GeomLabel", "GeomText")) && is.data.frame(l$data) &&
+                 all(c("x", "y") %in% names(l$data)), g$layers)
+  if (!length(ls)) return(NULL)
+  do.call(rbind, lapply(ls, function(l) as.matrix(l$data[, c("x", "y")])))
 }
 
 # a legend inside the panel's lower right corner (or at `position`), on a light background (the panel keeps its size)
@@ -1696,7 +1708,7 @@ mapPanels <- function(ggs, titles, embedding, build.panel = TRUE, ncol = NULL) {
 insideKey <- function(g, embedding) {
   ok <- !is.null(embedding) && ncol(embedding) >= 2
   ar <- if (ok) diff(range(embedding[, 2], na.rm = TRUE)) / diff(range(embedding[, 1], na.rm = TRUE)) else NA
-  g + legendInside(if (ok) emptiestCorner(embedding) else c(0.99, 0.99)) +
+  g + legendInside(if (ok) emptiestCorner(embedding, labels = labelPositions(g)) else c(0.99, 0.99)) +   # not over the cells nor the labels
     ggplot2::theme(legend.direction = "vertical", legend.key.height = grid::unit(0.45, "cm"), legend.key.width = grid::unit(0.3, "cm"),
                    legend.title = ggplot2::element_text(size = 8), legend.text = ggplot2::element_text(size = 7),
                    aspect.ratio = if (is.finite(ar)) ar else NULL)
@@ -1726,6 +1738,8 @@ plainLabels <- function(gg, fill.alpha = 0.6) {
 #' @keywords internal
 sideBySide <- function(ggs) {
   leg <- tryCatch(cowplot::get_legend(ggs[[1]] + ggplot2::theme(legend.position = "bottom", legend.box = "horizontal")), error = function(e) NULL)
+  width <- max(20, floor(95 / length(ggs)))   # titles wrap to the panel's width (about 95 characters across the page)
+  ggs <- lapply(ggs, function(g) { t <- g$labels$title; if (is.character(t) && nchar(t) > width) g + ggplot2::ggtitle(paste(strwrap(t, width), collapse = "\n")) else g })
   row <- cowplot::plot_grid(plotlist = lapply(ggs, function(g) g + ggplot2::theme(legend.position = "none")), nrow = 1, align = "h", axis = "tb")
   if (is.null(leg)) row else cowplot::plot_grid(row, leg, ncol = 1, rel_heights = c(1, 0.09))
 }

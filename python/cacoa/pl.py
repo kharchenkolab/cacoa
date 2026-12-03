@@ -121,14 +121,15 @@ def _embed_size(xy, ncols: int = 1, nrows: int = 1, max_panel: float = 5.0):
     return pw * ncols, ph * nrows
 
 
-def _inset_colorbar(ax, mappable, xy, label: str, fontsize: float):
+def _inset_colorbar(ax, mappable, xy, label: str, fontsize: float, labels=None):
     """The color key inside the panel (R: the legend in the emptiest corner): a short bar in the corner of the embedding's
-    bounding box with the fewest cells."""
+    bounding box with the fewest cells, away from the `labels` (label positions, each weighing as all the cells)."""
     xy = np.asarray(xy, dtype=float)[:, :2]; xy = xy[np.isfinite(xy).all(axis=1)]
     lo, hi = xy.min(axis=0), xy.max(axis=0); span = np.where(hi > lo, hi - lo, 1.0); u = (xy - lo) / span
-    corners = {"upper right": (u[:, 0] > 0.75) & (u[:, 1] > 0.6), "upper left": (u[:, 0] < 0.25) & (u[:, 1] > 0.6),
-               "lower right": (u[:, 0] > 0.75) & (u[:, 1] < 0.4), "lower left": (u[:, 0] < 0.25) & (u[:, 1] < 0.4)}
-    where = min(corners, key=lambda k: int(corners[k].sum()))   # ties: the first, upper right
+    lu = (np.asarray(labels, dtype=float).reshape(-1, 2) - lo) / span if labels is not None and len(labels) else np.zeros((0, 2))
+    box = {"upper right": lambda p: (p[:, 0] > 0.75) & (p[:, 1] > 0.6), "upper left": lambda p: (p[:, 0] < 0.25) & (p[:, 1] > 0.6),
+           "lower right": lambda p: (p[:, 0] > 0.75) & (p[:, 1] < 0.4), "lower left": lambda p: (p[:, 0] < 0.25) & (p[:, 1] < 0.4)}
+    where = min(box, key=lambda k: int(box[k](u).sum()) + len(u) * int(box[k](lu).sum()))   # ties: the first, upper right
     left = where.endswith("left"); top = where.startswith("upper")
     cax = ax.inset_axes([0.035 if left else 0.925, 0.6 if top else 0.06, 0.035, 0.3])
     cb = ax.figure.colorbar(mappable, cax=cax); cb.solids.set_alpha(1); cb.outline.set_linewidth(0.4)
@@ -285,9 +286,13 @@ def embedding(adata, values=None, title: str = "", basis: str = "X_umap", catego
             cm = cmap if cmap is not None else _cmap(DIVERGING if symmetric else SEQUENTIAL, "cacoa")
             idx = np.flatnonzero(fin); idx = idx[np.argsort(np.abs(v[idx]) if symmetric else v[idx], kind="stable")]
             sc = ax.scatter(xy[idx, 0], xy[idx, 1], s=s, c=v[idx], cmap=cm, vmin=lo, vmax=hi, alpha=min(1.0, a + (0.1 if n < 30000 else 0.3)), lw=0, rasterized=True)
-            _inset_colorbar(ax, sc, xy, colorbar_label, font_size)
-            if groups is not None:
-                _label_groups(ax, xy, _cell_values(adata, groups), font_size)
+            gv = _cell_values(adata, groups) if groups is not None else None
+            anchors = None
+            if gv is not None:   # where the labels will go: the key avoids them
+                g_ = pd.Series(np.asarray(gv)).astype(str); anchors = [_densest_point(xy[np.asarray(ix)]) for ix in g_.groupby(g_.to_numpy()).groups.values() if len(ix)]
+            _inset_colorbar(ax, sc, xy, colorbar_label, font_size, labels=anchors)
+            if gv is not None:
+                _label_groups(ax, xy, gv, font_size)
     if outline is not None:
         for line in significance_contours(xy, np.asarray(outline, dtype=bool), level=outline_level):
             ax.plot(line[:, 0], line[:, 1], color="black", lw=0.6, zorder=4)
@@ -414,6 +419,14 @@ def _align_titles(fig, axes, *texts):
         t.set_x(x0); t.set_ha("left")
 
 
+def _wrap_title(t, width_in: float, fontsize: float = 10):
+    """A panel title wrapped to the panel's width (about 0.55 em per character)."""
+    import textwrap
+    if not isinstance(t, str):
+        return t
+    return "\n".join(textwrap.wrap(t, max(12, int(width_in * 72 / (0.55 * fontsize))))) or t
+
+
 def _as_list(v, n: int, name: str, default=None):
     """`v` per result of a list of `n`: a list or tuple of `n` values as is, a single value repeated (None: `default`)."""
     if isinstance(v, (list, tuple)):
@@ -434,6 +447,7 @@ def _map_list(adata, results, draw, panels, titles, basis, group_key, ax, show, 
     bases = _as_list(basis, n, "basis"); keys = group_key if isinstance(group_key, (list, tuple)) else [group_key] + [None] * (n - 1)
     keys = _as_list(keys, n, "group_key"); tl = _as_list(titles, n, "titles") if titles is not None else [None] * n
     one = len(ps) == 1; nc = min(n, 3) if one else len(ps); nr = -(-n // nc) if one else n
+    tl = [_wrap_title(t, PAGE_WIDTH / nc - 0.2) for t in tl]   # long titles wrap to the panel
     fig, axs = _figure(*_embed_size(np.asarray(ads[0].obsm[bases[0]])[:, :2], nc, nr), ncols=nc, nrows=nr, squeeze=False)
     for i, r in enumerate(results):
         a = axs.ravel()[i:i + 1] if one else axs[i]
@@ -454,6 +468,7 @@ def _chart_list(items, draw, titles, height: float, show, per_item=(), ncols: in
     (default: all in one) and `height` inches per row; the arguments named in `per_item` take one value per chart."""
     plt = _plt(); n = len(items); nc = min(ncols or n, n); nr = -(-n // nc)
     tl = _as_list(titles, n, "title") if titles is not None else [None] * n
+    tl = [_wrap_title(t, PAGE_WIDTH / nc - 0.6) for t in tl]   # long titles wrap to the panel
     fig, axs = _figure(PAGE_WIDTH, height * nr, ncols=nc, nrows=nr, squeeze=False)
     for i, (it, a) in enumerate(zip(items, axs.ravel())):
         k = {key: (_as_list(v, n, key)[i] if key in per_item else v) for key, v in kw.items()}

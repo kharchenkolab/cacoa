@@ -1842,8 +1842,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
           params$palette <- self$cell.groups.palette
         } else if (color.by == 'sample') {
           params$groups <- self$sample.per.cell
-        } else if (color.by %in% colnames(self$sample.meta) && is.numeric(self$sample.meta[[color.by]]) &&
-                   length(unique(stats::na.omit(self$sample.meta[[color.by]]))) > 6) {   # a continuous column (e.g. age): a color scale, not categories
+        } else if (color.by %in% colnames(self$sample.meta) && variableKind(self$sample.meta[[color.by]]) == "continuous") {   # a number (e.g. age): a color scale
           params$colors <- setNames(self$sample.meta[as.character(self$sample.per.cell), color.by], names(self$sample.per.cell))
           if (is.null(params$show.legend)) params$show.legend <- TRUE
           if (is.null(params$legend.title)) params$legend.title <- color.by
@@ -1858,11 +1857,16 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
           legend.keys <- TRUE                                             # readable keys for small, transparent points
           if (is.null(params$mark.groups)) params$mark.groups <- FALSE    # the legend names the values; no labels on the map
           shuffle.cells <- TRUE                                           # a fixed random drawing order: no value hides another
-          lv <- sort(unique(stats::na.omit(as.character(params$groups))))
+          x <- self$sample.meta[[color.by]]
+          lv <- if (is.factor(x)) intersect(levels(x), as.character(params$groups)) else sort(unique(stats::na.omit(as.character(params$groups))))   # a factor keeps its order
+          if (length(lv) > maxLegendLevels && is.null(new.params$show.legend)) {   # too many levels for a legend: the groups labeled on the map
+            params$show.legend <- FALSE; if (is.null(new.params$mark.groups)) params$mark.groups <- TRUE
+          }
           ref <- tryCatch(self$model$tests[[1]]$levels[["ref"]], error = function(e) NULL)
           if (!is.null(self$model) && identical(self$model$tests[[1]]$variable, color.by) && !is.null(ref) && ref %in% lv) lv <- c(ref, setdiff(lv, ref))
           if (is.null(params$palette) && !is.null(names(self$sample.groups.palette)) && all(lv %in% names(self$sample.groups.palette)))
             params$palette <- self$sample.groups.palette
+          if (is.null(params$palette) && variableKind(x) == "ordinal") params$palette <- orderedColors(intersect(levels(x), lv))   # ordinal: colors in the levels' order
           if (is.null(params$palette) && length(lv) == 2) params$palette <- stats::setNames(c("#4575b4", "#d73027"), lv)   # as Python: the reference blue
         } else {
           stop("Unknown color.by option: '", color.by, "'. It must be 'cell.groups', 'sample', or a column in self$sample.meta",

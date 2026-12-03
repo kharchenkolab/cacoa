@@ -743,13 +743,10 @@ plotSampleDistanceMatrix <- function(p.dists, sample.labels=NULL, n.cells.per.sa
         } else {
           df$shape <- factor("All")
           }
-          # shapes must be discrete; if numeric, coerce with a warning
-          if (is.numeric(df$shape) || is.integer(df$shape)) {
-            warning("shape.by is numeric; coercing to factor for discrete shapes.")
-            df$shape <- as.factor(df$shape)
-            } else {
-              df$shape <- addNA(as.factor(df$shape))
-              }
+          # shapes need a categorical or ordinal variable: a number is not turned into categories behind the user's back
+          if (variableKind(df$shape) == "continuous")
+            stop("shape.by is numeric, and shapes need categories: make it a factor (e.g. factor(x)) to use its values as shapes")
+          df$shape <- addNA(as.factor(df$shape))
       
       if (is.null(color.title)) color.title <- "Covariate"
       if (is.null(shape.title)) shape.title <- "Covariate"
@@ -807,6 +804,8 @@ plotSampleDistanceMatrix <- function(p.dists, sample.labels=NULL, n.cells.per.sa
       }
 
       gg <- gg + plot.theme
+      many.levels <- !is.cont && is.null(palette) && is.null(sample.colors) && nlevels(df$label) > maxLegendLevels
+      if (many.levels) gg <- gg + guides(color = "none")   # too many levels for a legend: the colors alone
       # nothing mapped to colour / shape: one neutral colour, no legend entries
       if (is.null(sample.labels) && is.null(sample.colors)) gg <- gg + (if (is.null(palette)) scale_color_manual(values = "grey30", guide = "none") else guides(color = "none"))
       if (is.null(shape.labels)) gg <- gg + guides(shape = "none") else {
@@ -825,7 +824,7 @@ plotSampleDistanceMatrix <- function(p.dists, sample.labels=NULL, n.cells.per.sa
         gg <- gg + geom_point(aes(size=n.cells), alpha=pt.alpha) +
           scale_size_continuous(trans="log10", range=size, name="Num. cells")
         # readable legend keys (the point size of the keys would otherwise follow the smallest cell count)
-        if (!is.null(sample.labels) && is.null(sample.colors) && !is.cont) gg <- gg + guides(color = guide_legend(override.aes = list(size = 4.5)))
+        if (!is.null(sample.labels) && is.null(sample.colors) && !is.cont && !many.levels) gg <- gg + guides(color = guide_legend(override.aes = list(size = 4.5)))
         if (!is.null(shape.labels)) gg <- gg + guides(shape = guide_legend(override.aes = list(size = 4.5)))
       } else {
         gg <- gg + geom_point(size=size, alpha=pt.alpha)
@@ -1737,6 +1736,24 @@ plainLabels <- function(gg, fill.alpha = 0.6) {
   gg
 }
 
+
+#' The kind of a sample-table variable, decided by its encoding only (never by the number of its values): an ordered factor is
+#' ordinal, a factor, character or logical vector categorical, a number continuous; models fit ordinal like categorical (R's
+#' default contrasts), plots give it ordered colors
+#' @param x vector: the variable
+#' @return character string: `"categorical"`, `"ordinal"` or `"continuous"`
+#' @keywords internal
+variableKind <- function(x) if (is.ordered(x)) "ordinal" else if (is.numeric(x) && !is.factor(x)) "continuous" else "categorical"
+
+#' Number of levels above which a categorical legend is hidden by default (the map labels the groups instead)
+#' @keywords internal
+maxLegendLevels <- 12
+
+#' Colors for the levels of an ordinal variable, in their order (viridis)
+#' @param levels character vector of levels, in order
+#' @return named character vector of colors
+#' @keywords internal
+orderedColors <- function(levels) stats::setNames(grDevices::colorRampPalette(c("#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"))(length(levels)), levels)
 
 #' Plots side by side that keep their own legends (e.g. sample maps colored by different columns): equal panels, each legend
 #' below its panel, titles wrapped to the panel's width

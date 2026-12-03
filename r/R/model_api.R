@@ -466,6 +466,12 @@ designIssues <- function(tests, meta, formula, dropped = character(0)) {
     sv <- svd(F, nu = 0, nv = 0)$d; kappa <- if (length(sv) && min(sv) > 0) max(sv) / min(sv) else Inf
     if (kappa > 1e4) add("note", sprintf("design is ill-conditioned (condition number %.2g)", kappa), "check for nearly collinear covariates (cao$checkDesign())")
   }
+  for (v in intersect(all.vars(formula), names(meta))) {   # a number with few values is fitted as a trend: say so (codes of batches are a common case)
+    x <- meta[[v]]
+    if (variableKind(x) == "continuous" && length(unique(stats::na.omit(x))) %in% 3:5)   # two values: a trend and a factor are the same fit
+      add("note", sprintf("'%s' is numeric with %d values: it is fitted as a linear trend", v, length(unique(stats::na.omit(x)))),
+          sprintf("if its values are labels (e.g. batches), make it a factor (factor(%s))", v))
+  }
   if (n - q < 10) add(if (n - q < 1) "error" else "warning", sprintf("only %d residual degrees of freedom (n = %d, %d parameters)", n - q, n, q),
                       "fewer covariates, or restrict to the test variable")
   for (t in tests) {

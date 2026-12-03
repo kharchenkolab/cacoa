@@ -391,6 +391,11 @@ def set_model(meta: pd.DataFrame, formula: str, test: str, samples=None, n_permu
     model.issues += [("note", n) for n in plan.notes]
     used = [v for v in dict.fromkeys(re.findall(r"[A-Za-z_.][A-Za-z0-9_.]*", formula.split("~", 1)[-1])) if v in m.columns and v != design.tested]
     numeric = [v for v in used if v not in design.block_vars and pd.api.types.is_numeric_dtype(m[v]) and not pd.api.types.is_bool_dtype(m[v])]
+    for v in [u for u in dict.fromkeys(re.findall(r"[A-Za-z_.][A-Za-z0-9_.]*", formula.split("~", 1)[-1])) if u in m.columns]:
+        x = m[v]; k = x.nunique()   # a number with few values is fitted as a trend (as R's designIssues; two values: the same fit as a factor)
+        if pd.api.types.is_numeric_dtype(x) and not pd.api.types.is_bool_dtype(x) and 3 <= k <= 5:
+            model.issues.append(("note", f"'{v}' is numeric with {k} values: it is fitted as a linear trend -> if its values are labels "
+                                         f"(e.g. batches), make it categorical (meta['{v}'].astype('category'))"))
     if numeric and design.block_vars:   # as R's permutation plan
         model.issues.append(("note", f"continuous covariate(s) {', '.join(numeric)} with grouping variable(s) {', '.join(design.block_vars)}: the rows of the "
                                      "design are exchanged within the groups (the covariate moves with the tested variable; approximate)"))

@@ -2,6 +2,13 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Sample-table variables are drawn by their encoding, never by the number of their values: a number is continuous (a
+  color scale), a factor, character or logical categorical, an ordered factor ordinal (colors in the levels' order).
+  `plotEmbedding()` no longer turns a number with 6 or fewer values into categories and keeps a factor's level order;
+  categorical legends are left out above 12 levels (the embedding labels the groups instead); a numeric `shape.by` is an
+  error instead of a silent conversion; Python's sample maps and design plots use distinct colors instead of cycling 10.
+  Models fit an ordered factor as R does by default (as categories). The model report notes a numeric covariate with 3-5
+  values (fitted as a linear trend; make it a factor if the values are labels).
 - Composition plots: the dashed line (the geometric mean of all cell types, or the reference cell types) is named in the
   legend with the band and the interval, not written inside the panel (R and Python).
 - R: `plotSampleDistances()` draws several maps in one row from vectors of `space`, `values`, `cell.type`, `color.by`,

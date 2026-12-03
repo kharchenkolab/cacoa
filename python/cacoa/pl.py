@@ -69,6 +69,31 @@ def palette(categories) -> dict:
     return dict(zip(cats, cols))
 
 
+MAX_LEGEND_LEVELS = 12   # above this many levels a categorical legend is hidden by default
+
+
+def _variable_kind(x) -> str:
+    """The kind of a sample-table variable, decided by its encoding only (never by the number of its values): an ordered
+    categorical is "ordinal", a number (not bool) "continuous", anything else (categorical, str, bool) "categorical"."""
+    dt = getattr(x, "dtype", None)
+    if isinstance(dt, pd.CategoricalDtype):
+        return "ordinal" if dt.ordered else "categorical"
+    if dt is not None and pd.api.types.is_numeric_dtype(dt) and not pd.api.types.is_bool_dtype(dt):
+        return "continuous"
+    return "categorical"
+
+
+def _level_colors(levels, ordinal: bool = False) -> dict:
+    """Distinct colors for the levels of a variable that is not the tested condition (no cycling): the tab10 colors up to ten,
+    evenly spaced hues for more; an ordinal variable gets viridis colors in its levels' order."""
+    plt = _plt(); lv = list(levels)
+    if ordinal:
+        return {l: plt.cm.viridis(t) for l, t in zip(lv, np.linspace(0, 1, len(lv)) if len(lv) > 1 else [0.0])}
+    if len(lv) <= 10:
+        return {l: plt.cm.tab10(i) for i, l in enumerate(lv)}
+    return palette(lv)   # evenly spaced hues
+
+
 def _point_style(n: int, size, alpha):
     """Point area (points^2) and alpha from the number of cells: large faint points for few cells, small denser ones for many."""
     s = float(np.clip(40000.0 / max(n, 1), 0.7, 12.0)) if size is None else float(size)
@@ -1334,14 +1359,14 @@ def design_balance(meta: pd.DataFrame, test: str, covariates=None, levels=None, 
     g = meta[test]; num_test = pd.api.types.is_numeric_dtype(g) and not pd.api.types.is_bool_dtype(g)
     if levels is None and not num_test:
         levels = list(g.cat.categories) if hasattr(g, "cat") else sorted(g.dropna().astype(str).unique())
-    plt_cm = plt.cm.tab10
-    lvl_pal = lambda cats: {c: plt_cm(i % 10) for i, c in enumerate(cats)}   # covariate levels: not the conditions' blue and red
+    lvl_pal = _level_colors   # covariate levels: not the conditions' blue and red
     rng = np.random.default_rng(1)
     for a, v in zip(axs.ravel(), cov):
         x = meta[v]; disc = not pd.api.types.is_numeric_dtype(x) or pd.api.types.is_bool_dtype(x)
         if num_test:
             if disc:
-                cats = sorted(x.dropna().astype(str).unique()); pal = lvl_pal(cats)
+                cats = [str(l) for l in x.cat.categories if (x == l).any()] if hasattr(x, "cat") else sorted(x.dropna().astype(str).unique())
+                pal = lvl_pal(cats, _variable_kind(x) == "ordinal")
                 for c in cats:
                     m = (x.astype(str) == c).to_numpy(); a.scatter(g[m], rng.uniform(-0.2, 0.2, m.sum()) + cats.index(c), s=14, color=pal[c])
                 a.set_yticks(range(len(cats))); a.set_yticklabels(cats, fontsize=7)
@@ -1878,7 +1903,8 @@ def sample_map(D: pd.DataFrame, sample_meta: pd.DataFrame, color_by: str, shape_
         Seed of the permutations.
     levels : sequence of str, optional
         Order and set of `color_by`'s levels, colored by ``palette()`` (blue and red for two); None: its category order with
-        ``palette()`` for a categorical column, else alphabetical with the tab10 colors.
+        ``palette()`` for a categorical column (viridis in level order for an ordered one), else alphabetical with distinct
+        colors. The legend is left out above 12 levels.
     ax : matplotlib.axes.Axes, optional
         Axes to draw into; None: a new figure.
     show : bool, default True
@@ -1902,9 +1928,14 @@ def sample_map(D: pd.DataFrame, sample_meta: pd.DataFrame, color_by: str, shape_
     w, V = np.linalg.eigh(Bm); o = np.argsort(w)[::-1][:2]; X = V[:, o] * np.sqrt(np.maximum(w[o], 0))
     if ax is None:
         ax = _figure(4.8, 3.6)[1]
-    c = m[color_by]; num = pd.api.types.is_numeric_dtype(c) and not pd.api.types.is_bool_dtype(c)
+    c = m[color_by]; num = _variable_kind(c) == "continuous"
+    if shape_by and _variable_kind(m[shape_by]) == "continuous":
+        raise ValueError(f"shape_by '{shape_by}' is numeric, and shapes need categories: make it categorical "
+                         f"(e.g. sample_meta['{shape_by}'].astype('category')) to use its values as shapes")
     markers = ["o", "^", "s", "D", "*", "x", "v", "P", "X", "<", ">", "h"]
-    shapes = {s: markers[i % len(markers)] for i, s in enumerate(sorted(m[shape_by].dropna().astype(str).unique()))} if shape_by else {}
+    sh = m[shape_by] if shape_by else None
+    sh_lv = ([str(l) for l in sh.cat.categories if (sh == l).any()] if hasattr(sh, "cat") else sorted(sh.dropna().astype(str).unique())) if shape_by else []
+    shapes = {s: markers[i % len(markers)] for i, s in enumerate(sh_lv)}
     from matplotlib.lines import Line2D
     if num:
         sc = None
@@ -1913,13 +1944,17 @@ def sample_map(D: pd.DataFrame, sample_meta: pd.DataFrame, color_by: str, shape_
             sc = ax.scatter(X[k, 0], X[k, 1], c=c[k].to_numpy(dtype=float), cmap="Spectral_r", vmin=float(c.min()), vmax=float(c.max()), marker=shapes.get(s, "o"), s=70, **({} if shapes.get(s, "o") == "x" else {"edgecolors": "none"}))
         cb = plt.colorbar(sc, ax=ax, shrink=0.5, aspect=10); cb.set_label(color_by, fontsize=8); cb.ax.tick_params(labelsize=7)
     else:
-        lv = levels or (list(c.cat.categories) if hasattr(c, "cat") else sorted(c.dropna().astype(str).unique()))
-        pal = palette(lv) if (levels is not None or hasattr(c, "cat")) else {l: plt.cm.tab10(i % 10) for i, l in enumerate(lv)}   # blue and red for the tested variable only
+        lv = levels or ([str(l) for l in c.cat.categories] if hasattr(c, "cat") else sorted(c.dropna().astype(str).unique()))
+        if _variable_kind(c) == "ordinal" and levels is None:
+            pal = _level_colors(lv, ordinal=True)   # ordinal: colors in the levels' order
+        else:
+            pal = palette(lv) if (levels is not None or hasattr(c, "cat")) else _level_colors(lv)   # blue and red for the tested variable only
         for i in range(n):
             mk = shapes.get(str(m[shape_by].iloc[i]), "o") if shape_by else "o"
             ax.scatter(X[i, 0], X[i, 1], color=pal.get(str(c.iloc[i]), "0.5"), marker=mk, s=70, **({} if mk == "x" else {"edgecolors": "none"}))
         h = [Line2D([], [], marker="o", ls="", color=pal[l], markersize=7) for l in lv]
-        leg = ax.legend(h, lv, title=color_by, fontsize=7.5, title_fontsize=8, frameon=False, loc="upper left", bbox_to_anchor=(1.0, 1.0)); ax.add_artist(leg)
+        if len(lv) <= MAX_LEGEND_LEVELS:   # more levels: the colors alone
+            leg = ax.legend(h, lv, title=color_by, fontsize=7.5, title_fontsize=8, frameon=False, loc="upper left", bbox_to_anchor=(1.0, 1.0)); ax.add_artist(leg)
     if shape_by:
         h = [Line2D([], [], marker=mk, ls="", color="0.2", markersize=7) for mk in shapes.values()]
         ax.legend(h, list(shapes), title=shape_by, fontsize=7.5, title_fontsize=8, frameon=False, loc="lower left", bbox_to_anchor=(1.0, 0.0))

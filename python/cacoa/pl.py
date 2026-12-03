@@ -183,7 +183,7 @@ def _repel(ax, texts, anchors, n_iter: int = 200):
 def embedding(adata, values=None, title: str = "", basis: str = "X_umap", categorical: bool | None = None, cmap=None, symmetric: bool = True,
               vmin: float | None = None, vmax: float | None = None, size: float | None = None, alpha: float | None = None, label: bool | None = None,
               legend: bool | None = None, groups=None, outline=None, outline_level: float = 0.5, colorbar_label: str = "", palette_: dict | None = None,
-              font_size: float = 7, seed: int = 1, ax=None, show: bool = True):
+              font_size: float = 7, seed: int = 1, colorbar: bool = True, ax=None, show: bool = True):
     """The cells on `adata.obsm[basis]`, colored by `values` (R: plotEmbedding()).
 
     Categorical values get one color per level, labeled at the level's densest region or in a legend; numeric values a color
@@ -236,6 +236,8 @@ def embedding(adata, values=None, title: str = "", basis: str = "X_umap", catego
         Font size of the labels and legend; the title is 3 points larger.
     seed : int, default 1
         Seed of the random drawing order of the cells for categorical values.
+    colorbar : bool, default True
+        Numeric values: draw the color key inside the panel (False: none, e.g. for a grid that shares one key).
     ax : matplotlib.axes.Axes, optional
         Axes to draw into; None: a new figure.
     show : bool, default True
@@ -290,7 +292,8 @@ def embedding(adata, values=None, title: str = "", basis: str = "X_umap", catego
             anchors = None
             if gv is not None:   # where the labels will go: the key avoids them
                 g_ = pd.Series(np.asarray(gv)).astype(str); anchors = [_densest_point(xy[np.asarray(ix)]) for ix in g_.groupby(g_.to_numpy()).groups.values() if len(ix)]
-            _inset_colorbar(ax, sc, xy, colorbar_label, font_size, labels=anchors)
+            if colorbar:
+                _inset_colorbar(ax, sc, xy, colorbar_label, font_size, labels=anchors)
             if gv is not None:
                 _label_groups(ax, xy, gv, font_size)
     if outline is not None:
@@ -2317,9 +2320,23 @@ def program_scores(adata, programs, n: int | None = None, basis: str = "X_umap",
     fig, axs = _figure(*_embed_size(np.asarray(adata.obsm[basis])[:, :2], nc, nr), ncols=nc, nrows=nr, squeeze=False)
     for a in axs.ravel()[len(names):]:
         a.axis("off")
+    # one color scale for all programs (the scores are on the same scale: the precision-weighted mean change of the program's
+    # genes, log10), so one key serves the grid: in its first empty cell, or beside it
+    vals = np.concatenate([programs.scores[p].to_numpy(dtype=float) for p in names]); vals = vals[np.isfinite(vals)]
+    lim = float(np.nanpercentile(np.abs(vals), 99.5)) if len(vals) else 1.0
     for a, p in zip(axs.ravel(), names):
-        embedding(adata, programs.scores[p].reindex(adata.obs_names), f"{p} ({len(programs.programs[p])} genes)", basis=basis, colorbar_label="score", ax=a, show=False)
+        embedding(adata, programs.scores[p].reindex(adata.obs_names), f"{p} ({len(programs.programs[p])} genes)", basis=basis, vmin=-lim, vmax=lim,
+                  colorbar=False, ax=a, show=False)
     fig.tight_layout()
+    from matplotlib.cm import ScalarMappable
+    from matplotlib.colors import Normalize
+    sm = ScalarMappable(norm=Normalize(-lim, lim), cmap=_cmap(DIVERGING, "cacoa")); free = axs.ravel()[len(names):]
+    if len(free):
+        cax = free[0].inset_axes([0.1, 0.2, 0.08, 0.6]); free[0].set_visible(True); free[0].axis("off")
+        cb = fig.colorbar(sm, cax=cax)
+    else:
+        cb = fig.colorbar(sm, ax=list(axs.ravel()), shrink=0.4, aspect=15, pad=0.02)
+    cb.set_label("mean change (log10)", fontsize=8); cb.ax.tick_params(labelsize=7)
     if show:
         plt.show()
     return axs

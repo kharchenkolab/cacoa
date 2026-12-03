@@ -2,6 +2,8 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Composition plots: the dashed line (the geometric mean of all cell types, or the reference cell types) is named in the
+  legend with the band and the interval, not written inside the panel (R and Python).
 - R: `plotSampleDistances()` draws several maps in one row from vectors of `space`, `values`, `cell.type`, `color.by`,
   `shape.by` or `title` (equal panels, each legend below its map, long titles and subtitles wrapped); long map titles wrap.
 - R plots: the default theme is `theme_bw(base_size = 9)` (sized for notebook figures with several panels); map labels

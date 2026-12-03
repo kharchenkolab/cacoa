@@ -142,6 +142,9 @@ test_that("composition and shift plots rotate: flip = TRUE, and + coord_flip() f
   expect_silent(print(suppressMessages(cao$plotComposition() + ggplot2::coord_flip())))
   expect_silent(print(suppressMessages(cao$plotExpressionShifts(show.genes = FALSE) + ggplot2::coord_flip())))
   expect_true(inherits(cao$plotComposition()$coordinates, "CoordCartesian") && !inherits(cao$plotComposition()$coordinates, "CoordFlip"))
+  gl <- cao$plotComposition()   # the dashed line (the geometric mean of all cell types) is named in the legend, not in the panel
+  if (length(cao$test.results$coda$reference$celltypes)) expect_true("linetype" %in% names(gl$labels) || any(vapply(gl$scales$scales, function(sc) "linetype" %in% sc$aesthetics, logical(1))))
+  expect_false(any(vapply(gl$layers, function(l) inherits(l$geom, "GeomText") && identical(l$aes_params$label, "geometric mean"), logical(1))))
   g <- cao$plotContrastTree(flip = TRUE)   # the contrast tree rotated: cell types down the left side, labels horizontal
   expect_true(inherits(g$coordinates, "CoordFlip")); expect_silent(print(g))
   expect_equal(g$theme$axis.text.y$angle, 0); expect_true(inherits(g$theme$axis.text.x, "element_blank"))

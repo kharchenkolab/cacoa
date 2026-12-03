@@ -706,9 +706,9 @@ def _effect_dots(ax, d: pd.DataFrame, pal: dict, xlabel: str, sig_label: str, p_
     y = np.arange(len(d)); ax.axvline(0, color="0.7", lw=0.8, zorder=1)
     row_pt = 72 * ax.figure.get_figheight() * ax.get_position().height / max(len(d) + 1.5, 1)   # points per row: bands and dots fit the rows
     band = float(np.clip(0.55 * row_pt, 3, 9)); dot = float(np.clip((0.5 * row_pt) ** 2, 16, 55))
-    if other is not None and abs(other) > 1e-8:
+    has_other = other is not None and abs(other) > 1e-8
+    if has_other:   # the other frame's zero, named in the legend
         ax.axvline(other, color="0.55", lw=0.8, ls=(0, (3, 3)), zorder=1)
-        ax.text(other, -0.55, other_label, fontsize=7, color="0.4", ha="right" if other < 0 else "left", va="center")
     has_null = null_label is not None and np.isfinite(d["nlo"]).any(); has_int = interval_label is not None and np.isfinite(d["lo"]).any()
     if has_null:
         ax.hlines(y, d["nlo"], d["nhi"], color="0.88", lw=band, zorder=1)
@@ -743,9 +743,11 @@ def _effect_dots(ax, d: pd.DataFrame, pal: dict, xlabel: str, sig_label: str, p_
         h.append(Line2D([], [], color="0.88", lw=8)); lab.append(null_label)
     if has_int:
         h.append(Line2D([], [], color="0.3", lw=1)); lab.append(interval_label)
+    if has_other:
+        h.append(Line2D([], [], color="0.45", lw=0.8, ls=(0, (3, 3)))); lab.append(other_label)
     ax_h = ax.figure.get_figheight() * ax.get_position().height   # the legend 0.65 inch below the axes, whatever their height
     ax_w = ax.figure.get_figwidth() * ax.get_position().width       # a narrow panel (charts side by side): the legend in two columns
-    ax.legend(h, lab, fontsize=7.5, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.65 / max(ax_h, 0.5)), ncol=len(h) if ax_w > 5.5 else 2)
+    ax.legend(h, lab, fontsize=7.5, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.65 / max(ax_h, 0.5)), ncol=min(len(h), 3) if ax_w > 5.5 else 2 if ax_w > 4 else 1)
 
 
 def composition(comp, alpha: float = 0.05, order: str = "loading", center: str = "reference", interval: str = "jackknife", show_null: bool = True,
@@ -818,7 +820,7 @@ def composition(comp, alpha: float = 0.05, order: str = "loading", center: str =
     other = (-off if center == "reference" else off) / ln2 if ref else None
     _effect_dots(ax, d, pal, f"loading (log2)   (<- {comp.levels[0]}   |   {comp.levels[1]} ->)", f"padj < {alpha:g}", show_pvals=show_pvals,
                  null_label="null: 95 % of permutations" if show_null else None, interval_label=int_lab, other=other,
-                 other_label="geometric mean" if center == "reference" else "reference", labels=[f"{c} (ref)" if r else c for c, r in zip(d.index, d["reference"])])
+                 other_label="geometric mean (all types)" if center == "reference" else "reference cell types", labels=[f"{c} (ref)" if r else c for c, r in zip(d.index, d["reference"])])
     if title:
         ax.set_title(title, loc="left", fontsize=10)
     if show:

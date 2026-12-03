@@ -181,3 +181,16 @@ def test_contrast_tree_flip(cohort):
     _check_page(plt.gcf()); plt.close("all")
     ax = pl.contrast_tree(c["comp"], show=False); assert len([t for t in ax.get_xticklabels() if t.get_text()]) == len(c["comp"].loadings)
     plt.close("all")
+
+
+def test_composition_names_the_dashed_line_in_the_legend(cohort):
+    """The dashed line (the other frame's zero) is a legend entry, not a label inside the panel."""
+    import matplotlib.pyplot as plt
+    from cacoa import pl
+    plt.close("all"); ax = pl.composition(cohort["comp"], show=False)
+    legend = [t.get_text() for t in ax.get_legend().get_texts()]
+    in_panel = [t.get_text() for t in ax.texts]
+    if cohort["comp"].reference:
+        assert "geometric mean (all types)" in legend
+    assert not any("geometric mean" in t for t in in_panel)
+    plt.close("all")

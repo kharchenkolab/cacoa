@@ -491,9 +491,11 @@ plotCodaLoadings <- function(res, ref.level = "reference", target.level = "targe
   pal <- if (is.null(palette)) stats::setNames(rep("grey25", nrow(d)), d$celltype) else palette[d$celltype]
   pal[is.na(pal)] <- "grey40"; names(pal) <- d$celltype
   # the other frame's zero: the geometric mean of all cell types on the reference-centred axis, the reference block on the clr axis
-  other <- if (center == "reference") -off / log(2) else off / log(2); other.lab <- if (center == "reference") "geometric mean" else "reference"
+  other <- if (center == "reference") -off / log(2) else off / log(2); other.lab <- if (center == "reference") "geometric mean (all types)" else "reference cell types"
   gg <- ggplot2::ggplot(d, ggplot2::aes(y = .data$label)) + ggplot2::geom_vline(xintercept = 0, colour = "grey70")
-  if (length(ref) && abs(other) > 1e-8) gg <- gg + ggplot2::geom_vline(xintercept = other, colour = "grey55", linetype = 2)
+  if (length(ref) && abs(other) > 1e-8)   # the other frame's zero, named in the legend with the band and the interval
+    gg <- gg + ggplot2::geom_vline(data = data.frame(x = other, what = other.lab), ggplot2::aes(xintercept = .data$x, linetype = .data$what), colour = "grey55", key_glyph = "path") +
+      ggplot2::scale_linetype_manual(values = stats::setNames(2, other.lab), name = NULL, guide = ggplot2::guide_legend(override.aes = list(colour = "grey45"), order = 4))
   if (show.null && any(is.finite(d$nlo)))
     gg <- gg + ggplot2::geom_linerange(ggplot2::aes(xmin = .data$nlo, xmax = .data$nhi, alpha = "null: 95 % of permutations"), linewidth = 4.5, colour = "grey88", na.rm = TRUE) +
       ggplot2::scale_alpha_manual(values = 1, name = NULL, guide = ggplot2::guide_legend(override.aes = list(linewidth = 4.5, colour = "grey88"), order = 2))
@@ -509,8 +511,6 @@ plotCodaLoadings <- function(res, ref.level = "reference", target.level = "targe
     ggplot2::scale_shape_manual(values = stats::setNames(c(21, 21), c(sig.lab, "not significant")), drop = FALSE, name = NULL,
                                 guide = ggplot2::guide_legend(override.aes = list(colour = "grey25", fill = c("grey25", "white")), order = 1)) +
     ggplot2::scale_colour_manual(values = pal, guide = "none") + ggplot2::scale_fill_manual(values = pal, guide = "none")
-  # the marker's label goes after the layers that set the discrete y scale (an annotation with a numeric y placed first would make the scale continuous)
-  if (length(ref) && abs(other) > 1e-8) gg <- gg + ggplot2::annotate("text", x = other, y = 0.45, label = other.lab, size = 2.4, colour = "grey40", hjust = if (other < 0) 1.05 else -0.05)
   xr <- range(c(0, other, d$value, if (show.null) c(d$nlo, d$nhi), d$lo, d$hi, if (!is.null(min.effect) && is.finite(min.effect) && min.effect > 1) c(-1, 1) * log2(min.effect)), na.rm = TRUE)
   if (show.pvals) {
     xt <- xr[2] + 0.07 * diff(xr)   # clear of the largest point

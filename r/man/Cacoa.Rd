@@ -4000,7 +4000,8 @@ exactly these distances: the chance-corrected R2 and permutation p-value of the 
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{space}}{character string, one of \code{"expression"} (default), \code{"pseudobulk"} or \code{"composition"} (see
+      \item{\code{space}}{character string, or a vector for several maps in one row (as \code{values}, \code{cell.type} with \code{NA} for all cell
+types, \code{color.by}, \code{shape.by}, \code{title}): the maps side by side with equal panels, each legend below its map. One map: , one of \code{"expression"} (default), \code{"pseudobulk"} or \code{"composition"} (see
 \code{getSampleDistanceMatrix()})}
       \item{\code{method}}{character string, \code{"MDS"} (default) or \code{"heatmap"}}
       \item{\code{values}}{character string, one of \code{"unadjusted"} (default), \code{"adjusted"} (covariates removed), \code{"residual"} (the

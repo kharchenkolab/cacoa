@@ -2,6 +2,8 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- R: `plotSampleDistances()` draws several maps in one row from vectors of `space`, `values`, `cell.type`, `color.by`,
+  `shape.by` or `title` (equal panels, each legend below its map, long titles and subtitles wrapped); long map titles wrap.
 - R plots: the default theme is `theme_bw(base_size = 9)` (sized for notebook figures with several panels); map labels
   2.5-4 (was 3-5); `plotGeneProgramScores()` (Python `pl.program_scores()`) draws all programs on one color scale with one
   key in the grid (the mean change of the program's genes, log10).

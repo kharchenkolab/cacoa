@@ -1699,6 +1699,7 @@ legendInside <- function(position = c(0.99, 0.01)) {
 # combined in one row (or `ncol` columns), each keeping the embedding's aspect ratio, with the color keys inside (emptiest corner); `build.panel = FALSE`
 # returns the titled list
 mapPanels <- function(ggs, titles, embedding, build.panel = TRUE, ncol = NULL) {
+  titles <- vapply(titles, function(t) if (is.character(t) && nchar(t) > 36) paste(strwrap(t, 36), collapse = "\n") else as.character(t), character(1))   # fits a third of a page
   ggs <- mapply(function(g, t) insideKey(g + ggplot2::ggtitle(t), embedding), ggs, titles, SIMPLIFY = FALSE)
   if (!build.panel) return(ggs)
   if (length(ggs) == 1) return(ggs[[1]])
@@ -1736,6 +1737,23 @@ plainLabels <- function(gg, fill.alpha = 0.6) {
   gg
 }
 
+
+#' Plots side by side that keep their own legends (e.g. sample maps colored by different columns): equal panels, each legend
+#' below its panel, titles wrapped to the panel's width
+#' @param ggs list of ggplot objects
+#' @return a cowplot grid
+#' @keywords internal
+panelRow <- function(ggs) {
+  width <- max(20, floor(95 / length(ggs)))
+  ggs <- lapply(ggs, function(g) {
+    if (!inherits(g, "ggplot")) return(g)
+    t <- g$labels$title; if (is.character(t) && nchar(t) > width) g <- g + ggplot2::labs(title = paste(strwrap(t, width), collapse = "\n"))
+    st <- g$labels$subtitle   # the R2 lines: one per covariate when they do not fit
+    if (is.character(st) && nchar(st) > width * 1.25) g <- g + ggplot2::labs(subtitle = paste(strsplit(st, "; ", fixed = TRUE)[[1]], collapse = "\n"))
+    g + ggplot2::theme(legend.position = "bottom", legend.box = "vertical", legend.margin = ggplot2::margin(0, 0, 0, 0))
+  })
+  cowplot::plot_grid(plotlist = ggs, nrow = 1, align = "hv", axis = "tblr")
+}
 
 #' Plots of one kind side by side (R's counterpart of a list of results in Python): the panels in one row, aligned, without
 #' their legends, and the first plot's legend once below, laid out in one row

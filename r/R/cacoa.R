@@ -4157,7 +4157,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' shaped by metadata columns. The subtitle reports how much of the between-sample variation each of them explains on
     #' exactly these distances: the chance-corrected R2 and permutation p-value of the covariate screen (marginal, as in
     #' `screenCovariates()`). Works before a model is set; `values = "adjusted"` or `"both"` need one.
-    #' @param space character string, one of `"expression"` (default), `"pseudobulk"` or `"composition"` (see
+    #' @param space character string, or a vector for several maps in one row (as `values`, `cell.type` with `NA` for all cell
+    #'   types, `color.by`, `shape.by`, `title`): the maps side by side with equal panels, each legend below its map. One map: , one of `"expression"` (default), `"pseudobulk"` or `"composition"` (see
     #'   `getSampleDistanceMatrix()`)
     #' @param method character string, `"MDS"` (default) or `"heatmap"`
     #' @param values character string, one of `"unadjusted"` (default), `"adjusted"` (covariates removed), `"residual"` (the
@@ -4195,6 +4196,17 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
                                  show.sample.size=FALSE, sample.colors=NULL, color.title=NULL, shape.title=NULL, title=NULL,
                                  both.ncol=2, both.align="hv", show.r2=TRUE, n.permutations=NULL, sample.subset=NULL,
                                  n.cores=NULL, adjust.for=NULL, ...) {
+      n.maps <- max(length(space), length(values), length(cell.type), length(color.by), length(shape.by), length(title))
+      if (n.maps > 1) {   # several maps in one row: equal panels, each with its legend below and its title wrapped
+        pick <- function(v, i) { if (is.null(v)) return(NULL); x <- rep_len(v, n.maps)[[i]]; if (length(x) == 1 && is.na(x)) NULL else x }
+        ggs <- lapply(seq_len(n.maps), function(i) self$plotSampleDistances(
+          space = pick(space, i), method = method, values = pick(values, i), dist = dist, name = name, cell.type = pick(cell.type, i),
+          joint.weighting = joint.weighting, sample.meta = sample.meta, color.by = pick(color.by, i), shape.by = pick(shape.by, i),
+          palette = palette, show.sample.size = show.sample.size, sample.colors = sample.colors, color.title = pick(color.title, i),
+          shape.title = pick(shape.title, i), title = pick(title, i), show.r2 = show.r2, n.permutations = n.permutations,
+          sample.subset = sample.subset, n.cores = n.cores, adjust.for = adjust.for, ...))
+        return(panelRow(ggs))
+      }
       space <- normalizeSampleSpace(space); joint.weighting <- match.arg(joint.weighting)
       values <- match.arg(values, c("unadjusted", "adjusted", "residual", "both"))
       n.permutations <- private$opt("n.permutations", n.permutations); n.cores <- private$opt("n.cores", n.cores)

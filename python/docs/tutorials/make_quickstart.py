@@ -112,7 +112,7 @@ md("""## Robustness
 
 Which covariates explain expression differences between samples, and whether the results depend on adjusting for them or on
 single samples.""")
-code('''screen = tl.screen_covariates(adata, covariates=["age", "sex", "region", "Seqbatch"], sample_meta=meta, test=model, seed=1)
+code('''screen = tl.screen_covariates(adata, covariates=["age", "sex", "region", "Seqbatch"], sample_meta=meta, test=model, n_permutations=N_PERM, seed=1)
 pl.covariate_screen(screen);''')
 md("""The screen points at the sequencing batch. The sensitivity check refits the shifts under other models: without the
 grouping term, and with age added:""")

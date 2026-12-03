@@ -13,7 +13,7 @@ params:
 <!-- quickstart.Rmd is generated: edit quickstart.Rmd.orig and run tools/render_tutorials.sh (see CONTRIBUTING.md) -->
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(message = FALSE, warning = FALSE, fig.width = 8, fig.height = 4.5, dpi = 96, fig.retina = 2, comment = "", fig.path = "quickstart_files/")
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, fig.width = 8, fig.height = 4.5, dpi = 110, fig.retina = 2, comment = "", fig.path = "quickstart_files/")
 ```
 
 One real cohort, every analysis once: the cortex of Schirmer et al. 2019 (single-nucleus RNA-seq of multiple sclerosis
@@ -49,7 +49,14 @@ cao$setOptions(n.permutations = params$n.permutations, seed = 1)
 n.types <- nlevels(cao$cell.groups)
 ```
 
-```{r embedding, fig.alt = "The nuclei on the UMAP, colored by cell type and by diagnosis", fig.width = 10, fig.height = 4.5}
+```{r figure-sizes, include = FALSE}
+# figure sizes for a page (at most 9 x 7 inches): maps take the embedding's aspect, charts one row per cell type
+emb.aspect <- function(emb) { r <- apply(emb[, 1:2], 2, function(x) diff(range(x, na.rm = TRUE))); min(max(r[2] / r[1], 0.6), 1.5) }
+map.height <- function(n.panels, emb = ms$embedding, rows = 1) min(rows * ((9 - 0.3 * n.panels) / n.panels * emb.aspect(emb) + 0.5), 7)
+chart.height <- min(0.2 * n.types + 1.9, 7)
+```
+
+```{r embedding, fig.alt = "The nuclei on the UMAP, colored by cell type and by diagnosis", fig.width = 9, fig.height = map.height(2)}
 cao$plotEmbedding(color.by = c("cell.groups", "diagnosis"))
 ```
 
@@ -82,7 +89,7 @@ Other models: a comparison of two levels of a factor with more levels names them
 and a numeric test variable tests its slope. `setModel()` can be called again at any time; the analyses run after it use
 the new model. The design plot shows how the other columns of the sample table relate to the tested one:
 
-```{r design, fig.alt = "Associations between the sample covariates, with the tested variable framed", fig.width = 7, fig.height = 6}
+```{r design, fig.alt = "Associations between the sample covariates, with the tested variable framed", fig.width = 6, fig.height = 5}
 cao$plotDesign()
 ```
 
@@ -96,7 +103,7 @@ The loadings of the cell-type proportions relative to a reference set of cell ty
 (marked "(ref)"), with the grey band of loadings under relabeled samples, the jackknife interval, and p-values from
 relabeling whole samples.
 
-```{r composition, fig.alt = "Composition loadings per cell type relative to the reference cell types, with null bands and jackknife intervals", fig.height = 0.3 * n.types + 2}
+```{r composition, fig.alt = "Composition loadings per cell type relative to the reference cell types, with null bands and jackknife intervals", fig.width = 7.5, fig.height = chart.height}
 cao$estimateComposition()
 cao$plotComposition()
 ```
@@ -111,7 +118,7 @@ tested on a diffusion neighborhood of the graph, at the neighborhood scale that 
 The three panels show the density change (log2 fold change), its z-score against the null pooled over all nuclei, and the
 z-score adjusted for testing every nucleus; the outlines mark the regions where most nuclei are significant.
 
-```{r density, fig.alt = "The density map on the UMAP: log2 fold change, pooled-null z-score and adjusted z-score, with the outline of the significant regions", fig.width = 12, fig.height = 4.6}
+```{r density, fig.alt = "The density map on the UMAP: log2 fold change, pooled-null z-score and adjusted z-score, with the outline of the significant regions", fig.width = 9, fig.height = map.height(3)}
 cao$estimateDensityMap()
 cao$plotDensityMap()
 ```
@@ -129,7 +136,7 @@ For each cell type, the size of the shift comes from the distances between the s
 normalized shift, with the noise band of the relabelings and a jackknife interval); its significance from gsd, which sums
 per-gene changes against a sampling-noise model. The margin counts the genes changed at a gene-level FDR of 10 %.
 
-```{r shifts, fig.alt = "Expression shift per cell type: normalized shift with noise band and jackknife interval, gsd significance, and the number of changed genes", fig.height = 0.3 * n.types + 2}
+```{r shifts, fig.alt = "Expression shift per cell type: normalized shift with noise band and jackknife interval, gsd significance, and the number of changed genes", fig.width = 7.5, fig.height = chart.height}
 cao$estimateExpressionShifts()
 cao$plotExpressionShifts()
 ```
@@ -148,7 +155,7 @@ head(sh$genes[[1]][[top]], 10)
 The expression-shift map tests every nucleus's neighborhood the same way, on the gsd statistic: the shift magnitude, its
 z-score against the pooled null and the adjusted z-score, with the same panels as the density map.
 
-```{r shiftmap, fig.alt = "The expression-shift map on the UMAP: shift magnitude, pooled-null z-score and adjusted z-score, with significance outlines", fig.width = 12, fig.height = 4.6}
+```{r shiftmap, fig.alt = "The expression-shift map on the UMAP: shift magnitude, pooled-null z-score and adjusted z-score, with significance outlines", fig.width = 9, fig.height = map.height(3)}
 cao$estimateShiftMap()
 cao$plotShiftMap()
 ```
@@ -161,7 +168,7 @@ per-gene evidence of the map for `estimateGenePrograms(source = "shift.map")`.
 Which covariates explain expression differences between samples, and whether the results depend on adjusting for them or
 on single samples.
 
-```{r screen, fig.alt = "Covariate screen heatmap: chance-corrected R2 of each covariate per cell type", fig.width = 9}
+```{r screen, fig.alt = "Covariate screen heatmap: chance-corrected R2 of each covariate per cell type", fig.width = 7, fig.height = 3.8}
 cao$screenCovariates(covariates = c("age", "sex", "region", "Seqbatch"))
 cao$plotCovariateScreen()
 ```
@@ -169,7 +176,7 @@ cao$plotCovariateScreen()
 The screen points at the sequencing batch. The sensitivity check refits the shifts under other models: without the
 grouping term, and with age added:
 
-```{r sensitivity, fig.alt = "Sensitivity of the shifts to the covariate set, one panel per cell type", fig.width = 10, fig.height = 0.6 * n.types + 1}
+```{r sensitivity, fig.alt = "Sensitivity of the shifts to the covariate set, one panel per cell type", fig.width = 9, fig.height = 7}
 cao$checkSensitivity(covariate.sets = list(current = ~ diagnosis + (1 | Seqbatch), "without (1 | Seqbatch)" = ~ diagnosis,
                                            "plus age" = ~ diagnosis + age + (1 | Seqbatch)))
 cao$plotSensitivity()

@@ -76,12 +76,14 @@ n.types <- nlevels(cao$cell.groups)
 ```
 
 
+
+
 ``` r
 cao$plotEmbedding(color.by = c("cell.groups", "diagnosis"))
 ```
 
 <div class="figure">
-<img src="quickstart_files/embedding-1.png" alt="The nuclei on the UMAP, colored by cell type and by diagnosis" width="960" />
+<img src="quickstart_files/embedding-1.png" alt="The nuclei on the UMAP, colored by cell type and by diagnosis" width="990" />
 <p class="caption">plot of chunk embedding</p>
 </div>
 
@@ -132,7 +134,7 @@ cao$plotDesign()
 ```
 
 <div class="figure">
-<img src="quickstart_files/design-1.png" alt="Associations between the sample covariates, with the tested variable framed" width="672" />
+<img src="quickstart_files/design-1.png" alt="Associations between the sample covariates, with the tested variable framed" width="660" />
 <p class="caption">plot of chunk design</p>
 </div>
 
@@ -153,7 +155,7 @@ cao$plotComposition()
 ```
 
 <div class="figure">
-<img src="quickstart_files/composition-1.png" alt="Composition loadings per cell type relative to the reference cell types, with null bands and jackknife intervals" width="768" />
+<img src="quickstart_files/composition-1.png" alt="Composition loadings per cell type relative to the reference cell types, with null bands and jackknife intervals" width="825" />
 <p class="caption">plot of chunk composition</p>
 </div>
 
@@ -174,7 +176,7 @@ cao$plotDensityMap()
 ```
 
 <div class="figure">
-<img src="quickstart_files/density-1.png" alt="The density map on the UMAP: log2 fold change, pooled-null z-score and adjusted z-score, with the outline of the significant regions" width="1152" />
+<img src="quickstart_files/density-1.png" alt="The density map on the UMAP: log2 fold change, pooled-null z-score and adjusted z-score, with the outline of the significant regions" width="990" />
 <p class="caption">plot of chunk density</p>
 </div>
 
@@ -198,7 +200,7 @@ cao$plotExpressionShifts()
 ```
 
 <div class="figure">
-<img src="quickstart_files/shifts-1.png" alt="Expression shift per cell type: normalized shift with noise band and jackknife interval, gsd significance, and the number of changed genes" width="768" />
+<img src="quickstart_files/shifts-1.png" alt="Expression shift per cell type: normalized shift with noise band and jackknife interval, gsd significance, and the number of changed genes" width="825" />
 <p class="caption">plot of chunk shifts</p>
 </div>
 
@@ -238,7 +240,7 @@ cao$plotShiftMap()
 ```
 
 <div class="figure">
-<img src="quickstart_files/shiftmap-1.png" alt="The expression-shift map on the UMAP: shift magnitude, pooled-null z-score and adjusted z-score, with significance outlines" width="1152" />
+<img src="quickstart_files/shiftmap-1.png" alt="The expression-shift map on the UMAP: shift magnitude, pooled-null z-score and adjusted z-score, with significance outlines" width="990" />
 <p class="caption">plot of chunk shiftmap</p>
 </div>
 
@@ -257,7 +259,7 @@ cao$plotCovariateScreen()
 ```
 
 <div class="figure">
-<img src="quickstart_files/screen-1.png" alt="Covariate screen heatmap: chance-corrected R2 of each covariate per cell type" width="864" />
+<img src="quickstart_files/screen-1.png" alt="Covariate screen heatmap: chance-corrected R2 of each covariate per cell type" width="770" />
 <p class="caption">plot of chunk screen</p>
 </div>
 
@@ -272,7 +274,7 @@ cao$plotSensitivity()
 ```
 
 <div class="figure">
-<img src="quickstart_files/sensitivity-1.png" alt="Sensitivity of the shifts to the covariate set, one panel per cell type" width="960" />
+<img src="quickstart_files/sensitivity-1.png" alt="Sensitivity of the shifts to the covariate set, one panel per cell type" width="990" />
 <p class="caption">plot of chunk sensitivity</p>
 </div>
 

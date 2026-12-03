@@ -13,3 +13,17 @@ test_that("embedding panels: several color.by, the legend in the emptiest corner
   expect_false(any(vapply(g$layers, function(l) inherits(l$geom, "GeomLabelRepel"), logical(1))))
   expect_s3_class(ggplot2::ggplotGrob(g), "gtable")
 })
+
+test_that("labels move out of the corner of an inside key; nothing is added when the corner is free", {
+  emb <- cbind(c(runif(300), 0.95), c(runif(300), 0.95))
+  d <- data.frame(Group = factor(c("far", "corner")), x = c(0.5, 0.95), y = c(0.5, 0.95), Size = c(10, 10))
+  g <- ggplot2::ggplot() + ggrepel::geom_text_repel(data = d, ggplot2::aes(x = .data$x, y = .data$y, label = .data$Group, size = .data$Size))
+  g1 <- cacoa:::labelsAvoidCorner(g, emb, c(0.99, 0.99))   # the key in the upper right corner, over the label "corner"
+  ld <- g1$layers[[1]]$data
+  expect_gt(sum(ld$Group == ""), 50); expect_equal(sum(ld$Group != ""), 2)
+  expect_true(all(ld$x[ld$Group == ""] > 0.7 & ld$y[ld$Group == ""] > 0.5))
+  expect_identical(g1$layers[[1]]$geom_params$max.overlaps, Inf)
+  expect_s3_class(ggplot2::ggplotGrob(g1), "gtable")
+  g2 <- cacoa:::labelsAvoidCorner(g, emb, c(0.01, 0.01))   # lower left: no label there
+  expect_equal(nrow(g2$layers[[1]]$data), 2)
+})

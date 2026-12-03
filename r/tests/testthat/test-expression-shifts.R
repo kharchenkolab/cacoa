@@ -183,5 +183,8 @@ test_that("titles: the shift plot (with its gene margin) and the map panels", {
   expect_equal(cao$plotDensityMap(panels = "z.adj", titles = "Compositional changes")$labels$title, "Compositional changes")
   g <- cao$plotDensityMap(panels = c("effect", "z.adj"), build.panel = FALSE, titles = c(z.adj = "adj"))
   expect_equal(c(g[[1]]$labels$title, g[[2]]$labels$title), c("Density change (log2 FC)", "adj"))
+  isLab <- function(l) inherits(l$geom, "GeomTextRepel") && any(nzchar(as.character(l$data$Group)))
+  expect_equal(vapply(g, function(p) sum(vapply(p$layers, isLab, logical(1))), numeric(1)), c(1, 0))   # the cell-type labels, first panel only
+  expect_no_warning(cao$plotDensityMap(panels = c("effect", "z.adj")))
   expect_error(cao$plotDensityMap(panels = "z.adj", titles = c(z = "x")), "not among the panels")
 })

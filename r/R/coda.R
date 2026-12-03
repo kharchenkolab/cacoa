@@ -509,7 +509,7 @@ plotCodaLoadings <- function(res, ref.level = "reference", target.level = "targe
     ggplot2::geom_point(data = d[!d$sig, , drop = FALSE], ggplot2::aes(x = .data$value, colour = .data$celltype), shape = 21, fill = "white", size = 2.8, stroke = 0.9,
                         show.legend = FALSE) +
     ggplot2::scale_shape_manual(values = stats::setNames(c(21, 21), c(sig.lab, "not significant")), drop = FALSE, name = NULL,
-                                guide = ggplot2::guide_legend(override.aes = list(colour = "grey25", fill = c("grey25", "white")), order = 1)) +
+                                guide = ggplot2::guide_legend(override.aes = list(colour = "grey25", fill = c("grey25", "white")), order = 1, ncol = 1)) +
     ggplot2::scale_colour_manual(values = pal, guide = "none") + ggplot2::scale_fill_manual(values = pal, guide = "none")
   xr <- range(c(0, other, d$value, if (show.null) c(d$nlo, d$nhi), d$lo, d$hi, if (!is.null(min.effect) && is.finite(min.effect) && min.effect > 1) c(-1, 1) * log2(min.effect)), na.rm = TRUE)
   if (show.pvals) {
@@ -523,7 +523,8 @@ plotCodaLoadings <- function(res, ref.level = "reference", target.level = "targe
   gg + flippableCoord(flip, xlim = xr, ylim = c(0.3, nrow(d) + if (show.pvals) 0.7 else 0)) +
     plot.theme + ggplot2::labs(x = xlab, y = NULL, title = title) + categoryAxisTheme(flip) +
     ggplot2::theme(legend.position = legend.position, panel.grid.minor = ggplot2::element_blank(),
-                   legend.box = "vertical", legend.spacing.y = ggplot2::unit(0, "pt"), legend.margin = ggplot2::margin(0, 0, 0, 0), legend.box.margin = ggplot2::margin(0, 0, 0, 0))
+                   # below or above the panel: the keys side by side in two rows (as Python), not stacked in four
+                   legend.box = if (legend.position %in% c("bottom", "top")) "horizontal" else "vertical", legend.spacing.x = ggplot2::unit(10, "pt"), legend.key.spacing.y = ggplot2::unit(0, "pt"), legend.spacing.y = ggplot2::unit(0, "pt"), legend.margin = ggplot2::margin(0, 0, 0, 0), legend.box.margin = ggplot2::margin(0, 0, 0, 0))
 }
 
 #' Table of the compositional loadings of a contrast

@@ -2,6 +2,10 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Maps with a color key inside the panel: cell-type labels in the key's corner move out of it (R: ggrepel keeps them off the
+  corner; Python: the labels are moved out of the key the short way and kept inside the panel). The map labels lost with the
+  text labels of the previous change are back.
+- R composition plot: the legend below the panel in two rows, its keys side by side (was four rows).
 - Covariate screen: each distance matrix is put in the order of the sample table before the shared relabelings are applied,
   so that the p-values no longer depend on the order of the matrix's samples; R and Python now give the same p-values
   (Python ordered the samples by name and so relabeled other samples than R).

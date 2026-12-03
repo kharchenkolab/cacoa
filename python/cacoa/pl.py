@@ -112,10 +112,10 @@ def _cell_values(adata, values):
     return np.asarray(v)
 
 
-def _label_groups(ax, xy, groups, fontsize):
+def _label_groups(ax, xy, groups, fontsize, avoid=()):
     """Each group's name at its densest region (R: the cell-type labels of plotEmbedding()): plain text with a thin white
     outline (no box), from `fontsize` for the smallest groups to 1.5 times it for the largest (by the square root of the number
-    of cells), never below MIN_FONT; overlapping labels are moved apart."""
+    of cells), never below MIN_FONT; overlapping labels are moved apart, and out of the `avoid` axes (the inside color key)."""
     from matplotlib import patheffects
     g = pd.Series(np.asarray(groups)).astype(str); texts, anchors = [], []
     sizes = g.value_counts(); big = float(np.sqrt(sizes.max())) if len(sizes) else 1.0
@@ -127,7 +127,7 @@ def _label_groups(ax, xy, groups, fontsize):
         fs = max(MIN_FONT, fontsize * (1 + 0.5 * np.sqrt(len(idx)) / big))
         texts.append(ax.text(x0, y0, c, fontsize=fs, ha="center", va="center", zorder=5,   # a white outline, no box: readable over the cells
                              path_effects=[patheffects.withStroke(linewidth=max(1.5, 0.22 * fs), foreground="white", alpha=0.9)]))
-    _repel(ax, texts, anchors)
+    _repel(ax, texts, anchors, avoid=avoid)
 
 
 def _embed_aspect(xy) -> float:
@@ -178,12 +178,14 @@ def _densest_point(p, n_bins: int = 30, w: int = 2):
     return float(np.median(p[sel, 0])), float(np.median(p[sel, 1]))
 
 
-def _repel(ax, texts, anchors, n_iter: int = 200):
+def _repel(ax, texts, anchors, n_iter: int = 200, avoid=()):
     """Moves overlapping labels apart (a simple version of ggrepel): pairs of overlapping boxes are pushed apart along the
-    axis of least overlap, in display coordinates; a label that moved is joined to its anchor by a thin line."""
-    if len(texts) < 2:
+    axis of least overlap, in display coordinates, and labels over one of the `avoid` axes (with its title and tick labels:
+    the inside color key) are moved out of it the short way; a label that moved is joined to its anchor by a thin line."""
+    if len(texts) < 2 and not len(avoid):
         return
     fig = ax.figure; fig.canvas.draw(); r = fig.canvas.get_renderer()
+    axb = ax.get_window_extent(r); obst = [a.get_tightbbox(r) for a in avoid]; obst = [(b.x0 - 2, b.y0 - 2, b.x1 + 2, b.y1 + 2) for b in obst if b is not None]
     bb = np.array([t.get_window_extent(r).expanded(1.05, 1.15).bounds for t in texts])   # x, y, w, h in pixels
     pos = ax.transData.transform(np.array([t.get_position() for t in texts])); start = pos.copy(); w, h = bb[:, 2], bb[:, 3]
     for _ in range(n_iter):
@@ -197,7 +199,17 @@ def _repel(ax, texts, anchors, n_iter: int = 200):
                 else:
                     s = np.sign(dx[j]) if dx[j] != 0 else (1 if i < j else -1); pos[i, 0] += s * ox[j] / 2 + 0.5; pos[j, 0] -= s * ox[j] / 2 + 0.5
                 moved = True
-        if not moved:
+            for x0, y0, x1, y1 in obst:   # out of the key, the short way (it does not move)
+                lx0, lx1 = pos[i, 0] - w[i] / 2, pos[i, 0] + w[i] / 2; ly0, ly1 = pos[i, 1] - h[i] / 2, pos[i, 1] + h[i] / 2
+                if lx1 <= x0 or lx0 >= x1 or ly1 <= y0 or ly0 >= y1:
+                    continue
+                shifts = [(x0 - lx1 - 1, 0), (x1 - lx0 + 1, 0), (0, y0 - ly1 - 1), (0, y1 - ly0 + 1)]
+                inside = [d for d in shifts if lx0 + d[0] >= axb.x0 and lx1 + d[0] <= axb.x1 and ly0 + d[1] >= axb.y0 and ly1 + d[1] <= axb.y1]
+                dx_, dy_ = min(inside or shifts, key=lambda d: abs(d[0]) + abs(d[1])); pos[i, 0] += dx_; pos[i, 1] += dy_; moved = True
+        before = pos.copy()   # inside the panel (as ggrepel)
+        pos[:, 0] = np.clip(pos[:, 0], axb.x0 + w / 2 + 1, np.maximum(axb.x1 - w / 2 - 1, axb.x0 + w / 2 + 1))
+        pos[:, 1] = np.clip(pos[:, 1], axb.y0 + h / 2 + 1, np.maximum(axb.y1 - h / 2 - 1, axb.y0 + h / 2 + 1))
+        if not moved and np.allclose(before, pos):
             break
     inv = ax.transData.inverted()
     for t, p_, a, s0 in zip(texts, pos, anchors, start):
@@ -277,6 +289,7 @@ def embedding(adata, values=None, title: str = "", basis: str = "X_umap", catego
     plt = _plt(); xy = np.asarray(adata.obsm[basis])[:, :2]
     if ax is None:
         ax = _figure(*_embed_size(xy))[1]
+    ax.set_aspect("equal", adjustable="datalim")   # before the labels: their places are worked out on the final limits
     n = len(xy); s, a = _point_style(n, size, alpha)
     rng = np.random.default_rng(seed); v = _cell_values(adata, values)
     if v is None:
@@ -318,10 +331,9 @@ def embedding(adata, values=None, title: str = "", basis: str = "X_umap", catego
             anchors = None
             if gv is not None:   # where the labels will go: the key avoids them
                 g_ = pd.Series(np.asarray(gv)).astype(str); anchors = [_densest_point(xy[np.asarray(ix)]) for ix in g_.groupby(g_.to_numpy()).groups.values() if len(ix)]
-            if colorbar:
-                _inset_colorbar(ax, sc, xy, colorbar_label, font_size, labels=anchors)
+            cb = _inset_colorbar(ax, sc, xy, colorbar_label, font_size, labels=anchors) if colorbar else None
             if gv is not None:
-                _label_groups(ax, xy, gv, font_size)
+                _label_groups(ax, xy, gv, font_size, avoid=[cb.ax] if cb is not None else ())
     if outline is not None:
         for line in significance_contours(xy, np.asarray(outline, dtype=bool), level=outline_level):
             ax.plot(line[:, 0], line[:, 1], color="black", lw=0.6, zorder=4)

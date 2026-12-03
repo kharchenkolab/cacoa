@@ -194,3 +194,28 @@ def test_composition_names_the_dashed_line_in_the_legend(cohort):
         assert "geometric mean (all types)" in legend
     assert not any("geometric mean" in t for t in in_panel)
     plt.close("all")
+
+
+def test_labels_keep_out_of_the_inside_key():
+    """A labeled group in every corner: the key has to sit on one, and the labels there move out of it."""
+    anndata = pytest.importorskip("anndata")
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import pandas as pd
+    from cacoa import pl
+    rng = np.random.default_rng(1); centers = {"upper right group": (9, 9), "upper left group": (1, 9), "lower left group": (1, 1),
+                                               "lower right group": (9, 1), "middle": (5, 5)}
+    xy = np.concatenate([rng.normal(c, 0.4, size=(200, 2)) for c in centers.values()])
+    ad = anndata.AnnData(X=np.zeros((len(xy), 1)), obs=pd.DataFrame({"ct": np.repeat(list(centers), 200)}, index=[f"c{i}" for i in range(len(xy))]))
+    ad.obsm["X_umap"] = xy
+    ax = pl.embedding(ad, values=xy[:, 0] - 5, groups=ad.obs["ct"].to_numpy(), colorbar_label="value", show=False)
+    fig = ax.figure; fig.canvas.draw(); r = fig.canvas.get_renderer()
+    key = ax.child_axes[0].get_tightbbox(r)
+    labels = [t for t in ax.texts if t.get_text() in centers]
+    assert len(labels) == 5
+    for t in labels:
+        b = t.get_window_extent(r)
+        assert b.x1 <= key.x0 or b.x0 >= key.x1 or b.y1 <= key.y0 or b.y0 >= key.y1, t.get_text()
+        a = ax.get_window_extent(r); assert a.x0 - 1 <= b.x0 and b.x1 <= a.x1 + 1, t.get_text()   # still inside the panel
+    plt.close("all")

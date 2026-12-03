@@ -670,7 +670,7 @@ pvalueToCode <- function(pvals, ns.symbol="ns") {
 
 #' @keywords internal
 transferLabelLayer <- function(gg.target, gg.source, font.size) {
-  ls <- gg.source$layers %>% .[sapply(., function(l) "GeomLabelRepel" %in% class(l$geom))]
+  ls <- Filter(function(l) inherits(l$geom, c("GeomTextRepel", "GeomLabelRepel")), gg.source$layers)   # text with a halo (plainLabels()), or sccore's label
   if (length(ls) != 1) {
     warning("Can't find annotation layer\n")
     return(gg.target)
@@ -1686,6 +1686,43 @@ labelPositions <- function(g) {
   do.call(rbind, lapply(ls, function(l) as.matrix(l$data[, c("x", "y")])))
 }
 
+# the cell-type labels of an embedding plot kept out of the corner `pos` (npc, as legendInside()) where a key of `frac` of the
+# panel's width and height sits: ggrepel moves its labels away from rows with an empty label, so a grid of such rows covers
+# the corner (only when a label is there; labels that move are joined to their place by a segment)
+labelsAvoidCorner <- function(g, emb, pos, frac = c(0.24, 0.42), expand = 0.05) {
+  if (!inherits(g, "ggplot")) return(g)
+  rx <- range(emb[, 1], na.rm = TRUE); ry <- range(emb[, 2], na.rm = TRUE)
+  toData <- function(u, r) r[1] + (u * (1 + 2 * expand) - expand) * diff(r)   # panel npc -> data (ggplot's 5 % expansion)
+  ux <- if (pos[1] > 0.5) c(1 - frac[1], 1) else c(0, frac[1]); uy <- if (pos[2] > 0.5) c(1 - frac[2], 1) else c(0, frac[2])
+  bx <- toData(ux, rx); by <- toData(uy, ry)
+  for (i in seq_along(g$layers)) {
+    l <- g$layers[[i]]
+    if (!inherits(l$geom, c("GeomTextRepel", "GeomLabelRepel")) || !is.data.frame(l$data) || !all(c("x", "y") %in% names(l$data))) next
+    lab <- aesColumn(l$mapping$label)
+    if (is.null(lab) || !lab %in% names(l$data)) next
+    inside <- l$data$x >= bx[1] & l$data$x <= bx[2] & l$data$y >= by[1] & l$data$y <= by[2]
+    if (!any(inside)) next
+    grid <- expand.grid(x = seq(bx[1], bx[2], length.out = 8), y = seq(by[1], by[2], length.out = 10))
+    d <- l$data; d[[lab]] <- as.character(d[[lab]])
+    ob <- d[rep(1, nrow(grid)), , drop = FALSE]; ob$x <- grid$x; ob$y <- grid$y; ob[[lab]] <- ""
+    if ("Size" %in% names(ob)) ob$Size <- min(d$Size, na.rm = TRUE)
+    l <- structure(rlang::env_clone(l), class = class(l))   # a copy: the same label layer may sit on several panels
+    l$data <- rbind(d, ob); l$geom_params <- utils::modifyList(l$geom_params, list(max.overlaps = Inf))   # the empty rows would count as overlaps
+    g$layers[[i]] <- l
+  }
+  g
+}
+
+# the data column an aesthetic maps (`x`, `.data$x` or `.data[["x"]]`), or NULL
+aesColumn <- function(q) {
+  if (is.null(q)) return(NULL)
+  e <- if (rlang::is_quosure(q)) rlang::quo_get_expr(q) else q
+  if (is.symbol(e)) return(as.character(e))
+  if (is.call(e) && (identical(e[[1]], as.name("$")) || identical(e[[1]], as.name("[["))) && identical(e[[2]], as.name(".data")))
+    return(as.character(e[[3]]))
+  NULL
+}
+
 # a legend inside the panel's lower right corner (or at `position`), on a light background (the panel keeps its size)
 legendInside <- function(position = c(0.99, 0.01)) {
   bg <- ggplot2::element_rect(fill = grDevices::adjustcolor("white", 0.85), colour = NA)
@@ -1714,7 +1751,9 @@ mapPanels <- function(ggs, titles, embedding, build.panel = TRUE, ncol = NULL) {
 insideKey <- function(g, embedding) {
   ok <- !is.null(embedding) && ncol(embedding) >= 2
   ar <- if (ok) diff(range(embedding[, 2], na.rm = TRUE)) / diff(range(embedding[, 1], na.rm = TRUE)) else NA
-  g + legendInside(if (ok) emptiestCorner(embedding, labels = labelPositions(g)) else c(0.99, 0.99)) +   # not over the cells nor the labels
+  pos <- if (ok) emptiestCorner(embedding, labels = labelPositions(g)) else c(0.99, 0.99)   # not over the cells nor the labels
+  if (ok) g <- labelsAvoidCorner(g, embedding, pos)   # a crowded map has labels in every corner: they move out of the key's
+  g + legendInside(pos) +
     ggplot2::theme(legend.direction = "vertical", legend.key.height = grid::unit(0.45, "cm"), legend.key.width = grid::unit(0.3, "cm"),
                    legend.title = ggplot2::element_text(size = 8), legend.text = ggplot2::element_text(size = 7),
                    aspect.ratio = if (is.finite(ar)) ar else NULL)

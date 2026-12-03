@@ -2,6 +2,7 @@
 # the Harmony graph and UMAP of the cells: cluster_based.png (composition and expression shifts) and cluster_free.png (the
 # annotation, the density map and the expression-shift map, adjusted z). Usage: Rscript make_figures.R <pf_inputs.rds> <out dir>
 suppressMessages({ library(cacoa); library(ggplot2) })
+cowplot::set_null_device("agg")   # cowplot measures text on a null device: the same fonts as the ragg device that draws
 args <- commandArgs(TRUE); d <- readRDS(args[1]); out <- args[2]; h <- d$alternatives$harmony
 cao <- Cacoa$new(d$counts, sample.metadata = d$sample.meta, sample.per.cell = d$sample.per.cell, cell.groups = d$cell.groups,
                  embedding = h$embedding, graph = h$graph, n.cores = 8, verbose = FALSE)
@@ -17,9 +18,14 @@ if (!all(keep %in% names(cao$test.results))) {   # the analyses (about 5 min on 
 heading <- function(txt, size = 17) cowplot::ggdraw() + cowplot::draw_label(txt, fontface = "bold", size = size, x = 0.5, hjust = 0.5)
 titled <- function(p, txt, rel = c(0.06, 1)) cowplot::plot_grid(heading(txt), p, ncol = 1, rel_heights = rel)
 
-g1 <- cowplot::plot_grid(titled(cao$plotComposition(), "Compositional changes"),
-                         titled(cao$plotExpressionShifts(), "Expression shifts"), nrow = 1, rel_widths = c(1, 1.15))
-ggsave(file.path(out, "cluster_based.png"), g1, width = 16, height = 9.5, dpi = 100, bg = "white")
+# cowplot measures text when it combines the plots, so the figure is built with the drawing device already open (otherwise
+# the labels are measured with another device's fonts and do not fit)
+savePng <- function(file, width, height, build) {
+  ragg::agg_png(file, width = width, height = height, units = "in", res = 100, background = "white"); print(build()); grDevices::dev.off()
+}
+savePng(file.path(out, "cluster_based.png"), 16, 9.5, function()
+  cowplot::plot_grid(titled(cao$plotComposition(), "Compositional changes"),
+                     titled(cao$plotExpressionShifts(), "Expression shifts"), nrow = 1, rel_widths = c(1, 1.15)))
 
 set.seed(3); emb <- as.data.frame(h$embedding[names(d$cell.groups), 1:2]); names(emb) <- c("x", "y"); emb$type <- d$cell.groups
 lab <- do.call(rbind, lapply(split(emb, emb$type), function(e) data.frame(type = e$type[1], x = median(e$x), y = median(e$y))))
@@ -32,7 +38,7 @@ inside <- theme(plot.title = element_blank(), legend.position = "inside", legend
                 legend.background = element_rect(fill = scales::alpha("white", 0.7), colour = NA), legend.direction = "vertical")
 dz <- cao$plotDensityMap(panels = "z.adj", cell.groups = NULL) + inside
 sz <- cao$plotShiftMap(panels = "z.adj", cell.groups = NULL) + inside
-g2 <- cowplot::plot_grid(titled(a, "Annotation", c(0.08, 1)), titled(dz, "Compositional changes", c(0.08, 1)),
-                         titled(sz, "Expression shifts", c(0.08, 1)), nrow = 1)
-ggsave(file.path(out, "cluster_free.png"), g2, width = 16, height = 5.6, dpi = 100, bg = "white")
+savePng(file.path(out, "cluster_free.png"), 16, 5.6, function()
+  cowplot::plot_grid(titled(a, "Annotation", c(0.08, 1)), titled(dz, "Compositional changes", c(0.08, 1)),
+                     titled(sz, "Expression shifts", c(0.08, 1)), nrow = 1))
 cat("FINISHED_FIGS\n")

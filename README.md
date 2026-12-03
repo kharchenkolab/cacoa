@@ -28,16 +28,16 @@ cacoa is one numerical core in C++ with an R and a Python interface. The two sha
 same seed gives the same relabelings, neighborhoods and maps in both. Please see the full
 **[documentation](https://kharchenkolab.github.io/cacoa/)** for details.
 
-- Quick start: [R](https://kharchenkolab.github.io/cacoa/r/articles/quickstart.html), [Python](https://kharchenkolab.github.io/cacoa/python/tutorials/quickstart.html)
-- Method documentation: [R](https://kharchenkolab.github.io/cacoa/r/reference/index.html), [Python](https://kharchenkolab.github.io/cacoa/python/api.html)
-- Analysis of example datasets from the paper, and of three more:
-  - Pulmonary fibrosis ([Habermann et al. 2020](https://doi.org/10.1126/sciadv.aba1972)): [R](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/pf/pf_cacoa.md), [Python](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/pf/python/pf_cacoa.ipynb)
-  - Squamous cell carcinoma ([Ji et al. 2020](https://doi.org/10.1016/j.cell.2020.05.039)): [R](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/scc/scc_cacoa.md), [Python](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/scc/python/scc_cacoa.ipynb)
-  - Alzheimer's disease ([Grubman et al. 2019](https://doi.org/10.1038/s41593-019-0539-4)): [R](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/alz/alz_cacoa.md), [Python](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/alz/python/alz_cacoa.ipynb)
-  - Multiple sclerosis ([Schirmer et al. 2019](https://doi.org/10.1038/s41586-019-1404-z)): [R](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/ms/ms_cacoa.md), [Python](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/ms/python/ms_cacoa.ipynb)
-  - Pulmonary fibrosis, two centers ([Natri et al. 2024](https://doi.org/10.1038/s41588-024-01702-0)): [R](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/natri/natri_cacoa.md), [Python](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/natri/python/natri_cacoa.ipynb)
-  - Lupus ([Perez et al. 2022](https://doi.org/10.1126/science.abf1970)): [R](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/sle/sle_cacoa.md), [Python](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/sle/python/sle_cacoa.ipynb)
-  - Aging blood, OneK1K ([Yazar et al. 2022](https://doi.org/10.1126/science.abf3041)): [R](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/onek1k/onek1k_cacoa.md), [Python](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/onek1k/python/onek1k_cacoa.ipynb)
+- **Quick start:** \[[R](https://kharchenkolab.github.io/cacoa/r/articles/quickstart.html), [Python](https://kharchenkolab.github.io/cacoa/python/tutorials/quickstart.html)\]
+- **Method documentation:** \[[R](https://kharchenkolab.github.io/cacoa/r/reference/index.html), [Python](https://kharchenkolab.github.io/cacoa/python/api.html)\]
+- **Analysis of example datasets from the paper, and of three more:**
+  - Pulmonary fibrosis ([Habermann et al. 2020](https://doi.org/10.1126/sciadv.aba1972)): \[[R](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/pf/pf_cacoa.md), [Python](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/pf/python/pf_cacoa.ipynb)\]
+  - Squamous cell carcinoma ([Ji et al. 2020](https://doi.org/10.1016/j.cell.2020.05.039)): \[[R](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/scc/scc_cacoa.md), [Python](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/scc/python/scc_cacoa.ipynb)\]
+  - Alzheimer's disease ([Grubman et al. 2019](https://doi.org/10.1038/s41593-019-0539-4)): \[[R](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/alz/alz_cacoa.md), [Python](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/alz/python/alz_cacoa.ipynb)\]
+  - Multiple sclerosis ([Schirmer et al. 2019](https://doi.org/10.1038/s41586-019-1404-z)): \[[R](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/ms/ms_cacoa.md), [Python](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/ms/python/ms_cacoa.ipynb)\]
+  - Pulmonary fibrosis, two centers ([Natri et al. 2024](https://doi.org/10.1038/s41588-024-01702-0)): \[[R](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/natri/natri_cacoa.md), [Python](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/natri/python/natri_cacoa.ipynb)\]
+  - Lupus ([Perez et al. 2022](https://doi.org/10.1126/science.abf1970)): \[[R](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/sle/sle_cacoa.md), [Python](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/sle/python/sle_cacoa.ipynb)\]
+  - Aging blood, OneK1K ([Yazar et al. 2022](https://doi.org/10.1126/science.abf3041)): \[[R](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/onek1k/onek1k_cacoa.md), [Python](https://github.com/kharchenkolab/cacoaAnalysis/blob/lm2/examples/onek1k/python/onek1k_cacoa.ipynb)\]
 
 ## What it does
 

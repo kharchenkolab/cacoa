@@ -2,6 +2,9 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Covariate screen: each distance matrix is put in the order of the sample table before the shared relabelings are applied,
+  so that the p-values no longer depend on the order of the matrix's samples; R and Python now give the same p-values
+  (Python ordered the samples by name and so relabeled other samples than R).
 - Cell-type labels on embeddings are plain text with a thin white outline instead of a translucent box (R and Python);
   R `plotEmbedding()` labels are sized 2.5-4 as on the maps (was sccore's 3-7).
 - Quick starts: figures sized for the page (as the example notebooks), the Python covariate screen with the same number of

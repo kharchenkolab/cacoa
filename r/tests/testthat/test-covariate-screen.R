@@ -99,3 +99,15 @@ test_that("screen and partition through the Cacoa object; metadata separation is
   expect_s3_class(cao$plotSampleDistances(space = "expression.shifts", values = "unadjusted", adjust.for = ~ batch, color.by = "group"), "ggplot")
   expect_true(inherits(cao$plotShiftDetail("ct1"), "ggplot"))
 })
+
+test_that("screen p-values do not depend on the order of a matrix's samples, and equal Python's", {
+  n <- 12; s <- paste0("s", 1:n)   # s1, s2, ..., s12: their text order differs from the sample table's
+  Y <- outer(1:n, 1:20, function(i, j) sin(i * j) + 0.8 * (i %% 2) * cos(j))   # no random numbers: the same matrix in Python
+  D <- as.matrix(dist(Y)); dimnames(D) <- list(s, s)
+  meta <- data.frame(g = rep(c("a", "b"), 6), x = cos(1:n), row.names = s)
+  o <- order(s)
+  r1 <- screenCovariates(list(m = D), meta, mode = "both", dist = "l2", n.permutations = 99, seed = 1)
+  r2 <- screenCovariates(list(m = D[o, o]), meta, mode = "both", dist = "l2", n.permutations = 99, seed = 1)
+  expect_identical(r1$table$p, r2$table$p)
+  expect_equal(r1$table$p, c(0.01, 0.45, 0.01, 0.30))   # as python/tests/test_screen.py
+})

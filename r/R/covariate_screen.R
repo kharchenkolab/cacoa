@@ -137,7 +137,10 @@ screenCovariates <- function(D.list, meta, covariates = NULL, mode = c("both", "
   if (!length(D.list)) stop("no cell type has at least ", min.samples.per.type, " samples")
   if (any(vapply(D.list, function(D) is.null(rownames(D)) || !all(rownames(D) %in% all.samples), logical(1))))
     stop("every distance matrix must be named by samples present in `meta`")
-  G.list <- lapply(D.list, function(D) gowerCenter(asSquaredDistance(D, attr(D, "dist.type") %||% dist)))
+  # each matrix in the order of the sample table: the shared relabelings are taken by position, so that the same samples are
+  # relabeled whatever order the matrices come in (and as in Python)
+  G.list <- lapply(D.list, function(D) { dt <- attr(D, "dist.type") %||% dist; o <- order(match(rownames(D), all.samples))
+    gowerCenter(asSquaredDistance(as.matrix(D)[o, o, drop = FALSE], dt)) })
   summary.rows <- names(D.list)[vapply(D.list, function(D) isTRUE(attr(D, "summary")), logical(1))]
   if (length(summary.rows) == length(D.list)) summary.rows <- character(0)   # nothing but summaries: screen them as the grid
   adjust.cols <- if (length(adj.vars)) do.call(cbind, lapply(adj.vars, function(v) covariateColumns(meta, v))) else NULL

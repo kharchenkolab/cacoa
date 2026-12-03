@@ -328,6 +328,10 @@ def screen_covariates(D: dict, meta: pd.DataFrame, covariates=None, mode: str = 
     if not D:
         raise ValueError(f"no cell type has at least {min_samples_per_type} samples")
     dist_of = dist_of or {}
+    # each matrix in the order of the sample table: the shared relabelings are taken by position, so that the same samples are
+    # relabeled whatever order the matrices come in (and as in R)
+    pos = {s: i for i, s in enumerate(meta.index)}
+    D = {k: v.loc[o, o] for k, v in D.items() for o in [sorted(v.index, key=lambda s: pos.get(s, len(pos)))]}
     Gs = {k: pd.DataFrame(gower_center(as_squared_distance(v.to_numpy(), dist_of.get(k, dist))), index=v.index, columns=v.index) for k, v in D.items()}
     summ = [k for k in summary if k in Gs]
     if len(summ) == len(Gs):

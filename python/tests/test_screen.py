@@ -74,3 +74,17 @@ def test_screen_partition_sensitivity_and_diagnostics_run():
     sens3 = tl.check_sensitivity(ad, "~ treatment", "treatment", meta, formulas={"current": "~ treatment", "plus age": "~ treatment + age"}, n_permutations=19,
                                  min_samp_per_level=2, min_cells_per_sample=3, jackknife=False)
     t3 = sens3.table; assert t3.loc[t3["model"] == "plus age", "loo_min"].isna().all() and t3.loc[t3["model"] == "current", "loo_min"].notna().any()
+
+
+def test_screen_p_does_not_depend_on_the_sample_order_and_equals_r():
+    from cacoa.screen import screen_covariates
+    n = 12; s = [f"s{i}" for i in range(1, n + 1)]   # s1, s2, ..., s12: their text order differs from the sample table's
+    i = np.arange(1, n + 1)[:, None]; j = np.arange(1, 21)[None, :]
+    Y = np.sin(i * j) + 0.8 * (i % 2) * np.cos(j)   # no random numbers: the same matrix in R
+    D = pd.DataFrame(np.sqrt(((Y[:, None] - Y[None]) ** 2).sum(-1)), index=s, columns=s)
+    meta = pd.DataFrame({"g": ["a", "b"] * 6, "x": np.cos(np.arange(1, n + 1))}, index=s)
+    o = sorted(s)
+    r1 = screen_covariates({"m": D}, meta, mode="both", dist="l2", n_permutations=99, seed=1)
+    r2 = screen_covariates({"m": D.loc[o, o]}, meta, mode="both", dist="l2", n_permutations=99, seed=1)
+    assert np.array_equal(r1.table["p"].to_numpy(), r2.table["p"].to_numpy())
+    assert np.allclose(r1.table["p"].to_numpy(), [0.01, 0.45, 0.01, 0.30])   # as r/tests/testthat/test-covariate-screen.R

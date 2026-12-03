@@ -101,6 +101,7 @@ def test_lists_draw_results_side_by_side(cohort):
         (lambda t: pl.density_map(ad, [c["dm"], c["dm"], c["dm"]], panels="z_adj", titles=t, show=False), 3, ["a", "b", "c"]),
         (lambda t: pl.composition([c["comp"], c["comp2"]], title=t, show=False), 2, ["full", "plain"]),
         (lambda t: pl.expression_shifts([c["sh"], c["sh"]], gsd=[c["gs"], None], title=t, show=False), 2, ["gsd", "distance"]),
+        (lambda t: pl.expression_shifts([c["gs"], c["gs"]], title=t, show=False), 2, ["gsd alone", "again"]),   # gsd results alone
         (lambda t: pl.sample_map([c["D"], c["D"]], meta, color_by=["treatment", "age"], title=t, show=False), 2, ["by treatment", "by age"]),
         (lambda t: pl.map_summary_plot(ad, [c["dm"], c["sm"]], title=t, show=False), 2, ["density map", "shift map"]),
     ]:

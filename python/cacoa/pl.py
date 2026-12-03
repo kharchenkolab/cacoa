@@ -857,7 +857,10 @@ def expression_shifts(res, gsd=None, effect: str = "shift", alpha: float = 0.05,
     check_choice("order", order, ("magnitude", "significance"))
     check_choice("effect", effect, ("shift", "var"))
     if isinstance(res, (list, tuple)):
-        rows = max(len(set(getattr(r, "wide", None)["celltype"]) if getattr(r, "wide", None) is not None and len(r.wide) else len(r.results)) for r in res)
+        def n_types(r):   # rows of the chart: the distance model's cell types, or the gsd result's
+            w = getattr(r, "wide", None)
+            return int(w["celltype"].nunique()) if w is not None and len(w) else len(r.results)
+        rows = max(n_types(r) for r in res)
         return _chart_list(res, expression_shifts, title, ROW * rows + 1.9, show, per_item=("gsd",), gsd=gsd, effect=effect, alpha=alpha, order=order,
                            show_null=show_null, show_ci=show_ci, show_pvals=show_pvals, show_genes=False, gene_fdr=gene_fdr, palette_=palette_)
     if not hasattr(res, "wide"):   # a gsd result alone: its statistic per cell type

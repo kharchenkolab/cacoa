@@ -1096,8 +1096,9 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' significance of the shift is the gsd test's; the dispersion change is tested by the distance model. The grey band is the
     #' 95 % range of the effect over the test's relabelings (the size noise alone gives); the optional bar is the jackknife 95 %
     #' interval (how firmly the samples determine the size, not a test).
-    #' @param name Cacoa results slot name (default "expression.shifts")
-    #' @param test character string label or integer index of a test (default: the first test)
+    #' @param name Cacoa results slot name (default "expression.shifts"); several names (or tests, or titles) draw the results side
+    #'   by side in one row, without the gene margin and with one legend below
+    #' @param test character string label or integer index of a test (default: the first test); one per result side by side
     #' @param effect character string, `"shift"` (default) or `"var"`
     #' @param show.null logical: show the relabeling band (default TRUE)
     #' @param show.ci logical: show the jackknife 95 % interval (default TRUE)
@@ -1110,7 +1111,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param alpha numeric in (0, 1): significance level (default from options)
     #' @param order character string, `"magnitude"` (default) or `"significance"`
     #' @param show.provenance logical: add the provenance subtitle (default from option `plot.provenance`)
-    #' @param title character string or NULL: title above the plot, the gene margin included (default NULL)
+    #' @param title character string or NULL: title over the plot's box (default NULL); one per result side by side
     #' @param flip logical: cell types along the horizontal axis and the effect vertical, the gene margin above (default FALSE);
     #'   without the gene margin, `+ ggplot2::coord_flip()` works as well
     #' @param legend.position character string: legend position (default "bottom"; "none" hides it)
@@ -1123,6 +1124,16 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
                                              show.provenance = NULL, legend.position = "bottom", cell.types = NULL, flip = FALSE, title = NULL, ...) {
       effect <- match.arg(effect); significance <- match.arg(significance); show.pvalues <- match.arg(show.pvalues); order <- match.arg(order)
       alpha <- private$opt("alpha", alpha); show.provenance <- private$opt("plot.provenance", show.provenance)
+      n <- max(length(name), length(test), length(title))
+      if (n > 1) {   # several results side by side: one row, short axis title, no gene margin, one legend below
+        pick <- function(v, i) if (is.null(v)) NULL else rep_len(v, n)[[i]]
+        ggs <- lapply(seq_len(n), function(i) self$plotExpressionShifts(
+          name = pick(name, i), test = pick(test, i), title = pick(title, i), effect = effect, show.null = show.null, show.ci = show.ci,
+          show.pvalues = show.pvalues, show.genes = FALSE, gene.fdr = gene.fdr, significance = significance, alpha = alpha, order = order,
+          show.provenance = show.provenance, legend.position = "bottom", cell.types = cell.types, flip = flip, ...) +
+            ggplot2::labs(x = if (effect == "shift") "normalized shift" else "dispersion change, log2"))
+        return(sideBySide(ggs))
+      }
       res <- private$getResults(name, "estimateExpressionShifts()")
       if (is.null(res$results) || !nrow(res$results)) stop("no cell type could be tested (see cao$test.results[['", name, "']]$skipped)")
       tid <- if (is.null(test)) res$results$test.id[1] else matchModelTest(res$model, test)[1]
@@ -3058,7 +3069,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #' @param alpha numeric in (0, 1): significance threshold on the adjusted per-cell-type p-values (default: option `alpha`)
     #' @param palette vector of colors named by cell type, or NULL (all grey): colors per cell type (default:
     #'   `cell.groups.palette`)
-    #' @param name Cacoa results slot name: name of the `estimateComposition()` result (default: `"coda"`)
+    #' @param name Cacoa results slot name: name of the `estimateComposition()` result (default: `"coda"`); several names (with one
+    #'   `title` each) draw the results side by side, with one legend
     #' @param ordering character string, one of `"loading"`, `"magnitude"`, `"pvalue"`: `"loading"` (default: by the loading),
     #'   `"magnitude"` (by the absolute loading, the largest on top) or `"pvalue"` (significant cell types first, by p-value)
     #' @param show.pvals logical: print the adjusted p-values next to the points (default TRUE)
@@ -3067,7 +3079,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   (default: the primary test, relative to the
     #'   geometric mean of all cell types, reference-free) or `"reference"` (relative to the reference cell types; those p-values
     #'   are not adjusted for the data-driven choice of the reference, see [plotCodaLoadings()])
-    #' @param title character string or NULL: plot title (NULL: none)
+    #' @param title character string or NULL: plot title (NULL: none); one per result when `name` has several
     #' @param center character string, `"reference"` or `"none"`: `"reference"` (default: the loadings relative to the
     #'   reference cell types) or `"none"` (relative to the geometric mean of all cell types)
     #' @param ... passed to [plotCodaLoadings()] (e.g. `legend.position`)
@@ -3081,6 +3093,12 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     plotComposition=function(alpha=NULL, palette=self$cell.groups.palette, name='coda', ordering=c('loading', 'magnitude', 'pvalue'),
                               show.pvals=TRUE, show.null=TRUE, significance=c("clr", "reference"), center=c("reference", "none"), title=NULL, ...) {
       ordering <- match.arg(ordering); significance <- match.arg(significance); center <- match.arg(center); alpha <- private$opt("alpha", alpha)
+      if (max(length(name), length(title)) > 1) {   # several results side by side: one row, one legend below
+        n <- max(length(name), length(title)); pick <- function(v, i) if (is.null(v)) NULL else rep_len(v, n)[[i]]
+        return(sideBySide(lapply(seq_len(n), function(i) self$plotComposition(alpha = alpha, palette = palette, name = pick(name, i), ordering = ordering,
+                                                                              show.pvals = show.pvals, show.null = show.null, significance = significance,
+                                                                              center = center, title = pick(title, i), ...))))
+      }
       res <- private$getResults(name, 'estimateComposition()')
       if (identical(res$kind, "term")) {
         stop("the whole-factor composition test has no per-cell-type loadings; see cao$test.results[['", name, "']]$results ",

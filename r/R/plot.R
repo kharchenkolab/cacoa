@@ -1719,6 +1719,17 @@ plainLabels <- function(gg, fill.alpha = 0.6) {
 }
 
 
+#' Plots of one kind side by side (R's counterpart of a list of results in Python): the panels in one row, aligned, without
+#' their legends, and the first plot's legend once below, laid out in one row
+#' @param ggs list of ggplot objects (same kind, same legend)
+#' @return a cowplot grid
+#' @keywords internal
+sideBySide <- function(ggs) {
+  leg <- tryCatch(cowplot::get_legend(ggs[[1]] + ggplot2::theme(legend.position = "bottom", legend.box = "horizontal")), error = function(e) NULL)
+  row <- cowplot::plot_grid(plotlist = lapply(ggs, function(g) g + ggplot2::theme(legend.position = "none")), nrow = 1, align = "h", axis = "tb")
+  if (is.null(leg)) row else cowplot::plot_grid(row, leg, ncol = 1, rel_heights = c(1, 0.09))
+}
+
 #' An overall title over panels combined with cowplot, aligned with the first panel's box (not the figure's edge): the title goes
 #' on the first panel, each panel's own title becomes its subtitle, and the other panels get an empty title line so that the
 #' boxes stay aligned

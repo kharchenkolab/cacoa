@@ -2,6 +2,8 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- R: several results side by side in one call, as a list in Python: `plotExpressionShifts()` and `plotComposition()` take
+  vectors of `name` (and `test`, `title`) and draw the results in one row with a short axis title and one legend below.
 - R figures: titles of combined plots (`plotShiftDetail()`, `plotSampleDistances(values = "both")`, `plotExpressionShifts()` with
   the gene margin, `plotFitDiagnostics()`) sit over the first panel's box, not at the figure's edge; map color keys are inside
   the panel also for a single panel and for the gene-program scores (corner chosen over the key's height); the shift plot's

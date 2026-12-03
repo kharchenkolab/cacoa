@@ -1632,8 +1632,9 @@ interval (how firmly the samples determine the size, not a test).
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{name}}{Cacoa results slot name (default "expression.shifts")}
-      \item{\code{test}}{character string label or integer index of a test (default: the first test)}
+      \item{\code{name}}{Cacoa results slot name (default "expression.shifts"); several names (or tests, or titles) draw the results side
+by side in one row, without the gene margin and with one legend below}
+      \item{\code{test}}{character string label or integer index of a test (default: the first test); one per result side by side}
       \item{\code{effect}}{character string, \code{"shift"} (default) or \code{"var"}}
       \item{\code{show.null}}{logical: show the relabeling band (default TRUE)}
       \item{\code{show.ci}}{logical: show the jackknife 95 \% interval (default TRUE)}
@@ -1650,7 +1651,7 @@ for gsd runs, as Python). The count depends on power (samples, cells): a cross-c
       \item{\code{cell.types}}{character vector of cell types, or NULL (all): optional subset of cell types}
       \item{\code{flip}}{logical: cell types along the horizontal axis and the effect vertical, the gene margin above (default FALSE);
 without the gene margin, \code{+ ggplot2::coord_flip()} works as well}
-      \item{\code{title}}{character string or NULL: title above the plot, the gene margin included (default NULL)}
+      \item{\code{title}}{character string or NULL: title over the plot's box (default NULL); one per result side by side}
       \item{\code{...}}{ignored (accepted for backward compatibility: \code{effects}, \code{normalized}, \code{type}, \code{order.by}, ...)}
     }
     \if{html}{\out{</div>}}
@@ -3226,7 +3227,8 @@ data-driven choice of the reference, see \code{\link[=plotCodaLoadings]{plotCoda
       \item{\code{alpha}}{numeric in (0, 1): significance threshold on the adjusted per-cell-type p-values (default: option \code{alpha})}
       \item{\code{palette}}{vector of colors named by cell type, or NULL (all grey): colors per cell type (default:
 \code{cell.groups.palette})}
-      \item{\code{name}}{Cacoa results slot name: name of the \code{estimateComposition()} result (default: \code{"coda"})}
+      \item{\code{name}}{Cacoa results slot name: name of the \code{estimateComposition()} result (default: \code{"coda"}); several names (with one
+\code{title} each) draw the results side by side, with one legend}
       \item{\code{ordering}}{character string, one of \code{"loading"}, \code{"magnitude"}, \code{"pvalue"}: \code{"loading"} (default: by the loading),
 \code{"magnitude"} (by the absolute loading, the largest on top) or \code{"pvalue"} (significant cell types first, by p-value)}
       \item{\code{show.pvals}}{logical: print the adjusted p-values next to the points (default TRUE)}
@@ -3237,7 +3239,7 @@ geometric mean of all cell types, reference-free) or \code{"reference"} (relativ
 are not adjusted for the data-driven choice of the reference, see \code{\link[=plotCodaLoadings]{plotCodaLoadings()}})}
       \item{\code{center}}{character string, \code{"reference"} or \code{"none"}: \code{"reference"} (default: the loadings relative to the
 reference cell types) or \code{"none"} (relative to the geometric mean of all cell types)}
-      \item{\code{title}}{character string or NULL: plot title (NULL: none)}
+      \item{\code{title}}{character string or NULL: plot title (NULL: none); one per result when \code{name} has several}
       \item{\code{...}}{passed to \code{\link[=plotCodaLoadings]{plotCodaLoadings()}} (e.g. \code{legend.position})}
     }
     \if{html}{\out{</div>}}

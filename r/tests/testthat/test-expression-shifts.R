@@ -144,6 +144,25 @@ test_that("composition and shift plots rotate: flip = TRUE, and + coord_flip() f
   expect_true(inherits(cao$plotComposition()$coordinates, "CoordCartesian") && !inherits(cao$plotComposition()$coordinates, "CoordFlip"))
 })
 
+test_that("several results side by side: one call with vectors, one row, one legend (as a list in Python)", {
+  data(sim_cohort); s <- sim_cohort
+  cao <- Cacoa$new(s$counts, sample.metadata = s$sample.meta, sample.per.cell = s$sample.per.cell, cell.groups = s$cell.groups,
+                   embedding = s$embedding, verbose = FALSE)
+  cao$setOptions(n.permutations = 19, seed = 1); cao$setModel(~ treatment, test = "treatment", verbose = FALSE)
+  cao$estimateComposition(); cao$estimateComposition(formula = ~ treatment + age, name = "coda.age")
+  cao$estimateExpressionShifts(min.cells.per.sample = 3, min.cells.magnitude = 3, verbose = FALSE)
+  cao$estimateExpressionShifts(formula = ~ treatment + age, name = "shifts.age", min.cells.per.sample = 3, min.cells.magnitude = 3, verbose = FALSE)
+  for (g in list(cao$plotComposition(name = c("coda", "coda.age"), title = c("plain", "with age")),
+                 cao$plotExpressionShifts(name = c("expression.shifts", "shifts.age"), title = c("plain", "with age")))) {
+    expect_s3_class(g, "ggplot"); expect_silent(print(g))
+  }
+  # sideBySide(): the panels without their legends in one row, the first plot's legend once below
+  g1 <- cao$plotComposition(title = "plain"); g2 <- cao$plotComposition(name = "coda.age", title = "with age")
+  expect_false(is.null(cowplot::get_legend(g1)))
+  sb <- cacoa:::sideBySide(list(g1, g2)); expect_s3_class(sb, "ggplot"); expect_silent(print(sb))
+  expect_error(cao$plotExpressionShifts(name = c("expression.shifts", "none.such")), "estimateExpressionShifts")
+})
+
 test_that("titles: the shift plot (with its gene margin) and the map panels", {
   data(sim_cohort); s <- sim_cohort
   cao <- Cacoa$new(s$counts, sample.metadata = s$sample.meta, sample.per.cell = s$sample.per.cell, cell.groups = s$cell.groups,

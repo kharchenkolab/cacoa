@@ -113,9 +113,10 @@ def _cell_values(adata, values):
 
 
 def _label_groups(ax, xy, groups, fontsize):
-    """Each group's name at its densest region (R: the cell-type labels of plotEmbedding()): plain text on a faint white backing
-    without a border, from `fontsize` for the smallest groups to 1.5 times it for the largest (by the square root of the number
+    """Each group's name at its densest region (R: the cell-type labels of plotEmbedding()): plain text with a thin white
+    outline (no box), from `fontsize` for the smallest groups to 1.5 times it for the largest (by the square root of the number
     of cells), never below MIN_FONT; overlapping labels are moved apart."""
+    from matplotlib import patheffects
     g = pd.Series(np.asarray(groups)).astype(str); texts, anchors = [], []
     sizes = g.value_counts(); big = float(np.sqrt(sizes.max())) if len(sizes) else 1.0
     for c, idx in g.groupby(g.to_numpy()).groups.items():
@@ -124,8 +125,8 @@ def _label_groups(ax, xy, groups, fontsize):
             continue
         x0, y0 = _densest_point(xy[idx]); anchors.append((x0, y0))
         fs = max(MIN_FONT, fontsize * (1 + 0.5 * np.sqrt(len(idx)) / big))
-        texts.append(ax.text(x0, y0, c, fontsize=fs, ha="center", va="center", zorder=5,
-                             bbox=dict(boxstyle="round,pad=0.1", fc="white", ec="none", lw=0, alpha=0.5)))
+        texts.append(ax.text(x0, y0, c, fontsize=fs, ha="center", va="center", zorder=5,   # a white outline, no box: readable over the cells
+                             path_effects=[patheffects.withStroke(linewidth=max(1.5, 0.22 * fs), foreground="white", alpha=0.9)]))
     _repel(ax, texts, anchors)
 
 

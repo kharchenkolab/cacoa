@@ -111,12 +111,12 @@ test_that("plotCompositionSamples: one symbol per level of shape.by, for a two-l
   expect_error(cao$plotCompositionSamples(shape.by = "none.such"), "shape.by")
 })
 
-test_that("plotEmbedding: a numeric sample-table column on a continuous scale; labels without a border", {
+test_that("plotEmbedding: a numeric sample-table column on a continuous scale; labels as text with a halo", {
   data(sim_cohort); s <- sim_cohort
   cao <- Cacoa$new(s$counts, sample.metadata = s$sample.meta, sample.per.cell = s$sample.per.cell, cell.groups = s$cell.groups, embedding = s$embedding, verbose = FALSE)
   g <- cao$plotEmbedding(color.by = "age"); b <- ggplot2::ggplot_build(g)
   expect_true(any(vapply(b$plot$scales$scales, function(sc) "colour" %in% sc$aesthetics && inherits(sc, "ScaleContinuous"), logical(1))))
   g2 <- cao$plotEmbedding(color.by = "cell.groups")
-  lab <- Filter(function(l) inherits(l$geom, "GeomLabelRepel"), g2$layers)
-  expect_true(length(lab) >= 1); expect_equal(lab[[1]]$aes_params$linewidth, 0)
+  lab <- Filter(function(l) inherits(l$geom, "GeomTextRepel"), g2$layers)   # text with a white halo
+  expect_true(length(lab) >= 1); expect_equal(lab[[1]]$aes_params$bg.colour, "white")
 })

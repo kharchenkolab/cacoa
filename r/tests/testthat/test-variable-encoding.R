@@ -24,7 +24,7 @@ test_that("plotEmbedding: a number with few values is a color scale, an ordinal 
   expect_equal(unname(sc$map(c("low", "high"))), unname(cacoa:::orderedColors(c("low", "mid", "high"))[c("low", "high")]))
   g <- cao$plotEmbedding(color.by = "site"); expect_equal(ggplot2::ggplot_build(g)$plot$scales$get_scales("colour")$get_limits(), c("z", "a"))
   g <- cao$plotEmbedding(color.by = "donor")                                           # 16 levels: no legend, the groups labeled
-  expect_equal(g$theme$legend.position, "none"); expect_true(any(vapply(g$layers, function(l) inherits(l$geom, "GeomLabelRepel"), logical(1))))
+  expect_equal(g$theme$legend.position, "none"); expect_true(any(vapply(g$layers, function(l) inherits(l$geom, "GeomTextRepel"), logical(1))))
 })
 
 test_that("plotSampleDistanceMatrix: a numeric shape is an error, many levels hide the legend", {

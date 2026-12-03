@@ -2,6 +2,10 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Cell-type labels on embeddings are plain text with a thin white outline instead of a translucent box (R and Python);
+  R `plotEmbedding()` labels are sized 2.5-4 as on the maps (was sccore's 3-7).
+- Quick starts: figures sized for the page (as the example notebooks), the Python covariate screen with the same number of
+  permutations as R.
 - Sample-table variables are drawn by their encoding, never by the number of their values: a number is continuous (a
   color scale), a factor, character or logical categorical, an ordered factor ordinal (colors in the levels' order).
   `plotEmbedding()` no longer turns a number with 6 or fewer values into categories and keeps a factor's level order;

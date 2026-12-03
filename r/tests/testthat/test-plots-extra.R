@@ -7,4 +7,9 @@ test_that("embedding panels: several color.by, the legend in the emptiest corner
   cao$embedding <- matrix(rnorm(2 * length(cao$cell.groups)), ncol = 2, dimnames = list(names(cao$cell.groups), NULL))
   expect_s3_class(cao$plotEmbedding(color.by = c("cell.groups", "group")), "ggplot")
   g <- cao$plotEmbedding(color.by = "group"); expect_s3_class(g, "ggplot")
+  g <- cao$plotEmbedding(color.by = "cell.groups")   # labels as text with a white halo, no box
+  lab <- Filter(function(l) inherits(l$geom, "GeomTextRepel"), g$layers)
+  expect_length(lab, 1); expect_equal(lab[[1]]$aes_params$bg.colour, "white")
+  expect_false(any(vapply(g$layers, function(l) inherits(l$geom, "GeomLabelRepel"), logical(1))))
+  expect_s3_class(ggplot2::ggplotGrob(g), "gtable")
 })

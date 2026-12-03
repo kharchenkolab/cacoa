@@ -1721,17 +1721,19 @@ insideKey <- function(g, embedding) {
 }
 
 
-#' Cell-type labels without a border: text on a semi-transparent backing (ggplot2 >= 4 draws the border of
-#' `geom_label_repel()` from `linewidth`; sccore's `label.size = NA` no longer removes it)
+#' Cell-type labels as plain text with a thin white outline (a halo), readable over the cells without a box: sccore draws them
+#' with `geom_label_repel()`, whose backing shows as a pale rectangle over colored cells
 #' @param gg ggplot object
-#' @param fill.alpha numeric between 0 and 1: opacity of the white backing of the labels (default 0.6)
+#' @param halo numeric: width of the white outline, as a share of the font size (default 0.12)
 #' @return the plot with its label layers restyled
 #' @keywords internal
-plainLabels <- function(gg, fill.alpha = 0.6) {
+plainLabels <- function(gg, halo = 0.12) {
   if (!inherits(gg, "ggplot")) return(gg)
-  for (i in seq_along(gg$layers)) if (inherits(gg$layers[[i]]$geom, c("GeomLabelRepel", "GeomLabel"))) {
-    gg$layers[[i]]$aes_params$linewidth <- 0
-    gg$layers[[i]]$aes_params$fill <- grDevices::adjustcolor("white", alpha.f = fill.alpha)
+  for (i in seq_along(gg$layers)) if (inherits(gg$layers[[i]]$geom, "GeomLabelRepel")) {
+    l <- gg$layers[[i]]   # restyled in place: sccore makes new layers on every call
+    l$geom <- ggrepel::GeomTextRepel
+    l$aes_params <- utils::modifyList(l$aes_params[setdiff(names(l$aes_params), c("fill", "linewidth", "label.size"))],
+                                      list(bg.colour = "white", bg.r = halo))
   }
   gg
 }

@@ -1833,6 +1833,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       new.params <- list(...)
       params <- if (is.null(self$plot.params)) list() else self$plot.params
       params[names(new.params)] <- new.params
+      if (is.null(params$font.size)) params$font.size <- c(2.5, 4)   # label sizes as on the maps
 
       if(is.null(embedding)) stop("embedding must be provided to Cacoa constructor or to this method.")
       private$checkCellEmbedding(embedding)

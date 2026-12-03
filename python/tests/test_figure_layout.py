@@ -1,0 +1,138 @@
+"""Figures sized for a notebook page: every figure at pl.DPI, at most PAGE_WIDTH x MAX_HEIGHT inches (shown unscaled on GitHub
+and in Jupyter), text of at least MIN_FONT points, cell-type labels without a box edge, color keys inside the map panels, and
+several results side by side as one call with a list."""
+import numpy as np
+import pytest
+
+from cacoa.datasets import sim_cohort
+
+
+@pytest.fixture(scope="module")
+def cohort():
+    import matplotlib
+    matplotlib.use("Agg")
+    pytest.importorskip("anndata")
+    from cacoa import tl
+    ad = sim_cohort(); meta = ad.uns["sample_meta"]; f = "~ treatment + age"
+    r = dict(ad=ad, meta=meta)
+    r["comp"] = tl.composition(ad, f, "treatment", sample_meta=meta, n_randomizations=49, seed=1)
+    r["comp2"] = tl.composition(ad, "~ treatment", "treatment", sample_meta=meta, n_randomizations=49, seed=1)
+    r["gs"] = tl.expression_shifts(ad, f, "treatment", sample_meta=meta, n_permutations=19, seed=1, influence=False, n_null=0)
+    r["sh"] = tl.expression_shifts(ad, f, "treatment", sample_meta=meta, statistic="distance", n_permutations=19, seed=1, min_samp_per_level=2, min_cells_per_sample=3)
+    r["dm"] = tl.density_map(ad, f, "treatment", sample_meta=meta, scale=0.1, n_permutations=19, seed=1)
+    r["sm"] = tl.shift_map(ad, f, "treatment", sample_meta=meta, scale=0.1, n_permutations=19, seed=1)
+    r["sm2"] = tl.shift_map(ad, "~ treatment", "treatment", sample_meta=meta, scale=0.1, n_permutations=19, seed=1)
+    r["D"] = tl.sample_space(ad, "expression", sample_meta=meta)
+    return r
+
+
+def _check_page(fig):
+    """The figure fits the page at the package's resolution and no visible text is below the minimum."""
+    import matplotlib.text as mtext
+    from cacoa import pl
+    w, h = fig.get_size_inches()
+    assert fig.dpi == pl.DPI
+    assert w <= pl.PAGE_WIDTH + 1e-6 and h <= pl.MAX_HEIGHT + 1e-6, (w, h)
+    small = [(t.get_text(), t.get_fontsize()) for t in fig.findobj(mtext.Text) if t.get_visible() and t.get_text().strip() and t.get_fontsize() < pl.MIN_FONT - 1e-6]
+    assert not small, small[:5]
+
+
+def test_every_figure_fits_the_page_with_readable_text(cohort):
+    import matplotlib.pyplot as plt
+    from cacoa import pl
+    c = cohort; ad, meta = c["ad"], c["meta"]
+    draws = [lambda: pl.embedding(ad, "cell_type", show=False), lambda: pl.embeddings(ad, ["cell_type", "sample"], show=False),
+             lambda: pl.composition(c["comp"], show=False), lambda: pl.expression_shifts(c["sh"], gsd=c["gs"], show=False),
+             lambda: pl.expression_shifts(c["sh"], effect="var", show=False), lambda: pl.expression_shifts(c["gs"], show=False),
+             lambda: pl.density_map(ad, c["dm"], show=False), lambda: pl.shift_map(ad, c["sm"], show=False),
+             lambda: pl.map_summary_plot(ad, c["sm"], show=False), lambda: pl.sample_map(c["D"], meta, color_by="treatment", show=False),
+             lambda: pl.sample_map(c["D"], meta, color_by="age", shape_by="treatment", show=False),
+             lambda: pl.predicted_composition(c["comp"], show=False), lambda: pl.contrast_tree(c["comp"], show=False),
+             lambda: pl.design_associations(meta, test="treatment", show=False), lambda: pl.design_balance(meta, "treatment", show=False),
+             lambda: pl.shift_detail(c["sh"], c["sh"].wide["celltype"].iloc[0], meta, show=False),
+             lambda: pl.sample_influence(c["sh"], meta, show=False)]
+    for d in draws:
+        plt.close("all"); d(); _check_page(plt.gcf())
+    plt.close("all")
+
+
+def test_requests_beyond_the_page_are_cut_to_it():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from cacoa import pl
+    fig, _ = pl._figure(18, 12, ncols=3); assert tuple(fig.get_size_inches()) == (pl.PAGE_WIDTH, pl.MAX_HEIGHT); plt.close(fig)
+    w, h = pl._embed_size(np.random.default_rng(1).normal(size=(500, 2)) * [1, 3], ncols=3)   # a tall embedding: narrower panels, the page height
+    assert w <= pl.PAGE_WIDTH and h <= pl.MAX_HEIGHT
+
+
+def test_labels_are_plain_and_sized_by_population(cohort):
+    import matplotlib.pyplot as plt
+    from cacoa import pl
+    ad = cohort["ad"]; plt.close("all")
+    ax = pl.embedding(ad, "cell_type", show=False)
+    labs = [t for t in ax.texts if t.get_text() in set(ad.obs["cell_type"].astype(str))]
+    assert len(labs) == ad.obs["cell_type"].nunique()
+    for t in labs:   # no border around the text, a faint backing at most
+        b = t.get_bbox_patch(); assert b is None or b.get_linewidth() == 0 or b.get_edgecolor()[3] == 0
+    n = ad.obs["cell_type"].astype(str).value_counts(); fs = {t.get_text(): t.get_fontsize() for t in labs}
+    assert fs[n.index[0]] >= fs[n.index[-1]] and min(fs.values()) >= pl.MIN_FONT   # the largest population gets the largest label
+    plt.close("all")
+
+
+def test_map_color_keys_are_inside_the_panels(cohort):
+    import matplotlib.pyplot as plt
+    from cacoa import pl
+    plt.close("all"); axs = pl.shift_map(cohort["ad"], cohort["sm"], show=False); fig = axs[0].figure; fig.canvas.draw()   # insets placed at draw time
+    assert len(fig.axes) == len(axs)   # no column of color bars beside the panels: each key is a child of its panel
+    for a in axs:
+        keys = [ch for ch in a.child_axes]; assert len(keys) == 1
+        x0, y0, w, h = keys[0].get_position().bounds; X0, Y0, W, H = a.get_position().bounds
+        assert X0 - 1e-6 <= x0 and x0 + w <= X0 + W + 1e-6 and Y0 - 1e-6 <= y0 and y0 + h <= Y0 + H + 1e-6
+    plt.close("all")
+
+
+def test_lists_draw_results_side_by_side(cohort):
+    import matplotlib.pyplot as plt
+    from cacoa import pl
+    c = cohort; ad, meta = c["ad"], c["meta"]
+    for draw, n, titles in [
+        (lambda t: pl.shift_map(ad, [c["sm"], c["sm2"]], panels=("z_adj",), titles=t, show=False), 2, ["full", "plain"]),
+        (lambda t: pl.density_map(ad, [c["dm"], c["dm"], c["dm"]], panels="z_adj", titles=t, show=False), 3, ["a", "b", "c"]),
+        (lambda t: pl.composition([c["comp"], c["comp2"]], title=t, show=False), 2, ["full", "plain"]),
+        (lambda t: pl.expression_shifts([c["sh"], c["sh"]], gsd=[c["gs"], None], title=t, show=False), 2, ["gsd", "distance"]),
+        (lambda t: pl.sample_map([c["D"], c["D"]], meta, color_by=["treatment", "age"], title=t, show=False), 2, ["by treatment", "by age"]),
+        (lambda t: pl.map_summary_plot(ad, [c["dm"], c["sm"]], title=t, show=False), 2, ["density map", "shift map"]),
+    ]:
+        plt.close("all"); axs = np.ravel(draw(titles)); fig = plt.gcf()
+        assert len(plt.get_fignums()) == 1 and len([a for a in axs if a.get_visible()]) == n
+        assert [a.get_title(loc="left") for a in axs[:n]] == titles
+        _check_page(fig)
+    plt.close("all")
+    axs = pl.shift_map(ad, [c["sm"], c["sm2"]], panels=("effect", "z_adj"), titles=["full", "plain"], show=False)   # several panels: a row per map
+    assert axs.shape == (2, 2) and axs[1, 0].get_title(loc="left").startswith("plain: ")
+    labelled = [len([t for t in a.texts if t.get_text() in set(ad.obs["cell_type"].astype(str))]) > 0 for a in axs.ravel()]
+    assert labelled == [True, False, False, False]   # the cell types on the first map's first panel only
+    with pytest.raises(ValueError, match="one value per result"):
+        pl.composition([c["comp"], c["comp2"]], title=["only one"], show=False)
+    with pytest.raises(ValueError, match="ax"):
+        pl.shift_map(ad, [c["sm"], c["sm2"]], ax=axs[0], show=False)
+    plt.close("all")
+
+
+def test_sensitivity_draws_at_most_max_types_and_says_so(cohort):
+    import matplotlib.pyplot as plt
+    import matplotlib.text as mtext
+    from cacoa import pl, tl
+    c = cohort; ad, meta = c["ad"], c["meta"]
+    comp = tl.composition(ad, "~ treatment", "treatment", sample_meta=meta, n_randomizations=19, seed=1)
+    sens = tl.check_composition_sensitivity(ad, "~ treatment", "treatment", meta, formulas={"current": "~ treatment", "plus age": "~ treatment + age"},
+                                            n_permutations=19, current=comp)
+    n_all = len(sens.summary); plt.close("all")
+    axs = pl.sensitivity(sens, max_types=4, show=False); fig = plt.gcf()
+    assert sum(a.get_visible() for a in axs.ravel()) == min(4, n_all); _check_page(fig)
+    if n_all > 4:
+        assert any(f"4 of {n_all} cell types" in t.get_text() for t in fig.findobj(mtext.Text))
+    plt.close("all"); axs = pl.sensitivity(sens, max_types=None, show=False)
+    assert sum(a.get_visible() for a in axs.ravel()) == n_all
+    plt.close("all")

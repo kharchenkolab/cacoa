@@ -2,6 +2,13 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- Python figures are sized for a notebook page: 110 dpi, at most 9 x 7 inches (about 1000 x 770 pixels, shown unscaled on
+  GitHub and in Jupyter), text of at least 7 points; per-cell-type charts fit their rows to that height. Cell-type labels on
+  the embeddings are plain text on a faint backing, sized by the number of cells (as R); map color keys are inside the panels;
+  embedding panels take the embedding's aspect. Several results side by side are one call with a list: `pl.density_map()`,
+  `pl.shift_map()` (one AnnData, basis or label key per map if needed), `pl.composition()`, `pl.expression_shifts()`,
+  `pl.de_counts()`, `pl.sample_map()` and `pl.map_summary_plot()`, with one title per result. `pl.sensitivity()` draws at most
+  `max_types` (12) cell types by default; `pl.figure()` takes `nrows`.
 - The split-sample test of gene programs draws its halves from the core's generator (`splitSamples()`, Python `split_samples()`):
   the same `split.seed` now gives the same halves in R and Python (R used its own generator, Python numpy's, so the two tested
   different halves). The halves of a given seed differ from earlier versions.

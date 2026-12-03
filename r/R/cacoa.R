@@ -2818,7 +2818,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
     #'   (default `"reference-centered"`)
     #' @param palette vector of colors, named by the endpoint labels or by `"baseline"` / `"target"`, or two unnamed colors:
     #'   colors of the two sides of the contrast (default: `sample.groups.palette`)
-    #' @param ... passed to [plotContrastTree()] (`show.text`, `min.share`, `font.size`, `label.angle`, `legend.position`)
+    #' @param ... passed to [plotContrastTree()] (`show.text`, `min.share`, `font.size`, `label.angle`, `legend.position`, `flip`: rotate the tree, cell types down the left side)
     #' @return ggplot2 object
     #' @examples
     #' \dontrun{

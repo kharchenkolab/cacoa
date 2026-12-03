@@ -142,6 +142,11 @@ test_that("composition and shift plots rotate: flip = TRUE, and + coord_flip() f
   expect_silent(print(suppressMessages(cao$plotComposition() + ggplot2::coord_flip())))
   expect_silent(print(suppressMessages(cao$plotExpressionShifts(show.genes = FALSE) + ggplot2::coord_flip())))
   expect_true(inherits(cao$plotComposition()$coordinates, "CoordCartesian") && !inherits(cao$plotComposition()$coordinates, "CoordFlip"))
+  g <- cao$plotContrastTree(flip = TRUE)   # the contrast tree rotated: cell types down the left side, labels horizontal
+  expect_true(inherits(g$coordinates, "CoordFlip")); expect_silent(print(g))
+  expect_equal(g$theme$axis.text.y$angle, 0); expect_true(inherits(g$theme$axis.text.x, "element_blank"))
+  expect_false(inherits(cao$plotContrastTree()$coordinates, "CoordFlip"))
+  expect_silent(print(suppressMessages(cao$plotContrastTree() + ggplot2::coord_flip())))
 })
 
 test_that("several results side by side: one call with vectors, one row, one legend (as a list in Python)", {

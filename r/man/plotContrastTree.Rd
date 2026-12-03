@@ -16,7 +16,8 @@ plotContrastTree(
   font.size = 3,
   label.angle = 90,
   legend.position = "bottom",
-  min.share = 0.02
+  min.share = 0.02,
+  flip = FALSE
 )
 }
 \arguments{
@@ -45,6 +46,9 @@ unnamed colors) or NULL: colors of the contrast's sides (NULL: blue / red)}
 
 \item{min.share}{numeric in (0, 1): nodes explaining less than this share of the shift are not labeled unless significant
 (default 0.02)}
+
+\item{flip}{logical: rotate the tree: the cell types down the left side (labels horizontal), the root on the right (default FALSE);
+\code{+ ggplot2::coord_flip()} rotates as well but keeps the tree's settings for the upright orientation}
 }
 \value{
 ggplot2 object

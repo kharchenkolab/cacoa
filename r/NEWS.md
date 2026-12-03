@@ -2,6 +2,8 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- The contrast tree can be rotated: `plotContrastTree(flip = TRUE)` / `plotCompositionTree(flip = TRUE)` (Python
+  `pl.contrast_tree(flip=True)`) puts the cell types down the left side with horizontal labels and the root on the right.
 - R: several results side by side in one call, as a list in Python: `plotExpressionShifts()` and `plotComposition()` take
   vectors of `name` (and `test`, `title`) and draw the results in one row with a short axis title and one legend below.
 - R figures: titles of combined plots (`plotShiftDetail()`, `plotSampleDistances(values = "both")`, `plotExpressionShifts()` with

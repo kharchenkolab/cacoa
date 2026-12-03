@@ -2951,7 +2951,7 @@ see \code{\link[=contrastTree]{contrastTree()}}}
 (default \code{"reference-centered"})}
       \item{\code{palette}}{vector of colors, named by the endpoint labels or by \code{"baseline"} / \code{"target"}, or two unnamed colors:
 colors of the two sides of the contrast (default: \code{sample.groups.palette})}
-      \item{\code{...}}{passed to \code{\link[=plotContrastTree]{plotContrastTree()}} (\code{show.text}, \code{min.share}, \code{font.size}, \code{label.angle}, \code{legend.position})}
+      \item{\code{...}}{passed to \code{\link[=plotContrastTree]{plotContrastTree()}} (\code{show.text}, \code{min.share}, \code{font.size}, \code{label.angle}, \code{legend.position}, \code{flip}: rotate the tree, cell types down the left side)}
     }
     \if{html}{\out{</div>}}
   }

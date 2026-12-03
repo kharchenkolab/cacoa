@@ -167,3 +167,17 @@ def test_map_key_avoids_labels():
     b = ax.child_axes[-1].get_position(); p = ax.get_position()
     assert not ((b.x0 - p.x0) / p.width > 0.5 and (b.y0 - p.y0) / p.height > 0.5)
     plt.close("all")
+
+
+def test_contrast_tree_flip(cohort):
+    """flip=True rotates the contrast tree: the cell types along the y-axis (horizontal labels), none on the x-axis."""
+    import matplotlib.pyplot as plt
+    from cacoa import pl
+    c = cohort; plt.close("all")
+    ax = pl.contrast_tree(c["comp"], flip=True, show=False)
+    labels = [t.get_text() for t in ax.get_yticklabels()]
+    assert len(labels) == len(c["comp"].loadings) and not [t for t in ax.get_xticklabels() if t.get_text()]
+    assert all(t.get_rotation() == 0 for t in ax.get_yticklabels())
+    _check_page(plt.gcf()); plt.close("all")
+    ax = pl.contrast_tree(c["comp"], show=False); assert len([t for t in ax.get_xticklabels() if t.get_text()]) == len(c["comp"].loadings)
+    plt.close("all")

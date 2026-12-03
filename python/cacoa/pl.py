@@ -1174,7 +1174,7 @@ def predicted_composition(comp, alpha: float = 0.05, palette_: dict | None = Non
     return ax
 
 
-def contrast_tree(comp, min_share: float = 0.05, alpha: float = 0.05, ax=None, show: bool = True):
+def contrast_tree(comp, min_share: float = 0.05, alpha: float = 0.05, flip: bool = False, ax=None, show: bool = True):
     """The contrast tree as R draws it (`plotContrastTree()`): the sequential binary partition of the cell
     types that explains the compositional shift, leaves in the order of their loadings and colored by the reference-centered
     loading (log2); significant nodes (adjusted p at most `alpha`) drawn filled.
@@ -1187,6 +1187,8 @@ def contrast_tree(comp, min_share: float = 0.05, alpha: float = 0.05, ax=None, s
         Nodes explaining at least this share of the shift are labeled with the log2 ratio of their two sides and the share.
     alpha : float in (0, 1), default 0.05
         Adjusted p-value (BH over the nodes) at or below which a node is drawn filled (R: `plotContrastTree(alpha =)`).
+    flip : bool, default False
+        Rotate the tree: the cell types down the left side (labels horizontal), the root on the right (R: `flip = TRUE`).
     ax : matplotlib.axes.Axes, optional
         Axes to draw into; None: a new figure.
     show : bool, default True
@@ -1198,6 +1200,7 @@ def contrast_tree(comp, min_share: float = 0.05, alpha: float = 0.05, ax=None, s
         The axes drawn into.
     """
     from matplotlib.colors import TwoSlopeNorm
+    P = (lambda x, y: (y, x)) if flip else (lambda x, y: (x, y))   # tree coordinates (leaf position, height) -> the axes
     plt = _plt(); t = comp.tree
     if t is None:
         raise ValueError("no contrast tree in this result")
@@ -1209,7 +1212,7 @@ def contrast_tree(comp, min_share: float = 0.05, alpha: float = 0.05, ax=None, s
         r = t.set_index("node").loc[node]; kids = t.loc[t["parent"] == node, "node"].tolist()
         return 1 + max([height(k) for k in kids], default=0)
     if ax is None:
-        ax = _figure(min(max(6.0, 0.5 * len(leaves) + 2), 13.0), 4.6)[1]
+        ax = _figure(7.5, 0.24 * len(leaves) + 1.2)[1] if flip else _figure(min(max(6.0, 0.5 * len(leaves) + 2), 13.0), 4.6)[1]
     for r in t.sort_values("depth", ascending=False).itertuples():
         node = int(r.node); h = height(node)
         sides = []
@@ -1221,17 +1224,22 @@ def contrast_tree(comp, min_share: float = 0.05, alpha: float = 0.05, ax=None, s
                 sides.append(pos[kid])
         x = (sides[0][0] + sides[1][0]) / 2; pos[node] = (x, h)
         for sx, sy in sides:
-            ax.plot([sx, sx, x], [sy, h, h], color="black", lw=1.1, solid_capstyle="butt")
-        ax.scatter([x], [h], s=28, facecolor="black" if r.padj <= alpha else "white", edgecolor="black", zorder=3)
-        if r.share >= min_share:
-            ax.text(x, h + 0.08, f"{r.log2_ratio:+.2f}  {100 * r.share:.0f}%", ha="center", va="bottom", fontsize=7.5, color="0.2")
+            (ax0, ay0), (ax1, ay1), (ax2, ay2) = P(sx, sy), P(sx, h), P(x, h)
+            ax.plot([ax0, ax1, ax2], [ay0, ay1, ay2], color="black", lw=1.1, solid_capstyle="butt")
+        ax.scatter(*P(x, h), s=28, facecolor="black" if r.padj <= alpha else "white", edgecolor="black", zorder=3)
+        if r.share >= min_share:   # above the node; flipped: to its right, above the line
+            ax.text(*P(x, h + 0.08), f"{r.log2_ratio:+.2f}  {100 * r.share:.0f}%", ha="left" if flip else "center", va="bottom", fontsize=7.5, color="0.2")
     ref = set(comp.reference or []); off = comp.reference_mean
     v = (comp.loadings[leaves] - off) / np.log(2); lim = float(np.nanmax(np.abs(v))) or 1
     cm = _cmap(["#2166ac", "#f7f7f7", "#b2182b"], "tree")
-    sc = ax.scatter(range(len(leaves)), np.full(len(leaves), -0.35), c=v.to_numpy(), cmap=cm, norm=TwoSlopeNorm(0, -lim, lim), marker="s", s=280)
-    ax.set_xticks(range(len(leaves))); ax.set_xticklabels([f"{c} (ref)" if c in ref else c for c in leaves], rotation=90, fontsize=8)
-    ax.set_yticks([]); ax.set_ylim(-0.7, max(h for _, h in pos.values()) + 0.5)
-    for s_ in ("left", "right", "top"):
+    sc = ax.scatter(*P(np.arange(len(leaves)), np.full(len(leaves), -0.35)), c=v.to_numpy(), cmap=cm, norm=TwoSlopeNorm(0, -lim, lim), marker="s", s=280 if not flip else 160)
+    names = [f"{c} (ref)" if c in ref else c for c in leaves]; top = max(h for _, h in pos.values())
+    if flip:
+        ax.set_yticks(range(len(leaves))); ax.set_yticklabels(names, fontsize=8); ax.set_xticks([]); ax.set_xlim(-0.7, top + 1.6)
+        ax.set_ylim(-0.6, len(leaves) - 0.4)
+    else:
+        ax.set_xticks(range(len(leaves))); ax.set_xticklabels(names, rotation=90, fontsize=8); ax.set_yticks([]); ax.set_ylim(-0.7, top + 0.5)
+    for s_ in (("bottom", "right", "top") if flip else ("left", "right", "top")):
         ax.spines[s_].set_visible(False)
     cb = plt.colorbar(sc, ax=ax, orientation="vertical", shrink=0.6, pad=0.01, aspect=15); cb.set_label("reference-centered\nloading (log2)", fontsize=8); cb.ax.tick_params(labelsize=7)   # beside: clear of the long labels
     if show:

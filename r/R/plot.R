@@ -903,10 +903,13 @@ createDendrogram <- function(dend.data, angle=90, plot.theme=theme_get(), font.s
 #' @param legend.position character string: legend position (default "bottom")
 #' @param min.share numeric in (0, 1): nodes explaining less than this share of the shift are not labeled unless significant
 #'   (default 0.02)
+#' @param flip logical: rotate the tree: the cell types down the left side (labels horizontal), the root on the right (default FALSE);
+#'   `+ ggplot2::coord_flip()` rotates as well but keeps the tree's settings for the upright orientation
 #' @return ggplot2 object
 #' @export
 plotContrastTree <- function(res, tree = NULL, alpha = 0.05, show.samples = TRUE, show.text = TRUE, leaf.values = c("reference-centered", "clr", "none"),
-                             palette = NULL, plot.theme = ggplot2::theme_bw(), font.size = 3, label.angle = 90, legend.position = "bottom", min.share = 0.02) {
+                             palette = NULL, plot.theme = ggplot2::theme_bw(), font.size = 3, label.angle = 90, legend.position = "bottom", min.share = 0.02,
+                             flip = FALSE) {
   leaf.values <- match.arg(leaf.values)
   if (is.null(res$contrast)) stop("not a contrast result of lmCoda()")
   if (is.null(tree)) tree <- if (!is.null(res$tree) && identical(res$tree$order, names(res$contrast$loadings$obs)[order(res$contrast$loadings$obs)])) res$tree else contrastTree(res, alpha = alpha)
@@ -924,7 +927,8 @@ plotContrastTree <- function(res, tree = NULL, alpha = 0.05, show.samples = TRUE
   gg <- gg + ggplot2::geom_point(data = nodes, ggplot2::aes(x = .data$x, y = .data$y, shape = .data$significant), size = 2, colour = "black", show.legend = FALSE) +
     ggplot2::scale_shape_manual(values = c(`TRUE` = 16, `FALSE` = 1), drop = FALSE)
   nodes$labeled <- nodes$significant | (is.finite(nodes$share) & nodes$share >= min.share)
-  if (show.text) gg <- gg + ggplot2::geom_text(data = nodes[nodes$labeled, , drop = FALSE], ggplot2::aes(x = .data$x, y = .data$y + 0.02 * H, label = .data$label), vjust = 0, hjust = 0.5, size = font.size, colour = "grey20")
+  if (show.text) gg <- gg + ggplot2::geom_text(data = nodes[nodes$labeled, , drop = FALSE], ggplot2::aes(x = .data$x, y = .data$y + 0.02 * H, label = .data$label),   # above the node; flipped: to its right
+                                               vjust = if (flip) -0.45 else 0, hjust = if (flip) 0 else 0.5, size = font.size, colour = "grey20")
   # the samples' balances at the significant nodes
   sig <- which(nodes$significant)
   if (show.samples && length(sig)) {
@@ -956,8 +960,10 @@ plotContrastTree <- function(res, tree = NULL, alpha = 0.05, show.samples = TRUE
     gg <- gg + ggplot2::geom_tile(data = tiles, ggplot2::aes(x = .data$x, y = .data$y, fill = .data$value), width = 0.9, height = 0.05 * H) +
       ggplot2::scale_fill_gradient2(low = "#2166AC", mid = "grey95", high = "#B2182B", midpoint = 0, name = if (leaf.values == "clr") "loading (log2)" else "reference-centered loading (log2)")
   }
-  gg + ggplot2::coord_cartesian(ylim = c(-0.1 * H, H * 1.12), clip = "off") + ggplot2::labs(x = NULL, y = NULL) +
-    ggplot2::theme(legend.position = legend.position, axis.text.x = ggplot2::element_text(angle = label.angle, hjust = 1, vjust = 0.5))
+  gg <- gg + flippableCoord(flip, ylim = c(-0.1 * H, H * (if (flip) 1.3 else 1.12))) + ggplot2::labs(x = NULL, y = NULL) + ggplot2::theme(legend.position = legend.position)
+  if (flip) gg + ggplot2::theme(axis.text.y = ggplot2::element_text(angle = 0, hjust = 1, vjust = 0.5), axis.text.x = ggplot2::element_blank(),   # leaves down the left side, the root on the right
+                                legend.box = "vertical")   # the legends stacked: a rotated tree is narrower
+  else gg + ggplot2::theme(axis.text.x = ggplot2::element_text(angle = label.angle, hjust = 1, vjust = 0.5))
 }
 
 #' Internal function to plot global statistics from CoDA analysis (NEW)

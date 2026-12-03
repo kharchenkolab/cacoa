@@ -1,5 +1,5 @@
 # The documentation site: the landing page (docs/), pkgdown for the R package (r/) and Sphinx for the Python package
-# (python/docs/), built into one artifact and deployed to GitHub Pages on pushes to main.
+# (python/docs/), built into one artifact and deployed to GitHub Pages on pushes to main and lm2.
 name: docs
 on:
   push:
@@ -53,12 +53,9 @@ jobs:
       - run: sphinx-build -b html python/docs site/python
       - uses: actions/upload-artifact@v4
         with: { name: site-python, path: site/python, if-no-files-found: error }
-  deploy:
+  assemble:   # the site in one Pages artifact; deployed by the next job (in the same job, deploy-pages sometimes misses it)
     needs: [r, python]
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -76,5 +73,18 @@ jobs:
           exit $missing
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
+  deploy:
+    needs: assemble
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
+    steps:
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deployment.outcome == 'failure'   # the artifact listing can lag behind the upload: wait and try once more
+        run: sleep 60
+      - id: retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4

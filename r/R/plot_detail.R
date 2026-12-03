@@ -85,7 +85,6 @@ plotShiftDetailPanels <- function(eff, adjusted = NULL, groups = NULL, dist = "c
       plot.theme + ggplot2::labs(x = NULL, y = NULL, title = "model-implied pair distances between levels (diagonal: 2 x dispersion)")
     panels <- c(panels, list(gg.d))
   }
-  gg <- cowplot::plot_grid(plotlist = panels, ncol = min(3, length(panels)))
-  if (!is.null(title)) gg <- cowplot::plot_grid(cowplot::ggdraw() + cowplot::draw_label(title, fontface = "bold", x = 0, hjust = 0), gg, ncol = 1, rel_heights = c(0.07, 1))
-  gg
+  if (!is.null(title)) panels <- titledPanels(panels, title)   # the title over the first panel's box
+  cowplot::plot_grid(plotlist = panels, ncol = min(3, length(panels)), align = "h", axis = "tb")
 }

@@ -2,6 +2,12 @@
 
 ## Python: limma-voom and gene-set enrichment (2026-12-01)
 
+- R figures: titles of combined plots (`plotShiftDetail()`, `plotSampleDistances(values = "both")`, `plotExpressionShifts()` with
+  the gene margin, `plotFitDiagnostics()`) sit over the first panel's box, not at the figure's edge; map color keys are inside
+  the panel also for a single panel and for the gene-program scores (corner chosen over the key's height); the shift plot's
+  axis title has two lines and its keys stack, so two plots fit side by side; `plotSensitivity()` draws at most `max.types`
+  (12) cell types, three to a row. Python: figure titles of `pl.sensitivity()` and `pl.shift_detail()` start at the first
+  panel; `pl.shift_genes()` is compact. The tutorials render at twice the pixels (`fig.retina = 2`, `retina` in Jupyter).
 - Python figures are sized for a notebook page: 110 dpi, at most 9 x 7 inches (about 1000 x 770 pixels, shown unscaled on
   GitHub and in Jupyter), text of at least 7 points; per-cell-type charts fit their rows to that height. Cell-type labels on
   the embeddings are plain text on a faint backing, sized by the number of cells (as R); map color keys are inside the panels;

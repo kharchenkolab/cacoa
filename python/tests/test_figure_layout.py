@@ -137,3 +137,18 @@ def test_sensitivity_draws_at_most_max_types_and_says_so(cohort):
     plt.close("all"); axs = pl.sensitivity(sens, max_types=None, show=False)
     assert sum(a.get_visible() for a in axs.ravel()) == n_all
     plt.close("all")
+
+
+def test_figure_titles_start_at_the_first_panel(cohort):
+    """Figure-level titles start at the left edge of the first panel's box, not at the figure's edge (left of the axis labels)."""
+    import matplotlib.pyplot as plt
+    from cacoa import pl, tl
+    c = cohort; ad, meta = c["ad"], c["meta"]
+    comp = tl.composition(ad, "~ treatment", "treatment", sample_meta=meta, n_randomizations=19, seed=1)
+    sens = tl.check_composition_sensitivity(ad, "~ treatment", "treatment", meta, formulas={"current": "~ treatment", "plus age": "~ treatment + age"},
+                                            n_permutations=19, current=comp)
+    for draw in (lambda: pl.sensitivity(sens, show=False), lambda: pl.shift_detail(c["sh"], c["sh"].wide["celltype"].iloc[0], meta, show=False)):
+        plt.close("all"); axs = draw(); fig = plt.gcf()
+        x0 = min(a.get_position().x0 for a in np.ravel(axs) if a.get_visible())
+        assert fig._suptitle is not None and abs(fig._suptitle.get_position()[0] - x0) < 1e-9 and x0 > 0.03
+    plt.close("all")

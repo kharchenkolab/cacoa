@@ -3947,8 +3947,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       if (build.panel && length(sample.plots) == 1) {
        # if exactly one covariate, build a 3-panel figure
         g.sample <- sample.plots[[1]]
-        return(cowplot::plot_grid(g.mean, g.sd, g.sample, labels = c("Mean |Residual|", "Residual SD", "Sample-level"),
-                                  ncol = 3))
+        return(cowplot::plot_grid(g.mean + ggplot2::ggtitle("Mean |Residual|"), g.sd + ggplot2::ggtitle("Residual SD"),
+                                  g.sample + ggplot2::ggtitle("Sample-level"), ncol = 3, align = "h", axis = "tb"))
       }
 
       # otherwise return as a list
@@ -4236,8 +4236,8 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
       checkPackageInstalled("cowplot", cran = TRUE, details = "for values = 'both'")
       g1 <- onePanel("unadjusted", "Unadjusted"); g2 <- onePanel("adjusted", "Model-adjusted")
       if (is.null(g1) || is.null(g2)) return(NULL)
-      gg <- cowplot::plot_grid(g1, g2, ncol = both.ncol, align = both.align)
-      cowplot::plot_grid(cowplot::ggdraw() + cowplot::draw_label(title %||% space.title, fontface = "bold", x = 0, hjust = 0), gg, ncol = 1, rel_heights = c(0.08, 1))
+      p <- titledPanels(list(g1, g2), title %||% space.title)   # the title over the first panel's box
+      cowplot::plot_grid(p[[1]], p[[2]], ncol = both.ncol, align = both.align)
     },
 
     #' @description Deprecated: use `screenCovariates()`, whose summary row "all cell types" gives the same R2
@@ -4930,8 +4930,7 @@ Cacoa <- R6::R6Class("Cacoa", lock_objects=FALSE,
         cur.scores %<>% pmax(cur.range[1]) %>% pmin(cur.range[2])
         args <- list(colors=cur.scores, title=title, legend.title=legend.title, palette=palette, plot.na=FALSE)
         if (signed) args <- c(args, list(color.range=cur.range, midpoint=0))
-        gg <- do.call(self$plotEmbedding, c(args, list(...))) +
-          theme(legend.background = element_blank())
+        gg <- insideKey(do.call(self$plotEmbedding, c(args, list(...))), self$embedding)   # the key inside: the maps get the panel
         if (!is.null(adj.list)) gg <- gg + adj.list
         gg
       })

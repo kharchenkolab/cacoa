@@ -13,7 +13,7 @@ params:
 <!-- quickstart.Rmd is generated: edit quickstart.Rmd.orig and run tools/render_tutorials.sh (see CONTRIBUTING.md) -->
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(message = FALSE, warning = FALSE, fig.width = 8, fig.height = 4.5, dpi = 96, comment = "", fig.path = "quickstart_files/")
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, fig.width = 8, fig.height = 4.5, dpi = 96, fig.retina = 2, comment = "", fig.path = "quickstart_files/")
 ```
 
 One real cohort, every analysis once: the cortex of Schirmer et al. 2019 (single-nucleus RNA-seq of multiple sclerosis

@@ -8,6 +8,7 @@ plotSensitivity(
   x,
   effect = NULL,
   cell.types = NULL,
+  max.types = 12,
   normalized = TRUE,
   interval = c("jackknife", "none"),
   plot.theme = ggplot2::theme_bw()
@@ -19,6 +20,9 @@ plotSensitivity(
 \item{effect}{character string or NULL: effect to show (default: the result's, \code{"shift"} or \code{"loading"})}
 
 \item{cell.types}{character vector or NULL: optional subset of cell types}
+
+\item{max.types}{integer or NULL: with \code{cell.types = NULL}, the number of cell types drawn (robust ones first, then by the size of
+the current estimate), so that the figure fits a screen; the subtitle says how many are left out; NULL draws all (default 12)}
 
 \item{normalized}{logical: plot normalized estimates (default TRUE)}
 

@@ -1661,7 +1661,7 @@ significanceContourLayer <- function(embedding, significant, level = 0.5, color 
 }
 
 # the corner of an embedding (x, y in npc: 0.01 or 0.99) whose box of `frac` of the width and height holds the fewest cells
-emptiestCorner <- function(emb, frac = c(0.3, 0.25)) {
+emptiestCorner <- function(emb, frac = c(0.3, 0.42)) {   # the box a compact key covers (about 40 % of the panel's height)
   x <- emb[, 1]; y <- emb[, 2]; ok <- is.finite(x) & is.finite(y); x <- x[ok]; y <- y[ok]
   rx <- range(x); ry <- range(y); ux <- (x - rx[1]) / diff(rx); uy <- (y - ry[1]) / diff(ry)
   corners <- list(c(0.99, 0.01), c(0.99, 0.99), c(0.01, 0.99), c(0.01, 0.01))   # ties: lower right first
@@ -1681,16 +1681,25 @@ legendInside <- function(position = c(0.99, 0.01)) {
 # combined in one row (or `ncol` columns), each keeping the embedding's aspect ratio, with the color keys inside (emptiest corner); `build.panel = FALSE`
 # returns the titled list
 mapPanels <- function(ggs, titles, embedding, build.panel = TRUE, ncol = NULL) {
-  ggs <- mapply(function(g, t) g + ggplot2::ggtitle(t), ggs, titles, SIMPLIFY = FALSE)
+  ggs <- mapply(function(g, t) insideKey(g + ggplot2::ggtitle(t), embedding), ggs, titles, SIMPLIFY = FALSE)
   if (!build.panel) return(ggs)
   if (length(ggs) == 1) return(ggs[[1]])
-  ar <- if (!is.null(embedding) && ncol(embedding) >= 2) diff(range(embedding[, 2], na.rm = TRUE)) / diff(range(embedding[, 1], na.rm = TRUE)) else NULL
-  pos <- if (!is.null(embedding) && ncol(embedding) >= 2) emptiestCorner(embedding) else c(0.99, 0.99)   # the color keys inside: no strip below the panels
-  ggs <- lapply(ggs, function(g) g + legendInside(pos) +
-                  ggplot2::theme(legend.direction = "vertical", legend.key.height = grid::unit(0.45, "cm"), legend.key.width = grid::unit(0.3, "cm"),
-                                 legend.title = ggplot2::element_text(size = 8), legend.text = ggplot2::element_text(size = 7),
-                                 aspect.ratio = if (is.finite(ar %||% NA)) ar else NULL))
   cowplot::plot_grid(plotlist = ggs, ncol = ncol %||% length(ggs), align = "hv")
+}
+
+#' A compact color key inside an embedding panel, in the corner with the fewest cells, with the panel keeping the embedding's
+#' aspect ratio (the maps, the gene-program scores): no strip of keys beside the panels
+#' @param g ggplot object of an embedding
+#' @param embedding numeric matrix (cells x 2) or NULL: the coordinates (NULL: the upper right corner, free aspect)
+#' @return ggplot object
+#' @keywords internal
+insideKey <- function(g, embedding) {
+  ok <- !is.null(embedding) && ncol(embedding) >= 2
+  ar <- if (ok) diff(range(embedding[, 2], na.rm = TRUE)) / diff(range(embedding[, 1], na.rm = TRUE)) else NA
+  g + legendInside(if (ok) emptiestCorner(embedding) else c(0.99, 0.99)) +
+    ggplot2::theme(legend.direction = "vertical", legend.key.height = grid::unit(0.45, "cm"), legend.key.width = grid::unit(0.3, "cm"),
+                   legend.title = ggplot2::element_text(size = 8), legend.text = ggplot2::element_text(size = 7),
+                   aspect.ratio = if (is.finite(ar)) ar else NULL)
 }
 
 
@@ -1709,6 +1718,21 @@ plainLabels <- function(gg, fill.alpha = 0.6) {
   gg
 }
 
+
+#' An overall title over panels combined with cowplot, aligned with the first panel's box (not the figure's edge): the title goes
+#' on the first panel, each panel's own title becomes its subtitle, and the other panels get an empty title line so that the
+#' boxes stay aligned
+#' @param panels list of ggplot objects
+#' @param title character string: the overall title
+#' @return list of ggplot objects, to combine with cowplot::plot_grid()
+#' @keywords internal
+titledPanels <- function(panels, title) {
+  lapply(seq_along(panels), function(i) {
+    p <- panels[[i]]; own <- p$labels$title
+    p + ggplot2::labs(title = if (i == 1) title else " ", subtitle = own) +
+      ggplot2::theme(plot.title = ggplot2::element_text(face = "bold"), plot.subtitle = ggplot2::element_text(size = 10))
+  })
+}
 
 #' Panel titles of a map: the defaults, replaced by `titles` (named by panel, or in the order of `panels`)
 #' @keywords internal

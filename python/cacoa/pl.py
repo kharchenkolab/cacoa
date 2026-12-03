@@ -406,6 +406,14 @@ def _map_panels(adata, c, panels, alpha, group_key, basis, outline, show, effect
     return ax
 
 
+def _align_titles(fig, axes, *texts):
+    """Figure-level title texts start at the left edge of the leftmost visible panel's box (as an axes title with
+    loc="left"), not at the figure's edge left of the axis labels; call after the layout."""
+    x0 = min(a.get_position().x0 for a in np.ravel(axes) if a.get_visible())
+    for t in texts:
+        t.set_x(x0); t.set_ha("left")
+
+
 def _as_list(v, n: int, name: str, default=None):
     """`v` per result of a list of `n`: a list or tuple of `n` values as is, a single value repeated (None: `default`)."""
     if isinstance(v, (list, tuple)):
@@ -1088,8 +1096,8 @@ def shift_detail(res, cell_type: str, sample_meta: pd.DataFrame, variable: str |
     ax[k].set_ylabel("per-sample dispersion", fontsize=9); ax[k].set_title("dispersion\n(leverage-corrected)", loc="left", fontsize=10, pad=6)
     for a_ in ax:
         a_.tick_params(labelsize=7.5); a_.grid(color="0.93"); a_.set_axisbelow(True)
-    fig.suptitle(f"{cell_type}: {res.design.tested}" + (f": {res.design.target} vs {res.design.reference}" if res.design.target else ""), x=0.01, ha="left", fontsize=11, fontweight="bold")
-    fig.tight_layout()
+    st = fig.suptitle(f"{cell_type}: {res.design.tested}" + (f": {res.design.target} vs {res.design.reference}" if res.design.target else ""), x=0.01, ha="left", fontsize=11, fontweight="bold")
+    fig.tight_layout(); _align_titles(fig, ax, st)
     if show:
         plt.show()
     return ax
@@ -1712,7 +1720,7 @@ def shift_genes(gsd, cell_types=None, n_genes: int = 8, gene_fdr: float = 0.1, a
     lim = max(np.nanmax(np.abs(d.loc[d["changed"], "lfc"])) if d["changed"].any() else 0.1, 0.1); d["lfc"] = d["lfc"].clip(-lim, lim)
     yi = {g: len(top) - 1 - i for i, g in enumerate(top)}; xi = {c: j for j, c in enumerate(cell_types)}
     if ax is None:
-        ax = _figure(max(3.5, 0.6 * len(cell_types) + 2.6), 0.2 * len(top) + 1.6)[1]
+        ax = _figure(max(3.5, 0.45 * len(cell_types) + 2.4), 0.12 * len(top) + 1.4)[1]   # compact: about 0.12 inch per gene (as R)
     o = d[~d["changed"]]; ax.scatter(o["celltype"].map(xi), o["gene"].map(yi), s=4, color="0.7", zorder=2)
     c = d[d["changed"]]
     sc = ax.scatter(c["celltype"].map(xi), c["gene"].map(yi), s=8 + 55 * c["z"] / max(d["z"].max(), 1e-9), c=c["lfc"], cmap="RdBu_r",
@@ -1989,12 +1997,12 @@ def sensitivity(sens, cell_types=None, ncols: int = 3, interval: bool = True, ma
           f"filled: {sens.settings.get('significance', 'distance test')} adjusted p < {alpha:g}\nerror bars: jackknife 95% intervals; light bands: range over the leave-one-sample-out refits"
     if len(cts) < n_all:
         sub += f"\n{len(cts)} of {n_all} cell types (robust first, then by the current estimate); cell_types= or max_types= for the others"
-    fig.suptitle(f"Sensitivity of the {'composition loadings' if coda else 'shift'} to the covariate set", x=0.01, ha="left", fontsize=11)
-    fig.text(0.01, 1 - 0.42 / fig.get_figheight(), sub, fontsize=7, color="0.35", va="top")
+    st = fig.suptitle(f"Sensitivity of the {'composition loadings' if coda else 'shift'} to the covariate set", x=0.01, ha="left", fontsize=11)
+    sb = fig.text(0.01, 1 - 0.42 / fig.get_figheight(), sub, fontsize=7, color="0.35", va="top")
     from matplotlib.lines import Line2D
     fig.legend([Line2D([], [], marker="o", ls="", markerfacecolor="white", markeredgecolor="0.2"), Line2D([], [], marker="o", ls="", color="0.2"),
                 Line2D([], [], marker="o", ls="", color="#d73027")], ["not significant", "significant", "current model"], loc="lower right", fontsize=7.5, frameon=False, ncol=3)
-    fig.tight_layout(rect=(0, 0.03, 1, 1 - (0.62 + 0.12 * (len(cts) < n_all)) / fig.get_figheight()), h_pad=0.4)
+    fig.tight_layout(rect=(0, 0.03, 1, 1 - (0.62 + 0.12 * (len(cts) < n_all)) / fig.get_figheight()), h_pad=0.4); _align_titles(fig, axs, st, sb)
     if show:
         plt.show()
     return axs

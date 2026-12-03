@@ -29,6 +29,10 @@ test_that("composition sensitivity: alternative covariate sets, jackknife and le
   expect_output(print(s), "loading")
   expect_s3_class(cao$plotSensitivity(analysis = "composition"), "ggplot")
   expect_s3_class(cao$plotSensitivity(analysis = "composition", interval = "none"), "ggplot")
+  g2 <- cao$plotSensitivity(analysis = "composition", max.types = 2)   # at most max.types panels, the rest named in the subtitle
+  expect_equal(nlevels(g2$data$celltype), 2); expect_match(g2$labels$subtitle, "2 of 4 cell types")
+  expect_equal(nlevels(cao$plotSensitivity(analysis = "composition", max.types = NULL)$data$celltype), 4)
+  expect_false(grepl("of 4 cell types", cao$plotSensitivity(analysis = "composition")$labels$subtitle))   # all fit: no note
   # without the jackknife: no intervals, same estimates
   s0 <- suppressMessages(cao$checkSensitivity(analysis = "composition", covariate.sets = list(unadjusted = ~ group, `plus batch` = ~ group + batch),
                                               n.permutations = 49, jackknife = FALSE, verbose = FALSE, name = "cs0"))

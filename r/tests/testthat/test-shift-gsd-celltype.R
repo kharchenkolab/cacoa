@@ -144,7 +144,7 @@ test_that("sensitivity of a gsd result: distance-model magnitudes, significance 
   expect_output(print(s), "significance: gsd")
   gg <- cao$plotSensitivity()
   expect_match(gg$labels$subtitle, "position: distance-model magnitude"); expect_match(gg$labels$subtitle, "filled: gsd adjusted p")
-  expect_true(all(grepl("\n(significant in|not significant)", levels(gg$data$panel))))   # celltype, magnitude, significance: one line each
+  expect_true(all(grepl("^[^\n]+\n([^\n]*; )?(significant in|not significant)[^\n]*$", levels(gg$data$panel))))   # cell type; then "magnitude; significance" on one line
   # the legend names both keys by their meaning, also when only one of them occurs
   expect_equal(levels(gg$data$sig), c("FALSE", "TRUE"))
   sc <- gg$scales$get_scales("shape"); expect_equal(unname(sc$labels[sc$breaks]), c("not significant", "significant"))

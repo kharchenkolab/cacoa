@@ -355,6 +355,8 @@ print.cacoaSensitivity <- function(x, ...) {
 #' @param x `cacoaSensitivity` from [checkSensitivity()] or [checkCompositionSensitivity()]
 #' @param effect character string or NULL: effect to show (default: the result's, `"shift"` or `"loading"`)
 #' @param cell.types character vector or NULL: optional subset of cell types
+#' @param max.types integer or NULL: with `cell.types = NULL`, the number of cell types drawn (robust ones first, then by the size of
+#'   the current estimate), so that the figure fits a screen; the subtitle says how many are left out; NULL draws all (default 12)
 #' @param normalized logical: plot normalized estimates (default TRUE)
 #' @param interval character string: `"jackknife"` (default): the jackknife 95 % interval as an error bar and the
 #'   leave-one-sample-out range as a thin line, for every model that has them (`jackknife = TRUE` in `checkSensitivity()`; the
@@ -364,7 +366,8 @@ print.cacoaSensitivity <- function(x, ...) {
 #'   distance-model estimate with jackknife CI (when available) on the x-axis, filled points significant by the test named in
 #'   the subtitle, the current model highlighted
 #' @export
-plotSensitivity <- function(x, effect = NULL, cell.types = NULL, normalized = TRUE, interval = c("jackknife", "none"), plot.theme = ggplot2::theme_bw()) {
+plotSensitivity <- function(x, effect = NULL, cell.types = NULL, max.types = 12, normalized = TRUE, interval = c("jackknife", "none"),
+                            plot.theme = ggplot2::theme_bw()) {
   interval <- match.arg(interval); effect <- effect %||% x$effect %||% "shift"; coda <- identical(x$analysis, "composition")
   d <- x$table[x$table$effect == effect, ]
   if (!is.null(cell.types)) d <- d[d$celltype %in% cell.types, ]
@@ -380,10 +383,12 @@ plotSensitivity <- function(x, effect = NULL, cell.types = NULL, normalized = TR
   d$current <- d$model == "current"
   d$model <- factor(d$model, levels = rev(levels(x$table$model)))
   ord <- x$summary$celltype[order(x$summary$verdict != "robust", -abs(x$summary$estimate.current))]
-  d$celltype <- factor(d$celltype, levels = intersect(ord, unique(d$celltype)))
+  shown <- intersect(ord, unique(d$celltype)); n.all <- length(shown)
+  if (is.null(cell.types) && !is.null(max.types) && n.all > max.types) { shown <- shown[seq_len(max.types)]; d <- d[d$celltype %in% shown, ] }
+  d$celltype <- factor(d$celltype, levels = shown)
   verd <- if (is.null(x$summary$verdict.magnitude)) shortVerdict(x$summary$verdict) else   # one line per verdict
     ifelse(x$summary$verdict.magnitude == "one model", shortSignificanceVerdict(x$summary$verdict.significance),
-           paste(shortMagnitudeVerdict(x$summary$verdict.magnitude), shortSignificanceVerdict(x$summary$verdict.significance), sep = "\n"))
+           paste(shortMagnitudeVerdict(x$summary$verdict.magnitude), shortSignificanceVerdict(x$summary$verdict.significance), sep = "; "))
   verd <- setNames(verd, x$summary$celltype)
   d$panel <- factor(sprintf("%s\n%s", as.character(d$celltype), verd[as.character(d$celltype)]), levels = sprintf("%s\n%s", levels(d$celltype), verd[levels(d$celltype)]))
   bands <- NULL
@@ -401,14 +406,15 @@ plotSensitivity <- function(x, effect = NULL, cell.types = NULL, normalized = TR
     ggplot2::scale_shape_manual(values = c(`FALSE` = 21, `TRUE` = 19), breaks = c("FALSE", "TRUE"), labels = c(`FALSE` = "not significant", `TRUE` = "significant"), drop = FALSE, name = NULL) +   # both keys, by name (positional labels mislabeled a single level)
     ggplot2::scale_colour_manual(values = c(`FALSE` = "grey20", `TRUE` = "#d73027"), labels = c(`FALSE` = "alternative model", `TRUE` = "current model"), name = NULL) +
     ggplot2::guides(colour = ggplot2::guide_legend(override.aes = list(shape = 19)), shape = ggplot2::guide_legend(order = 1)) +
-    ggplot2::facet_wrap(~ panel, scales = "free_x") + ggplot2::scale_x_continuous(n.breaks = 3) + plot.theme +
+    ggplot2::facet_wrap(~ panel, scales = "free_x", ncol = 3) + ggplot2::scale_x_continuous(n.breaks = 3) + plot.theme +
     ggplot2::theme(panel.spacing.x = grid::unit(1.2, "lines")) +
     ggplot2::labs(x = if (coda) "loading (log2, relative to the geometric mean)" else if (normalized) sprintf("normalized %s", effect) else effect, y = NULL,
                   title = sprintf("Sensitivity of the %s to the covariate set", if (coda) "composition loadings" else effect),
                   subtitle = paste(c(paste(c(if (coda) "position: loading" else "position: distance-model magnitude", if (!is.null(bands) && nrow(bands)) "gray band: shuffled labels (current model)",
                                              sprintf("filled: %s adjusted p < %.2g", x$settings$significance %||% "distance test", x$settings$alpha)), collapse = "; "),
                                      if (interval == "jackknife" && (any(is.finite(d$se.jk)) || has.loo))
-                                       paste(c(if (any(is.finite(d$se.jk))) "error bars: jackknife 95% intervals", if (has.loo) "light bands: range over the leave-one-sample-out refits"), collapse = "; ")),
+                                       paste(c(if (any(is.finite(d$se.jk))) "error bars: jackknife 95% intervals", if (has.loo) "light bands: range over the leave-one-sample-out refits"), collapse = "; "),
+                                     if (length(shown) < n.all) sprintf("%d of %d cell types (robust first, then by the current estimate); cell.types or max.types for the others", length(shown), n.all)),
                                    collapse = "\n")) +
     ggplot2::theme(plot.subtitle = ggplot2::element_text(size = 8, colour = "grey30"), strip.text = ggplot2::element_text(size = 7))
 }

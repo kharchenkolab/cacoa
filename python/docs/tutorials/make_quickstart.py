@@ -16,7 +16,8 @@ One real cohort, every analysis once: the cortex of Schirmer et al. 2019 (single
 lesions and control tissue, 21 samples), with the 14 cell types seen in most samples, at most 1,800 nuclei per sample and
 5,000 genes, downloaded once from the project's data record. The same tutorial exists for R, on the same cells, and reaches
 the same results: both interfaces share one core and draw the same relabelings from the same seed.""")
-code(f'''import cacoa
+code(f'''%config InlineBackend.figure_format = "retina"   # twice the pixels, shown at the figure's size: sharp on dense screens
+import cacoa
 from cacoa import tl, pl
 from cacoa.datasets import load_example_data
 N_CORES, N_PERM = {n_cores}, {n_perm}''')

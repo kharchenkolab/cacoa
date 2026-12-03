@@ -321,7 +321,7 @@ plotShiftMagnitudes <- function(w, effect = c("shift", "var"), show.null = TRUE,
   S <- w$s.ref + w$s.alt
   if (effect == "shift") {
     val <- w$shift.norm; se <- w$se.shift / S; nlo <- w$null.shift.lo; nhi <- w$null.shift.hi
-    xlab <- "normalized shift (distance between condition means / within-group spread)"
+    xlab <- "normalized shift\n(distance between condition means / within-group spread)"
   } else {
     val <- w$var.norm; se <- w$se.var / (4 * log(2)) * (1 / w$s.alt + 1 / w$s.ref); nlo <- w$null.var.lo; nhi <- w$null.var.hi
     xlab <- "dispersion change, log2(s.alt / s.ref)"
@@ -371,7 +371,9 @@ plotShiftMagnitudes <- function(w, effect = c("shift", "var"), show.null = TRUE,
   yl <- c(1, nlevels(d$celltype) + if (show.pvalues != "none") 0.7 else 0)
   gg <- gg + flippableCoord(flip, xlim = xr, ylim = yl) +
     plot.theme + ggplot2::labs(x = xlab, y = NULL, subtitle = subtitle, title = if (show.genes) NULL else title) +
-    ggplot2::theme(legend.position = legend.position, plot.subtitle = ggplot2::element_text(size = 8, colour = "grey30"), panel.grid.minor = ggplot2::element_blank()) +
+    ggplot2::theme(legend.position = legend.position, legend.box = "vertical", legend.spacing = grid::unit(0, "pt"),   # the keys in rows: fits a half page
+                   legend.margin = ggplot2::margin(0, 0, 0, 0), legend.box.spacing = grid::unit(4, "pt"), legend.key.height = grid::unit(10, "pt"),
+                   plot.subtitle = ggplot2::element_text(size = 8, colour = "grey30"), panel.grid.minor = ggplot2::element_blank()) +
     categoryAxisTheme(flip)
   if (!show.genes) return(gg)
   if (is.null(gene.counts)) { warning("no gene tables (gene counts need a gsd run): show.genes ignored"); return(gg) }
@@ -390,12 +392,10 @@ plotShiftMagnitudes <- function(w, effect = c("shift", "var"), show.null = TRUE,
                                       axis.text.y = ggplot2::element_text(size = 6), axis.title.y = ggplot2::element_text(size = 7))
              else ggplot2::theme(axis.text.y = ggplot2::element_blank(), axis.ticks.y = ggplot2::element_blank(), panel.grid.major.y = ggplot2::element_blank(),
                                  axis.text.x = ggplot2::element_text(size = 6), axis.title.x = ggplot2::element_text(size = 7))
-  top <- if (flip) cowplot::plot_grid(gm, gg + ggplot2::theme(legend.position = "none"), ncol = 1, rel_heights = c(0.22, 1), align = "v", axis = "lr")   # the margin above
-         else cowplot::plot_grid(gg + ggplot2::theme(legend.position = "none"), gm, nrow = 1, rel_widths = c(1, 0.16), align = "h", axis = "tb")
-  out <- if (identical(legend.position, "none")) top else cowplot::plot_grid(top, cowplot::get_legend(gg), ncol = 1, rel_heights = c(1, 0.07))
-  if (is.null(title)) return(out)
-  cowplot::plot_grid(cowplot::ggdraw() + cowplot::draw_label(title, fontface = "bold", size = 13, x = 0.01, hjust = 0), out,   # the title above the margin too
-                     ncol = 1, rel_heights = c(0.06, 1))
+  if (!is.null(title)) { if (flip) gm <- gm + ggplot2::ggtitle(title) else gg <- gg + ggplot2::ggtitle(title) }   # over the panel's box, not the figure's edge
+  # the legend stays with the main panel (its height is its own); the panels are aligned, so the margin lines up with the rows
+  if (flip) cowplot::plot_grid(gm, gg, ncol = 1, rel_heights = c(0.22, 1), align = "v", axis = "lr")   # the margin above
+  else cowplot::plot_grid(gg, gm, nrow = 1, rel_widths = c(1, 0.16), align = "h", axis = "tb")
 }
 
 #' Per-sample values by cell type as dots (the layout of the sample heatmaps for many samples)
